@@ -35,7 +35,8 @@ history through your commits too. A fresh agent or one reused from last time wor
 3. **Check and test.** `yarn check`, then `yarn test`, every pass that includes anything other
    than Markdown: other agents' code is in the tree too, and this is often its first check. Tidy
    what is quick and clear (an autofix, an unused import). Leave anything that needs its author's
-   intent and mention it in your report. Red work gets committed as it is.
+   intent and mention it in your report. Red work gets committed as it is. Warnings an open
+   ticket already covers (file sizes, missing `docs/`) are known: leave them and do not list them.
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`) gets its own
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
    formatting pass). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
@@ -62,6 +63,8 @@ history through your commits too. A fresh agent or one reused from last time wor
 9. **Diagnostic report**, when the repo's `AGENTS.md` has `Diagnostics: on`: yes, commit passes
    too. A few lines on what in this skill helped or got in the way
    ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
+   It lives in vibes-repo and is not yours to commit there; vibes-repo's next commit pass
+   picks it up.
 
 ## The edges
 
