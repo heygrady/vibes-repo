@@ -1,0 +1,47 @@
+# vibes-repo
+
+Shared working standards and agent skills for heygrady's repos: how work moves (the work loop),
+how code is organized (domains owned by packages), and the portable toolchain. Other repos use it
+by linking its skills ([docs/adopting.md](docs/adopting.md)). This repo follows its own rules.
+
+## Start here
+
+1. [docs/principles.md](docs/principles.md): what the standard is for, in the owner's words.
+2. The `work-loop` skill ([skills/work-loop/SKILL.md](skills/work-loop/SKILL.md)) for every task.
+3. `.devnotes/board.md` for open work; tracks in `.devnotes/tracks/`.
+
+## Layout
+
+```text
+skills/<name>/SKILL.md     the skills, each self-contained (references/ for detail)
+docs/                      principles and adoption, for people and for refining the skills
+.agents/skills/<name>      links to ../../skills/<name>, so agents here use the skills too
+.claude/skills             link to ../.agents/skills (Claude Code)
+.devnotes/                 tickets, tracks, board, log (skills/work-loop/references/devnotes.md)
+```
+
+| Skill               | For                                                                  |
+| ------------------- | -------------------------------------------------------------------- |
+| `work-loop`         | Ticket to final report; approval and the stop list; trunk or worktree |
+| `commit-everything` | The finish: whole tree, atomic conventional commits by package (Haiku) |
+| `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
+| `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage             |
+
+## How we work here
+
+- Work loop, trunk mode. No remote: this repo does not use GitHub.
+- No toolchain yet: there is no code to check. Step 3 is reading the changed skill end to end and
+  checking its links resolve. The toolchain arrives with the first shared package.
+- Commit scopes: the skill folder name (`work-loop`, `toolchain`...), `docs`, `devnotes`, `repo`.
+
+## Rules
+
+- **Skills are the product.** A rule lives in exactly one skill; others link to it. Customers read
+  only the skills (through their links), so a skill may not depend on `docs/`.
+- **Keep skills short.** `SKILL.md` under 200 lines; detail in `references/`. The description says
+  when to use it, in words an agent will match.
+- **Changing a skill changes every customer at once.** Note behavior changes in the log, and in
+  the ticket of any customer they affect.
+- **General here, specific there.** What holds for every repo goes in a skill. What is true of one
+  repo (its ownership map, its GPU protocol, its extra stop-list items) stays in that repo's
+  `AGENTS.md`.
