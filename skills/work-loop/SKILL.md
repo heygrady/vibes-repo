@@ -96,8 +96,9 @@ your branch.
 - **Worktree** only for the exceptional change that cannot land in small green passes:
   `git worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in
   step 6.
-- **GitHub mode** (push, PR, CI, merge on green) only in repos whose `AGENTS.md` opts in:
-  [references/github-mode.md](references/github-mode.md).
+- **GitHub mode** (branches, PR, CI, merge on green) only in repos that opt in (`vibes.json`
+  `publish.prs` and a line in `AGENTS.md`): [references/github-mode.md](references/github-mode.md).
+  It replaces the hot branch on `main` and the finish's merge and backup; nothing else changes.
 
 ## 2. Work
 

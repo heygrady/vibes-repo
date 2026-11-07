@@ -101,7 +101,7 @@ Two optional shapes, only when they earn their lines:
 - Opening, closing or parking a ticket updates `board.md` and the track's Now in the same commit.
 - Decisions are recorded where they are made: in the ticket log, as
   `Owner (YYYY-MM-DD): "quote"` or `Decided: ...`. One that many tickets live under also goes in
-  the track (or a decision note the repo keeps). No proposed/accepted cycle: it is decided when it
+  the track, or an ADR in a repo that keeps them (the optional `record-decision` skill). No proposed/accepted cycle: it is decided when it
   is written down, and revisited the same way.
 
 ## Board
