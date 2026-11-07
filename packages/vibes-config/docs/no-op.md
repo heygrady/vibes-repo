@@ -18,6 +18,12 @@ An environment-sensitive command declares an `EnvPlan`: per class (`worker`) or 
 environment, or an action outside the four is a `refuse` with a message. `guard` adds the line
 on stderr and the exit code: 0 for a no-op, 1 for a refusal, none when the command goes on.
 
+- **`disabled: "<reason>"`** on an environment in `vibes.json` (owner, 2026-11-07: RunPod is
+  off while the 5090 is available) refuses `run`, `read` and `queue` there, and a `queue` to it,
+  with that reason; a `no-op` there still stands.
+- **`lease: true`** on a worker (the 5090 is leased and may go away) lets the job go on with a
+  notice: `decision.notice`, and a `note:` line from `guard`.
+
 ## Detection (`detectEnv`), conservative
 
 1. `--env <class[:name]>` (the command passes it in), then `VIBES_ENV`.
@@ -35,4 +41,4 @@ given and there is no support check.
 
 The tests (`tests/no-op.test.ts`, and the Python `tests/test_no_op.py`) hold: the order above,
 instance resolution, the refusals (undeclared, ambiguous, unknown host, missing entry, bad
-action, queue to itself), and guard's lines and exit codes.
+action, queue to itself, disabled), the lease notice, and guard's lines and exit codes.

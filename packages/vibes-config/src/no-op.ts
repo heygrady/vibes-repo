@@ -138,24 +138,28 @@ function parseAction(
 const FORMS = "run, queue:<class>, read or no-op: <reason>";
 
 /** The declared entry for `worker:5090`, or for `worker` when the class has exactly one. */
-function entryFor(config: VibesConfig | undefined, env: EnvName): EnvironmentEntry | undefined {
+function entryFor(
+  config: VibesConfig | undefined,
+  env: EnvName,
+): { readonly key: string; readonly entry: EnvironmentEntry } | undefined {
   if (!config) return undefined;
   const declared = declaredEnvironments(config).filter((e) => e.class === env.class);
   const exact = declared.find((e) => e.key === env.key);
-  if (exact) return exact.entry;
-  return env.name === undefined && declared.length === 1 ? declared[0]?.entry : undefined;
+  if (exact) return exact;
+  return env.name === undefined && declared.length === 1 ? declared[0] : undefined;
 }
 
 /** Why `env` is switched off (`disabled` in vibes.json), or undefined. */
 function disabledReason(config: VibesConfig | undefined, env: EnvName): string | undefined {
-  const reason = entryFor(config, env)?.disabled;
+  const reason = entryFor(config, env)?.entry.disabled;
   return typeof reason === "string" && reason !== "" ? reason : undefined;
 }
 
 /** The notice for a worker on lease, or undefined. */
 function leaseNotice(config: VibesConfig | undefined, env: EnvName): string | undefined {
-  return entryFor(config, env)?.lease === true
-    ? `${env.key} is on lease and may go away (vibes.json lease)`
+  const found = entryFor(config, env);
+  return found?.entry.lease === true
+    ? `${found.key} is on lease and may go away (vibes.json lease)`
     : undefined;
 }
 

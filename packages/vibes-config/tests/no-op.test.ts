@@ -96,6 +96,40 @@ describe("decide", () => {
   });
 });
 
+describe("disabled and lease", () => {
+  const OFF = {
+    ...CONFIG,
+    environments: {
+      ...CONFIG.environments,
+      "worker:5090": { host: "gpu-box", lease: true },
+      cloud: { provider: "runpod", disabled: "the worker covers it" },
+    },
+  } as VibesConfig;
+  const at = { ...quiet, config: OFF };
+
+  it("refuses running in or queueing to a disabled environment, with its reason", () => {
+    expect(decide("train", { ...PLAN, cloud: "run" }, { ...at, env: "cloud" })).toMatchObject({
+      kind: "refuse",
+      message: "train: cloud is disabled in vibes.json: the worker covers it",
+    });
+    expect(decide("train", { local: "queue:cloud" }, at)).toMatchObject({
+      kind: "refuse",
+      message: expect.stringMatching(/queue:cloud: cloud is disabled .*worker covers it/),
+    });
+    expect(decide("train", { cloud: "no-op: off" }, { ...at, env: "cloud" }).kind).toBe("no-op");
+  });
+
+  it("goes on with a notice for a worker on lease", () => {
+    const lines: string[] = [];
+    const { decision, exitCode } = guard("train", { local: "queue:worker" }, at, (l) =>
+      lines.push(l),
+    );
+    expect(exitCode).toBeUndefined();
+    expect(decision).toMatchObject({ kind: "queue", notice: expect.stringMatching(/on lease/) });
+    expect(lines).toEqual(["train: note: worker:5090 is on lease and may go away (vibes.json lease)"]);
+  });
+});
+
 describe("guard", () => {
   it("says why on stderr and gives the exit code: 0 no-op, 1 refusal, none to go on", () => {
     const lines: string[] = [];
