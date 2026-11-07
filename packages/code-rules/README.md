@@ -31,7 +31,7 @@ directory it runs in. Optional `code-rules.json` at the repo root:
 }
 ```
 
-Without `ownershipDoc` the map is looked for in `docs/code-organization.md`, then `AGENTS.md`.
+Without `ownershipDoc` the map is looked for in `docs/code-organization.md`, then `AGENTS.md`; with neither, the hint names `AGENTS.md`.
 
 ## Layout
 

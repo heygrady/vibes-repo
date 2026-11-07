@@ -5,7 +5,7 @@ import { changelogSection, prependChangelog } from "./changelog.ts";
 import { keptPath, readChangesets, type Changeset } from "./changesets.ts";
 import { commitOnly, dirty, git, tracked, tryGit } from "./git.ts";
 import { tagName } from "./history.ts";
-import { findPackages, writeVersion, type Versioned } from "./packages.ts";
+import { denoManifest, findPackages, writeVersion, type Versioned } from "./packages.ts";
 import { pendingFor, type Pending } from "./pending.ts";
 import { highest, nextVersion, type Bump } from "./policy.ts";
 
@@ -65,7 +65,7 @@ export function applyVersions(
   options: VersionOptions = {},
 ): string[] {
   const commit = options.commit ?? true;
-  const date = options.date ?? new Date().toISOString().slice(0, 10);
+  const date = options.date ?? localDate(new Date());
   const lock = plan.some((v) => v.pkg.kind === "python") && existsSync(join(root, "uv.lock"));
   if (commit) refuseUnsafe(root, plan, lock);
   const uses = new Map<string, number>();
@@ -75,7 +75,8 @@ export function applyVersions(
     writeVersion(root, v.pkg, v.to);
     const notes = v.changesets.map((c) => c.summary).filter(Boolean);
     const section = changelogSection(v.to, date, v.pending?.commits ?? [], notes);
-    const paths = [v.pkg.manifest, prependChangelog(root, v.pkg, section)];
+    const deno = denoManifest(root, v.pkg);
+    const paths = [v.pkg.manifest, ...(deno ? [deno] : []), prependChangelog(root, v.pkg, section)];
     if (v.pkg.kind === "python" && lock) {
       if (uvLock(root)) paths.push("uv.lock");
       else lines.push("uv.lock not updated (uv lock failed): run `uv lock` and commit it");
@@ -103,6 +104,12 @@ export function applyVersions(
   return lines;
 }
 
+/** Today in the machine's time zone: a CHANGELOG date is the day the owner saw it happen. */
+function localDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function message(v: PlannedVersion, tag: string): string {
   return `chore(version): ${tag}\n\n${describePlan(v)}.\n\nCommitted-by: vibes-publish (version step)`;
 }
@@ -111,6 +118,7 @@ function message(v: PlannedVersion, tag: string): string {
 function refuseUnsafe(root: string, plan: readonly PlannedVersion[], lock: boolean): void {
   const paths = plan.flatMap((v) => [
     v.pkg.manifest,
+    ...(denoManifest(root, v.pkg) ? [`${v.pkg.dir}/deno.json`] : []),
     `${v.pkg.dir}/CHANGELOG.md`,
     ...v.changesets.map((c) => c.path),
   ]);

@@ -1,5 +1,8 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { findWorkspaces, pyprojectDependencies } from "../src/index.ts";
+import { checkRepo, findWorkspaces, pyprojectDependencies } from "../src/index.ts";
 import { checkDependencies, checkOwnership } from "../src/rules/index.ts";
 import { workspace } from "./fixtures.ts";
 
@@ -51,5 +54,19 @@ describe("workspaces", () => {
     expect(checkOwnership(found, map, "AGENTS.md").map((v) => v.path)).not.toContain(
       "packages/code-rules",
     );
+  });
+});
+
+describe("ownership doc", () => {
+  it("names AGENTS.md when the repo has no ownership doc yet", () => {
+    const root = mkdtempSync(join(tmpdir(), "code-rules-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ workspaces: ["packages/*"] }));
+    mkdirSync(join(root, "packages/a/src"), { recursive: true });
+    writeFileSync(join(root, "packages/a/package.json"), JSON.stringify({ name: "@demo/a" }));
+    writeFileSync(join(root, "packages/a/src/index.ts"), "export const a = 1;\n");
+    const hints = checkRepo(root).filter((v) => v.rule === "ownership-map");
+    expect(hints.map((v) => v.message)).toEqual([
+      "add a row to the ownership map in AGENTS.md: what domain it owns.",
+    ]);
   });
 });

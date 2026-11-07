@@ -16,10 +16,11 @@ Per package the highest bump wins; next version by plain semver.
 
 ## What it writes, per package
 
-1. the version in `package.json` or `pyproject.toml` (`[project] version`; only that line);
-2. a section at the top of `<folder>/CHANGELOG.md`: `## 0.2.0 (2026-11-06)`, then Breaking
-   changes, Features, Fixes, Performance, Reverts (one line per commit, `- feat(x): ... (sha)`),
-   then Notes (the hand-written summaries);
+1. the version in `package.json` or `pyproject.toml` (`[project] version`; only that line), and
+   in a node package's `deno.json` when it has a `version` too, so Deno and Node agree;
+2. a section at the top of `<folder>/CHANGELOG.md`: `## 0.2.0 (2026-11-06)` (the local date), then
+   Breaking changes, Features, Fixes, Performance, Reverts (one line per commit,
+   `- feat(x): ... (sha)`), then Notes (the hand-written summaries);
 3. `uv.lock` for a uv member (`uv lock --offline`, then online; if both fail it says so and the
    lock is left to the commit pass);
 4. removes the changeset files it used (a hand-written one naming several packages goes with the

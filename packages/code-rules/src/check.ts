@@ -35,7 +35,9 @@ export function checkRepo(root: string): Violation[] {
   const files = collectSources(root, workspaces);
   const config = loadConfig(root);
   const candidates = config.ownershipDoc ? [config.ownershipDoc] : OWNERSHIP_DOCS;
-  const docPath = candidates.find((path) => existsSync(join(root, path))) ?? candidates[0] ?? "";
+  // No doc yet: point at AGENTS.md, where the standard keeps the map, not at a file to invent.
+  const docPath =
+    candidates.find((path) => existsSync(join(root, path))) ?? config.ownershipDoc ?? "AGENTS.md";
   const doc = existsSync(join(root, docPath)) ? readFileSync(join(root, docPath), "utf8") : "";
   return [
     ...checkSize(files, config.sizeExemptions),

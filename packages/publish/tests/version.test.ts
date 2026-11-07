@@ -79,4 +79,18 @@ describe("the version step", () => {
     expect(sh(root, "tag", "--list")).toBe("");
     expect(sh(root, "log", "-1", "--format=%s")).toBe("fix(web): a");
   });
+
+  it("keeps a package's deno.json version in step and commits it", () => {
+    const root = tempRepo();
+    commit(
+      root,
+      "packages/web/deno.json",
+      '{ "name": "@demo/web", "version": "0.0.0" }\n',
+      "chore(web): deno",
+    );
+    commit(root, "packages/web/a.ts", "a", "feat(web): a");
+    applyVersions(root, planVersions(root), DATE);
+    expect(read(root, "packages/web/deno.json")).toContain('"version": "0.1.0"');
+    expect(sh(root, "status", "--porcelain")).toBe("");
+  });
 });

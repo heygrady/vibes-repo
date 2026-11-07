@@ -66,12 +66,24 @@ export function versionIn(kind: Versioned["kind"], text: string): string | undef
   return kind === "node" ? NODE_VERSION.exec(text)?.[2] : PY_VERSION.exec(projectTable(text))?.[2];
 }
 
-/** Rewrite the manifest's version in place, leaving every other byte alone. */
+/** A node package's `deno.json`, when it has a version of its own to keep in step. */
+export function denoManifest(root: string, pkg: Versioned): string | undefined {
+  const path = `${pkg.dir}/deno.json`;
+  if (pkg.kind !== "node" || !existsSync(join(root, path))) return undefined;
+  return NODE_VERSION.test(readFileSync(join(root, path), "utf8")) ? path : undefined;
+}
+
+/** Rewrite the manifest's version in place (and deno.json's), leaving every other byte alone. */
 export function writeVersion(root: string, pkg: Versioned, version: string): void {
   const path = join(root, pkg.manifest);
   const text = readFileSync(path, "utf8");
   if (pkg.kind === "node") {
     writeFileSync(path, text.replace(NODE_VERSION, `$1${version}$3`));
+    const deno = denoManifest(root, pkg);
+    if (deno) {
+      const denoText = readFileSync(join(root, deno), "utf8");
+      writeFileSync(join(root, deno), denoText.replace(NODE_VERSION, `$1${version}$3`));
+    }
     return;
   }
   const header = /^\[project\][ \t]*$/m.exec(text);
