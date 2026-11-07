@@ -22,3 +22,9 @@ The [README](../README.md) lists what errors and what warns. The config details:
 - **A folder wrapping one module** (an index or `__init__` plus one file) warns: demote it to a
   flat file. A folder named `commands` is exempt: it is a CLI's route target, one module per
   command (cli-feature skill), and a new tool starts with one.
+- **AGENTS.md files** (`src/rules/agents.ts`, the agents-doctor skill's mechanical half): every
+  AGENTS.md git tracks, outside `.devnotes/`. A `yarn <name>` or `deno task <name>` inside
+  backticks or a fenced block must be a Yarn command, a script or task in the nearest manifest or
+  one above it, or a root `node_modules/.bin` entry (error); a relative link must resolve
+  (error); the root file warns past 150 lines and a nested one past 60; in a repo with a root
+  `CLAUDE.md`, a nested AGENTS.md with no `CLAUDE.md` of `@AGENTS.md` beside it warns.

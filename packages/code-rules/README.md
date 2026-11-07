@@ -19,6 +19,7 @@ code-rules baseline --init       # a legacy repo: record today's debt once; then
 | `single-module-folder` | warning         | a folder wrapping one module in an index                                 |
 | `bucket-name`          | warning         | `utils`, `helpers`, `common`... names a container, not a domain          |
 | `ownership-map`        | warning         | a workspace with no row in the ownership map                             |
+| `agents-md`            | error / warning | an AGENTS.md naming a `yarn` script, `deno task` or link that does not exist; over budget (150 root, 60 nested); a nested one with no `CLAUDE.md` beside it |
 | `config`               | error / warning | a broken `off` entry or baseline; an `off` whose ticket has closed       |
 
 A workspace is a folder with `package.json`, `pyproject.toml` or `deno.json` (a Deno member:
