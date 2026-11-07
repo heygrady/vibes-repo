@@ -22,6 +22,10 @@ So: work is approved by default; the owner's word, however soft, is a decision; 
 written down where they are made and revised the same way. The only stops are things that cost
 money, destroy what cannot be rebuilt, touch what others depend on, or face outward.
 
+What cannot be rebuilt is mostly what was paid for or made by hand: labels, reviews, model
+outputs bought by the hour. It goes in append-only ledgers, added to and never rewritten, so a
+bad run adds rows to drop later instead of overwriting the good ones.
+
 ## Local first; GitHub is opt-in
 
 "Default should be no GitHub at all." The branch-develop-check-commit loop runs on the machine.
@@ -58,7 +62,9 @@ ceremony."
 Package-driven development pairs with domain-driven design: each domain is owned by one package,
 apps compose, tools serve the repo. Files stay small and named for what they do, entry files only
 gather, imports go to the owner, and moved code leaves nothing behind. Checks fail only on what
-is always wrong and warn on drift.
+is always wrong and warn on drift: real damage (a broken import, lost rows), never an mtime,
+a path or a hash that moved. Those are provenance, logged beside the result, not gates; a gate
+that trips on them gets switched off, and then it catches nothing.
 
 ## Build the tracks while running the train
 
