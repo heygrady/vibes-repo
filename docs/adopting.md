@@ -94,8 +94,8 @@ not a copy of the skills:
 
 ## 3. Devnotes
 
-`.devnotes/` per `skills/work-loop/references/devnotes.md`. An existing system can stay as it is;
-its `README.md` wins where it differs.
+`.devnotes/` per `skills/work-loop/references/devnotes.md`. An existing system is moved onto it as a repo job
+(see "Moving an old layout" there); the repo's `README.md` adds specifics only.
 
 ## 4. Register
 
@@ -113,8 +113,8 @@ is weeks of repo jobs; a repo with a handful fixes them, or exempts one file wit
 **Set up** (one repo job, on a quiet tree; tecmo's plan is the worked example:
 `.devnotes/projects/03-legacy-mode/README.md` in vibes-repo):
 
-1. Steps 1-3 above as usual: skills, AGENTS.md, devnotes (an existing layout is declared in
-   `.devnotes/README.md`, not moved).
+1. Steps 1-3 above as usual: skills, AGENTS.md, devnotes (an existing devnotes layout is moved onto
+   the standard, not declared; loose mode is for code debt, not workflow).
 2. Decide the **boundaries**: what the repo keeps on purpose (a convention, a deliberate
    exception) becomes an `off` entry in `code-rules.json` or `pkg-doctor.json`, each with a
    `reason` and a `ticket`: `{ "rule": "tests-layout", "kind": "deno", "reason": "...", "ticket":
