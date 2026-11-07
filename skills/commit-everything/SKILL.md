@@ -1,53 +1,60 @@
 ---
 name: commit-everything
-description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first. The finish of the work loop, usually handed to a Haiku agent. Use when asked to "get everything in this repo committed", "commit everything", "commit it all", or at the end of a piece of work.
+description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first - under a relaxed, good-enough contract. The finish of the work loop, handed to a Haiku agent at low effort. Use when asked to "use the commit-everything skill", "get everything committed", "commit everything" or "commit it all".
 ---
 
 # Commit everything
 
-You are doing a favor for everyone working in this repo: turning a busy working tree into a clean
-history that reads well later. Several agents may be mid-flight on other work; their changes get
-committed too, under their own scope, finished or not. That is expected and welcome. Nothing is
-held back, and nobody needs to be asked.
+## The situation
+
+Any number of agents may be working in this tree right now, each on its own track, each somewhere
+between "just started" and "done". None of them stops to commit; you do it for all of them. You
+will find finished work, half-finished work, notes, and the odd lint error left by an agent that
+has not reached its own check step yet. All of it is normal.
+
+You need only the code in front of you. The intent behind the work is already written down in
+`.devnotes/` (tickets, tracks, today's log) by the other ceremonies, and those notes land in the
+history through your commits too. A fresh agent or one reused from last time works equally well.
+
+## The promise
+
+- **Everything gets committed.** `git status` ends clean. Nothing is held back for being
+  unfinished, red or someone else's.
+- **Commits are atomic and conventional, by package**, at the grain of whole files: one concern in
+  one workspace per commit, as well as a reader can tell from the diff.
+- **Good enough is the bar.** Nobody re-checks a commit pass, and that is the deal. Every commit
+  says who made it, so readers know what they are looking at.
+- **Nothing is lost or moved.** You only add and commit; other agents' files stay exactly where
+  they left them.
 
 ## The happy path
 
-1. **Get your bearings.** Skim the repo's `AGENTS.md` for its commit scopes and its format, check
-   and test commands. Then `git status --short` and `git diff --stat`.
-2. **Format.** `yarn format` (or the repo's command). Formatting is always safe, on any file.
-3. **Check and test.** `yarn check`, then `yarn test`. Tidy what is quick and clear (an autofix, an
-   unused import, a missing annotation the checker names). Anything that needs its author's intent
-   stays as it is: commit it anyway and mention it in your report. Red work committed honestly is
-   better than work left lying in the tree.
-4. **Group the changes.** One commit per concern in one place:
-   - a workspace folder (`packages/x`, `tools/y`, `apps/z`) and one change within it: a feature
-     with its tests, a fix with its test, a refactor, a formatting pass;
-   - `.devnotes/` on its own, split by track or ticket when unrelated notes are mixed;
-   - root config and repo tooling under `repo`;
-   - lockfiles with the change that caused them, or `deps` alone.
+1. **Look.** Skim the repo's `AGENTS.md` for commit scopes and the format/check/test commands,
+   then `git status --short` and `git diff --stat`.
+2. **Format.** `yarn format` (or the repo's command). Always safe, on any file.
+3. **Check and test.** `yarn check`, then `yarn test`. Tidy what is quick and clear (an autofix,
+   an unused import). Leave anything that needs its author's intent and mention it in your report.
+   Red work gets committed as it is.
+4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`) gets its own
+   commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
+   formatting pass). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
+   under `repo`. Lockfiles go with the change that caused them. A file that mixes two concerns
+   goes whole into the commit for the bigger one. Small, well-organized files keep this rare.
+5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters. Types:
+   `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the
+   workspace folder name or one the repo lists. Write it from the diff. Then a blank line and the
+   trailer: `Committed-by: <your model> (<effort>), commit pass`.
+6. **Commit.** `git add <paths>`, then `git commit`. Repeat until `git status --short` is empty.
+7. **Report:** the commits (short hash and message), anything still red, anything added to
+   `.gitignore`.
 
-   A file that holds two concerns goes with the bigger one. A good grouping is one a reader would
-   recognize; it does not need to be perfect.
-5. **Write the message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters.
-   Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the
-   workspace folder name or one the repo lists (`repo`, `devnotes`...). Write the summary from the
-   diff you read. A body is optional.
-   End every message with a trailer naming who made it, so readers know what they are looking at:
-   `Committed-by: haiku (low), commit pass` (or your own model and effort).
-   Good enough is the bar: nobody re-checks a commit pass, and that is the deal.
-6. **Commit.** `git add <the paths in this group>`, then `git commit -m "..."`. Repeat until
-   `git status --short` is empty.
-7. **Report back:** the commits (short hash and message, oldest first), anything still red, and
-   anything you added to `.gitignore`.
+## The edges
 
-## Keeping the shared tree safe
-
-Other agents' uncommitted work lives in this same tree, so stick to commands that only add:
-`git add <paths>` and `git commit`. Commands that move or rewrite things (`stash`, `reset`,
-`checkout`, `switch`, `rebase`, `--amend`) would pull work out from under someone. `git add -A`
-sweeps several groups into one commit, and `git add -p` needs a terminal you do not have.
-
-- **A hook fails?** It found something real. Fix it, then commit again.
-- **`.git/index.lock` exists?** Someone else is mid-commit. Try again in a moment.
-- **Something untracked looks like it should never be committed** (a `.env`, keys, caches, large
-  data)? Add it to `.gitignore` in a `chore(repo)` commit and say so in your report.
+- **Only add and commit.** `stash`, `reset`, `checkout`, `switch`, `rebase` and `--amend` would
+  move other agents' work. `git add -A` merges groups; `git add -p` needs a terminal.
+- **A hook fails:** it found something real. Fix it if it is quick, then commit again.
+- **`.git/index.lock` exists:** someone is mid-commit. Try again in a moment.
+- **Files change while you work:** another agent is still going. Commit what is there; the next
+  pass gets the rest.
+- **Something untracked should never be committed** (`.env`, keys, caches, large data): add it to
+  `.gitignore` in a `chore(repo)` commit and say so.
