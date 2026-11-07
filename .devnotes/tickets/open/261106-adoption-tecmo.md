@@ -28,10 +28,11 @@ domain rules; they move into AGENTS.md word for word.
 
 - [ ] Owner answers the plan's open questions (commits, blocking hook, devnotes layout, Deno,
       Python deep imports, archive list, who runs it).
-- [ ] 1. Skills linked (`.agents/skills`, `.claude/skills`). Not a repo job.
-- [ ] 2. `.devnotes/README.md` declares the `.devnotes/agents/` layout; tecmo track `standard`.
-      Not a repo job.
-- [ ] 3. AGENTS.md merged: vibes header, tecmo's MUST/SHOULD as "Domain rules" verbatim, nested
+- [x] 1. Skills linked (`.agents/skills`, `.claude/skills`). Not a repo job.
+- [x] 2. Devnotes moved onto the standard layout (owner 2026-11-07, replacing "declare the
+      `.devnotes/agents/` layout"), `.devnotes/README.md` in the standard's form; tecmo track
+      `standard`. Repo job.
+- [x] 3. AGENTS.md merged: vibes header, tecmo's MUST/SHOULD as "Domain rules" verbatim, nested
       AGENTS.md kept, ownership map in `docs/code-organization.md`. Repo job (~20 min).
 - [ ] 4. Loose-mode config, deno tasks `check:rules` and `check:packages` (Node by path),
       `pkg-doctor fix` for uv registration, empty street-smith folders removed, baselines taken.
@@ -48,3 +49,23 @@ domain rules; they move into AGENTS.md word for word.
 - 2026-11-07: filed with the plan. Schedule stays "future" (after stock-vibes and blog); steps 1-3
   can run earlier, they need no tool work.
 - 2026-11-07: tools unblock steps 4 and 5: step 4 (loose-mode config, baselines, `check:rules`/`check:packages` by Node path) and step 5 (`vibes-hooks install --runner node`, gates in vibes-hooks.json including `code-rules --staged`) no longer wait on tool work. Still waiting on the owner's answers (plan section 7, renumbered from 6) and on steps 1-3. A permanent exemption's `off` entry still needs a ticket (the embedding runtime points at this onboarding ticket).
+- 2026-11-07: Owner: "yes, go ahead with all three. Get it aligned and let's not make
+  compromises. This workflow came from tecmo but it's evolved since then and we learned a lot
+  from stock-vibes." Decided: devnotes move to the standard layout (not declared in place);
+  the commit pass commits everything (replaces "do not commit unless the owner asks"); hooks
+  stay for step 5. Steps 1-3 done as repo jobs in tecmo (announced and logged in its daily log):
+  commit pass of the live tree (11 commits), then `4a9f400d` skills, `265b19e8` and `f1f34380`
+  devnotes moves, `b082cca8` AGENTS.md. Layout mapping: `agents/{board.md,tracks,log}` ->
+  `.devnotes/`; `agents/tasks/{open,parked}` -> `tickets/{open,parked}`; `agents/tasks/done/<YYYY-MM>/`
+  -> `tickets/closed/` (flat, 584 files, no collisions); `agents/reports` -> `reports/` (proof
+  JSON -> `reports/proofs/`); `*-primer.md`, `local-storage.md`, `miners-index.md` -> `primers/`;
+  loose research notes and `backlog/` -> `notes/`; roadmaps -> `roadmap/`; retired sessions,
+  triage and scratch-cleanup records -> `history/`; vendor docs -> `docs/repo-references/`;
+  `agents/AGENTS.md` -> `.devnotes/README.md`. Kept: `projects/<NN>/` without slugs (NN is shared
+  with `tools/project-NN` and `.local/research/project-NN`), `scouting-prompt-handoff/` (code
+  reads it; tecmo ticket `261107-code-reads-devnotes`). Not rewritten on purpose: frozen JSON
+  (span-link policies are sha256'd into provenance, beta manifests, resource files) and four
+  project files code reads. Ownership map (103 rows, generated from READMEs and imports) in
+  tecmo `docs/code-organization.md`. football-scans' ledger path updated (`ocr_paddle/locks.py`
+  default, README, tecmo-resources). Pre-existing reds ticketed in tecmo: local-paths guards
+  (`261107-local-paths-guards-red`), region-cards test (`261107-region-cards-test-red`).
