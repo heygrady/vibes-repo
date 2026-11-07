@@ -12,8 +12,8 @@ What changes in the loop:
   ticket.
 - **Live coordination** ("I'm on this", questions, heads-ups between humans) goes on GitHub
   issues or PR comments. The ticket file stays the source of truth for scope and log.
-- **3. Checks** also include what CI runs beyond `check` and `test`: `yarn test:slow` and
-  `yarn build` where the repo has them (the CI contract, toolchain skill, commands).
+- **3. Checks** also include what CI runs beyond `check` and `test`: `yarn test:slow`,
+  `yarn build` and `yarn test:e2e` where the repo has them (the CI contract, toolchain skill, commands).
 - **6. Finish** replaces the local merge:
   1. Push and `gh pr create`. The description is the handoff: what changed, how it was checked,
      what was decided (and on whose word), what is open.
