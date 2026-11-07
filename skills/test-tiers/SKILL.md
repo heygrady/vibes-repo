@@ -81,6 +81,13 @@ have their own script, folder, gate and step in CI.
   stops its own server and never touches the operator's dev server (toolchain skill,
   `references/commands.md`, Who owns the dev server). Chromium only, headless, the `list`
   reporter, output in the gitignored `test-results/`.
+- **Agent harnesses:** Astro 7 backgrounds `astro preview` when it detects an agent, so
+  Playwright sees the server exit and the orphan keeps the port. Set
+  `env: { ASTRO_PREVIEW_BACKGROUND: "1" }` in the `webServer` to keep it in the foreground.
+- **Shared data:** an e2e that needs shared data (a corpus on another drive) skips cleanly when it
+  is absent: one `e2e/live-data.ts` helper that calls `test.skip` when the mount is missing. E2E
+  never writes shared stores: skip a page whose GET writes, with the reason in a comment, or
+  point the server at a temp root.
 - **What:** a few smoke tests per app (each page renders its key content; each main flow
   completes), not a second unit suite. Logic belongs in fast tests under `tests/`.
 - **Browsers:** `yarn workspace <app> exec playwright install chromium` once per machine and in
