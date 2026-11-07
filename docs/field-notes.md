@@ -259,3 +259,19 @@ changed a skill says which.
   the template had no place for "open for the owner". Changed `board-upkeep`: the link check
   includes tickets (relative to `tickets/open/`); owner questions go in a last log line and
   under Waiting on the owner.
+
+## 2026-11-07: package-declared tiers, slow as a smell, an e2e pathway
+
+- Owner: "package makes a tests:slow promise if it needs it ... seriously consider the validity
+  of a slow test. That's a real smell ... only keep if there a real need for it, not as a
+  dumping ground for poorly written tests", and "e2e ... maybe deserves an e2e pathway".
+- Changed `test-tiers` (slow is a narrow exception with a stated need; "takes 40 s" is a bug; a
+  package declares `test:slow` or `test:e2e` itself; e2e in `e2e/` with Playwright on its own
+  port), the command contract (one form per language for a package's command; root `test:slow`
+  and `test:e2e` fan out), test-doctor, the work loop's finish, code-rules `root-fanout`,
+  pkg-doctor `slow-script` and `e2e-script`, and text-geometry's example app (a Playwright smoke).
+- *The colon trap.* The first root fan-out recursed without end: `yarn run` runs a colon-named
+  script from the one workspace that declares it, and `foreach` skips nobody in that case, so a
+  root `test:slow` fanning out to `test:slow` with no package declaring it re-ran itself in every
+  workspace. A fan-out exists only beside a declarer; code-rules fails one without.
+- *`vp run` is not a fan-out:* it fails when no package has the task, and `-r` includes the root.
