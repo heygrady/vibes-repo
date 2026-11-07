@@ -11,6 +11,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@heygrady/publish": "workspace:*"
+    "@heygrady/publish": "workspace:*",
+    "gunshi": "^0.37.3"
   }
 }
