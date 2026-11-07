@@ -1,0 +1,97 @@
+# Devnotes
+
+How work is tracked: plain files in `.devnotes/`, next to the code, greppable by any agent. Prose,
+not product code; formatters may skip the folder. A repo's own `.devnotes/README.md` holds its
+specifics (its track list, ticket template fields, local protocols) and wins where it differs.
+
+```text
+board.md                 open tickets at a glance, grouped by track
+roadmap/README.md        milestones in order, with exit criteria (optional)
+tracks/<track>.md        durable lanes of work: purpose, scope, now, proven-not-integrated, backlog
+tickets/open/<id>.md     one file per ticket
+tickets/closed/<id>.md   finished tickets (moved, never deleted)
+tickets/parked/<id>.md   deferred by the owner, or an idea not yet scheduled
+projects/<NN>-<slug>/    research, experiments, reports: longer than a ticket
+log/<YYYY-MM-DD>.md      daily notes
+```
+
+## Tracks
+
+A track is a durable area of work, and loosely one agent session's lane: several agents can work
+in one tree at once because each stays on its track. A long session may straddle tracks. Tracks
+organize work and make the in-flight state visible; they never fence it, and any agent may fix
+anything.
+
+```markdown
+# Track: <name>
+
+**Purpose:** one sentence. **Status:** active | paused | future.
+
+## Scope
+
+What this track owns and what it does not (and which track does).
+
+## Now
+
+What is in flight, 3-6 bullets with ticket links.
+
+## Proven, not yet integrated
+
+Results that work but are not on the live path yet, each with the ticket that integrates it.
+
+## Backlog
+
+Next items in order, each with a ticket.
+```
+
+Keep a track to a page. Detail goes in tickets and projects.
+
+## Tickets
+
+Id: `YYMMDD-<track>-<slug>` (the day it was filed), e.g. `261106-repo-work-loop`.
+
+```markdown
+---
+title: One line
+status: open | closed | parked
+track: <track>
+created: YYYY-MM-DD
+updated: YYYY-MM-DD
+---
+
+Why this exists and what is known. The owner's direction, quoted, when it set the scope.
+
+## Done when
+
+- [ ] Checkable outcome.
+
+## Log
+
+- YYYY-MM-DD: what happened.
+```
+
+- Every ticket names one track.
+- Opening, closing or parking a ticket updates `board.md` and the track's Now in the same commit.
+- Decisions are recorded where they are made: in the ticket log, as
+  `Owner (YYYY-MM-DD): "quote"` or `Decided: ...`. One that many tickets live under also goes in
+  the track (or a decision note the repo keeps). No proposed/accepted cycle: it is decided when it
+  is written down, and revisited the same way.
+
+## Board
+
+One table per track, one row per open ticket, plus a few lines at the top: **Now**, **Running**
+(long jobs) and **Waiting on the owner**. Hand-edited, or generated from front matter if the repo
+has a tool for it (then never edit it by hand).
+
+## Log
+
+One file per day (per person per day when several humans share the repo). Short bullets: what was
+started and done (link tickets), what was decided, what surprised you, long jobs started and
+finished. Agents append; they do not rewrite other agents' lines.
+
+## Projects
+
+Research or an experiment longer than a ticket: a survey, a bake-off, a quality report. Numbered
+in order. `README.md` says the question, method, result and what it means; scripts and small data
+sit next to it. Research code is not production code: it moves into a package, with tests, when it
+earns a place.
