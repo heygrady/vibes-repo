@@ -44,6 +44,7 @@ does it better. Hand it off with a short brief and keep going while it runs:
 | Commits                                | Haiku agent | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
 | Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`) |
 
+Each repo you touched gets its own commit pass, started from that repo's root.
 Put in the brief any fact the delegate cannot see in the files (a re-ingest you ran, a count):
 low-effort delegates do what the brief says and work from what they can read. Use low effort for
 both. Run board upkeep before the commit pass when both are due, so the notes
@@ -63,6 +64,9 @@ writing a summary `.md`.
   in your repo whose track's Now shows nothing in flight is yours to take; don't ask which
   agent owns it. Other sessions may be working in this same tree right now.
 - Add a line to today's log: what you are starting, on which track.
+- **Work that spans repos** (a package from another repo, a change it needs): the owner repo
+  holds the ticket and the consumer a pointer; each repo touched gets its own log line, board
+  and commit pass (`cross-repo` skill).
 
 Conventions for tickets, tracks, board, log and projects: [references/devnotes.md](references/devnotes.md).
 
@@ -154,7 +158,9 @@ and carry on with the recommended path.
    packages from their changesets (one `chore(version)` commit and tag per package) and
    releases them. Most finishes skip this; versions iterate only here.
 7. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote; with
-   `--follow-tags` once the repo has version tags.
+   `--follow-tags` once the repo has version tags. A hot-branch repo may push links to other
+   repos (`cross-repo-link` warnings); a repo with collaborators or GitHub workflows keeps them
+   off `main` (`cross-repo` skill).
 
 ## 7. Final report
 

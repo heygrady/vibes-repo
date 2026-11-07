@@ -29,7 +29,8 @@ Please pass this message to whoever is working the <track> track in <repo>:
 Then wait for the operator, or carry on with work the breakage does not touch. The operator
 routes it: they know which session holds which tracks (it may be one session holding them all).
 A handoff to another repo works the same way: group the items by track, and address the message
-to that repo's active session, not to one agent per track.
+to that repo's active session, not to one agent per track (`cross-repo` skill, Messages between
+sessions).
 
 ## How to behave
 
