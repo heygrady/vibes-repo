@@ -17,7 +17,7 @@ describe("checkVibesConfig", () => {
   });
 
   it("warns, never fails, when a repo has none yet", () => {
-    expect(rules(repo({ "vibes.json": null }))).toEqual([["vibes-config", "warning", "missing"]]);
+    expect(rules(repo({ "vibes.json": null }))).toEqual([["vibes-config", "error", "missing"]]);
   });
 
   it("fails on schema errors, naming the path", () => {

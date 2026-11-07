@@ -3,7 +3,7 @@
 `pkg-doctor` reads the root `vibes.json` with `@heygrady/vibes-config` (the schema and reader;
 that package's `docs/vibes-config.md` is the contract) and reports at the root (`.`):
 
-- **Missing:** a `vibes-config` warning, never an error, until every customer has one.
+- **Missing:** a `vibes-config` error. pkg-doctor runs only in adopted repos, and every adopted repo has a `vibes.json` (`repo-create` writes it; adopting a repo adds one). Loose mode can waive it while a repo is mid-adoption.
 - **Off the schema:** one `vibes-config` error per problem, named by its path
   (`environments.worker:5090.host is required`).
 - **A natural home copied** (`workspaces`, `scripts`, `tsconfig`, `slurm`...): a `vibes-home`

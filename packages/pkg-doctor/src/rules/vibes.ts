@@ -68,7 +68,8 @@ function movedPin(root: string): Finding[] {
 /**
  * `vibes-config`: the repo's `vibes.json` is there and valid against its schema; `vibes-home`:
  * it copies nothing with a natural home (package.json, pyproject, tsconfig, Slurm...) and its
- * `docs` pointers resolve. A missing file is a warning until every customer has one.
+ * `docs` pointers resolve. A missing file is an error: every adopted repo has one (`repo-create`
+ * writes it; adopting adds it).
  */
 export function checkVibesConfig(root: string): Finding[] {
   const read = readVibesConfig(root);
@@ -76,7 +77,7 @@ export function checkVibesConfig(root: string): Finding[] {
     return [
       finding(
         "vibes-config",
-        "warning",
+        "error",
         "missing",
         `no ${CONFIG_FILE}: the repo-level decisions (kind, visibility, publishing, environments) have no home (${SPEC}).`,
       ),
