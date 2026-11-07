@@ -44,6 +44,8 @@ function tidyScripts(pkg: RootPackage, dropped: Workspace[], kept: Workspace[]):
   const any = (script: string) => node.some((w) => script in w.scripts);
   if (!any("dev")) delete scripts["dev:ts"];
   if (!any("build")) delete scripts.build;
+  // A root fan-out with no declaring workspace recurses (Yarn's colon-script fallback).
+  if (!any("test:e2e")) delete scripts["test:e2e"];
   if (!any("check")) {
     delete scripts["check:workspaces"];
     if (scripts.check) scripts.check = scripts.check.replace(" && yarn check:workspaces", "");

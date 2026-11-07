@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
 import { denoNamedTests, hasTestsFolder, strayTests } from "../tests-layout.ts";
@@ -12,6 +12,44 @@ export interface PackageJson {
   publishConfig?: unknown;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
+  scripts?: Record<string, string>;
+}
+
+/** Files under `dir` (repo-relative) whose name matches, skipping node_modules. */
+function filesMatching(root: string, dir: string, name: RegExp): string[] {
+  const base = join(root, dir);
+  if (!existsSync(base)) return [];
+  return readdirSync(base, { recursive: true, encoding: "utf8" }).filter(
+    (f) => !f.split("/").includes("node_modules") && name.test(f),
+  );
+}
+
+/**
+ * The slow and e2e tiers fan out to the packages that declare them (test-tiers skill), so tests
+ * of either kind with no script to run them never run.
+ */
+function tierScripts(root: string, w: WorkspaceDir, pkg: PackageJson): Finding[] {
+  const scripts = pkg.scripts ?? {};
+  const out: Finding[] = [];
+  const slow = filesMatching(root, `${w.dir}/tests`, /\.slow\.test\.[cm]?[jt]sx?$/);
+  if (slow.length > 0 && !scripts["test:slow"])
+    out.push({
+      rule: "slow-script",
+      severity: "warning",
+      path: w.dir,
+      message: `${slow.length} *.slow.test.ts file(s) and no "test:slow" script, so they never run: add "test:slow": "SLOW_TESTS=1 vp test run --root ../.. ${w.dir}/" (or make them fast; test-tiers skill).`,
+      fixable: false,
+    });
+  const e2e = filesMatching(root, `${w.dir}/e2e`, /\.(spec|test)\.[cm]?[jt]sx?$/);
+  if (e2e.length > 0 && !scripts["test:e2e"])
+    out.push({
+      rule: "e2e-script",
+      severity: "warning",
+      path: w.dir,
+      message: `${e2e.length} e2e test file(s) in e2e/ and no "test:e2e" script, so they never run: add "test:e2e": "playwright test" (test-tiers skill).`,
+      fixable: false,
+    });
+  return out;
 }
 
 /** Internal dependencies that do not use `workspace:*` (manypkg's internal-mismatch). */
@@ -71,6 +109,7 @@ export function checkNode(root: string, w: WorkspaceDir, internal: ReadonlySet<s
       stray.length > 0,
     );
   else if (!hasTestsFolder(root, w.dir)) push("tests", "no tests/ folder.", "warning");
+  out.push(...tierScripts(root, w, pkg));
   if (!existsSync(join(root, w.dir, "README.md")))
     push("readme", "no README.md saying what it owns.", "warning");
   if (!existsSync(join(root, w.dir, "docs")))
