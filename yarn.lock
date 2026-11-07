@@ -63,6 +63,7 @@ __metadata:
   resolution: "@heygrady/pkg-doctor@workspace:packages/pkg-doctor"
   dependencies:
     "@heygrady/code-rules": "workspace:*"
+    "@heygrady/vibes-config": "workspace:*"
     gunshi: "npm:^0.37.3"
   bin:
     pkg-doctor: ./src/cli.ts
@@ -73,9 +74,16 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/publish@workspace:packages/publish"
   dependencies:
+    "@heygrady/vibes-config": "workspace:*"
     gunshi: "npm:^0.37.3"
   bin:
     vibes-publish: ./src/cli.ts
+  languageName: unknown
+  linkType: soft
+
+"@heygrady/vibes-config@workspace:*, @heygrady/vibes-config@workspace:packages/vibes-config":
+  version: 0.0.0-use.local
+  resolution: "@heygrady/vibes-config@workspace:packages/vibes-config"
   languageName: unknown
   linkType: soft
 
