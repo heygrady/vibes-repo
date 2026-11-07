@@ -75,6 +75,8 @@ history through your commits too. A fresh agent or one reused from last time wor
   does, fix and commit again.
 - **A hook says a gate went over its time budget:** the fast tests got slow. Mark or speed up
   the slow test (`test-tiers` skill) if it is quick; otherwise report it.
+- **A commit came out grouped wrong** (two packages in one): leave it, say so in your report, and
+  carry on, push included. That is within "good enough"; nobody rewrites it.
 - **`.git/index.lock` exists:** someone is mid-commit. Try again in a moment.
 - **Files change while you work:** another agent is still going. Commit what is there; the next
   pass gets the rest.
