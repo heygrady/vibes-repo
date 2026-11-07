@@ -24,5 +24,8 @@ What changes in the loop:
   3. Merge with a merge commit so the atomic commits survive. Agents merge their own PRs once CI
      is green and post the link.
   4. CI red: read the logs and fix the cause. Re-running is almost never the fix.
+  5. **Publish** is the landing ceremony on `main`: the changesets action opens a "version
+     packages" PR from the changesets the hooks kept, and merging it releases (the `publish`
+     skill, GitHub mode). Agents merge that PR only when the owner says it is time to release.
 - **Approval** is unchanged: the stop list in the work loop, plus whatever the team adds (CI and
   release workflows, repo settings). With two or more humans, either one's word clears an item.

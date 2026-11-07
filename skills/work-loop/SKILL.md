@@ -131,7 +131,12 @@ and carry on with the recommended path.
    commit keeps the atomic commits together), then `git worktree remove ../<repo>.<slug>` and
    `git branch -d <type>/<slug>`. If the merge refuses because of uncommitted files, run the
    commit pass first.
-6. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote.
+6. **Publish, when the owner says something is ready to release** (a model, a corpus version,
+   a package another repo pins): the `publish` skill, after the commit pass. It versions the
+   packages from their changesets (one `chore(version)` commit and tag per package) and
+   releases them. Most finishes skip this; versions iterate only here.
+7. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote; with
+   `--follow-tags` once the repo has version tags.
 
 ## 7. Final report
 
