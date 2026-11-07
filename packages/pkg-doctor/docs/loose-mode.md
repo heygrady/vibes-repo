@@ -24,6 +24,9 @@ no baseline file and no `off` entries it is strict mode.
   a required `reason` and `ticket` (else a `config` error, and nothing is turned off); a closed
   ticket warns. `fix` leaves a rule that is off alone. uv registration is one fix (member, root
   dependency and source together), so any of the three off for a folder stops it there.
+- **Neighbours:** a whole-tree reformat re-records the code-rules baseline, not this one, unless a
+  rule here counts something the formatter moved (toolchain skill, `references/reformat.md`);
+  oxlint findings go in `vp-lint.baseline.json` (`docs/adopting.md`, The lint baseline).
 - **Folders named** (`pkg-doctor check tools/x`): the debt line covers those folders only.
 - **Output:** `pkg-doctor: ok; legacy: 136 baselined in 94 workspaces; 4 rule(s) off (64
   finding(s))`, or the new findings and the same clauses after the counts.
