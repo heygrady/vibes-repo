@@ -18,9 +18,10 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
   [field notes](../../docs/field-notes.md).
 - Tone pass on `code-organization` and `toolchain` done 2026-11-06
   ([261106-workflow-skill-tone-pass](../tickets/closed/261106-workflow-skill-tone-pass.md)).
-- Opt-in diagnostic turn (work-loop step 8, `references/diagnostics.md`, reports in
-  `.devnotes/reports/`), turned on in football-scans. Owner: "Diagnostics is opt in but it's the best
-  way to improve the policy."
+- Opt-in diagnostic turn (work-loop step 8, `references/diagnostics.md`), on in football-scans
+  and text-geometry. Narrowed 2026-11-06: reports only when a skill got in the way, none from
+  commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
+  ([261106-workflow-diagnostics-triage](../tickets/closed/261106-workflow-diagnostics-triage.md)).
 - stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
 
 ## Proven, not yet integrated

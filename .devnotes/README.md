@@ -10,9 +10,10 @@ How work on vibes-repo is tracked. Conventions: [skills/work-loop/references/dev
 
 Ticket ids are `YYMMDD-<track>-<slug>`; one log file per day in `log/`.
 
-Diagnostic reports from customer repos land in `reports/` (`skills/work-loop/references/diagnostics.md`):
-one file per task. **They are only worth filing if they get used:** any agent starting work in
-vibes-repo first sweeps the reports with no `## Addressed` section (`grep -L "## Addressed"
-.devnotes/reports/*.md`): apply the small fixes to the skills, ticket the bigger ones, and add an
-`## Addressed` line to each report saying what changed (or "no change, because ..."). A theme seen
-in two or more reports goes in `docs/field-notes.md`.
+Diagnostic reports from customer repos land in `reports/`, one file per report, written only when
+a skill got in an agent's way (`skills/work-loop/references/diagnostics.md`). **The folder holds
+only open reports.** An agent about to change a skill reads the reports that name it first; when
+the folder passes about ten files, the next session here triages it. Each report is fixed (the
+skill changed), ticketed (the ticket states the finding), folded into `docs/field-notes.md` (a
+theme seen twice or more) or closed with no change, and then deleted in the same pass, with the
+log line saying which. Git history keeps it; there is no archive.
