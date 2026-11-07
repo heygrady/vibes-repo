@@ -49,6 +49,9 @@ history through your commits too. A fresh agent or one reused from last time wor
 6. **Commit.** `git add <paths>`, then `git commit`. Repeat until `git status --short` is empty.
 7. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. Diagnostic reports from other agents are files like any other: commit them.
+8. **Diagnostic report**, when the repo's `AGENTS.md` has `Diagnostics: on`: yes, commit passes
+   too. A few lines on what in this skill helped or got in the way
+   ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
 
 ## The edges
 
@@ -63,6 +66,4 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 ## Diagnostics
 
-If the repo's `AGENTS.md` says `Diagnostics: on`, the pass is not done until you have written the
-diagnostic turn's report, even a few lines
-([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
+Step 8 above. Every agent does it in a repo with `Diagnostics: on`, delegates included.
