@@ -46,5 +46,6 @@ happened. The files are the source of truth for where things stand.
 
 ## Diagnostics
 
-If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+No diagnostic report of your own: if this skill got in your way or said something wrong, put it
+in your report back, in a line; the agent that sent you files it when it is real
 ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
