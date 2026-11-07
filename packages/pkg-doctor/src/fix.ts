@@ -7,18 +7,28 @@ import { moveStrayTests } from "./tests-layout.ts";
 import type { PackageJson } from "./rules/index.ts";
 import { findWorkspaceDirs, readText } from "./workspaces.ts";
 
-const UV_RULES = ["uv-member", "uv-root-dependency", "uv-source"];
+const UV_RULES: readonly string[] = ["uv-member", "uv-root-dependency", "uv-source"];
 
-/** Apply every fixable finding (but those `skip` says to leave); return what was fixed, plus any part a fix had to leave (not fixable). */
+/**
+ * Apply every fixable finding (but those `skip` says to leave, and, when `rules` names some, only
+ * those rules); return what was fixed, plus any part a fix had to leave (not fixable). uv
+ * registration is one fix, so naming any `uv-*` rule selects all three.
+ */
 export function fixWorkspaces(
   root: string,
   only: readonly string[] = [],
   skip: (finding: Finding) => boolean = () => false,
+  rules: readonly string[] = [],
 ): Finding[] {
+  const uvWanted = rules.some((r) => UV_RULES.includes(r));
+  const wanted = (f: Finding): boolean =>
+    rules.length === 0 || rules.includes(f.rule) || (uvWanted && UV_RULES.includes(f.rule));
   // uv registration is one fix (member, root dependency, source together): any part off stops it.
   const uvOff = (f: Finding): boolean =>
     f.rule.startsWith("uv-") && UV_RULES.some((rule) => skip({ ...f, rule }));
-  const fixable = checkWorkspaces(root, only).filter((f) => f.fixable && !skip(f) && !uvOff(f));
+  const fixable = checkWorkspaces(root, only).filter(
+    (f) => f.fixable && wanted(f) && !skip(f) && !uvOff(f),
+  );
   const dirs = new Map(findWorkspaceDirs(root).map((d) => [d.dir, d]));
   const stale: string[] = [];
   const left: Finding[] = [];

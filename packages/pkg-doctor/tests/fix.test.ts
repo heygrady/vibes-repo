@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkWorkspaces, fixWorkspaces } from "../src/index.ts";
-import { ALPHA_PYPROJECT, healthyRepo } from "./fixtures.ts";
+import { ALPHA_PYPROJECT, healthyRepo, ROOT_PACKAGE } from "./fixtures.ts";
 
 describe("fixWorkspaces", () => {
   it("registers a Python package as member, root dependency and source", () => {
@@ -73,4 +73,67 @@ describe("fixWorkspaces", () => {
       "left in place: packages/alpha/src/alpha/sub/test_rel.py: relative imports; import by package name, then move it",
     ]);
   });
+
+  it("with rules named fixes only those: uv registration leaves stray tests where they are", () => {
+    const root = healthyRepo({
+      ...BETA,
+      "packages/lib/package.json": LIB_PACKAGE,
+      "packages/lib/README.md": "",
+      "packages/lib/docs/x.md": "",
+      "packages/lib/src/index.ts": "",
+      "packages/lib/src/index.test.ts": "",
+    });
+    // Any one uv-* rule selects the whole uv registration (member, root dependency, source).
+    const fixed = fixWorkspaces(root, [], () => false, ["uv-root-dependency"]);
+    expect(fixed.map((f) => f.rule).toSorted()).toEqual([
+      "uv-member",
+      "uv-root-dependency",
+      "uv-source",
+    ]);
+    expect(existsSync(join(root, "packages/lib/src/index.test.ts"))).toBe(true);
+    expect(checkWorkspaces(root).map((f) => f.rule)).toEqual(["tests-layout"]);
+  });
+
+  it("gives a root pyproject with no [project] table a whole one, so uv lock can read it", () => {
+    const root = healthyRepo({
+      ...BETA,
+      ".python-version": "3.12\n",
+      "package.json": ROOT_PACKAGE,
+      "pyproject.toml":
+        '[tool.uv]\ncache-dir = ".cache"\n\n[tool.uv.workspace]\nmembers = [\n  "packages/alpha",\n]\n\n[tool.uv.sources]\nalpha = { workspace = true }\n',
+    });
+    fixWorkspaces(root);
+    const toml = readFileSync(join(root, "pyproject.toml"), "utf8");
+    expect(toml).toMatch(
+      /^\[project\]\nname = "demo"\nversion = "0\.0\.0"\nrequires-python = ">=3\.12"\ndependencies = \[\n {2}"alpha",\n {2}"beta",\n\]\n/,
+    );
+    expect(toml).toContain('[tool.uv]\ncache-dir = ".cache"');
+    expect(checkWorkspaces(root)).toEqual([]);
+  });
+
+  it("names a nameless root [project] after the root package (scope dropped)", () => {
+    const root = healthyRepo({
+      ...BETA,
+      "package.json": JSON.stringify({ ...JSON.parse(ROOT_PACKAGE), name: "@me/My Repo" }),
+      "pyproject.toml":
+        '[project]\ndependencies = ["alpha"]\n\n[tool.uv.workspace]\nmembers = [\n  "packages/alpha",\n]\n',
+    });
+    fixWorkspaces(root);
+    const toml = readFileSync(join(root, "pyproject.toml"), "utf8");
+    expect(toml).toMatch(/^\[project\]\nname = "my-repo"\n/);
+  });
+});
+
+const BETA = {
+  "packages/beta/pyproject.toml": ALPHA_PYPROJECT.replaceAll("alpha", "beta"),
+  "packages/beta/src/beta/__init__.py": "",
+  "packages/beta/tests/x.py": "",
+  "packages/beta/README.md": "",
+  "packages/beta/docs/x.md": "",
+};
+
+const LIB_PACKAGE = JSON.stringify({
+  name: "@demo/lib",
+  type: "module",
+  exports: "./src/index.ts",
 });

@@ -1,6 +1,13 @@
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { formatArray, requirementName, section, stringArray, tableKeys } from "./toml.ts";
+import { basename, join } from "node:path";
+import {
+  formatArray,
+  requirementName,
+  section,
+  stringArray,
+  stringValue,
+  tableKeys,
+} from "./toml.ts";
 import { readText } from "./workspaces.ts";
 
 function replaceArray(toml: string, sectionName: string, key: string, items: string[]): string {
@@ -8,7 +15,9 @@ function replaceArray(toml: string, sectionName: string, key: string, items: str
   if (!found) {
     const sec = section(toml, sectionName);
     if (!sec) return `${toml.trimEnd()}\n\n[${sectionName}]\n${formatArray(key, items)}\n`;
-    return `${toml.slice(0, sec.start)}\n${formatArray(key, items)}${toml.slice(sec.start)}`;
+    const body = toml.slice(sec.start, sec.end).trimEnd();
+    const rest = toml.slice(sec.end).trimStart();
+    return `${toml.slice(0, sec.start)}${body}\n${formatArray(key, items)}\n${rest ? `\n${rest}` : ""}`;
   }
   return toml.slice(0, found.span.start) + formatArray(key, items) + toml.slice(found.span.end);
 }
@@ -22,9 +31,44 @@ function addSource(toml: string, name: string): string {
   return `${toml.slice(0, sec.start)}${body}\n${line}\n\n${toml.slice(sec.end).trimStart()}`;
 }
 
+/** A PEP 508 name for the root project: the root package.json's name, else the folder's. */
+function rootProjectName(root: string): string {
+  const pkg = JSON.parse(readText(root, "package.json") || "{}") as { name?: string };
+  const raw = (pkg.name ?? basename(root)).replace(/^@[^/]+\//, "");
+  return (
+    raw
+      .toLowerCase()
+      .replaceAll(/[^a-z0-9._-]+/g, "-")
+      .replaceAll(/^[^a-z0-9]+|[^a-z0-9]+$/g, "") || "workspace"
+  );
+}
+
+/**
+ * uv needs `project.name` once a `[project]` table exists (`uv lock` fails without it), and the
+ * root dependencies live there. A root with only `[tool.uv]` tables gets a whole `[project]` at
+ * the top: name, version and, from `.python-version`, requires-python. One with a nameless
+ * `[project]` gets the name.
+ */
+function ensureRootProject(root: string, toml: string): string {
+  const sec = section(toml, "project");
+  const name = `name = "${rootProjectName(root)}"`;
+  if (sec) {
+    if (stringValue(toml, "project", "name") !== undefined) return toml;
+    return `${toml.slice(0, sec.start)}\n${name}${toml.slice(sec.start)}`;
+  }
+  const python = /^(\d+\.\d+)/.exec(readText(root, ".python-version").trim())?.[1];
+  const lines = [
+    "[project]",
+    name,
+    'version = "0.0.0"',
+    ...(python ? [`requires-python = ">=${python}"`] : []),
+  ];
+  return `${lines.join("\n")}\n\n${toml.trimStart()}`;
+}
+
 /** Register a Python workspace in the root pyproject: member, root dependency, uv source. */
 export function registerPython(root: string, dir: string, name: string): void {
-  let toml = readText(root, "pyproject.toml");
+  let toml = ensureRootProject(root, readText(root, "pyproject.toml"));
   const members = stringArray(toml, "tool.uv.workspace", "members")?.items ?? [];
   if (!members.includes(dir))
     toml = replaceArray(toml, "tool.uv.workspace", "members", [...members, dir].toSorted());

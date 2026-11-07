@@ -7,13 +7,24 @@ version (cli-feature skill).
 | Command                                  | What it does                                            |
 | ---------------------------------------- | ------------------------------------------------------- |
 | `pkg-doctor [check] [<dir>...]`          | findings for the repo, or only these folders; no command, or folders in its place, means check |
-| `pkg-doctor fix [<dir>...]`              | apply the fixable findings, then list what is left by hand |
+| `pkg-doctor fix [<dir>...] [--rule <rule>...]` | apply the fixable findings (only those rules, with `--rule`), then list what is left by hand |
 | `pkg-doctor baseline [--init [--ticket <id>] [--force]]` | tighten the legacy baseline, or record it ([loose-mode.md](loose-mode.md)) |
 | `pkg-doctor new <kind> <dir> -d "..." [--dry-run]` | a new workspace on policy (`create.ts`, `templates/`) |
 | `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`               |
 
 `--config <file>` on `check`, `fix` and `baseline` reads `pkg-doctor.json` from there, with the
 baseline beside it, so a repo can be measured without writing into it.
+
+`fix --rule <rule>` (repeatable) fixes only those rules, so a legacy repo can take one fix at a
+time: `--rule uv-member` registers Python workspaces and moves no tests. uv registration is one
+fix, so any `uv-*` rule selects all three parts. A rule name not in the README's table is a usage
+error.
+
+Registering a Python workspace writes the root `pyproject.toml`. A root with only `[tool.uv]`
+tables gets a whole `[project]` at the top (name from the root `package.json`, scope dropped,
+else the folder; `version = "0.0.0"`; `requires-python` from `.python-version`), and a nameless
+`[project]` gets the name: uv refuses a `[project]` without one (`uv lock`: "`project.name` field
+is not set").
 
 `new` registers what it makes: a Python workspace with uv (member, root dependency, uv source), a
 `ts-cli` tool with the root as a `"<name>": "workspace:*"` devDependency so `yarn <bin>` runs it.
@@ -22,7 +33,7 @@ baseline beside it, so a repo can be measured without writing into it.
 - **stdout:** the findings, the fix report, or what `new` made. **stderr:** usage and failure
   messages, `pkg-doctor: <why>`.
 - **Exit codes:** 0 done (check: no errors), 1 check found errors, `new` failed (the folder
-  exists) or `baseline` could not write (one exists without `--force`, or none to tighten), 2 usage: an unknown command or flag, an extra argument, `new` without a kind and a
+  exists) or `baseline` could not write (one exists without `--force`, or none to tighten), 2 usage: an unknown command, flag or `--rule`, an extra argument, `new` without a kind and a
   folder or with an unknown kind, a folder or a `--config` that does not exist (`no such folder`, `no such config`, so a typo is
   not reported as "ok").
 
