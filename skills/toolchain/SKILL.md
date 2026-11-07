@@ -1,6 +1,6 @@
 ---
 name: toolchain
-description: The portable monorepo rigging used across vibes-style repos - Vite+ (vp) for TypeScript format/lint/type-check/test, Yarn 4 workspaces, a uv workspace for Python with ruff, ty and pytest, the apps/packages/tools layout, root commands, adding a workspace, and the .local/.archive storage layout. Use when setting up or changing a repo's toolchain, adding a TS or Python workspace, wiring yarn check/test/format, or when a check or test command misbehaves.
+description: The portable monorepo rigging used across vibes-style repos - Vite+ (vp) for TypeScript format/lint/type-check/test, Yarn 4 workspaces, a uv workspace for Python with ruff, ty and pytest, the apps/packages/tools layout, root commands, adding a workspace, and the .local/.archive storage layout. Use when setting up or changing a repo's toolchain, adding a TS or Python workspace, wiring the root commands (fmt, check, test, build, dev) or a package's scripts, running one test or one package, or when a check or test command misbehaves.
 ---
 
 # Toolchain
@@ -11,8 +11,9 @@ One layout and one set of commands for TypeScript and Python in the same repo. A
 ## The happy path
 
 - New machine or fresh clone: `yarn && uv sync`, then `yarn check && yarn test`.
-- While working: `yarn format` whenever you like (it is always safe), `yarn check` and
-  `yarn test` before you finish.
+- While working: the focused test for what you are editing (`yarn test:ts packages/x`,
+  `yarn test:py packages/x/tests/test_a.py::test_b`), `yarn fmt` whenever you like (always
+  safe), and `yarn check && yarn test` before you finish.
 - Run tools through the repo: `yarn <bin>` or `yarn workspace <name> <script>` for node, `uv run
   <cmd>` for Python. That way you get the repo's pinned versions and config.
 - New package: `yarn new` if the repo has it, otherwise "Adding a workspace" below.
@@ -105,11 +106,6 @@ once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The po
 
 `VIBES_HOOKS=off git commit ...` skips the hooks for the rare commit that needs it.
 
-## Test tiers
-
-`yarn test` is the fast tier: every commit, seconds. `yarn test:slow` is the slow tier
-(`@pytest.mark.slow`, `*.slow.test.ts`), run as a gate at set points: the `test-tiers` skill.
-
 ## Versions
 
 Nobody picks version numbers: conventional commits decide them, lerna-style, and changesets
@@ -131,17 +127,23 @@ version (tag `<folder>@<version>`, else the commit that set it), as a
 
 ## Root commands
 
-| Command       | What it does                                                    |
-| ------------- | --------------------------------------------------------------- |
-| `yarn`        | install node deps                                               |
-| `uv sync`     | install Python deps and every workspace member                  |
-| `yarn format` | `vp fmt && uv run ruff check --fix && uv run ruff format`       |
-| `yarn check`  | `vp check`, then `uv run ruff check`, `ruff format --check`, `ty check` |
-| `yarn test`   | `vp test` and `uv run pytest`: the fast tier                    |
-| `yarn test:slow` | the slow tier (`SLOW_TESTS=1 vp test`, `pytest -m slow`)     |
+Every repo has the same root scripts, with `:ts` and `:py` parts where it has both languages;
+below the root, the native patterns of Yarn, Vite+, uv, vitest and pytest. The contract, the
+focused-test recipes and what a package provides: [references/commands.md](references/commands.md).
 
-`yarn check` and `yarn test` are the work loop's step 3. Repos add their own (`check:deno`,
-`check:rules`, `build`) under the same two names.
+| Command          | What it does                                                            |
+| ---------------- | ----------------------------------------------------------------------- |
+| `yarn && uv sync`| install node deps, then Python deps and every workspace member          |
+| `yarn fmt`       | fix everything auto-fixable (`vp check --fix`, `ruff check --fix`, `ruff format`) |
+| `yarn check`     | the gate: `vp check`, ruff, `ty check`, then code-rules and pkg-doctor  |
+| `yarn test`      | the fast tier, both languages; `yarn test:slow` the slow tier (`test-tiers` skill) |
+| `yarn build`     | every workspace's `build`, in dependency order                          |
+| `yarn dev`       | the app stack and the watch builds of its packages                      |
+
+`yarn check` and `yarn test` are the work loop's step 3. Names follow the ecosystem (Vite+,
+then Deno, Cargo, then Yarn, uv, ty, ruff, tsc). **The operator owns dev servers**: agents use
+the running one or ask, and never start, keep or kill one (references/commands.md, Who owns
+the dev server).
 
 ## Adding a workspace
 
