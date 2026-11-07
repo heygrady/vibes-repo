@@ -39,7 +39,8 @@ smaller, and is gone or demoted to a plain module when the last pass lands.
 5. **Update every caller in the same pass**, including tests, mocks and patches, entry points and
    anything that loads the file by path. No re-export left at the old address. Add to the entry
    file only what other workspaces really use.
-6. **Split the tests to mirror the modules**: one test file per module or behavior. A test that
+6. **Split the tests to mirror the modules**: one test file per module or behavior, in `tests/`
+   at the path that mirrors `src/` (toolchain skill, Tests). A test that
    touches several modules goes with the one whose result it asserts. Shared fixtures go in
    `conftest.py` (Python) or a `fixtures.ts` next to the tests; a constant used by one test stays
    with it. Moving tests is just a move (test runners collect by folder), so only docs name them.
