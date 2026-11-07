@@ -1,0 +1,40 @@
+# vibes.json (`vibes.schema.json`, `src/config.ts`, `src/schema.ts`, `src/homes.ts`)
+
+One root file for the decisions about the repo that have no other home. Owner, 2026-11-07:
+"Rely on natural configs for viteplus and whatever other decisions, do not gobble config that
+naturally lives elsewhere, but add a config contract for the repo level decisions." JSON, not
+TS: no code in repo config.
+
+## Sections
+
+| Key            | Required | What it holds                                                                 | Read by |
+| -------------- | -------- | ----------------------------------------------------------------------------- | ------- |
+| `kind`         | yes      | `standards`, `template`, `library`, `app`, `workbench`                        | agents-doctor, repo-create |
+| `visibility`   | yes      | `private` (the default) or `public` (the owner's repo-level decision)         | cross-repo, agents-doctor |
+| `publish`      | yes      | `strategy` (`none`, `tags`, `registry`), `push`, `remote`, `destinations`     | vibes-publish release, publish skill |
+| `crossRepo`    | no       | `pin`: the backend (`git`, `index`) and index for `pkg-doctor pin`            | pkg-doctor pin |
+| `apps`         | no       | per `apps/<name>`: `host`, `project`, `environments`, `docs`                  | publish skill (deploys) |
+| `environments` | yes      | `<class>` or `<class>:<name>` entries with that class's facts                 | the no-op helper, job skills |
+| `admission`    | no       | the booking `ledger`, `resources` (busy line, environment, sharedWith), docs  | work-loop (shared resources) |
+| `archive`      | no       | `root` (`.archive`), `target`, docs                                           | toolchain storage |
+| `index`        | no       | `models`: the model packages (name, path, docs)                               | model-package skill |
+
+Facts per class (the schema has each): `local` memory, budget, reserve, disk floor,
+accelerator, hosts; `worker` host (required), scheduler, queue, gpu, gpuMemoryGiB, sharedWith;
+`cloud` provider (required), priceCeilingPerHour, `needsGo: true`; `ci` runners, workflows;
+`app` docs only (targets are in `apps`); `agent` providers. Every entry may have `docs` (a
+pointer, repo-relative or `~/`) and `notes`.
+
+## Rules
+
+- **The schema is the one source.** `validate` walks it (type, enum, const, properties,
+  required, patternProperties, additionalProperties, items, minimum, minLength, `$ref`), so
+  there is no second copy of the rules and no ajv to install. Unknown keys are errors.
+- **The class names live in `src/classes.ts` and the schema's `environments` keys**; a test
+  holds them equal, and the Python package's `CLASSES` too. A rename is those three lines.
+- **Point, never copy.** `NATURAL_HOMES` maps the keys that belong elsewhere (`scripts`,
+  `workspaces`, `tsconfig`, `ruff`, `slurm`, `partitions`...) to their home, so pkg-doctor can
+  say where a copied key lives. A top-level `name` is the repo's (package.json); a model's
+  `name` is not.
+- **Reading never throws** on a bad file: `readVibesConfig` returns `missing`, a JSON error,
+  or the schema errors by path; `vibesConfigOrUndefined` is for callers with a default.

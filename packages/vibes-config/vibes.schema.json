@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heygrady.github.io/vibes-repo/vibes.schema.json",
+  "title": "vibes.json",
+  "description": "Repo-level decisions for a vibes-style repo that live nowhere else. Points at natural homes (package.json, pyproject.toml, uv.lock, tsconfig, Vite+ config, Slurm), never copies them. Reader and checks: @heygrady/vibes-config; pkg-doctor validates it.",
+  "type": "object",
+  "required": ["kind", "visibility", "publish", "environments"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "kind": {
+      "description": "What the repo is: the standards repo, the repo template, a library, an app, or a data workbench.",
+      "enum": ["standards", "template", "library", "app", "workbench"]
+    },
+    "visibility": {
+      "description": "Private by default; public only by the owner's repo-level decision. Its packages take this visibility.",
+      "enum": ["private", "public"]
+    },
+    "publish": { "$ref": "#/$defs/publish" },
+    "crossRepo": { "$ref": "#/$defs/crossRepo" },
+    "apps": {
+      "description": "Deployment targets per app, keyed by the app's folder (apps/<name>). Runs in the app class.",
+      "type": "object",
+      "patternProperties": { "^apps/[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/app" } },
+      "additionalProperties": false
+    },
+    "environments": {
+      "description": "The environment classes this repo supports, keyed <class> or <class>:<name> (worker:5090). A class not listed here is refused by the no-op helper.",
+      "type": "object",
+      "patternProperties": {
+        "^local(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/local" },
+        "^worker(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/worker" },
+        "^cloud(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/cloud" },
+        "^ci(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/ci" },
+        "^app(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/appClass" },
+        "^agent(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/agent" }
+      },
+      "additionalProperties": false
+    },
+    "admission": { "$ref": "#/$defs/admission" },
+    "archive": { "$ref": "#/$defs/archive" },
+    "index": { "$ref": "#/$defs/index" }
+  },
+  "$defs": {
+    "docs": {
+      "description": "A pointer to the natural home of the details: a repo-relative path, or ~/ for another repo.",
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": { "description": "One line for people.", "type": "string" },
+    "hosts": {
+      "description": "Hostnames (short or tailnet) of the machines in this environment, used by detection.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "publish": {
+      "description": "The publishing strategy the publish skill reads.",
+      "type": "object",
+      "required": ["strategy"],
+      "additionalProperties": false,
+      "properties": {
+        "strategy": {
+          "description": "none: never versioned; tags: versions and tags only (local); registry: tags plus release:destinations.",
+          "enum": ["none", "tags", "registry"]
+        },
+        "push": {
+          "description": "vibes-publish release pushes HEAD and tags (the backup) without --push.",
+          "type": "boolean"
+        },
+        "remote": { "description": "The remote to push; default origin.", "type": "string" },
+        "destinations": {
+          "description": "Where releases go. The commands live in package.json's release:destinations script; this names them.",
+          "type": "array",
+          "items": { "enum": ["tags", "github-packages", "git-tag", "py-index", "app-hosts"] }
+        }
+      }
+    },
+    "crossRepo": {
+      "description": "How this repo consumes other repos' packages (cross-repo skill).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pin": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "backend": {
+              "description": "git: a git source at the <folder>@<version> tag (default); index: a private index (future).",
+              "enum": ["git", "index"]
+            },
+            "index": {
+              "description": "The [[tool.uv.index]] name for the index backend.",
+              "type": "string"
+            },
+            "indexUrl": { "description": "Its URL, for the first pin.", "type": "string" }
+          }
+        }
+      }
+    },
+    "app": {
+      "type": "object",
+      "required": ["host"],
+      "additionalProperties": false,
+      "properties": {
+        "host": { "enum": ["cloudflare", "vercel", "firebase", "github-pages", "none"] },
+        "project": { "description": "The project name at the host.", "type": "string" },
+        "environments": {
+          "description": "The host's deploy environments (preview, production).",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "docs": { "$ref": "#/$defs/docs" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+    "local": {
+      "description": "The developer's machine: immediate, memory-capped, shared by several agent sessions.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "memoryGiB": { "description": "The machine's memory.", "type": "number", "minimum": 0 },
+        "memoryBudgetGiB": {
+          "description": "What one heavy job may take.",
+          "type": "number",
+          "minimum": 0
+        },
+        "reserveGiB": {
+          "description": "Memory left free for the owner and other sessions.",
+          "type": "number",
+          "minimum": 0
+        },
+        "diskFreeGiB": {
+          "description": "Free disk to keep on the internal drive.",
+          "type": "number",
+          "minimum": 0
+        },
+        "accelerator": { "enum": ["mps", "cuda", "cpu"] },
+        "hosts": { "$ref": "#/$defs/hosts" },
+        "docs": { "$ref": "#/$defs/docs" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+    "worker": {
+      "description": "A job server you own on your private network: queued, minutes.",
+      "type": "object",
+      "required": ["host"],
+      "additionalProperties": false,
+      "properties": {
+        "host": { "description": "Its name on the tailnet.", "type": "string" },
+        "scheduler": { "enum": ["slurm", "none"] },
+        "queue": {
+          "description": "The queue or partition jobs go to (the Slurm config itself stays in Slurm).",
+          "type": "string"
+        },
+        "gpu": { "type": "string" },
+        "gpuMemoryGiB": { "type": "number", "minimum": 0 },
+        "sharedWith": {
+          "description": "Other repos that book it.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "hosts": { "$ref": "#/$defs/hosts" },
+        "docs": { "$ref": "#/$defs/docs" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+    "cloud": {
+      "description": "Rented compute placed on demand: minutes to place, billed per hour, needs the owner's go.",
+      "type": "object",
+      "required": ["provider"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "enum": ["runpod"] },
+        "priceCeilingPerHour": {
+          "description": "USD per hour above which a placement needs a fresh go.",
+          "type": "number",
+          "minimum": 0
+        },
+        "needsGo": {
+          "description": "Every run needs the owner's go (stop list: money). Always true.",
+          "const": true
+        },
+        "docs": { "$ref": "#/$defs/docs" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+    "ci": {
+      "description": "Checks and gates: seconds, never heavy.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runners": {
+          "type": "array",
+          "items": { "enum": ["hooks", "github-actions"] }
+        },
+        "workflows": {
+          "description": "Pointers to the workflow files.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "docs": { "$ref": "#/$defs/docs" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+    "appClass": {
+      "description": "A deployed app's runtime: request time, reads published data, never trains or labels. Targets are in apps.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "docs": { "$ref": "#/$defs/docs" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+    "agent": {
+      "description": "Hosted model calls driven by CLI or SDK: per request, spends a quota.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "providers": {
+          "description": "codex, agy, claude-sdk...",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "docs": { "$ref": "#/$defs/docs" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+    "admission": {
+      "description": "Shared-resource admission: where busy and booking lines go, and the protocol's home.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ledger": {
+          "description": "The log where booking lines are written and read (a folder of daily logs).",
+          "type": "string"
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "busyLine": {
+                "description": "The line that books it, as written in the ledger.",
+                "type": "string"
+              },
+              "environment": {
+                "description": "The environments key it guards (worker:5090).",
+                "type": "string"
+              },
+              "sharedWith": { "type": "array", "items": { "type": "string" } },
+              "docs": { "$ref": "#/$defs/docs" }
+            }
+          }
+        },
+        "docs": { "$ref": "#/$defs/docs" }
+      }
+    },
+    "archive": {
+      "description": "The archive root: final outputs and data that cannot be rebuilt (toolchain skill, storage).",
+      "type": "object",
+      "required": ["root"],
+      "additionalProperties": false,
+      "properties": {
+        "root": { "description": "The repo-relative link (.archive).", "type": "string" },
+        "target": { "description": "Where the link points.", "type": "string" },
+        "docs": { "$ref": "#/$defs/docs" }
+      }
+    },
+    "index": {
+      "description": "Entries other skills read.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "models": {
+          "description": "Model packages (model-package skill): one per model or family.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "path"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "path": { "description": "The workspace folder.", "type": "string" },
+              "docs": { "$ref": "#/$defs/docs" },
+              "notes": { "$ref": "#/$defs/notes" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

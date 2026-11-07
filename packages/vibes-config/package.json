@@ -1,0 +1,11 @@
+{
+  "name": "@heygrady/vibes-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The vibes.json contract: its JSON Schema, the reader, the environment classes and the explicit no-op helper",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vibes.schema.json": "./vibes.schema.json"
+  }
+}
