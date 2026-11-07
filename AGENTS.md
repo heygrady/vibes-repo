@@ -48,7 +48,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | Workspace             | Owns                                                              | May depend on |
 | --------------------- | ----------------------------------------------------------------- | ------------- |
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`), and loose mode's baseline and `off` primitives | —             |
-| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout; `fix`, `new` and `new-repo` (`pkg-doctor`) | code-rules |
+| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout; `fix`, `new`, `new-repo`; cross-repo `link`, `pin`, `links` (`pkg-doctor`) | code-rules |
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | publish |
 | `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | —   |
 
