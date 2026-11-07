@@ -20,13 +20,16 @@ Stop, file the ticket on the owning track, and tell the operator in one short me
 forward as is:
 
 ```text
-Please pass this message to the <track> track agent:
+Please pass this message to whoever is working the <track> track in <repo>:
 
 > For the <track> track, <ticket link> explains an issue that needs attention: <a brief
 > explanation of what is broken>. <A broad description of the ticketed solution.>
 ```
 
-Then wait for the operator, or carry on with work the breakage does not touch.
+Then wait for the operator, or carry on with work the breakage does not touch. The operator
+routes it: they know which session holds which tracks (it may be one session holding them all).
+A handoff to another repo works the same way: group the items by track, and address the message
+to that repo's active session, not to one agent per track.
 
 ## How to behave
 

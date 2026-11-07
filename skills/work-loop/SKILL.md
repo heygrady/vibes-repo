@@ -56,9 +56,10 @@ is red or open. Small notes (one log line) you can just write.
 - Start from the ticket you were given, or find the one that fits (`.devnotes/board.md`, the
   track's **Now**). Anything bigger than a quick fix gets a ticket; file one if none fits. A quick
   fix needs only the log line and the commit.
-- Read the track the ticket names. A track is roughly one agent's long-running lane, and its Now
-  says what is in flight there. Other agents may be working in this same tree on other tracks
-  right now.
+- Read the track the ticket names; its Now says what is in flight there. A track is an area of
+  work, not an agent: one session may hold several tracks, and that shifts as work moves. Work
+  in your repo whose track's Now shows nothing in flight is yours to take; don't ask which
+  agent owns it. Other sessions may be working in this same tree right now.
 - Add a line to today's log: what you are starting, on which track.
 
 Conventions for tickets, tracks, board, log and projects: [references/devnotes.md](references/devnotes.md).

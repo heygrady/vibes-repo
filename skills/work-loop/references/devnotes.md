@@ -23,8 +23,9 @@ log/<YYYY-MM-DD>.md      daily notes
 
 ## Tracks
 
-A track is a durable area of work, and loosely one agent session's lane: several agents can work
-in one tree at once because each stays on its track. A long session may straddle tracks. Tracks
+A track is a durable area of work, not an agent. Several sessions can work in one tree at once
+because each says on its tracks' Now what it has in flight; one session may hold several tracks,
+or all of them, and that shifts as work moves. Tracks
 organize work and make the in-flight state visible; they never fence it, and any agent may fix
 anything.
 
