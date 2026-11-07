@@ -22,5 +22,5 @@ export { BUMP_BY_TYPE, bumpOf, effectiveBump, highest, nextVersion } from "./pol
 export type { Bump } from "./policy.ts";
 export { release } from "./release.ts";
 export type { ReleaseOptions } from "./release.ts";
-export { applyVersions, describePlan, planVersions } from "./version.ts";
+export { applyVersions, describePlan, describePlans, planVersions } from "./version.ts";
 export type { PlannedVersion, VersionOptions } from "./version.ts";

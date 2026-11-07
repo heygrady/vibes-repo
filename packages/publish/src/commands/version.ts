@@ -1,7 +1,6 @@
 import { define } from "gunshi";
 import { repoRoot } from "../git.ts";
-import { applyVersions, planVersions } from "../version.ts";
-import { printPlan } from "./status.ts";
+import { applyVersions, describePlans, planVersions } from "../version.ts";
 
 export default define({
   args: {
@@ -15,12 +14,8 @@ export default define({
   },
   run: ({ values }) => {
     const root = repoRoot();
-    if (values["dry-run"]) return printPlan(root);
     const plan = planVersions(root);
-    console.log(
-      plan.length > 0
-        ? applyVersions(root, plan, { commit: values.commit }).join("\n")
-        : "nothing to version",
-    );
+    if (values["dry-run"] || plan.length === 0) return console.log(describePlans(plan));
+    console.log(applyVersions(root, plan, { commit: values.commit }).join("\n"));
   },
 });

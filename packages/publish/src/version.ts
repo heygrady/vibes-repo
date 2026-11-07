@@ -49,6 +49,11 @@ export function describePlan(v: PlannedVersion): string {
   return `${v.pkg.folder} ${v.pkg.version} -> ${v.to} (${v.bump}) from ${from}`;
 }
 
+/** What the version step would do, one line per package (`status`, `version --dry-run`). */
+export function describePlans(plan: readonly PlannedVersion[]): string {
+  return plan.length > 0 ? plan.map(describePlan).join("\n") : "nothing to version";
+}
+
 export interface VersionOptions {
   /** Commit and tag each package (default). CI passes false: the changesets action commits. */
   readonly commit?: boolean;
