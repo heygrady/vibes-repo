@@ -41,3 +41,9 @@ The [README](../README.md) lists what errors and what warns. The config details:
   convenience layer cannot grow back (toolchain skill, `references/commands.md`, "Scripts and
   tasks: what earns a name"). A legacy repo's existing sprawl goes in its baseline, keyed
   `root-scripts script <name>` on the manifest, and shrinks as tasks are documented and deleted.
+- **Root fan-outs** (`src/rules/fanout.ts`): the root `test:slow` and `test:e2e` have no root
+  runner; they fan out to the packages that declare them (test-tiers skill), following
+  `yarn <script>` calls into the root's parts. A `yarn workspaces foreach ... run <script>` whose
+  colon-named script the root declares and no workspace does is an error: Yarn's cross-workspace
+  fallback runs the root's script in every workspace and it never ends. A root tier that runs
+  `vp test`, `vitest` or `playwright test` itself warns (`pytest -m slow` is Python's fan-out).

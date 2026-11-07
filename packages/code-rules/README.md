@@ -21,6 +21,7 @@ code-rules baseline --init       # a legacy repo: record today's debt once; then
 | `ownership-map`        | warning         | a workspace with no row in the ownership map                             |
 | `agents-md`            | error / warning | an AGENTS.md naming a `yarn` script, `deno task` or link that does not exist; over budget (150 root, 60 nested); a nested one with no `CLAUDE.md` beside it |
 | `root-scripts`         | error           | a root `package.json` script or `deno.json` task outside the command contract (or a part of one, `check:py`) that the root AGENTS.md does not list |
+| `root-fanout`          | error / warning | a root `test:slow` or `test:e2e` fan-out to a colon script no workspace declares (it recurses: error), or one that runs a test runner itself (warning) |
 | `config`               | error / warning | a broken `off` entry or baseline; an `off` whose ticket has closed       |
 
 A workspace is a folder with `package.json`, `pyproject.toml` or `deno.json` (a Deno member:
