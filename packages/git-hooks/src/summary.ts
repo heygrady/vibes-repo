@@ -36,7 +36,7 @@ export function summarize(r: GateResult): string[] {
   if (r.timedOut)
     return [
       `✗ ${r.name}: over the time budget, stopped after ${time}. Run it yourself;`,
-      `  slow tests belong in the slow tier (test-tiers skill). Log: ${r.log}`,
+      `  speed up the slow tests (test-tiers skill). Log: ${r.log}`,
     ];
   if (r.ok) {
     const warnings = all.filter((l) => WARNING.test(l)).slice(0, 5);
