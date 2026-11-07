@@ -1,0 +1,45 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import type { Finding } from "../finding.ts";
+import { hasTests } from "../tests-folder.ts";
+import { section, sectionText, stringValue } from "../toml.ts";
+import { moduleName, readText, type WorkspaceDir } from "../workspaces.ts";
+
+/** A Python workspace: src/<module>/ layout, tests, README, a build backend, requires-python. */
+export function checkPython(root: string, w: WorkspaceDir): Finding[] {
+  if (!w.hasPyproject || w.hasPackageJson) return [];
+  const toml = readText(root, `${w.dir}/pyproject.toml`);
+  const name = w.name ?? "";
+  const module = moduleName(name);
+  const out: Finding[] = [];
+  const warn = (rule: string, message: string): void => {
+    out.push({ rule, severity: "warning", path: w.dir, message, fixable: false });
+  };
+  if (!name) warn("python-name", "pyproject.toml has no [project] name.");
+  if (!existsSync(join(root, w.dir, "src", module, "__init__.py")))
+    warn(
+      "python-layout",
+      `no src/${module}/__init__.py: move the code into src/${module}/ (package-doctor skill, flat to src).`,
+    );
+  const virtual = /^package\s*=\s*false/m.test(sectionText(toml, "tool.uv"));
+  if (!section(toml, "build-system") && !virtual)
+    out.push({
+      rule: "python-build",
+      severity: "error",
+      path: w.dir,
+      message:
+        "no [build-system] and no [tool.uv] package = false: uv will try to build it with setuptools. Add a backend, or mark it virtual.",
+      fixable: false,
+    });
+  else if (virtual)
+    warn(
+      "python-virtual",
+      "virtual member ([tool.uv] package = false): registered, not importable by name. Fine for scripts; packages get src/ and a backend.",
+    );
+  if (!stringValue(toml, "project", "requires-python"))
+    warn("python-requires", "no requires-python; copy the root's.");
+  if (!hasTests(root, w.dir)) warn("tests", "no tests (tests/, test/ or test_*.py in src/).");
+  if (!existsSync(join(root, w.dir, "README.md")))
+    warn("readme", "no README.md saying what it owns.");
+  return out;
+}

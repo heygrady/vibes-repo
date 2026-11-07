@@ -1,0 +1,48 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { formatArray, requirementName, section, stringArray, tableKeys } from "./toml.ts";
+import { readText } from "./workspaces.ts";
+
+function replaceArray(toml: string, sectionName: string, key: string, items: string[]): string {
+  const found = stringArray(toml, sectionName, key);
+  if (!found) {
+    const sec = section(toml, sectionName);
+    if (!sec) return `${toml.trimEnd()}\n\n[${sectionName}]\n${formatArray(key, items)}\n`;
+    return `${toml.slice(0, sec.start)}\n${formatArray(key, items)}${toml.slice(sec.start)}`;
+  }
+  return toml.slice(0, found.span.start) + formatArray(key, items) + toml.slice(found.span.end);
+}
+
+function addSource(toml: string, name: string): string {
+  if (tableKeys(toml, "tool.uv.sources").includes(name)) return toml;
+  const line = `${name} = { workspace = true }`;
+  const sec = section(toml, "tool.uv.sources");
+  if (!sec) return `${toml.trimEnd()}\n\n[tool.uv.sources]\n${line}\n`;
+  const body = toml.slice(sec.start, sec.end).trimEnd();
+  return `${toml.slice(0, sec.start)}${body}\n${line}\n\n${toml.slice(sec.end).trimStart()}`;
+}
+
+/** Register a Python workspace in the root pyproject: member, root dependency, uv source. */
+export function registerPython(root: string, dir: string, name: string): void {
+  let toml = readText(root, "pyproject.toml");
+  const members = stringArray(toml, "tool.uv.workspace", "members")?.items ?? [];
+  if (!members.includes(dir))
+    toml = replaceArray(toml, "tool.uv.workspace", "members", [...members, dir].toSorted());
+  const deps = stringArray(toml, "project", "dependencies")?.items ?? [];
+  if (!deps.map(requirementName).includes(name))
+    toml = replaceArray(toml, "project", "dependencies", [...deps, name].toSorted());
+  toml = addSource(toml, name);
+  writeFileSync(join(root, "pyproject.toml"), toml);
+}
+
+/** Drop uv members whose folder no longer has a pyproject.toml. */
+export function dropMembers(root: string, stale: readonly string[]): void {
+  const toml = readText(root, "pyproject.toml");
+  const members = stringArray(toml, "tool.uv.workspace", "members")?.items ?? [];
+  const kept = members.filter((m) => !stale.includes(m));
+  if (kept.length !== members.length)
+    writeFileSync(
+      join(root, "pyproject.toml"),
+      replaceArray(toml, "tool.uv.workspace", "members", kept),
+    );
+}
