@@ -119,6 +119,10 @@ Reorganizing as the domain becomes clear is the point.
 - Internal moves only change the entry file's `from` paths.
 - Renaming a public name of a **published** package is a breaking change (major version), not an
   alias.
+- **Prove a moved module loads with type checks and the import graph** (`tsc --noEmit`, `vp check`,
+  `ty`, `deno info`), never by importing or running it: a module without a main guard runs its
+  work on import, and has overwritten real data that way. A CLI entry module needs the guard
+  (`import.meta.main` in TS, `if __name__ == "__main__":` in Python).
 - A move that touches many callers is a repo job (`work-loop`, step 1a): schedule it, announce
   it, land it in small green passes.
 
