@@ -78,7 +78,7 @@ Run it from the repo root. It edits Markdown only, unless a rule moves into a pa
    findings: `yarn check:rules`, or in a repo without Yarn
    `node ~/projects/vibes-repo/packages/code-rules/src/cli.ts 2>&1 | grep -A1 agents-md`
    (commands that do not exist, broken links, budgets, missing `CLAUDE.md`). Read the root
-   `package.json` scripts (or `deno.json` tasks). Compare `ls .agents/skills` with
+   `package.json` scripts (and, in a legacy Deno-first repo, its `deno.json` tasks). Compare `ls .agents/skills` with
    `ls ~/projects/vibes-repo/skills`: a missing link is added here, in this pass
    (`ln -s ~/projects/vibes-repo/skills/<name> .agents/skills/<name>`), and gets a table row.
 2. **Sort every line** of each file into keep, move or drop. Keep what is true and specific to
@@ -92,8 +92,9 @@ Run it from the repo root. It edits Markdown only, unless a rule moves into a pa
    rename it everywhere it is named (scripts, docs, hooks config, CI) rather than documenting the
    old name. A root script that is neither contract nor a listed repo command becomes a doc line
    in its workspace and a deletion (`root-scripts` rule), not a new row. When renames are out of this pass's scope (a legacy repo, a caller's brief), document
-   the real names and list the renames in the report, for their own repo job. A Deno-first repo
-   uses the template's Deno commands table.
+   the real names and list the renames in the report, for their own repo job. A legacy Deno-first
+   repo documents its real tasks until its migration (toolchain skill); Deno kept by one package
+   is the template's one-line exception.
 5. **Verify.** `yarn check:rules` shows no `agents-md` findings; every skill in the table is in
    `.agents/skills/`; every moved rule is findable (`grep` a phrase); the root is under budget.
    Then read the root top to bottom as an agent new to the repo: could you start a task, run

@@ -59,7 +59,7 @@ checks, vitest), Python in one uv workspace with ruff, ty and pytest. Every fold
 `apps/`, `packages/` and `tools/` is one or the other. The `toolchain` skill has the rest.
 
 - Node <24> (`.node-version`), Yarn 4 (`packageManager`), Python <3.12> (`.python-version`).
-- <Only what this repo adds or does differently: Deno, a build backend, an app framework.>
+- <Only what this repo adds or does differently: a build backend, an app framework, a Deno-exception package.>
 
 ## Commands
 
@@ -127,20 +127,11 @@ point. When you first open this repo, add a line to today's log saying whether t
 for you. Nothing else is needed; there are no per-agent adapters.
 ````
 
-## Commands, Deno-first
+## A Deno-exception package
 
-A repo whose root is `deno.json` replaces the Commands table with its tasks, under the same
-names (toolchain skill, `references/commands.md`, "A repo without Yarn"):
+There is no Deno-first variant. A package that keeps Deno (it needs WebGPU or another web API Node
+lacks) gets one line in the Toolchain section, not its own commands table:
 
 ````markdown
-| Command                | What it does                                              |
-| ---------------------- | --------------------------------------------------------- |
-| `deno task fmt`        | fix everything auto-fixable; always safe                  |
-| `deno task lint`       | the linters alone; `deno task fmt:check` the format check |
-| `deno task check`      | the gate: fmt check, lint, types, ruff, ty, code-rules    |
-| `deno task test`       | the fast tier, both languages                             |
-
-While editing, run the test you are working on: `deno test -A packages/x/tests/a.test.ts
---filter "name"`, `uv run pytest packages/x/tests/test_a.py::test_b`, or one package
-(`deno test -A packages/x`).
+- Deno is a per-package exception: `packages/<x>` (WebGPU) keeps its `deno.json`; its `test` script runs `deno test`, through `yarn test`.
 ````
