@@ -94,7 +94,8 @@ your branch.
 
 ## 3. Format, check, test
 
-Run the repo's commands (usually `yarn format`, `yarn check`, `yarn test`).
+Run the repo's commands: `yarn fmt`, `yarn check`, `yarn test` (toolchain skill, Root commands;
+a Deno repo has the same names as `deno task`s). While editing, run the focused test instead.
 
 - Formatting is always safe, on any file, whoever wrote it: run it freely and keep what it does.
 - **Something red, anyone's: just fix it.** Assume a normal goof (a long line, a test out of step)
