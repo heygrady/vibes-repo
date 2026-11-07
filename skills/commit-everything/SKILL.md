@@ -35,11 +35,12 @@ history through your commits too. A fresh agent or one reused from last time wor
 3. **Check and test.** `yarn check`, then `yarn test`, every pass that includes anything other
    than Markdown: other agents' code is in the tree too, and this is often its first check. Tidy
    what is quick and clear (an autofix, an unused import). Leave anything that needs its author's
-   intent and mention it in your report. Red work gets committed as it is. Warnings an open
+   intent and mention it in your report. Red means errors and failing tests; warnings are not red.
+   Red work gets committed as it is. Warnings an open
    ticket already covers (file sizes, missing `docs/`) are known: leave them and do not list them.
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`) gets its own
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
-   formatting pass). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
+   formatting pass; a package's new `docs/` and its new tests are two commits, `docs` and `test`). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
    under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). Kept changesets
    (`.changeset/<folder>.md`, `.changeset/python/<folder>.md`) are `chore(<folder>)`; the hook
    usually commits them itself. Lockfiles go with the change that caused them. A file that mixes
@@ -59,12 +60,13 @@ history through your commits too. A fresh agent or one reused from last time wor
 7. **Look once more**, since other agents keep working: `git status --short`, and commit what
    appeared the same way. One extra round is enough; the next pass gets anything newer.
 8. **Report:** the commits (short hash and message), anything still red, anything added to
-   `.gitignore`. Diagnostic reports from other agents are files like any other: commit them.
+   `.gitignore`. In vibes-repo, other agents' diagnostic reports are files like any other: commit
+   them.
 9. **Diagnostic report**, when the repo's `AGENTS.md` has `Diagnostics: on`: yes, commit passes
    too. A few lines on what in this skill helped or got in the way
    ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
-   It lives in vibes-repo and is not yours to commit there; vibes-repo's next commit pass
-   picks it up.
+   **Leave it uncommitted:** it lives in vibes-repo, whose next commit pass commits it. That is by
+   design; you have nothing more to do with it.
 
 ## The edges
 
