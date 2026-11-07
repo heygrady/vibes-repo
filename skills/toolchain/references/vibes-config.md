@@ -10,10 +10,10 @@ its `docs/vibes-config.md`); `pkg-doctor` validates the file on every `yarn chec
 | Key            | Holds                                                                                   |
 | -------------- | --------------------------------------------------------------------------------------- |
 | `kind`         | `standards`, `template`, `library`, `app` or `workbench` (a data repo)                  |
-| `visibility`   | `private` (default) or `public` by the owner's decision; packages take it (cross-repo)  |
-| `publish`      | `strategy` (`none`, `tags`, `registry`), `push` (the backup), `remote`, `destinations`  |
+| `visibility`   | `private` (default; private repos get private packages) or `public`, a future decision |
+| `publish`      | `strategy`, `destinations`, and the github stage: `push`, `remote` (`none` opts out of GitHub), `prs` |
 | `crossRepo`    | `pin`: `pkg-doctor pin`'s backend (`git`, `index`) and index name                       |
-| `apps`         | per `apps/<name>`: `host` (cloudflare, vercel, firebase...), `project`, `environments`  |
+| `apps`         | per `apps/<name>`: `host` (cloudflare, vercel, firebase...), `project`, `environments`; the web host stage |
 | `environments` | the classes the repo supports, `<class>` or `<class>:<name>`, with the facts a job needs |
 | `admission`    | shared resources: the booking `ledger`, each resource's busy line and environment       |
 | `archive`      | the archive `root` (`.archive`) and its `target` ([storage.md](storage.md))             |
@@ -21,20 +21,23 @@ its `docs/vibes-config.md`); `pkg-doctor` validates the file on every `yarn chec
 
 ## Environment classes
 
-Adopted 2026-11-07, pending the owner's review. A repo may have several of a class under names
+Kept by the owner, 2026-11-07 ("good names, keep"). A repo may have several of a class under names
 (`worker:5090`, `worker:lab`).
 
 | Class    | What                                              | Promise                                          | Facts                                     |
 | -------- | ------------------------------------------------- | ------------------------------------------------ | ----------------------------------------- |
 | `local`  | the developer's machine                           | immediate; memory-capped; shared by sessions     | memory, budget, reserve, disk floor, hosts |
-| `worker` | a job server you own on the tailnet               | queued, minutes                                  | host, scheduler, queue, gpu, sharedWith   |
-| `cloud`  | rented compute placed on demand (RunPod)          | minutes to place, billed per hour, needs a go    | provider, priceCeilingPerHour, `needsGo`  |
+| `worker` | a job server you own on the tailnet               | queued, minutes                                  | host, scheduler, queue, gpu, sharedWith, lease |
+| `cloud`  | rented compute placed on demand (RunPod)          | minutes to place, billed per hour, needs a go    | provider, budgetPerWeek, `needsGo`        |
 | `ci`     | checks and gates (hooks, workflows)               | seconds; never heavy                             | runners, workflows                        |
 | `app`    | a deployed app's runtime                          | request time; reads published data; never trains | (targets are in `apps`)                   |
 | `agent`  | hosted model calls by CLI or SDK (Codex, agy, Claude SDK) | per request; spends a quota              | providers                                 |
 
-Commands that depend on the class declare what they do in each (cli-feature skill, Explicit
-no-op).
+Any entry may say `disabled: "<reason>"` (declared but off: the no-op helper refuses it with
+that reason; RunPod is disabled while the 5090 is available), and a worker `lease: true` (it
+may go away: a job that needs it gets a notice). The commit hooks run their gates with
+`VIBES_ENV=ci`. Commands that depend on the class declare what they do in each (cli-feature
+skill, Explicit no-op).
 
 ## Not in it
 

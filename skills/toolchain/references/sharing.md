@@ -28,8 +28,8 @@ npmScopes:
   packages `@<owner>/<name>`. The owner's repos use `@heygrady`; an org's repos use the org
   (neat-js publishes `@neat-evolution/*`, and a consumer adds a block for each scope it takes).
   A workspace named for its repo (`@text-geometry/x`, `@football-scans/corpus`) cannot be
-  published as it is: it is renamed `@heygrady/<x>` when it first gets a consumer in another
-  repo, as a move (code-organization skill).
+  published as it is: `pkg-doctor rename <folder>` makes it `@heygrady/<repo>-<folder>` when it
+  first gets a consumer in another repo (the name rule: cross-repo skill).
 - **Auth is the owner's, at user level**, never in a repo file. `~/.yarnrc.yml`:
 
   ```yaml
@@ -48,7 +48,7 @@ npmScopes:
 
 ```json
 {
-  "name": "@heygrady/rig-core",
+  "name": "@heygrady/vibes-model-rig-core",
   "version": "0.2.0",
   "repository": {
     "type": "git",
@@ -72,18 +72,19 @@ npmScopes:
   `repository` takes the repo's visibility (a private repo, a private package), and one with no
   linked repo is private. A public package is a public repo by a repo-level decision, with
   `"access": "public"` beside the registry, as blog and neat-js have.
-- A repo with no remote leaves `repository` out; it still publishes, privately.
-- The release publishes from the root `release:destinations` script (`publish` skill):
-  `"release:destinations": "yarn build && yarn workspaces foreach -A --no-private npm publish --tolerate-republish"`.
+- The release publishes from the root `release:destinations` script, the github stage's
+  registry step (`publish` skill, The stages; the local stage has already run `yarn build`):
+  `"release:destinations": "yarn workspaces foreach -A --no-private npm publish --tolerate-republish"`.
+  A repo with no remote, or `publish.remote: "none"`, skips it as a no-op.
 
 ### Consuming, linking, unlinking
 
 | You want | Command |
 | --- | --- |
-| the published package | `yarn add @heygrady/rig-core` (a `^` range) |
-| a newer version | `yarn up @heygrady/rig-core` |
-| a link while developing | `yarn link ~/projects/<repo>/packages/rig-core` |
-| the link undone | `yarn unlink @heygrady/rig-core`, then `yarn` |
+| the published package (the default) | `yarn add @heygrady/vibes-model-rig-core` (a `^` range) |
+| a newer version | `yarn up @heygrady/vibes-model-rig-core` |
+| a link for active development | `yarn link ~/projects/<repo>/packages/rig-core` |
+| the link undone | `yarn unlink @heygrady/vibes-model-rig-core`, then `yarn` |
 
 - `yarn link` writes `"<name>": "portal:<absolute path>"` into the root `resolutions` and leaves
   the dependency's range alone, so unlinking restores the published version. `-r` writes a
