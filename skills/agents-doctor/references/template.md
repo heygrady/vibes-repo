@@ -118,6 +118,7 @@ tools/      repo scripts and CLIs
 .agents/skills/<name> -> ~/projects/vibes-repo/skills/<name>
 .claude/skills -> ../.agents/skills
 .local/     gitignored cache, scratch and data (toolchain skill)
+.operator/  the operator's drop folder for agents: gitignored, processed then cleared (toolchain skill)
 ```
 
 <Storage links (`.archive`), and each nested AGENTS.md with one line on what it covers.>
