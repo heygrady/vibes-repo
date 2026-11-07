@@ -20,7 +20,7 @@ const commands = {
   }),
   release: lazy(async () => (await import("./commands/release.ts")).default, {
     name: "release",
-    description: "Tag untagged versions, run release:destinations, push only with --push",
+    description: "The release stages: local, github (with an upstream), web host (CI deploys)",
   }),
 };
 

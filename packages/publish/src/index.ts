@@ -20,7 +20,9 @@ export { commitLine, keptChangeset, pendingFor, syncChangesets } from "./pending
 export type { Pending } from "./pending.ts";
 export { BUMP_BY_TYPE, bumpOf, effectiveBump, highest, nextVersion } from "./policy.ts";
 export type { Bump } from "./policy.ts";
-export { release, releaseOptions } from "./release.ts";
+export { release } from "./release.ts";
+export { MAIN, releaseFacts } from "./release-facts.ts";
+export type { Gate, ReleaseFacts } from "./release-facts.ts";
 export type { ReleaseOptions } from "./release.ts";
 export { applyVersions, describePlan, describePlans, planVersions } from "./version.ts";
 export type { PlannedVersion, VersionOptions } from "./version.ts";

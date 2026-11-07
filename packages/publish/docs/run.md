@@ -9,7 +9,7 @@ version (cli-feature skill). The `publish` skill says when to run which.
 | `status`                             | what the version step would do; read only                       |
 | `changeset [--check]`                | rewrite `.changeset/` from the commits; `--check` exits 1 if it was out of date |
 | `version [--dry-run] [--no-commit]`  | apply the changesets ([version.md](version.md)); `--dry-run` is `status` |
-| `release [--push \| --no-push]`      | tags, `release:destinations`, push as `vibes.json` `publish.push` says ([release.md](release.md)) |
+| `release [--push \| --no-push]`      | the stages: local, github (with an upstream), web host (CI deploys), each run or no-op ([release.md](release.md)) |
 
 - **stdout:** one line per thing done or planned. **stderr:** `vibes-publish: <why>`.
 - **Exit codes:** 0 done, 1 a failure (not in a git repo, a dirty tree, a failed destination) or

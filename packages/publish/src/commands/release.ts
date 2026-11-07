@@ -1,18 +1,17 @@
 import { define } from "gunshi";
 import { repoRoot } from "../git.ts";
-import { release, releaseOptions } from "../release.ts";
+import { release } from "../release.ts";
 
 export default define({
   args: {
     push: {
       type: "boolean",
       negatable: true,
-      description: "Push the branch and tags; default vibes.json publish.push (the repo's backup)",
+      description:
+        "Run (or skip) the github stage's push; default vibes.json publish.push, true with an upstream",
     },
   },
   run: ({ values }) => {
-    const root = repoRoot();
-    const lines = release(root, releaseOptions(root, values.push));
-    if (lines.length > 0) console.log(lines.join("\n"));
+    release(repoRoot(), { push: values.push, say: (line) => console.log(line), stream: true });
   },
 });

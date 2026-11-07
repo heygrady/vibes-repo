@@ -9,7 +9,7 @@ yarn link --private ~/projects/vibes-repo/packages/publish   # plus "@heygrady/p
 yarn vibes-publish status        # next versions, read only
 yarn vibes-publish changeset     # rewrite .changeset/ from the commits (catch-up, CI)
 yarn vibes-publish version       # versions, CHANGELOGs, chore(version) commit + tag per package
-yarn vibes-publish release       # tags, release:destinations; --push only where the repo pushes
+yarn vibes-publish release       # local, github (with an upstream), web host: each run or no-op
 ```
 
 - [docs/policy.md](docs/policy.md): commit type to bump, 0.x, first version.

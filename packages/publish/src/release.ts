@@ -1,55 +1,191 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { git, tryGit } from "./git.ts";
 import { tagName, versionCommit } from "./history.ts";
 import { findPackages } from "./packages.ts";
+import { MAIN, type ReleaseFacts, releaseFacts } from "./release-facts.ts";
 
 export interface ReleaseOptions {
-  /** Push the branch and its tags: only for repos that integrate with a remote. */
+  /** `--push` or `--no-push`: overrides vibes.json `publish.push` for one run. */
   readonly push?: boolean;
-  readonly remote?: string;
+  /** The environment the commands see (CI detection, PATH for `gh`); default `process.env`. */
+  readonly vars?: Readonly<Record<string, string | undefined>>;
+  /** Each line as it happens (the CLI prints them); the lines are also returned. */
+  readonly say?: (line: string) => void;
+  /** Let `gh ... --watch` and `yarn` write to the terminal; default captured. */
+  readonly stream?: boolean;
+  /** Waiting for CI: how often to look for the pushed commit's runs, and how many times. */
+  readonly pollSeconds?: number;
+  readonly polls?: number;
 }
 
-/**
- * The options for a run: push when `--push` (or `--no-push`) says so, else when vibes.json's
- * `publish.push` does (the repo's backup decision lives there), to its `publish.remote`.
- */
-export function releaseOptions(root: string, push?: boolean): ReleaseOptions {
-  const publish = vibesConfigOrUndefined(root)?.publish;
-  return { push: push ?? publish?.push ?? false, remote: publish?.remote };
+type Say = (line: string) => void;
+
+function spawn(root: string, o: ReleaseOptions, bin: string, args: string[], live: boolean) {
+  const done = spawnSync(bin, args, {
+    cwd: root,
+    env: { ...(o.vars ?? process.env) },
+    encoding: "utf8",
+    stdio: live && o.stream ? "inherit" : "pipe",
+  });
+  if (done.error) throw new Error(`${bin} ${args[0]}: ${done.error.message}`);
+  return done;
 }
 
-/**
- * Make sure every versioned package is where it belongs: tagged `<folder>@<version>` on the
- * commit that set its version, then the repo's own `release:destinations` script if it has one
- * (a registry, an app platform), then, with `push`, the branch and tags to the remote.
- */
-export function release(root: string, options: ReleaseOptions = {}): string[] {
-  const lines: string[] = [];
+/** Run a command at the root; throw with its output when it fails. Returns stdout. */
+function exec(root: string, o: ReleaseOptions, bin: string, args: string[], live = false) {
+  const done = spawn(root, o, bin, args, live);
+  if (done.status !== 0) {
+    const why = (done.stderr || done.stdout || "").trim();
+    throw new Error(`${bin} ${args.join(" ")} failed${why ? `: ${why}` : ""}`);
+  }
+  return (done.stdout ?? "").trim();
+}
+
+/** Tag every versioned package whose version has no `<folder>@<version>` tag yet. */
+function tagUntagged(root: string): string[] {
+  const out: string[] = [];
   for (const pkg of findPackages(root)) {
     if (pkg.version === "0.0.0") continue;
     const tag = tagName(pkg);
     if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) continue;
     const at = versionCommit(root, pkg) ?? "HEAD";
     git(root, ["tag", "-a", tag, "-m", tag, at]);
-    lines.push(`tagged ${tag} at ${at.slice(0, 7)}`);
+    out.push(`${tag} at ${at.slice(0, 7)}`);
   }
-  const scripts = (
-    JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-      scripts?: Record<string, string>;
-    }
-  ).scripts;
-  if (scripts?.["release:destinations"]) {
-    const done = spawnSync("yarn", ["release:destinations"], { cwd: root, stdio: "inherit" });
-    if (done.status !== 0) throw new Error("release:destinations failed");
-    lines.push("ran release:destinations");
+  return out;
+}
+
+const sleep = (seconds: number) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+
+function finish(root: string, merged: string | undefined, say: Say): void {
+  if (merged) git(root, ["branch", "-q", "-d", merged]);
+  say(merged ? `  finish: run (deleted ${merged})` : "  finish: no-op: no local branch to finish");
+}
+
+/**
+ * The local stage: always runs. Fully committed (or refuse), the build precheck, the branch
+ * merged into main (unless it goes through a PR), tags; with no GitHub stage, the branch is
+ * finished here. Returns the merged branch the GitHub stage finishes, if any.
+ */
+function localStage(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say) {
+  say("local: run");
+  if (git(root, ["status", "--porcelain"]) !== "")
+    throw new Error("the tree is not fully committed: commit everything first (publish skill)");
+  say("  committed: run (clean tree)");
+  if (f.build.run) {
+    exec(root, o, "yarn", ["build"], true);
+    say("  build: run (yarn build)");
+  } else say(`  build: no-op: ${f.build.reason}`);
+  let merged: string | undefined;
+  if (f.branch === MAIN) say(`  branch: no-op: on ${MAIN}`);
+  else if (f.viaPr) say(`  branch: no-op: ${f.branch} goes through its PR (github)`);
+  else {
+    git(root, ["switch", "-q", MAIN]);
+    git(root, ["merge", "--no-ff", "-q", "-m", `Merge branch '${f.branch}'`, f.branch]);
+    merged = f.branch;
+    say(`  branch: run (merged ${f.branch} into ${MAIN})`);
   }
-  if (options.push) {
-    git(root, ["push", options.remote ?? "origin", "HEAD", "--follow-tags"]);
-    lines.push(`pushed HEAD and tags to ${options.remote ?? "origin"}`);
+  if (f.viaPr) say("  tags: no-op: versions and tags are made on main after the PR merges");
+  else {
+    const tagged = tagUntagged(root);
+    say(
+      tagged.length > 0
+        ? `  tags: run (tagged ${tagged.join(", ")})`
+        : "  tags: no-op: every version is tagged",
+    );
   }
-  if (lines.length === 0) lines.push("nothing to release: every version is tagged");
+  if (f.github.run) return merged;
+  finish(root, merged, say);
+  return undefined;
+}
+
+/** Wait for every workflow run on `sha`: poll for them to appear, then `gh run watch`. */
+function waitForRuns(root: string, f: ReleaseFacts, o: ReleaseOptions, sha: string, say: Say) {
+  if (f.inCi) return say("  ci: no-op: running in CI");
+  if (!f.workflows) return say("  ci: no-op: no .github/workflows");
+  const list = ["run", "list", "--commit", sha, "--json", "databaseId", "--jq", ".[].databaseId"];
+  let ids: string[] = [];
+  for (let i = 0; i < (o.polls ?? 12) && ids.length === 0; i++) {
+    if (i > 0) sleep(o.pollSeconds ?? 5);
+    ids = exec(root, o, "gh", list).split("\n").filter(Boolean);
+  }
+  if (ids.length === 0) return say(`  ci: no-op: no workflow run for ${sha.slice(0, 7)}`);
+  for (const id of ids) exec(root, o, "gh", ["run", "watch", id, "--exit-status"], true);
+  say(`  ci: run (watched ${ids.length} run(s), green)`);
+}
+
+/** The GitHub stage from a branch in a PR repo: push, PR, CI, merge, resync, finish. */
+function prPath(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say): void {
+  git(root, ["push", "-q", "-u", f.remote, f.branch]);
+  say(`  push: run (${f.branch} to ${f.remote})`);
+  const open = spawn(root, o, "gh", ["pr", "view", f.branch, "--json", "number"], false);
+  const number = open.status === 0 ? /"number":\s*(\d+)/.exec(open.stdout)?.[1] : undefined;
+  if (number) say(`  pr: run (reused #${number})`);
+  else {
+    const url = exec(root, o, "gh", ["pr", "create", "--fill", "--head", f.branch]);
+    say(`  pr: run (opened ${url})`);
+  }
+  if (f.workflows) {
+    exec(root, o, "gh", ["pr", "checks", f.branch, "--watch", "--interval", "15"], true);
+    say("  ci: run (checks green)");
+  } else say("  ci: no-op: no .github/workflows");
+  exec(root, o, "gh", ["pr", "merge", f.branch, "--merge"]);
+  say("  merge: run (merge commit)");
+  say("  registry: no-op: the changesets action versions and releases on main (GitHub mode)");
+  git(root, ["switch", "-q", MAIN]);
+  git(root, ["pull", "-q", "--ff-only", f.remote, MAIN]);
+  say(`  resync: run (${MAIN} pulled from ${f.remote})`);
+  git(root, ["branch", "-q", "-D", f.branch]); // merged on GitHub: git may not see it as merged
+  say(`  finish: run (deleted ${f.branch})`);
+}
+
+/** The GitHub stage: runs only with an upstream (`facts.github`). */
+function githubStage(root: string, f: ReleaseFacts, o: ReleaseOptions, merged?: string): void {
+  const say = o.say ?? (() => {});
+  if (!f.github.run) return say(`github: no-op: ${f.github.reason}`);
+  say(`github: run (upstream ${f.remote})`);
+  if (f.viaPr) return prPath(root, f, o, say);
+  say("  pr: no-op: no PR (on main, or the repo does not use PRs)");
+  git(root, ["push", "-q", f.remote, "HEAD", "--follow-tags"]);
+  say(`  push: run (HEAD and tags to ${f.remote})`);
+  waitForRuns(root, f, o, git(root, ["rev-parse", "HEAD"]), say);
+  if (f.registry.run) {
+    exec(root, o, "yarn", ["release:destinations"], true);
+    say("  registry: run (release:destinations)");
+  } else say(`  registry: no-op: ${f.registry.reason}`);
+  if (f.inCi) say("  resync: no-op: running in CI");
+  else {
+    git(root, ["pull", "-q", "--ff-only", f.remote, MAIN]);
+    say(`  resync: run (${MAIN} matches ${f.remote})`);
+  }
+  finish(root, merged, say);
+}
+
+/** The web host stage: CI deploys; it needs GitHub and an app with a host. */
+function webHostStage(f: ReleaseFacts, say: Say): void {
+  const apps = f.apps.join(", ");
+  if (f.apps.length === 0) say("web host: no-op: no app deployment target (vibes.json apps)");
+  else if (!f.github.run) say(`web host: no-op: CI deploys, and needs GitHub (${f.github.reason})`);
+  else if (!f.workflows) say(`web host: no-op: no .github/workflows deploys ${apps}`);
+  else say(`web host: run (CI deploys ${apps}; the github stage waited for it)`);
+}
+
+/**
+ * Publish's release, as three stages, one per environment (publish skill): **local** (always),
+ * **github** (only with an upstream) and **web host** (only with an app deployment target;
+ * deployed by CI). Every stage and step says `run` or `no-op: <reason>`, never a silent skip.
+ */
+export function release(root: string, options: ReleaseOptions = {}): string[] {
+  const lines: string[] = [];
+  const say: Say = (line) => {
+    lines.push(line);
+    options.say?.(line);
+  };
+  const o = { ...options, say };
+  const facts = releaseFacts(root, options.push, options.vars);
+  const merged = localStage(root, facts, o, say);
+  githubStage(root, facts, o, merged);
+  webHostStage(facts, say);
   return lines;
 }

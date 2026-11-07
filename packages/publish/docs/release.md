@@ -1,24 +1,39 @@
-# The release step and GitHub mode (`src/release.ts`)
+# The release step and GitHub mode (`src/release.ts`, `src/release-facts.ts`)
 
 Owner's words (2026-11-06): **version** updates all package versions automatically; **release**
 ensures the packages and apps are at their destination; **publish** (the skill) does both, as
-part of branch finishing. "We only push or require push if we're integrating with a remote."
+part of branch finishing. "We only push or require push if we're integ## `vibes-publish release [--push | --no-push]`
 
-## `vibes-publish release [--push | --no-push]`
+Three stages, one per environment (owner, 2026-11-07); what each is for, and the table of
+preconditions, is the publish skill's (The stages). This is how the code does it.
 
-1. Tags every package whose current version has no `<folder>@<version>` tag, on the commit that
-   set that version (0.0.0 is never tagged). After a local version step there is nothing to do;
-   after a merged "Version Packages" PR this is what tags it.
-2. Runs the root `release:destinations` script when the repo has one: its registries and app
-   platforms (a deploy; for TS packages other repos use, GitHub Packages:
-   `yarn build && yarn workspaces foreach -A --no-private npm publish --tolerate-republish`).
-   Locally there is usually none, and the version commit and tags are the release. A Python
-   package other repos use needs no destination: they pin a git source to its tag (toolchain
-   skill, `references/sharing.md`).
-3. Pushes, `git push <remote> HEAD --follow-tags`, when the repo's `vibes.json` says
-   `publish.push: true` (football-scans backs up `main`; vibes-repo has no remote), to
-   `publish.remote` (default `origin`). `--push` or `--no-push` overrides it for one run
-   (`releaseOptions`). No `vibes.json`: no push without `--push`.
+1. **Facts first** (`releaseFacts`), read once: the branch; the github gate (`publish.remote`
+   `none` opts out; the remote must exist in git; `--push`/`--no-push`, else `publish.push`,
+   default true with a `vibes.json` and no push without one); `.github/workflows`; CI
+   (`GITHUB_ACTIONS`, `CI`, or `VIBES_ENV=ci`); the registry gate (needs the github stage,
+   `strategy: "registry"` and a `release:destinations` script); the root `build` script; `apps`
+   with a host other than `none`.
+2. **local**: refuses a tree with uncommitted changes; `yarn build` if there is a root `build`;
+   on a branch (not via a PR) `git switch main` and `git merge --no-ff <branch>`; tags every
+   version with no `<folder>@<version>` tag, on the commit that set it (0.0.0 never); with no
+   github stage, deletes the merged branch.
+3. **github**: on `main`, `git push <remote> HEAD --follow-tags`; `gh run list --commit <sha>`
+   (polled, 12 times 5 s) then `gh run watch <id> --exit-status` for each run, unless in CI or
+   without workflows; `yarn release:destinations` when the registry gate is met; `git pull
+   --ff-only <remote> main` (not in CI); deletes the merged branch. From a branch with
+   `publish.prs`: `git push -u`, `gh pr view` or `gh pr create --fill`, `gh pr checks --watch`
+   (with workflows), `gh pr merge --merge`, switch to `main`, pull, `git branch -D`.
+4. **web host**: prints `run` (CI deploys the listed apps) or why it is a no-op; it runs nothing.
+
+Every stage and step prints `run (...)` or `no-op: <reason>`. A failing command (a red `gh run
+watch`, a refused merge) stops the release with its message; what already ran stays.
+
+Tests (`tests/release.test.ts`): temp repos with a bare repo as the remote and a stub `gh` on
+`PATH`; nothing real is pushed or released. They hold the no-upstream run, the refusal of a
+dirty tree, local branch finishing, the opt-out, the push gate, the main path (push, CI wait,
+resync, web host), a red CI run, CI not waiting on itself, and the PR path.
+
+push without `--push`.
 
 ## GitHub mode (opt-in repos)
 
