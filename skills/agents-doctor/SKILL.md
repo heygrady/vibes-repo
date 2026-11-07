@@ -77,7 +77,8 @@ Run it from the repo root. It edits Markdown only, unless a rule moves into a pa
 1. **Inventory.** `git ls-files '*AGENTS.md' '*CLAUDE.md'`, `wc -l` each, and the `agents-md`
    findings: `yarn check:rules`, or in a repo without Yarn
    `node ~/projects/vibes-repo/packages/code-rules/src/cli.ts 2>&1 | grep -A1 agents-md`
-   (commands that do not exist, broken links, budgets, missing `CLAUDE.md`). Read the root
+   (commands that do not exist, broken links, budgets, missing `CLAUDE.md`; clean prints only
+   `code rules: ok`). Read the root
    `package.json` scripts (and, in a legacy Deno-first repo, its `deno.json` tasks). Compare `ls .agents/skills` with
    `ls ~/projects/vibes-repo/skills`: a missing link is added here, in this pass
    (`ln -s ~/projects/vibes-repo/skills/<name> .agents/skills/<name>`), and gets a table row.
@@ -96,7 +97,7 @@ Run it from the repo root. It edits Markdown only, unless a rule moves into a pa
    repo documents its real tasks until its migration (toolchain skill); Deno kept by one package
    is the template's one-line exception.
 5. **Verify.** `yarn check:rules` shows no `agents-md` findings; every skill in the table is in
-   `.agents/skills/`; every moved rule is findable (`grep` a phrase); the root is under budget.
+   `.agents/skills/`; run `yarn fmt` (table rows can pass 100 columns); every moved rule is findable (`grep` a phrase); the root is under budget.
    Then read the root top to bottom as an agent new to the repo: could you start a task, run
    one test, and commit, without opening anything else first?
 6. **Report** before and after line counts per file, what moved where, what was dropped and

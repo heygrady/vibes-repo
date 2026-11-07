@@ -16,7 +16,9 @@ pushed.">
 - **Tracks and tickets.** `.devnotes/board.md` is open work at a glance. Each track
   (`.devnotes/tracks/<track>.md`) has a Now saying what is in flight; tickets are in
   `.devnotes/tickets/{open,parked,closed}/`; the day's log is `.devnotes/log/<YYYY-MM-DD>.md`.
-  `.devnotes/README.md` says how they work here.
+  `.devnotes/README.md` says how they work here. A track is an area of work, not an agent: any
+  agent may pick one up. A ticket is open (to do), parked (waiting on something, with the reason
+  in it) or closed (done, or dropped with a line saying why).
 - **Every task runs the `work-loop` skill**, from ticket to final report. The hot branch is
   `main`: `git add` and `git commit` are all you need. Big changes (a split, a move, a rename
   across the repo) are repo jobs: log `- REPO JOB: <what>, HH:MM, about N min.`, land it in
@@ -59,7 +61,7 @@ checks, vitest), Python in one uv workspace with ruff, ty and pytest. Every fold
 `apps/`, `packages/` and `tools/` is one or the other. The `toolchain` skill has the rest.
 
 - Node <24> (`.node-version`), Yarn 4 (`packageManager`), Python <3.12> (`.python-version`).
-- <Only what this repo adds or does differently: a build backend, an app framework, a Deno-exception package.>
+- <Only what this repo adds or does differently: a build backend (the Python one lives here), an app framework, a Deno-exception package.>
 
 ## Commands
 
@@ -85,8 +87,8 @@ app's (`yarn workspace <app> dev`), in their own terminal. Need it started or re
 Prove behavior with tests (e2e for apps), not the dev server. To debug the dev server itself,
 take it over with the operator's say and hand it back after (`toolchain` skill, commands).
 
-<Only where the repo runs CI: "CI runs the CI contract (`toolchain` skill, commands), nothing
-more.">
+<CI, one line: "No CI; pushes are backups." or "CI runs the CI contract (`toolchain` skill,
+commands), nothing more." A partial workflow says what it does: "CI only builds the image.">
 
 <The repo's own scripts, one row each, if any: only cross-cutting commands that earn a root
 name. A tool's commands are documented in its README or docs/run.md (toolchain skill,
