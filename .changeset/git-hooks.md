@@ -4,6 +4,7 @@
 
 Commits to packages/git-hooks since the start, kept by vibes-publish:
 
+- fix(git-hooks): drop the test:fast script lookup (bfa6137)
 - feat(git-hooks): add a node runner for repos without yarn (f8cb76f)
 - fix(git-hooks): assert the usage code with its argv in the test (5adeefc)
 - feat(git-hooks): split the cli into commands and add the say helper (2c72e81)
