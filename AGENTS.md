@@ -28,7 +28,8 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 
 ## How we work here
 
-- Work loop; the hot branch is `main`. No remote: this repo does not use GitHub.
+- Work loop; the hot branch is `main`. Pushed to GitHub as a private backup (no PRs or issues):
+  finish with `git push origin main --follow-tags`.
 - Toolchain: Vite+ and Yarn for the TS packages, one uv workspace (ruff, ty, pytest) for the
   Python one (the `toolchain` skill; Node 24, Python 3.12). `yarn fmt` fixes what it can;
   `yarn check` is `check:ts` (`vp check`), `check:py`, code-rules and pkg-doctor; `yarn test` is
