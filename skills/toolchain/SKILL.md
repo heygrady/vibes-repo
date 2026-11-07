@@ -163,6 +163,16 @@ the repo tree, nothing over 1 MB committed. The layout and the three safety rule
 before writing through it, an unmounted drive is a blocker, verify a copy before deleting its
 source): [references/storage.md](references/storage.md).
 
+## Repo config: vibes.json
+
+One root `vibes.json` (with `"$schema": "./node_modules/@heygrady/vibes-config/vibes.schema.json"`)
+holds the decisions about the repo that live nowhere else: kind, visibility, publishing,
+deployment targets, the environment classes it supports, shared-resource admission, the archive
+root, and the index other skills read (model packages). It points at natural homes (Vite+
+config, `package.json`, `pyproject.toml`, `uv.lock`, tsconfig, Slurm) and never copies them;
+`pkg-doctor` validates it. Sections, classes and an example:
+[references/vibes-config.md](references/vibes-config.md).
+
 ## Sharing across repos
 
 Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`). Packages cross repos
