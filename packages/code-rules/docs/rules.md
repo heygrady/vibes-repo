@@ -28,3 +28,10 @@ The [README](../README.md) lists what errors and what warns. The config details:
   one above it, or a root `node_modules/.bin` entry (error); a relative link must resolve
   (error); the root file warns past 150 lines and a nested one past 60; in a repo with a root
   `CLAUDE.md`, a nested AGENTS.md with no `CLAUDE.md` of `@AGENTS.md` beside it warns.
+- **Root scripts** (`src/rules/scripts.ts`): every root `package.json` script and `deno.json`
+  task is a contract name (`fmt`, `fmt:check`, `lint`, `check`, `test`, `test:slow`, `build`,
+  `dev`), a part of one (`<name>:<part>`, such as `check:py` or `test:e2e`), or named in code in
+  the root AGENTS.md (`yarn x`, `deno task x` or a bare `x`); anything else fails, so the
+  convenience layer cannot grow back (toolchain skill, `references/commands.md`, "Scripts and
+  tasks: what earns a name"). A legacy repo's existing sprawl goes in its baseline, keyed
+  `root-scripts script <name>` on the manifest, and shrinks as tasks are documented and deleted.
