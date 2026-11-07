@@ -69,6 +69,8 @@ history through your commits too. A fresh agent or one reused from last time wor
    (ticket it on the owning track, or stop and tell the operator when it is really broken).
 7. **Stop.** You make one pass over the tree as it is now. Never watch for, poll or wait on later
    changes: they may be a half-written batch someone has not gated yet, and the next pass gets them.
+   Push only when the repo's `AGENTS.md` says to (its backup line names the push) or the brief
+   does; otherwise never run `git push`.
 8. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. In vibes-repo, other agents' diagnostic reports are files like any other: commit
    them.
