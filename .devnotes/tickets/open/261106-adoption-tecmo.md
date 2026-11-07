@@ -34,10 +34,10 @@ domain rules; they move into AGENTS.md word for word.
       `standard`. Repo job.
 - [x] 3. AGENTS.md merged: vibes header, tecmo's MUST/SHOULD as "Domain rules" verbatim, nested
       AGENTS.md kept, ownership map in `docs/code-organization.md`. Repo job (~20 min).
-- [ ] 4. Loose-mode config, deno tasks `check:rules` and `check:packages` (Node by path),
+- [x] 4. Loose-mode config, deno tasks `check:rules` and `check:packages` (Node by path),
       `pkg-doctor fix` for uv registration, empty street-smith folders removed, baselines taken.
       Repo job (~15 min). Needs the legacy-mode tools.
-- [ ] 5. `vibes-hooks install --runner node`, gates timed, deno gates blocking per the owner.
+- [x] 5. `vibes-hooks install --runner node`, gates timed, deno gates blocking per the owner.
       Repo job (~10 min).
 - [ ] 6. Boundary tickets filed in tecmo (plan section 3): Python public surfaces and
       `lifecycle.ts` open; the broad ones parked with reopen conditions.
@@ -78,3 +78,4 @@ domain rules; they move into AGENTS.md word for word.
 
 - 2026-11-07: owner decided tecmo hooks are non-blocking, same as the standard ("non-blocking for tecmo, same as the standard"). Step 5 installs vibes-hooks and retires the blocking hook.
 - 2026-11-07: Deno exit planned in tecmo ([project 55](~/projects/_fun/tecmo-super-bowl/.devnotes/projects/55-deno-exit/README.md); owner: recenter on Vite+, Yarn and uv, Deno only where a package needs WebGPU or a web API Node lacks). Steps 4, 5 and 8 now land on the Yarn/vp side: step 5 first, `vibes-hooks install --runner node` on the Deno gates, non-blocking (owner: "non-blocking for tecmo, same as the standard"), then steps 4 and 8 as `package.json` scripts in tecmo's pass 1 (`261107-deno-exit-1-yarn-root`, open; passes 2-6 parked). Survey: 105 workspaces, 0 `package.json`, 13,933 `Deno.*` refs, 534 Deno test files, 0 WebGPU; only `deno desktop` (player-appearance-review) may keep Deno.
+- 2026-11-07: steps 4 and 5 done in tecmo's Deno exit pass 1 (`261107-deno-exit-1-yarn-root`, closed). Step 5: non-blocking vibes-hooks (owner: "non-blocking for tecmo, same as the standard"), first `--runner node` on the Deno gates (3.4s), then reinstalled on the Yarn runner with gate `yarn check` (10.6s). Step 4: `code-rules.json`, `pkg-doctor.json` (5 rules off, each with a reason and a tecmo ticket: `261107-split-dual-language-packages`, `261107-embedding-runtime-own-lock`), baselines code-rules 2,065 in 1,254 files and pkg-doctor 321 in 101 workspaces, `check:rules`/`check:packages` in `yarn check` (as `package.json` scripts, not deno tasks). Not done from step 4: the uv registration `pkg-doctor fix` (no rule filter, moves tests; writes a nameless `[project]` that breaks `uv lock`; report `261107-tecmo-toolchain-deno-exit-yarn-root`), baselined instead; the empty street-smith folders were removed (`rmdir`). Step 8 (contract names) landed with it as the root `package.json` scripts; `deno task` names stay until pass 6.
