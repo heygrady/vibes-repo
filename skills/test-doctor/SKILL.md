@@ -23,12 +23,19 @@ packages/foo/
 Python mirrors the same way under `src/<module>/`: `tests/feature/test_bar.py`,
 `docs/feature/bar.md`. A doc covers a feature or module whose behavior needs words: rules,
 formats, ids, edge cases, why it works this way. A thin module with an obvious job needs no doc of
-its own; its feature's doc mentions it.
+its own; its feature's doc mentions it. An entry file that only re-exports (`index.ts`,
+`__init__.py`) gets no doc; the README says what the package exports.
+
+**How much:** a small package (one to three modules) gets one doc per module of about 20 to 30
+lines: the rules, the formats, the why, and anything surprising (a slow drive, an unfiltered
+read). Write what an agent new to the package would otherwise have to work out from the code.
+While there, check the README against the code; a wrong signature is the usual find.
 
 ## The happy path
 
-1. **Scope.** One test file, or one package (`tests/` and `docs/`). Note the test count and the
-   suite's time before you start (`yarn vp test run <path>`, `uv run pytest <path> --durations=10`).
+1. **Scope.** One test file, or one package (`tests/` and `docs/`). Note the test count before
+   you start, and the time only if the suite takes more than a few seconds
+   (`yarn vp test run <path>`, `uv run pytest <path> --durations=10`).
 2. **Read the doc, then the tests.** For each test, name its design goal: the behavior it checks,
    in one line. Find where the doc says that behavior.
 3. **Sort each test:**
@@ -37,13 +44,16 @@ its own; its feature's doc mentions it.
      `docs/` (that is the spec catching up), then keep the test.
    - **Merge or drop:** asserts nothing new (a duplicate, a test of the language or a library),
      asserts nothing at all (runs without a meaningful `expect`/`assert`), or pins an internal
-     detail no caller depends on.
+     detail no caller depends on. A test of configuration data (a constant, a dropped list) is
+     kept only by turning it into a test of the behavior that data drives ("never lists a dropped
+     source", not "the set contains X").
    - **Fix:** slow without a reason (over a second or two; a real model or big fixture is a
      reason, so mark it slow: `test-tiers` skill), flaky (time, order, network, shared state), or in the wrong place
      (not mirroring `src/`).
 4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
    case, a past bug) with no test gets one. Leave the rest.
-5. **Green, then report.** Format, check, test. Same behavior asserted, test count and time before
+5. **Green, then report.** pkg-doctor's `docs` warning going away for the package is the done
+   signal for the docs half. Format, check, test. Same behavior asserted, test count and time before
    and after, docs written or changed, and anything left for a ticket.
 
 ## Policies
@@ -52,6 +62,8 @@ its own; its feature's doc mentions it.
   Several asserts are fine when they check one goal.
 - **Test through the surface.** Import what the package exports, or the module under test; avoid
   reaching into private helpers. A test that breaks on every refactor is pinning the wrong thing.
+- **Fixture trees are built in a temp dir** inside the test (files, a git repo, a fake corpus),
+  not checked in, so each test shows the shape it needs.
 - **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`;
   a constant used by one test stays with it. Big data goes in `.local/data/` with a README, and the
   test that needs it is marked slow or skips when it is absent.
