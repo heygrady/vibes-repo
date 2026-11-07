@@ -77,6 +77,14 @@ Why this exists and what is known. The owner's direction, quoted, when it set th
 - YYYY-MM-DD: what happened.
 ```
 
+Two optional shapes, only when they earn their lines:
+
+- `## Not doing`, after the intro: what was cut from scope on purpose, so the next agent does not
+  add it back.
+- **An investigation (spike)** swaps Done when for `## Goal`, then `## Findings`, `## Fixes`
+  (what landed, with commits or tickets) and `## Remaining`. It closes when Remaining is empty or
+  ticketed.
+
 - Every ticket names one track.
 - **Reuse first.** Before filing, grep the open and parked tickets for the subject
   (`grep -ril <word> .devnotes/tickets/open .devnotes/tickets/parked`) and extend a match rather
