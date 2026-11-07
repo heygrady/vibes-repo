@@ -240,6 +240,33 @@ What a workspace provides to plug into the root commands:
 `pkg-doctor` checks the manifest side; `code-rules`' `agents-md` rule fails an `AGENTS.md`
 that names a `yarn` script or `deno task` that does not exist.
 
+## Scripts and tasks: what earns a name
+
+A root script is a promise every agent can rely on, so the root holds the contract above and
+little else. A list of root tasks is not documentation: a name with no doc says neither what a
+command does nor why it exists, and it outlives the work it was made for. The policy is docs.
+
+- **The root** holds the contract (and its `:part`s) plus a few repo commands that are
+  cross-cutting and earn a name beyond convenience (installing the hooks, a machine-headroom
+  check). Each is listed in AGENTS.md's scripts slot with one line; `code-rules`' `root-scripts`
+  rule fails any other root script or task.
+- **A tool's own commands are documented where its code lives**: its README, `docs/run.md`, or
+  `docs/<feature>.md` (the repo's `docs/` for a cross-cutting one). The doc says what the command
+  does, why it exists, and the exact call, written as the ecosystem's convention, not as a root
+  alias: `yarn workspace <pkg> <script>` or `vp run <pkg>#<script>`, `deno task --cwd <member>
+  <task>`, `uv run --package <pkg> <cli>`, or the file itself (`deno run -A tools/x/main.ts`,
+  `uv run python -m x.y`). A workspace may keep its own scripts or tasks for the calls it runs
+  often.
+- **A one-off or an experiment** runs by direct call and gets no task. Its call goes in the
+  ticket or report that ran it.
+- **Retiring a task** means deleting it, once nothing current names it (other scripts, code,
+  AGENTS.md, docs, skills, hooks, CI, open tickets and tracks, recent logs). Write the doc line
+  first when the command is still wanted; git keeps the rest, so no "deprecated" alias stays.
+- **When to review:** each agents-doctor and package-doctor pass, and adoption. A legacy repo
+  inventories its tasks (what each runs, whether the target exists, last touch, who names it,
+  who owns it), deletes the dead ones and duplicates, records the rest in the code-rules
+  baseline, and burns them down by workspace, each owning track confirming what stays.
+
 ## A repo without Yarn
 
 A Deno-first repo keeps the same names as `deno task`s: `fmt`, `fmt:check`, `lint`, `check`,
