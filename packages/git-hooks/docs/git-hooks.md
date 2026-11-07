@@ -59,7 +59,10 @@ Defaults come from the repo's toolchain. `vibes-hooks.json` at the root override
 
 Writes `.githooks/pre-commit` and `.githooks/post-commit` (small shell scripts that run
 `yarn vibes-hooks <hook>`), and sets `core.hooksPath` to `.githooks`. A hook file it did not
-write is left alone and reported.
+write is left alone and reported, so a repo may add its own (stock-vibes' `commit-msg` runs
+commitlint). In a linked worktree it turns on `extensions.worktreeConfig` and sets
+`core.hooksPath` with `--worktree`: worktrees share `.git/config`, and a plain setting would
+point the main checkout at this tree's hooks.
 
 `--runner node` is for a repo without Yarn (a Deno repo): the scripts run
 `node "$HOME/projects/vibes-repo/packages/git-hooks/src/cli.ts" <hook>`, this package's own entry
