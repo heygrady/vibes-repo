@@ -62,6 +62,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@heygrady/pkg-doctor@workspace:packages/pkg-doctor"
   dependencies:
+    "@heygrady/code-rules": "workspace:*"
     gunshi: "npm:^0.37.3"
   bin:
     pkg-doctor: ./src/cli.ts

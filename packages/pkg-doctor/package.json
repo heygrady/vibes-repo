@@ -9,6 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@heygrady/code-rules": "workspace:*",
     "gunshi": "^0.37.3"
   }
 }
