@@ -41,6 +41,16 @@ onboarding. The file sits beside `code-rules.json` (`"baseline": "<file>"` there
   config error. `--init` refuses to overwrite a baseline; `--init --force` starts over and says
   what the ceiling was.
 
+**After a whole-tree reformat** (a formatter switch, a new `printWidth`), wrapping grows baselined
+files past their `lines` and pushes some over the size lines. That is the one routine case for
+`--init --force`: in the same repo job, on a tree that was green before the reformat, so it
+re-records only what the formatter moved (toolchain skill, `references/reformat.md`). Lines stay
+the unit, as an editor counts them; there is no format-stable count.
+
+**Lint findings** are not code-rules': oxlint's are baselined in `vp-lint.baseline.json`, a list
+of per-file rule-off overrides that `vite.config.ts` loads (`docs/adopting.md` in vibes-repo, The
+lint baseline).
+
 ## Rules off (`off` in `code-rules.json`)
 
 For practices a repo keeps on purpose, not debt:
