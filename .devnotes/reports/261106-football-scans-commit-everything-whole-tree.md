@@ -27,3 +27,7 @@ Commit everything pending in football-scans (9 modified, 3 untracked) as atomic 
 
 - In commit-everything step 5, add: "Symlinked skill folders (`.agents/skills/*`) go under `chore(repo)`."
 - Add the default effort wording to the trailer spec, e.g. `(default effort)` when no effort was given.
+
+## Addressed
+
+- 2026-11-06: both suggestions applied to commit-everything step 4 (skill links under `chore(repo)`) and step 5 (`default effort`). The missing low effort was the launching agent's slip.
