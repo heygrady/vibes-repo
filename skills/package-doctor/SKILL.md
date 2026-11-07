@@ -14,16 +14,18 @@ calmly, without changing what the code does.
 1. **Ask the tool.** From the repo root: `yarn pkg-doctor <dir>` (or `yarn check:packages`).
    It lists each finding with its rule and whether it is fixable. `yarn check:rules` adds the
    code-organization findings (size, imports, ownership map).
-2. **Apply the mechanical fixes.** `yarn pkg-doctor fix <dir>`: registration in the root
-   `pyproject.toml` (member, root dependency, uv source), `"type": "module"`, internal
-   dependencies as `workspace:*`; it also moves stray tests. `--rule <rule>` (repeatable) takes
-   one fix at a time, as a legacy repo wants: `--rule uv-member` is the uv registration alone.
-   Then `uv sync` or `yarn`.
+2. **Apply the mechanical fixes.** `yarn pkg-doctor fix <dir>` applies the fixes the
+   reported **errors** need, and nothing else: registration in the root `pyproject.toml`
+   (member, uv source, root dependency when the root has a `[project]`), `"type": "module"`,
+   internal dependencies as `workspace:*`; then it runs `uv lock`. Baselined and `off` findings
+   are left alone. A fixable warning (`tests-layout` moves test files: on a hot branch, a repo
+   job) takes `--rule <rule>` or `--all`; `--dry-run` lists what it would do first. Then
+   `uv sync` or `yarn`.
 3. **Work through the rest** with the matching migration in
    [references/migrations.md](references/migrations.md): no manifest, flat Python layout, missing
    build backend, TS entry and exports, tests and README.
-   Tests live in `tests/`, mirroring `src/` (toolchain skill, Tests); `pkg-doctor fix` moves
-   stray ones, and a Python test it leaves (relative imports) needs its imports by package name.
+   Tests live in `tests/`, mirroring `src/` (toolchain skill, Tests); `pkg-doctor fix --rule
+   tests-layout` moves stray ones, and a Python test it leaves (relative imports) needs its imports by package name.
 4. **Ownership map.** The package has a row in the repo's map (`AGENTS.md` or
    `docs/code-organization.md`): what it owns, what it may depend on.
 5. **Up to date** means it also matches what its siblings do now: the same build backend, the same
