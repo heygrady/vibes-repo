@@ -51,7 +51,8 @@ history through your commits too. A fresh agent or one reused from last time wor
    workspace folder name or one the repo lists. Write it from the diff. Then a blank line and the
    trailer: `Committed-by: <your model> (<effort>), commit pass`; the effort is the one you were
    started with, or `default effort` if you were not told.
-6. **Commit only your paths:** `git add <paths>`, then `git commit -m "..." -- <paths>`. Naming
+6. **Commit only your paths:** `git add <paths>` (always first: a new file is unknown to
+   `git commit -- <path>` until added), then `git commit -m "..." -- <paths>`. Naming
    the paths keeps anything another agent has staged out of your commit. Repeat until
    `git status --short` is empty.
    The hooks run on each commit: they format what you stage (a `style(<scope>): format` commit
