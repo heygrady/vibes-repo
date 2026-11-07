@@ -19,6 +19,12 @@ The [README](../README.md) lists what errors and what warns. The config details:
   the Deno name. A folder with no manifest gets the per-file rules (size, entry files, folders,
   relative imports out of it). Files git ignores (build output) are skipped; outside a git work
   tree every file counts.
+- **Entry files** (`re-exports`, `src/rules/entry-files.ts`): an `index.ts` or `__init__.py` that
+  holds only imports, re-exports and the name list (`export { a }` after an import in TS,
+  `__all__` in Python) is the right shape and never warns. It warns only for code beyond that
+  ("holds code beyond imports and ..."), for `export * from`, and for re-exports in a file that is
+  not an entry file. This agrees with `import-boundary`, which asks packages to import through
+  that entry.
 - **A folder wrapping one module** (an index or `__init__` plus one file) warns: demote it to a
   flat file. A folder named `commands` is exempt: it is a CLI's route target, one module per
   command (cli-feature skill), and a new tool starts with one.

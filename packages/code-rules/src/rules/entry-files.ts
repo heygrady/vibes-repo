@@ -7,6 +7,7 @@ const TS_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".mjs"]);
 
 const REEXPORT =
   /\bexport\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s*from\s*["'][^"']+["']\s*;?/g;
+const IMPORT_STATEMENT = /\bimport\s+(?:type\s+)?[^;]*?\s*from\s*["'][^"']+["']\s*;?/g;
 const STAR_EXPORT = /\bexport\s+\*\s+from\b/;
 const LOCAL_EXPORT_LIST = /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*(?!\s*from)/g;
 
@@ -56,10 +57,15 @@ function checkTs(file: SourceFile): Violation[] {
     v("`export * from` hides the surface; name each export.", "star");
   }
   if (isEntryFile(file.path, file.workspace)) {
-    const rest = code.replaceAll(REEXPORT, "").trim();
+    const rest = code
+      .replaceAll(REEXPORT, "")
+      .replaceAll(IMPORT_STATEMENT, "")
+      .replaceAll(LOCAL_EXPORT_LIST, "")
+      .replaceAll(";", "")
+      .trim();
     if (rest.length > 0) {
       v(
-        "index files only re-export; move the code into a module named for what it does.",
+        "index file holds code beyond imports and exports; move it into a module named for what it does.",
         "entry-code",
       );
     }
@@ -109,7 +115,7 @@ function checkPy(file: SourceFile): Violation[] {
       rule: "re-exports",
       severity: "warning",
       path: file.path,
-      message: "__init__.py only imports and lists __all__; move the code into a named module.",
+      message: "__init__.py holds code beyond imports and __all__; move it into a named module.",
       key: "entry-code",
     },
   ];

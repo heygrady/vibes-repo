@@ -15,7 +15,7 @@ describe("re-exports", () => {
 
   it("keeps implementation out of index.ts", () => {
     expect(messages(`export const a = 1;\n`, "src/index.ts")).toEqual([
-      expect.stringMatching(/index files only re-export/),
+      expect.stringMatching(/holds code beyond imports and exports/),
     ]);
   });
 
@@ -43,7 +43,31 @@ describe("re-exports", () => {
     expect(messages(ok, "src/demo_feeds/__init__.py", py)).toEqual([]);
     const bad = `from pkg.a import A\n\n\ndef helper():\n    return A\n`;
     expect(messages(bad, "src/demo_feeds/__init__.py", py)).toEqual([
-      expect.stringMatching(/only imports/),
+      expect.stringMatching(/holds code beyond imports and __all__/),
+    ]);
+  });
+
+  it("lets index.ts import then list names, the shape of imports plus __all__", () => {
+    const text = `import { a } from "./a.ts";\nimport type { B } from "./b.ts";\nexport { a };\nexport type { B };\n`;
+    expect(messages(text, "src/index.ts")).toEqual([]);
+  });
+
+  it("flags index.ts that mixes re-exports with code", () => {
+    const text = `export { a } from "./a.ts";\nfunction helper() {}\n`;
+    expect(messages(text, "src/index.ts")).toEqual([
+      expect.stringMatching(/holds code beyond imports and exports/),
+    ]);
+  });
+
+  it("lets __init__.py hold only __all__ and relative re-export imports", () => {
+    const text = `from .a import A as A\nimport pkg.b\n\n__all__ = ("A",)\n`;
+    expect(messages(text, "src/demo_feeds/__init__.py", py)).toEqual([]);
+  });
+
+  it("flags __init__.py with imports plus code, naming the problem", () => {
+    const text = `from .a import A\n\n__all__ = ["A"]\n\nVERSION = "1"\n`;
+    expect(messages(text, "src/demo_feeds/__init__.py", py)).toEqual([
+      "__init__.py holds code beyond imports and __all__; move it into a named module.",
     ]);
   });
 });
