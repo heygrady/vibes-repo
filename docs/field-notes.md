@@ -121,3 +121,13 @@ changed a skill says which.
   track's Now (paddle-ocr here); its agent sees it at its own board ceremony. No watchers.
 - Diagnostic reports keep paying off: a Haiku commit pass flagged the missing scope for skill
   links and the unstated trailer effort, both fixed in commit-everything the same hour.
+
+## 2026-11-06: one place for tests
+
+- Owner: "We need to pick the policy and make package doctor fix it." Picked `tests/` at the
+  workspace root, mirroring `src/`, for TS and Python alike: pytest's and Rust's convention, one
+  place agents always look, and tests never land on a JS export path or in a build. Not `test/`,
+  `__tests__/` or colocated.
+- pkg-doctor: `tests-layout` (fixable) replaces the earlier "accept any location" fix; `fix` moves
+  stray tests, rewrites relative TS imports and mocks, and leaves Python tests with relative imports
+  in place with the reason.
