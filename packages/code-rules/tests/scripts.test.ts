@@ -13,11 +13,18 @@ const tasks = (t: Record<string, string>) => JSON.stringify({ tasks: t });
 describe("root-scripts", () => {
   it("knows the contract names and their parts", () => {
     expect(
-      ["check", "fmt:check", "test:slow", "check:py", "lint:deno", "test:e2e"].map(
-        isContractScript,
-      ),
-    ).toEqual([true, true, true, true, true, true]);
-    expect(["ocr:batch", "rom:build", "format"].map(isContractScript)).toEqual([
+      [
+        "check",
+        "fmt:check",
+        "test:slow",
+        "check:py",
+        "lint:deno",
+        "test:e2e",
+        "release:destinations",
+      ].map(isContractScript),
+    ).toEqual([true, true, true, true, true, true, true]);
+    expect(["ocr:batch", "rom:build", "format", "release"].map(isContractScript)).toEqual([
+      false,
       false,
       false,
       false,

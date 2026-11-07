@@ -13,6 +13,8 @@ export const CONTRACT_SCRIPTS: readonly string[] = [
   "test:slow",
   "build",
   "dev",
+  // The publish skill's registry step, in repos with publish.strategy "registry".
+  "release:destinations",
 ];
 
 /** The two root manifests that hold repo commands, and the field each keeps them in. */
