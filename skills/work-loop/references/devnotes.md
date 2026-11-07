@@ -3,6 +3,8 @@
 How work is tracked: plain files in `.devnotes/`, next to the code, greppable by any agent. Prose,
 not product code; formatters may skip the folder. A repo's own `.devnotes/README.md` holds its
 specifics (its track list, ticket template fields, local protocols) and wins where it differs.
+That includes the layout: a repo with an older system (`.devnotes/agents/tasks/{open,parked,done}`,
+say) keeps it and declares the paths there, and agents use those paths for the ones below.
 
 ```text
 board.md                 open tickets at a glance, grouped by track
