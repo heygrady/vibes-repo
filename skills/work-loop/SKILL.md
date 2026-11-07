@@ -79,6 +79,9 @@ your branch.
   rename) is a repo job, scheduled like GPU, heavy-local and remote jobs: wait for the owning
   track to be quiet, announce it in today's log (`- REPO JOB: <what>, HH:MM, about N min.`), land
   it in small green passes, log it done. Small files and clear ownership keep this rare.
+- **A long job writing a shared local store** (a SQLite database, a cache other jobs read) is a
+  heavy-local job: log `- BUSY <store>: <what>, HH:MM, about N min.` and its done line, check for an
+  open one before starting yours, and give writers a long busy timeout (minutes, not 30 s).
 - **Worktree** only for the exceptional change that cannot land in small green passes:
   `git worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in
   step 6.
