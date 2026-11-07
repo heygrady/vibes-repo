@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { checkLocks, type Runner, runOffline } from "../../src/deps/locks.ts";
+import { changedLinks, checkLocks, type Runner, runOffline } from "../../src/deps/locks.ts";
 import { repo } from "../fixtures.ts";
 
 const calls: string[] = [];
@@ -32,6 +32,22 @@ describe("checkLocks", () => {
     const root = repo({ "uv.lock": "", "yarn.lock": "" });
     expect(checkLocks(root, fake(0))).toEqual([]);
     expect(checkLocks(root, fake(undefined))).toEqual([]);
+  });
+
+  it("names a linked package whose dependencies the lock does not record", () => {
+    const root = repo({
+      "uv.lock": '[[package]]\nname = "rig-core"\nversion = "0"\n',
+      "pyproject.toml": '[tool.uv.sources]\nrig-core = { path = "../rig/rig-core" }\n',
+    });
+    const dir = join(root, "..", "rig", "rig-core");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "pyproject.toml"),
+      '[project]\nname = "rig-core"\ndependencies = ["pyarrow>=1"]\n',
+    );
+    expect(changedLinks(root)).toEqual(["rig-core"]);
+    const [f] = checkLocks(root, fake(1, "error: needs update"));
+    expect(f?.message).toContain("lock stale: linked package rig-core changed");
   });
 
   const uv = spawnSync("uv", ["--version"]).status === 0;

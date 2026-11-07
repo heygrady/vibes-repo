@@ -1,7 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import type { Finding } from "../finding.ts";
+import { findLinks } from "../links/find.ts";
+import { requirementName, stringArray } from "../toml.ts";
+import { normalize } from "./py-dists.ts";
 
 /** One command's outcome: what a lock check needs from it. */
 export interface RunResult {
@@ -40,6 +43,26 @@ function why(output: string, pattern: RegExp): string {
 }
 
 /**
+ * The linked packages (uv `path` sources outside the repo) whose own dependencies are not what
+ * `uv.lock` recorded for them: a stale lock caused from outside, with no change here.
+ */
+export function changedLinks(root: string): string[] {
+  const lock = existsSync(join(root, "uv.lock")) ? readFileSync(join(root, "uv.lock"), "utf8") : "";
+  const changed: string[] = [];
+  for (const link of findLinks(root).filter((l) => l.language === "py" && l.state === "linked")) {
+    const file = join(resolve(root, dirname(link.manifest), link.target), "pyproject.toml");
+    if (!existsSync(file)) continue;
+    const deps = stringArray(readFileSync(file, "utf8"), "project", "dependencies")?.items ?? [];
+    const block = lock.split("[[package]]").find((b) => b.includes(`name = "${link.name}"`)) ?? "";
+    const recorded = new Set(
+      [...block.matchAll(/name = "([^"]+)"/g)].map((m) => normalize(m[1] ?? "")),
+    );
+    if (deps.some((d) => !recorded.has(normalize(requirementName(d))))) changed.push(link.name);
+  }
+  return changed;
+}
+
+/**
  * `lock-stale`: a lock out of step with its manifests, checked offline in well under a second.
  * uv: `uv lock --check --offline` (a current lock validates with no network and an empty cache;
  * a stale one fails, offline or not). Yarn: `yarn install --immutable --mode=skip-build` with
@@ -50,13 +73,18 @@ export function checkLocks(root: string, run: Runner = runOffline): Finding[] {
   const out: Finding[] = [];
   if (existsSync(join(root, "uv.lock"))) {
     const r = run("uv", ["lock", "--check", "--offline", "--no-progress"], root);
-    if (r.status !== undefined && r.status !== 0)
+    if (r.status !== undefined && r.status !== 0) {
+      const linked = changedLinks(root);
+      const cause = linked.length
+        ? `lock stale: linked package ${linked.join(", ")} changed; `
+        : "";
       out.push(
         stale(
           "lock uv",
-          `uv.lock is out of date with the manifests (${why(r.output, /error|cause/i)}): run \`uv lock\` (online if it must) and commit it in the same change.`,
+          `${cause}uv.lock is out of date with the manifests (${why(r.output, /error|cause/i)}): run \`uv lock\` (online if it must) and commit it in the same change.`,
         ),
       );
+    }
   }
   if (existsSync(join(root, "yarn.lock"))) {
     const r = run("yarn", ["install", "--immutable", "--mode=skip-build"], root);
