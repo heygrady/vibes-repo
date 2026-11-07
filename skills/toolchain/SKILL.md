@@ -62,6 +62,10 @@ runs WebGPU code under plain tests). That package keeps its own `deno.json` besi
 still plugs into `yarn test` and `yarn workspaces foreach`. Its README says why. A `deno.json`
 with no `package.json` is legacy (pkg-doctor warns `deno-only`): migrate it to a `package.json`.
 
+The agent shell is zsh, which does not word-split: `F=$(git diff --name-only); tool $F` passes one
+argument. Pipe file lists through `xargs`, or use `${=F}`. To check that a module or a CLI entry
+loads, use the type checker, not an import or a run (`code-organization`, "Moving code").
+
 ## CLIs
 
 Command-line tools use **gunshi** (TS) and **cyclopts** (Python): a route table in the entry,
