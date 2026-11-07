@@ -2,7 +2,7 @@
 
 Open work, one row per ticket. Tracks in [README.md](README.md).
 
-**Now:** football-scans is the focus. Next there: the rented-gpu manifest (in progress), then the rented-gpu splits after the live GPU runs. Here: the repo survey is decided and ticketed (standards tickets below); text-geometry is done and is the repo template; next is stock-vibes.
+**Now:** football-scans is the focus. Next there: the rented-gpu manifest (in progress), then the rented-gpu splits after the live GPU runs. Here: the repo-survey standards tickets are all closed (2026-11-07); text-geometry is done and is the repo template; next is stock-vibes.
 
 **Waiting on the owner:** nothing.
 
@@ -12,10 +12,7 @@ None open.
 
 ## standards
 
-| Ticket | Summary |
-| ------ | ------- |
-| [261106-standards-release-versioning](tickets/open/261106-standards-release-versioning.md) | Versions from conventional commits; built (`packages/publish`), first real version landed in text-geometry (football-scans still open) |
-| [261106-standards-tree-identity-report](tickets/open/261106-standards-tree-identity-report.md) | Commit pass report names the tree id checked |
+None open.
 
 ## adoption
 

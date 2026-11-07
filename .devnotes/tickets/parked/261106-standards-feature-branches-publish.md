@@ -6,7 +6,7 @@ created: 2026-11-06
 updated: 2026-11-06
 ---
 
-Survey idea 15 and branching contradiction. Related: [261106-standards-release-versioning](../open/261106-standards-release-versioning.md).
+Survey idea 15 and branching contradiction. Related: [261106-standards-release-versioning](../closed/261106-standards-release-versioning.md).
 
 Reopen: the first publish in a repo that pushes to a shared remote or a registry (GitHub mode: stock-vibes, or neat-js/hexagonoids/blog when re-activated). Was: the first real publish (done 2026-11-06 in text-geometry, kept parked).
 

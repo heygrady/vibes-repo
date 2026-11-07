@@ -7,7 +7,7 @@ tickets (some quite broad and parked) for the packages and apps that need brough
 archived or deleted. ... tecmo is pretty well aligned except for some file size issues in the
 legacy code."
 
-Tickets: [261106-standards-legacy-mode](../../tickets/open/261106-standards-legacy-mode.md) (the
+Tickets: [261106-standards-legacy-mode](../../tickets/closed/261106-standards-legacy-mode.md) (the
 tools), [261106-adoption-tecmo](../../tickets/open/261106-adoption-tecmo.md) (the onboarding).
 Read-only survey of `~/projects/_fun/tecmo-super-bowl` at `7ba60229` (2026-11-07): code-rules and
 pkg-doctor run from vibes-repo against it, `git ls-files` line counts; nothing written there.
@@ -230,7 +230,7 @@ After step 3, tecmo runs the normal work loop. After step 5 it is policed. Nothi
 ## 6. Built: tecmo's numbers with the tools (2026-11-07)
 
 Loose mode landed in code-rules, pkg-doctor and vibes-hooks
-([261106-standards-legacy-mode](../../tickets/open/261106-standards-legacy-mode.md)). Run from
+([261106-standards-legacy-mode](../../tickets/closed/261106-standards-legacy-mode.md)). Run from
 vibes-repo against tecmo at `7ba60229` (plus 107 uncommitted paths in its tree), read-only:
 configs and baselines in a scratch folder through `--config`; tecmo's `git status` was the same
 before and after.
