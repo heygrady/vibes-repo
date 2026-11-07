@@ -6,7 +6,8 @@ by linking its skills ([docs/adopting.md](docs/adopting.md)). This repo follows 
 
 ## Start here
 
-1. [docs/principles.md](docs/principles.md): what the standard is for, in the owner's words.
+1. [docs/principles.md](docs/principles.md): what the standard is for, in the owner's words;
+   [docs/field-notes.md](docs/field-notes.md): what has worked and what has not.
 2. The `work-loop` skill ([skills/work-loop/SKILL.md](skills/work-loop/SKILL.md)) for every task.
 3. `.devnotes/board.md` for open work; tracks in `.devnotes/tracks/`.
 
@@ -24,6 +25,7 @@ docs/                      principles and adoption, for people and for refining 
 | ------------------- | -------------------------------------------------------------------- |
 | `work-loop`         | Ticket to final report; approval and the stop list; trunk or worktree |
 | `commit-everything` | The finish: whole tree, atomic conventional commits by package (Haiku) |
+| `board-upkeep`      | Tickets, board, track Now and today's log from a short brief (Sonnet)  |
 | `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
 | `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage             |
 
@@ -40,6 +42,9 @@ docs/                      principles and adoption, for people and for refining 
   only the skills (through their links), so a skill may not depend on `docs/`.
 - **Keep skills short.** `SKILL.md` under 200 lines; detail in `references/`. The description says
   when to use it, in words an agent will match.
+- **Practice what we preach.** Work here runs the work loop, ceremony delegated. What works and
+  what does not goes in `docs/field-notes.md`, and a lesson that changes a skill says so.
+- **Trust the agent.** Skills lead with the happy path and give the reason beside each caution.
 - **Changing a skill changes every customer at once.** Note behavior changes in the log, and in
   the ticket of any customer they affect.
 - **General here, specific there.** What holds for every repo goes in a skill. What is true of one
