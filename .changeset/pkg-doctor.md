@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- fix(pkg-doctor): tests layout, deno and node rules, and their docs (18f4557)
 - feat(pkg-doctor): fix --rule and a root [project] for uv registration (81a98c2)
 - feat(pkg-doctor): list what's here in generated READMEs (e224dc6)
 - feat(pkg-doctor): deno-only warning replaces deno-workspace and deno-exports (c018231)
