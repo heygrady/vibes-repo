@@ -47,4 +47,12 @@ describe("single-module-folder", () => {
     ]);
     expect(found).toEqual([]);
   });
+
+  it("allows a CLI's commands/ with its first command (the route table's target)", () => {
+    const found = checkSingleModuleFolders([
+      file(py, "src/demo_feeds/commands/__init__.py"),
+      file(py, "src/demo_feeds/commands/hello.py"),
+    ]);
+    expect(found).toEqual([]);
+  });
 });

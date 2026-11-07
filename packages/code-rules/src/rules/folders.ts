@@ -44,7 +44,11 @@ export function checkBucketNames(files: readonly SourceFile[]): Violation[] {
   return violations;
 }
 
-/** A folder holding one module plus its index/__init__: demote it to a flat file. */
+/**
+ * A folder holding one module plus its index/__init__: demote it to a flat file. Not a CLI's
+ * `commands/`: it is the route table's target, one module per command (cli-feature skill), and a
+ * new tool starts with one.
+ */
 export function checkSingleModuleFolders(files: readonly SourceFile[]): Violation[] {
   const byDir = new Map<string, SourceFile[]>();
   for (const file of files) {
@@ -55,7 +59,7 @@ export function checkSingleModuleFolders(files: readonly SourceFile[]): Violatio
   for (const [dir, dirFiles] of byDir) {
     const { workspace } = dirFiles[0] as SourceFile;
     const roots = [`${workspace.dir}/src`, `${workspace.dir}/src/${workspace.module ?? ""}`];
-    if (roots.includes(dir)) continue;
+    if (roots.includes(dir) || baseName(dir) === "commands") continue;
     const entry = dirFiles.find((f) => isEntryFile(f.path));
     const modules = dirFiles.filter((f) => !isEntryFile(f.path));
     const hasSubfolders = [...byDir.keys()].some((other) => other.startsWith(`${dir}/`));
