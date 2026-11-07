@@ -20,13 +20,17 @@ happened. The files are the source of truth for where things stand.
 3. **Tickets.**
    - A dated log line on each ticket touched: what happened, with links.
    - Tick done-when items the brief shows are done.
-   - Finished: `status: closed`, `updated:` today, `git mv` it to `tickets/closed/`, and fix links
+   - Finished: `status: closed`, `updated:` today, a last log line saying how (completed,
+     cancelled or superseded; [the conventions](../work-loop/references/devnotes.md#tickets)),
+     `git mv` it to `tickets/closed/`, and fix links
      that pointed at its old path. List them with `grep -rln <ticket-id> .devnotes` and edit each
      hit with the editor, not a bulk `sed`: a sed over the folder rewrites files you meant to
      leave alone (the board, other agents' log lines). `git diff --stat` afterwards shows what
      you touched.
-   - New work in the brief (follow-ups, open questions) becomes a ticket on the right track, using
-     the template; id `YYMMDD-<track>-<slug>`.
+   - Parked: the same move to `tickets/parked/`, with a `Reopen: <condition>.` line.
+   - New work in the brief (follow-ups, open questions) extends a matching open or parked ticket
+     if there is one (grep first); otherwise it becomes a ticket on the right track, using the
+     template; id `YYMMDD-<track>-<slug>`.
    - The owner's words, when the brief quotes them, go in as `Owner (YYYY-MM-DD): "..."`. That is
      the decision record.
 4. **Board.** Rows added for new tickets, removed for closed ones, summaries current. Open each
