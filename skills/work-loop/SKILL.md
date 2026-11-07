@@ -91,12 +91,14 @@ your branch.
 Run the repo's commands (usually `yarn format`, `yarn check`, `yarn test`).
 
 - Formatting is always safe, on any file, whoever wrote it: run it freely and keep what it does.
-- Failures from your work: fix them.
-- Failures in another agent's in-flight work: fix the obvious ones (format, lint, an unused import,
-  a test that needs the new field) and note it in the log. If the fix needs their intent, leave it,
-  note it under their track, and keep going. Their work is theirs to change; yours is to keep
-  the tree moving.
-- Say plainly what is red. A red that is visible gets fixed; a hidden one bites someone later.
+- **Something red, anyone's: just fix it.** Assume a normal goof (a long line, a test out of step)
+  and make things nice; one log line if it was someone else's.
+- **Hot or not yours to finish** (a live job loads it, another track has it in flight): ticket it
+  on that track's Now so its agent picks it up at its board ceremony, and move on. No watchers.
+- **Broken for real**: raise the alarm in a ticket and the owning track's Now, and in your report.
+- Fixed your own tests? Run the short test audit (on policy, up to date, worth keeping, not slow).
+- Details and the test audit: [references/triage.md](references/triage.md). Say plainly what is
+  red; a visible red gets fixed, a hidden one bites someone later.
 
 ## 4. Rework (optional)
 
