@@ -1,16 +1,20 @@
 import { define } from "gunshi";
-import { checkWorkspaces } from "../check.ts";
 import { formatFindings } from "../finding.ts";
 import { fixWorkspaces } from "../fix.ts";
-import { folders, refuseMissing } from "./folders.ts";
+import { looseCheck } from "../loose.ts";
+import { config, folders, refuseMissing } from "./folders.ts";
 
 export default define({
-  args: { folders },
+  args: { folders, config },
   run: ({ values }) => {
     const root = process.cwd();
     const dirs = values.folders ?? [];
-    if (refuseMissing(root, dirs)) return;
-    const result = fixWorkspaces(root, dirs);
+    if (refuseMissing(root, dirs, values.config)) return;
+    // A rule turned off is a practice the repo keeps: fix leaves it alone.
+    const off = looseCheck(root, dirs, values.config).off;
+    const skip = (f: { rule: string; path: string }) =>
+      off.some((o) => o.rule === f.rule && o.path === f.path);
+    const result = fixWorkspaces(root, dirs, skip);
     const fixed = result.filter((f) => f.fixable);
     const kept = result.filter((f) => !f.fixable);
     if (kept.length > 0) console.log(`pkg-doctor: left in place:\n${formatFindings(kept)}\n`);
@@ -19,7 +23,7 @@ export default define({
         ? "pkg-doctor: nothing to fix"
         : `pkg-doctor: fixed ${fixed.length}:\n${formatFindings(fixed)}`,
     );
-    const left = checkWorkspaces(root, dirs);
+    const left = looseCheck(root, dirs, values.config).shown;
     if (left.length > 0)
       console.log(`\nstill to do by hand (package-doctor skill):\n${formatFindings(left)}`);
   },

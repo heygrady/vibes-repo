@@ -1,24 +1,18 @@
 import { define } from "gunshi";
-import { checkWorkspaces } from "../check.ts";
 import { formatFindings } from "../finding.ts";
-import { folders, refuseMissing } from "./folders.ts";
+import { looseCheck, summaryLine } from "../loose.ts";
+import { config, folders, refuseMissing } from "./folders.ts";
 
 export default define({
-  args: { folders },
+  args: { folders, config },
   run: ({ values }) => {
     // The repo is where the command runs (yarn runs bins from the repo root), not where this file is.
     const root = process.cwd();
     const dirs = values.folders ?? [];
-    if (refuseMissing(root, dirs)) return;
-    const findings = checkWorkspaces(root, dirs);
-    const errors = findings.filter((f) => f.severity === "error").length;
-    if (findings.length === 0) console.log("pkg-doctor: ok");
-    else {
-      console.log(formatFindings(findings));
-      console.log(
-        `\npkg-doctor: ${errors} error(s), ${findings.length - errors} warning(s). See the package-doctor skill.`,
-      );
-    }
-    if (errors > 0) process.exitCode = 1;
+    if (refuseMissing(root, dirs, values.config)) return;
+    const loose = looseCheck(root, dirs, values.config);
+    if (loose.shown.length > 0) console.log(`${formatFindings(loose.shown)}\n`);
+    console.log(summaryLine(loose));
+    if (loose.shown.some((f) => f.severity === "error")) process.exitCode = 1;
   },
 });

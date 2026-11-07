@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
 import { requirementName, stringArray, tableKeys } from "../toml.ts";
-import { readText, type WorkspaceDir } from "../workspaces.ts";
+import { isDenoOnly, readText, type WorkspaceDir } from "../workspaces.ts";
 
 export function nodeGlobs(root: string): string[] {
   const pkg = JSON.parse(readText(root, "package.json") || "{}") as {
@@ -10,6 +10,16 @@ export function nodeGlobs(root: string): string[] {
   };
   const ws = pkg.workspaces;
   return Array.isArray(ws) ? ws : (ws?.packages ?? []);
+}
+
+/** The root `deno.json` `workspace` members (globs or folders), without a leading `./`. */
+export function denoGlobs(root: string): string[] {
+  const deno = JSON.parse(readText(root, "deno.json") || "{}") as {
+    workspace?: string[] | { members?: string[] };
+  };
+  const ws = deno.workspace;
+  const list = Array.isArray(ws) ? ws : (ws?.members ?? []);
+  return list.map((g) => g.replace(/^\.\//, "").replace(/\/+$/, ""));
 }
 
 export function coveredByGlob(dir: string, globs: readonly string[]): boolean {
@@ -34,10 +44,11 @@ export function uvRegistration(root: string): {
   };
 }
 
-/** Yarn finds node workspaces by glob; uv needs each Python member listed three times. */
+/** Yarn and Deno find TS workspaces by glob; uv needs each Python member listed three times. */
 export function checkRegistration(root: string, dirs: readonly WorkspaceDir[]): Finding[] {
   const findings: Finding[] = [];
   const globs = nodeGlobs(root);
+  const deno = denoGlobs(root);
   const uv = uvRegistration(root);
   const add = (path: string, rule: string, message: string, fixable = true): void => {
     findings.push({ rule, severity: "error", path, message, fixable });
@@ -45,6 +56,8 @@ export function checkRegistration(root: string, dirs: readonly WorkspaceDir[]): 
   for (const w of dirs) {
     if (w.hasPackageJson && !w.hasPyproject && !coveredByGlob(w.dir, globs))
       add(w.dir, "yarn-workspace", "not covered by the root package.json `workspaces`.", false);
+    if (isDenoOnly(w) && !coveredByGlob(w.dir, deno))
+      add(w.dir, "deno-workspace", "not covered by the root deno.json `workspace`.", false);
     if (!w.hasPyproject || w.hasPackageJson || !w.name) continue;
     if (!uv.members.includes(w.dir))
       add(

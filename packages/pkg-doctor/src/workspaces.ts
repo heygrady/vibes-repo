@@ -10,6 +10,8 @@ export interface WorkspaceDir {
   readonly dir: string;
   readonly hasPackageJson: boolean;
   readonly hasPyproject: boolean;
+  /** A `deno.json`: with a `package.json` beside it, Deno config for a node workspace; alone, a Deno member. */
+  readonly hasDenoJson?: boolean;
   /** Distribution or package name from its manifest, when it has one. */
   readonly name?: string;
 }
@@ -28,12 +30,15 @@ export function findWorkspaceDirs(root: string): WorkspaceDir[] {
       if (entry.startsWith(".") || !statSync(join(root, dir)).isDirectory()) continue;
       const hasPackageJson = existsSync(join(root, dir, "package.json"));
       const hasPyproject = existsSync(join(root, dir, "pyproject.toml"));
+      const hasDenoJson = existsSync(join(root, dir, "deno.json"));
       const name = hasPackageJson
         ? (JSON.parse(readText(root, `${dir}/package.json`)) as { name?: string }).name
         : hasPyproject
           ? stringValue(readText(root, `${dir}/pyproject.toml`), "project", "name")
-          : undefined;
-      found.push({ dir, hasPackageJson, hasPyproject, name });
+          : hasDenoJson
+            ? (JSON.parse(readText(root, `${dir}/deno.json`)) as { name?: string }).name
+            : undefined;
+      found.push({ dir, hasPackageJson, hasPyproject, hasDenoJson, name });
     }
   }
   return found;
@@ -47,4 +52,18 @@ export function missingFolders(root: string, paths: readonly string[]): string[]
 /** The import name of a Python distribution: `block-store` -> `block_store`. */
 export function moduleName(distribution: string): string {
   return distribution.replaceAll("-", "_").replaceAll(".", "_");
+}
+
+/** A Deno member: `deno.json` is its only manifest. */
+export function isDenoOnly(w: WorkspaceDir): boolean {
+  return (w.hasDenoJson ?? false) && !w.hasPackageJson && !w.hasPyproject;
+}
+
+/** The manifests in the folder, as code-rules names them (for `off` kinds). */
+export function manifestsOf(w: WorkspaceDir): string[] {
+  return [
+    ...(w.hasPackageJson ? ["package.json"] : []),
+    ...(w.hasPyproject ? ["pyproject.toml"] : []),
+    ...(w.hasDenoJson ? ["deno.json"] : []),
+  ];
 }

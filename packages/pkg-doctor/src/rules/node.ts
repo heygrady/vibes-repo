@@ -50,12 +50,14 @@ export function checkNode(root: string, w: WorkspaceDir, internal: ReadonlySet<s
   if (!isApp && !existsSync(join(root, w.dir, "src", "index.ts")))
     push("node-entry", "no src/index.ts entry file.", "warning");
   for (const dep of internalMismatches(pkg, internal))
-    push(
-      "node-internal-dep",
-      `${dep} is a workspace: depend on it as "workspace:*".`,
-      "error",
-      true,
-    );
+    out.push({
+      rule: "node-internal-dep",
+      severity: "error",
+      path: w.dir,
+      message: `${dep} is a workspace: depend on it as "workspace:*".`,
+      fixable: true,
+      key: dep,
+    });
   const stray = strayTests(root, w.dir, false);
   if (stray.length > 0)
     push(

@@ -6,6 +6,8 @@ export interface Finding {
   readonly path: string;
   readonly message: string;
   readonly fixable: boolean;
+  /** Tells this finding apart from others of its rule in the same folder (the baseline keeps `<rule> <key>`). */
+  readonly key?: string;
 }
 
 export function formatFindings(findings: readonly Finding[]): string {

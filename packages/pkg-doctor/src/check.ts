@@ -1,5 +1,11 @@
 import type { Finding } from "./finding.ts";
-import { checkManifests, checkNode, checkPython, checkRegistration } from "./rules/index.ts";
+import {
+  checkDeno,
+  checkManifests,
+  checkNode,
+  checkPython,
+  checkRegistration,
+} from "./rules/index.ts";
 import { findWorkspaceDirs } from "./workspaces.ts";
 
 /** Every finding for the repo at `root`, optionally narrowed to some workspace folders. */
@@ -9,7 +15,11 @@ export function checkWorkspaces(root: string, only: readonly string[] = []): Fin
   const findings = [
     ...checkManifests(dirs),
     ...checkRegistration(root, dirs),
-    ...dirs.flatMap((w) => [...checkPython(root, w), ...checkNode(root, w, internal)]),
+    ...dirs.flatMap((w) => [
+      ...checkPython(root, w),
+      ...checkNode(root, w, internal),
+      ...checkDeno(root, w),
+    ]),
   ];
   const wanted = only.map((p) => p.replace(/\/+$/, ""));
   return wanted.length === 0 ? findings : findings.filter((f) => wanted.includes(f.path));

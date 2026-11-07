@@ -15,6 +15,10 @@ const commands = {
     name: "fix",
     description: "Apply the fixable findings, then list what is left to do by hand",
   }),
+  baseline: lazy(async () => (await import("./commands/baseline.ts")).default, {
+    name: "baseline",
+    description: "Tighten the legacy baseline (only shrinks); --init records it",
+  }),
   new: lazy(async () => (await import("./commands/new.ts")).default, {
     name: "new",
     description: "A new workspace on policy, named and built like its siblings",

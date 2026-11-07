@@ -7,9 +7,18 @@ import { moveStrayTests } from "./tests-layout.ts";
 import type { PackageJson } from "./rules/index.ts";
 import { findWorkspaceDirs, readText } from "./workspaces.ts";
 
-/** Apply every fixable finding; return what was fixed, plus any part a fix had to leave (not fixable). */
-export function fixWorkspaces(root: string, only: readonly string[] = []): Finding[] {
-  const fixable = checkWorkspaces(root, only).filter((f) => f.fixable);
+const UV_RULES = ["uv-member", "uv-root-dependency", "uv-source"];
+
+/** Apply every fixable finding (but those `skip` says to leave); return what was fixed, plus any part a fix had to leave (not fixable). */
+export function fixWorkspaces(
+  root: string,
+  only: readonly string[] = [],
+  skip: (finding: Finding) => boolean = () => false,
+): Finding[] {
+  // uv registration is one fix (member, root dependency, source together): any part off stops it.
+  const uvOff = (f: Finding): boolean =>
+    f.rule.startsWith("uv-") && UV_RULES.some((rule) => skip({ ...f, rule }));
+  const fixable = checkWorkspaces(root, only).filter((f) => f.fixable && !skip(f) && !uvOff(f));
   const dirs = new Map(findWorkspaceDirs(root).map((d) => [d.dir, d]));
   const stale: string[] = [];
   const left: Finding[] = [];

@@ -10,9 +10,19 @@ export {
 export type { PlannedFile } from "./templates/context.ts";
 export { formatFindings, type Finding } from "./finding.ts";
 export { fixWorkspaces } from "./fix.ts";
+export {
+  BASELINE_FILE,
+  baseline,
+  CONFIG_FILE,
+  type Loose,
+  looseCheck,
+  RULES,
+  summaryLine,
+} from "./loose.ts";
 export { namePrefix } from "./names.ts";
 export { dropMembers, registerBin, registerPython } from "./register.ts";
 export {
+  checkDeno,
   checkManifests,
   checkNode,
   checkPython,
@@ -20,4 +30,10 @@ export {
   coveredByGlob,
 } from "./rules/index.ts";
 export { formatArray, requirementName, section, stringArray, tableKeys } from "./toml.ts";
-export { findWorkspaceDirs, moduleName, type WorkspaceDir } from "./workspaces.ts";
+export {
+  findWorkspaceDirs,
+  isDenoOnly,
+  manifestsOf,
+  moduleName,
+  type WorkspaceDir,
+} from "./workspaces.ts";
