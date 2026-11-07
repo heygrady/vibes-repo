@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- feat(pkg-doctor): register node CLI bins and fill the python CLI help (f4070e2)
 - feat(pkg-doctor): wire the cli to the split commands (a4945c3)
 - feat(pkg-doctor): split the cli into commands and templates (e8a9ae2)
 - feat(pkg-doctor): add new --dry-run and --list; fix CLI flag parsing (2e0a470)
