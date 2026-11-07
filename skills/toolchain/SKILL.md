@@ -1,6 +1,6 @@
 ---
 name: toolchain
-description: The portable monorepo rigging used across vibes-style repos - Vite+ (vp) for TypeScript format/lint/type-check/test, Yarn 4 workspaces, a uv workspace for Python with ruff, ty and pytest, the apps/packages/tools layout, root commands, adding a workspace, and the .local/.archive storage layout. Use when setting up or changing a repo's toolchain, adding a TS or Python workspace, wiring the root commands (fmt, check, test, build, dev) or a package's scripts, running one test or one package, or when a check or test command misbehaves.
+description: The portable monorepo rigging used across vibes-style repos - Vite+ (vp) for TypeScript format/lint/type-check/test, Yarn 4 workspaces, a uv workspace for Python with ruff, ty and pytest, the apps/packages/tools layout, root commands, adding a workspace, and the .local/.archive storage layout. Use when setting up or changing a repo's toolchain, adding a TS or Python workspace, wiring the root commands (fmt, lint, check, test, build, dev) or a package's scripts, writing a CI job, running one test or one package, or when a check or test command misbehaves.
 ---
 
 # Toolchain
@@ -91,9 +91,10 @@ says what the code does and how it is supposed to work, in the domain's words; t
 Every repo on this standard runs `vibes-hooks` (`packages/git-hooks`): `yarn vibes-hooks install`
 once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The policy:
 
-- **Fast.** The gates are the root `check` and fast `test` scripts, run in parallel within a time
-  budget (60 s), and once per working tree, so a pass of many commits checks once. The slow tier
-  never runs in a hook (`test-tiers` skill).
+- **Fast.** The gates are the root `check` and fast `test` scripts (`check` covers `fmt:check`
+  and `lint`, so they are not gates of their own), run in parallel within a time budget
+  (60 s), and once per working tree, so a pass of many commits checks once. The slow tier never
+  runs in a hook (`test-tiers` skill).
 - **Quiet.** One line per gate: `✓ check 4.2s` and its warning counts, or `✗ check failed`, the
   error lines and the log path. The full output stays in `.git/vibes-hooks/<gate>.log`.
 - **Formats for you.** Staged files are formatted, and the formatting follows the commit as
@@ -135,12 +136,16 @@ focused-test recipes and what a package provides: [references/commands.md](refer
 | ---------------- | ----------------------------------------------------------------------- |
 | `yarn && uv sync`| install node deps, then Python deps and every workspace member          |
 | `yarn fmt`       | fix everything auto-fixable (`vp check --fix`, `ruff check --fix`, `ruff format`) |
+| `yarn fmt:check` | the format check alone, fixing nothing (`vp fmt --check`, `ruff format --check`) |
+| `yarn lint`      | the linters alone, fixing nothing (`vp lint`, `ruff check`)             |
 | `yarn check`     | the gate: `vp check`, ruff, `ty check`, then code-rules and pkg-doctor  |
 | `yarn test`      | the fast tier, both languages; `yarn test:slow` the slow tier (`test-tiers` skill) |
 | `yarn build`     | every workspace's `build`, in dependency order                          |
 | `yarn dev`       | the app stack and the watch builds of its packages                      |
 
-`yarn check` and `yarn test` are the work loop's step 3. Names follow the ecosystem (Vite+,
+`yarn check` and `yarn test` are the work loop's step 3; `check` contains `fmt:check` and
+`lint`. A repo that runs CI runs the CI contract, a fixed list of these commands
+(references/commands.md, The CI contract). Names follow the ecosystem (Vite+,
 then Deno, Cargo, then Yarn, uv, ty, ruff, tsc). **The operator owns dev servers**: ask when you
 need one started or restarted, prove behavior with tests and e2e, and take one over only to
 debug it, handing it back after (references/commands.md, Who owns the dev server).

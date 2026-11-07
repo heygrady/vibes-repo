@@ -8,16 +8,19 @@ good patterns for one package, one file and one test, and those are what we teac
 **The goal: names follow the ecosystem.** When a word needs a meaning (`check`, `lint`, `fmt`,
 `build`, `test`, `dev`), take it from the tools, in this order: **Vite+**, then **Deno**, then
 **Cargo**, then **Yarn, uv, ty, ruff and tsc**. They already broadly agree; the order settles the
-rest. So `fmt` (vp, deno, cargo; uv says `format`), `check` as the gate (`vp check` runs
-format, lint and types; `deno check` and `cargo check` and `ty check` and `tsc --noEmit` are the
-type half), `lint` for the linter alone (`vp lint`, `deno lint`, clippy, `ruff check`), `test`
-run once (`vp test`), `build` and `dev` as Vite+ means them.
+rest. So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that fixes
+nothing (`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as the gate
+(`vp check` runs format, lint and types; `deno check` and `cargo check` and `ty check` and
+`tsc --noEmit` are the type half), `lint` for the linter alone (`vp lint`, `deno lint`, clippy,
+`ruff check`), `test` run once (`vp test`), `build` and `dev` as Vite+ means them.
 
 ## Root scripts
 
 | Script       | Means, at repo scope                                                                 |
 | ------------ | ------------------------------------------------------------------------------------ |
 | `yarn fmt`   | Fix everything auto-fixable: format and lint fixes, both languages. Always safe.      |
+| `yarn fmt:check` | The format check: fails on unformatted files, fixes nothing.                     |
+| `yarn lint`  | The linters alone, fixing nothing: `vp lint`, `ruff check` (and `deno lint`).        |
 | `yarn check` | The gate: format check, lint, types, then the repo rules (code-rules, pkg-doctor).   |
 | `yarn test`  | The fast tier, every workspace, both languages. What the commit hook runs.           |
 | `yarn test:slow` | The slow tier (test-tiers skill).                                                |
@@ -30,12 +33,17 @@ promised at the root: a repo-specific script (`check:deno`, `ocr:batch`) is name
 
 **Language parts.** Each standard script is the sum of `:ts` and `:py` parts where the repo has
 both languages, so you can choose: `yarn test:py`, `yarn check:ts`, `yarn build:ts`. Other parts
-follow the same shape: `check:deno`, `check:rules`, `check:packages`, `check:workspaces`.
+follow the same shape: `check:deno`, `lint:deno`, `check:rules`, `check:packages`,
+`check:workspaces`.
 
 ```json
 "fmt": "yarn fmt:ts && yarn fmt:py",
 "fmt:ts": "vp check --fix",
 "fmt:py": "uv run ruff check --fix && uv run ruff format",
+"fmt:check": "vp fmt --check && uv run ruff format --check",
+"lint": "yarn lint:ts && yarn lint:py",
+"lint:ts": "vp lint",
+"lint:py": "uv run ruff check",
 "check": "yarn check:ts && yarn check:py && yarn check:rules && yarn check:packages",
 "check:ts": "vp check",
 "check:py": "uv run ruff check && uv run ruff format --check && uv run ty check",
@@ -54,9 +62,83 @@ script out of the loop. A Python app's server has no package script to call, so 
 it: `"dev": "concurrently -n ts,py \"yarn dev:ts\" \"yarn dev:py\""`, with `dev:py` running
 `uv run uvicorn <module>:app --reload`.
 
-There is no root `lint`: `check` is the one gate, and the linter alone is `yarn vp lint` or
-`uv run ruff check`. Do not add aliases (`format`, `lint`, `test:fast`) beside the standard
-names; one name per meaning is what makes the promise worth having.
+**`fmt:check`, `lint` and `check`.** `check` is the gate and contains the other two, as
+`vp check` contains `vp fmt --check` and `vp lint`: the hooks and the finish run `check`, and
+`fmt:check` and `lint` are two of its parts, for when you want just that answer (and for CI,
+below). `lint` is what Vite+ means by it, so with `typeCheck` on, `vp lint` also reports
+TypeScript type errors; Python types stay in `check` (`ty check`). A Deno repo adds
+`"lint:deno": "deno lint"`. `fmt:check` is `fmt` plus the ecosystem's `--check` flag, a script
+rather than `yarn fmt --check` because `fmt` chains two tools and also applies lint fixes, so a
+flag cannot pass through; it is one line with no `:ts`/`:py` parts. Do not add aliases
+(`format`, `format:check`, `typecheck`, `test:fast`) beside the standard names; one name per
+meaning is what makes the promise worth having.
+
+## The CI contract
+
+Most of the owner's repos run no CI: they push for backup only. A repo that does (stock-vibes,
+neat-js, the blog) runs exactly these lines, in this order, and nothing else, so any CI script
+(GitHub Actions or another) is these lines plus setting up Node, uv and Deno:
+
+```sh
+yarn install --immutable   # fails if yarn.lock would change
+uv sync --locked           # fails if uv.lock is stale; --frozen would skip that check
+yarn fmt:check             # format check, fixes nothing
+yarn lint                  # linters, fixes nothing (vp lint also reports TS type errors)
+yarn check                 # the gate: adds types (ty, deno check) and the repo rules
+yarn test                  # the fast tier
+yarn test:slow             # the slow tier; its tests skip what the runner lacks (test-tiers skill)
+yarn build                 # only where the repo has a build
+```
+
+`fmt:check` and `lint` run on their own first so a red job names what failed; `check` repeats
+them, which costs seconds. A repo drops the lines it has no tool for (no Python: no `uv sync`;
+no build: no `build`) and adds none.
+
+**Every root script, in CI:**
+
+- exits non-zero on any failure, and zero otherwise (`test:slow`'s `test $? -eq 5` turns
+  pytest's "no tests collected" into a pass);
+- asks nothing: no prompts, no confirmations, no `--interactive`;
+- starts no watcher or server: `vp test` runs once when `CI` is set or there is no terminal;
+  `dev` is never part of CI;
+- writes nothing outside the repo or `.local/`, apart from the package managers' own caches
+  (Yarn's, uv's), and changes no tracked file: no lockfile, no formatting.
+
+**What the commit hooks run.** The hooks (`packages/git-hooks`) format the staged files, then run
+`check` and `test` in parallel within their time budget, and surface rather than block
+(toolchain skill, Git hooks). `check` already contains `fmt:check` and `lint`, so the hooks add
+no gate for them: a tree whose hooks are green passes CI's `fmt:check`, `lint`, `check` and
+`test`. CI adds only the installs, `test:slow` and `build`, the parts too slow for a commit.
+
+**Shared tools.** Repos that take code-rules, pkg-doctor and vibes-hooks as `portal:` links to a
+local vibes-repo checkout cannot install them on a runner; a repo that runs CI gets them some
+other way first (published versions, or vibes-repo checked out beside it).
+
+A minimal GitHub Actions job, as a reference (no workflow file lives in vibes-repo):
+
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - run: corepack enable
+      - uses: astral-sh/setup-uv@v6
+      - run: yarn install --immutable
+      - run: uv sync --locked
+      - run: yarn fmt:check
+      - run: yarn lint
+      - run: yarn check
+      - run: yarn test
+      - run: yarn test:slow
+      - run: yarn build
+```
+
+A repo with Deno adds `- uses: denoland/setup-deno@v2` before the installs.
 
 ## One package, one file, one test
 
@@ -91,7 +173,7 @@ package's tests run in seconds, and pytest's `--lf` covers the edit loop.
 | a package and its dependencies | `yarn vp run --filter "@scope/x..." build`                | `uv sync --package x`                     |
 | build a wheel or tarball       | `yarn workspace @scope/x pack` (or `vp pack`)             | `uv build --package x`                    |
 | run its CLI                    | `yarn <bin>` (a root devDependency)                       | `uv run <script>` (`[project.scripts]`)   |
-| lint or check one package      | `yarn vp check packages/x`, `yarn vp lint packages/x`     | `uv run ruff check packages/x`, `uv run ty check packages/x` |
+| lint or check one package      | `yarn lint:ts packages/x`, `yarn vp check packages/x`     | `yarn lint:py packages/x`, `uv run ty check packages/x` |
 | Deno member                    | `deno check packages/x`, `deno lint packages/x`           | —                                         |
 
 `yarn vp ...` and a global `vp` both use the repo's pinned Vite+.
@@ -160,5 +242,7 @@ that names a `yarn` script or `deno task` that does not exist.
 
 ## A repo without Yarn
 
-A Deno-first repo keeps the same names as `deno task`s: `fmt`, `check`, `test`, `test:slow`,
-`build`, `dev`, with `:py` parts through uv (`"check:py": "uv run ruff check && uv run ty check"`).
+A Deno-first repo keeps the same names as `deno task`s: `fmt`, `fmt:check`, `lint`, `check`,
+`test`, `test:slow`, `build`, `dev`, with `:py` parts through uv
+(`"check:py": "uv run ruff check && uv run ty check"`). Its CI installs with
+`deno install --frozen` and runs the same sequence as `deno task`s.
