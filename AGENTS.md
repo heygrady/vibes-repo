@@ -27,6 +27,8 @@ docs/                      principles and adoption, for people and for refining 
 | `commit-everything` | The finish: whole tree, atomic conventional commits by package (Haiku) |
 | `board-upkeep`      | Tickets, board, track Now and today's log from a short brief (Sonnet)  |
 | `split-file`        | Breaking a file over the line into named modules, as a repo job (Sonnet) |
+| `package-doctor`    | A workspace on policy: pkg-doctor fixes plus migrations                 |
+| `package-create`    | A new workspace, named, built and registered like its siblings         |
 | `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
 | `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage             |
 
@@ -50,6 +52,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | Workspace             | Owns                                                              | May depend on |
 | --------------------- | ----------------------------------------------------------------- | ------------- |
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`) | —             |
+| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout; `fix` and `new` (`pkg-doctor`) | —   |
 
 Shared packages reach customers through `yarn link` (the `toolchain` skill).
 
