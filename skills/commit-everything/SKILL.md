@@ -75,6 +75,10 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 ## The edges
 
+- **A whole-tree reformat** (a repo job, a formatter switch) is not a normal pass: no formatter,
+  hooks off, one `style(repo)` commit, then the rebaseline and `.git-blame-ignore-revs`. Follow
+  [toolchain/references/reformat.md](../toolchain/references/reformat.md) instead of the happy path.
+
 - **Only add and commit.** `stash`, `reset`, `checkout`, `switch`, `rebase` and `--amend` would
   move other agents' work. `git add -A` merges groups; `git add -p` needs a terminal.
 - **Scripting the groups:** macOS runs bash 3.2, which has no `mapfile` or `readarray`; build a
