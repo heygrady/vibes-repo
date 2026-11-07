@@ -1,9 +1,9 @@
 ---
 title: Side-quest rule in work-loop
-status: open
+status: closed
 track: standards
 created: 2026-11-06
-updated: 2026-11-06
+updated: 2026-11-07
 ---
 
 Survey idea 4: file discoveries as linked tickets and keep going unless they block the work.
@@ -13,8 +13,9 @@ Tests (owner): "effective documentation -- capture enough that it's useful"; "av
 
 ## Done when
 
-- [ ] work-loop gains that one sentence.
+- [x] work-loop gains that one sentence.
 
 ## Log
 
 - 2026-11-06: filed from the owner's decisions on [the survey](../../projects/01-repo-survey/README.md).
+- 2026-11-07: Closed (completed). work-loop step 2 gains the side-quest line: a non-blocking discovery is fixed now if quick, else ticketed and linked from yours; keep going. Agrees with "Fix bugs you find" under Approval.

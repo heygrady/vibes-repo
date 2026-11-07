@@ -16,7 +16,6 @@ None open.
 | ------ | ------- |
 | [261106-standards-release-versioning](tickets/open/261106-standards-release-versioning.md) | Versions from conventional commits; built (`packages/publish`), first real version landed in text-geometry (football-scans still open) |
 | [261106-standards-ticket-lifecycle](tickets/open/261106-standards-ticket-lifecycle.md) | Parked reopen condition, completed/cancelled/superseded, reuse a ticket first |
-| [261106-standards-side-quest-rule](tickets/open/261106-standards-side-quest-rule.md) | work-loop: file discoveries as linked tickets, keep going |
 | [261106-standards-ticket-template-additions](tickets/open/261106-standards-ticket-template-additions.md) | "Not doing" section and a spike template |
 | [261106-standards-tree-identity-report](tickets/open/261106-standards-tree-identity-report.md) | Commit pass report names the tree id checked |
 
