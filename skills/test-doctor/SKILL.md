@@ -26,8 +26,10 @@ formats, ids, edge cases, why it works this way. A thin module with an obvious j
 its own; its feature's doc mentions it. An entry file that only re-exports (`index.ts`,
 `__init__.py`) gets no doc; the README says what the package exports.
 
-**How much:** a small package (one to three modules) gets one doc per module of about 20 to 30
-lines: the rules, the formats, the why, and anything surprising (a slow drive, an unfiltered
+**How much:** length follows the number of rules, not modules. A module with a simple job gets
+20 to 30 lines; one carrying many rules (ids, splitting, formats) gets what those rules need. Put
+contracts first: an id formula, a file format, anything another package or repo depends on,
+stated exactly. Then the rules, the why, and anything surprising (a slow drive, an unfiltered
 read). Write what an agent new to the package would otherwise have to work out from the code.
 While there, check the README against the code; a wrong signature is the usual find.
 
@@ -51,7 +53,11 @@ While there, check the README against the code; a wrong signature is the usual f
      reason, so mark it slow: `test-tiers` skill), flaky (time, order, network, shared state), or in the wrong place
      (not mirroring `src/`).
 4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
-   case, a past bug) with no test gets one. Leave the rest.
+   case, a past bug) with no test gets one, through the public surface. First check the branch
+   can be reached that way; a branch no input reaches is dead code to flag in your report (or
+   remove with its owner's say), not a test to write. Leave the rest. Behavior that needs a real model,
+   server or big dataset gets a slow-tier test that skips when it is absent (`test-tiers`
+   skill); only when even that is impractical does the doc say it is untested, and why.
 5. **Green, then report.** pkg-doctor's `docs` warning going away for the package is the done
    signal for the docs half. Format, check, test. Same behavior asserted, test count and time before
    and after, docs written or changed, and anything left for a ticket.
