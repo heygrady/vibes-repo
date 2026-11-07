@@ -96,45 +96,13 @@ say: `src/foo/index.ts` is described in `docs/foo.md`, `src/foo/bar.ts` in `docs
 says what the code does and how it is supposed to work, in the domain's words; the tests check it
 (`test-doctor` skill). The workspace `README.md` says what it owns and links into `docs/`.
 
-## Git hooks
+## Git hooks and versions
 
-Every repo on this standard runs `vibes-hooks` (`packages/git-hooks`): `yarn vibes-hooks install`
-once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The policy:
-
-- **Fast.** The gates are the root `check` and fast `test` scripts (`check` covers `fmt:check`
-  and `lint`, so they are not gates of their own), run in parallel within a time budget
-  (60 s), and once per working tree, so a pass of many commits checks once. The slow tier never
-  runs in a hook (`test-tiers` skill).
-- **Quiet.** One line per gate: `✓ check 4.2s` and its warning counts, or `✗ check failed`, the
-  error lines and the log path. The full output stays in `.git/vibes-hooks/<gate>.log`.
-- **Formats for you.** Staged files are formatted, and the formatting follows the commit as
-  `style(<scope>): format`. Formatting is always safe.
-- **Keeps the changesets.** In a repo with `.changeset/`, a bumping commit is followed by
-  `chore(<folder>): update changeset` (Versions, below).
-- **Surfaces, does not block.** Red work is committed and reported; the agent committing reads
-  the lines and fixes the easy things (work-loop triage). A repo can opt into blocking with
-  `"block": true` in `vibes-hooks.json`.
-
-`VIBES_HOOKS=off git commit ...` skips the hooks for the rare commit that needs it.
-
-## Versions
-
-Nobody picks version numbers: conventional commits decide them, lerna-style, and changesets
-holds them until the `publish` skill applies them (`packages/publish`, `vibes-publish`).
-
-| Commit                                             | Bump                              |
-| -------------------------------------------------- | --------------------------------- |
-| `feat`                                             | minor                             |
-| `fix`, `perf`, `revert`                            | patch                             |
-| `!` or a `BREAKING CHANGE:` footer, any type       | major; **minor below 1.0.0**      |
-| `docs refactor test chore style build ci`          | none: nothing a consumer runs changed |
-
-The first version from 0.0.0 is 0.1.0; 1.0.0 is chosen (a hand-written changeset), never
-automatic. A commit counts for every package folder it touches. A repo opts in with
-`.changeset/config.json`; then post-commit keeps `.changeset/<folder>.md` (node) or
-`.changeset/python/<folder>.md` (uv) listing that package's bumping commits since its last
-version (tag `<folder>@<version>`, else the commit that set it), as a
-`chore(<folder>): update changeset` follow-up commit. Detail: `packages/publish/docs/`.
+Every repo on this standard runs `vibes-hooks`: `yarn vibes-hooks install` once per clone. Hooks
+are fast, quiet, format staged files for you, keep the changesets and surface red rather than
+block; `VIBES_HOOKS=off git commit ...` skips them. Conventional commits decide versions and
+changesets holds them until the `publish` skill applies them. The policy, the bump table and the
+changeset files: [references/hooks-and-versions.md](references/hooks-and-versions.md).
 
 ## Root commands
 
@@ -182,21 +150,9 @@ source): [references/storage.md](references/storage.md).
 
 ## Sharing across repos
 
-- Skills and standards: symlinks to vibes-repo (its `docs/adopting.md`).
-- **TS packages** follow Yarn's conventions and stay compatible with `yarn pack`/`yarn npm publish`
-  and `yarn link`. Inside the repo, internal dependencies are `"workspace:*"` (pack and publish
-  rewrite it to the real version; pkg-doctor's `node-internal-dep` requires it), so a shared
-  package depends on another shared package normally, not as an optional peer. A customer uses
-  them with `yarn link --private <path>` (a `portal:` resolution in `resolutions` plus a `"*"`
-  devDependency). A linked package's own `workspace:*` descriptor resolves through the
-  customer's `resolutions` entry for the dependency, so **link a package together with
-  everything it depends on** (git-hooks needs publish); linking one alone fails with
-  `Workspace not found`. Verified with a scratch customer (`yarn install`, then importing the
-  linked package).
-- **Python packages** follow uv's conventions. Inside a repo: `[tool.uv.sources] x = { workspace
-  = true }` (and `dependencies = ["x"]`). Across repos for local development: a path source,
-  `x = { path = "../other/packages/x", editable = true }`. Published: from an index, by version.
-  No shared Python package exists yet, so no code is written for this.
+Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`). TS packages stay
+`yarn pack` and `yarn link` compatible and Python packages follow uv's conventions; the linking
+recipes and their traps: [references/sharing.md](references/sharing.md).
 
 ## Diagnostics
 

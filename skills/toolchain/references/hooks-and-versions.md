@@ -1,0 +1,42 @@
+# Git hooks and versions
+
+## Git hooks
+
+Every repo on this standard runs `vibes-hooks` (`packages/git-hooks`): `yarn vibes-hooks install`
+once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The policy:
+
+- **Fast.** The gates are the root `check` and fast `test` scripts (`check` covers `fmt:check`
+  and `lint`, so they are not gates of their own), run in parallel within a time budget
+  (60 s), and once per working tree, so a pass of many commits checks once. The slow tier never
+  runs in a hook (`test-tiers` skill).
+- **Quiet.** One line per gate: `✓ check 4.2s` and its warning counts, or `✗ check failed`, the
+  error lines and the log path. The full output stays in `.git/vibes-hooks/<gate>.log`.
+- **Formats for you.** Staged files are formatted, and the formatting follows the commit as
+  `style(<scope>): format`. Formatting is always safe.
+- **Keeps the changesets.** In a repo with `.changeset/`, a bumping commit is followed by
+  `chore(<folder>): update changeset` (Versions, below).
+- **Surfaces, does not block.** Red work is committed and reported; the agent committing reads
+  the lines and fixes the easy things (work-loop triage). A repo can opt into blocking with
+  `"block": true` in `vibes-hooks.json`.
+
+`VIBES_HOOKS=off git commit ...` skips the hooks for the rare commit that needs it.
+
+## Versions
+
+Nobody picks version numbers: conventional commits decide them, lerna-style, and changesets
+holds them until the `publish` skill applies them (`packages/publish`, `vibes-publish`).
+
+| Commit                                             | Bump                              |
+| -------------------------------------------------- | --------------------------------- |
+| `feat`                                             | minor                             |
+| `fix`, `perf`, `revert`                            | patch                             |
+| `!` or a `BREAKING CHANGE:` footer, any type       | major; **minor below 1.0.0**      |
+| `docs refactor test chore style build ci`          | none: nothing a consumer runs changed |
+
+The first version from 0.0.0 is 0.1.0; 1.0.0 is chosen (a hand-written changeset), never
+automatic. A commit counts for every package folder it touches. A repo opts in with
+`.changeset/config.json`; then post-commit keeps `.changeset/<folder>.md` (node) or
+`.changeset/python/<folder>.md` (uv) listing that package's bumping commits since its last
+version (tag `<folder>@<version>`, else the commit that set it), as a
+`chore(<folder>): update changeset` follow-up commit. Detail: `packages/publish/docs/`.
+
