@@ -21,11 +21,11 @@ git init && yarn && uv sync && yarn vibes-hooks install
 Then rename and reset, in one first commit (`chore(repo): start from text-geometry`):
 
 - **Names:** `text-geometry` in the root `package.json` and `pyproject.toml` names, the
-  `@text-geometry/` scope (workspace `package.json` and `deno.json` names, the app's dependency
+  `@text-geometry/` scope (workspace `package.json` names, the app's dependency
   and imports), the first lines of `AGENTS.md` and `README.md`.
 - **Examples:** keep the kinds you need and make them real (`git mv` to the domain's name, replace
-  the code, docs and tests, update the ownership map and the root registrations: `deno.json`
-  workspace, uv members, dependencies and sources), delete the rest. New packages come from
+  the code, docs and tests, update the ownership map and the root registrations: uv members,
+  dependencies and sources), delete the rest. New packages come from
   `yarn pkg-doctor new` (`--dry-run` to preview).
 - **History:** empty `.devnotes/tickets/*`, `log/` and `projects/`; reset `board.md` and the
   `repo` track's Now. Delete workspace `CHANGELOG.md` files and set versions to `0.0.0`; the
@@ -110,17 +110,22 @@ is weeks of repo jobs; a repo with a handful fixes them, or exempts one file wit
    the standard, not declared; loose mode is for code debt, not workflow).
 2. Decide the **boundaries**: what the repo keeps on purpose (a convention, a deliberate
    exception) becomes an `off` entry in `code-rules.json` or `pkg-doctor.json`, each with a
-   `reason` and a `ticket`: `{ "rule": "tests-layout", "kind": "deno", "reason": "...", "ticket":
+   `reason` and a `ticket`: `{ "rule": "deno-only", "kind": "deno", "reason": "...", "ticket":
    "..." }`. Debt is not `off`; it goes in the baseline. Fix what is mechanical first
    (`pkg-doctor fix` for registration).
 3. **Baseline:** `code-rules baseline --init --ticket <onboarding ticket>` and
    `pkg-doctor baseline --init` write `code-rules.baseline.json` and `pkg-doctor.baseline.json`;
    commit them. Both checks now pass, with the debt on one line:
    `code rules: ok; legacy: 2,109 baselined in 1,373 files`.
-4. **Wire the checks.** With Yarn, the usual `check:rules` and `check:packages`. Without it
-   (a Deno repo), by path: `node ~/projects/vibes-repo/packages/code-rules/src/cli.ts` in a
-   deno task, and `vibes-hooks install --runner node` with gates in `vibes-hooks.json`
-   (`code-rules --staged` among them; git-hooks docs).
+4. **Wire the checks.** With Yarn, the usual `check:rules` and `check:packages`. A legacy
+   Deno-first repo (a root `deno.json`, `deno task`s, Deno-only members) is not a supported
+   layout: it **migrates** to Vite+, then Yarn, then uv (toolchain skill, A legacy Deno-first
+   repo), keeping Deno only in a package that needs WebGPU or another web API Node lacks. Until
+   it has, loose mode still reads its `deno.json` files (`deno-only` warns per member, never
+   fails), the checks run by path (`node ~/projects/vibes-repo/packages/code-rules/src/cli.ts`
+   in a deno task), and `vibes-hooks install --runner node` runs the gates in
+   `vibes-hooks.json` (`code-rules --staged` among them; git-hooks docs). The migration is the
+   repo's own ticket.
 5. File the boundary tickets: one per area that needs splitting, archiving or deleting, broad
    ones parked with a reopen condition ("the next feature there"), the worst live file open.
 
