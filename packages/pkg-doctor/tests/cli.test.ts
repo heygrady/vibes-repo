@@ -32,7 +32,7 @@ describe("pkg-doctor", () => {
   it("lists its commands with --help", async () => {
     const { code, out } = await run("--help");
     expect(code).toBe(0);
-    for (const name of ["check", "fix", "baseline", "new"]) expect(out).toContain(name);
+    for (const name of ["check", "fix", "baseline", "new", "new-repo"]) expect(out).toContain(name);
   });
 
   it("prints the package version with --version", async () => {
@@ -55,6 +55,8 @@ describe("pkg-doctor", () => {
       ["baseline", "--bogus"],
       ["--config", "/no/such/pkg-doctor.json"],
       ["fix", "--rule", "no-such-rule"],
+      ["new-repo"],
+      ["new-repo", "/tmp/never-made", "--name", "acme", "--keep", "ts,rb"],
     ];
     for (const argv of cases) {
       const { code, out, err } = await run(...argv);
