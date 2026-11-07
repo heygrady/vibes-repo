@@ -76,7 +76,11 @@ wait on itself. A red CI run stops the release after the push, with `gh`'s messa
 `packages/publish/docs/release.md`: `vibes-publish changeset`, then `changesets/action` with
 `version: yarn vibes-publish version --no-commit` and `publish: yarn vibes-publish release --push`.
 The action opens a "version packages" PR; merging it is the release. From a branch, the local
-stage makes no tags: versions and tags are made on `main` after the merge.
+stage makes no tags: versions and tags are made on `main` after the merge. The workflow needs
+`fetch-depth: 0` (versions come from tags and history), `YARN_NPM_AUTH_TOKEN` for the registry,
+and changesets/action v2's input names (`version-script`, `publish-script`, `commit-message`,
+`pr-title`). Agents merge the version PR only when a human says to release; the branch PRs
+themselves are work-loop GitHub mode.
 
 ## Good to know
 

@@ -2,7 +2,9 @@
 
 Owner's words (2026-11-06): **version** updates all package versions automatically; **release**
 ensures the packages and apps are at their destination; **publish** (the skill) does both, as
-part of branch finishing. "We only push or require push if we're integ## `vibes-publish release [--push | --no-push]`
+part of branch finishing. "We only push or require push if we're integrating with a remote."
+
+## `vibes-publish release [--push | --no-push]`
 
 Three stages, one per environment (owner, 2026-11-07); what each is for, and the table of
 preconditions, is the publish skill's (The stages). This is how the code does it.
@@ -33,8 +35,6 @@ Tests (`tests/release.test.ts`): temp repos with a bare repo as the remote and a
 dirty tree, local branch finishing, the opt-out, the push gate, the main path (push, CI wait,
 resync, web host), a red CI run, CI not waiting on itself, and the PR path.
 
-push without `--push`.
-
 ## GitHub mode (opt-in repos)
 
 Same commands, the changesets action around them. On a branch the post-commit hook keeps the
@@ -55,14 +55,21 @@ jobs:
       - uses: astral-sh/setup-uv@v6 # only for uv members (uv lock)
       - run: yarn
       - run: yarn vibes-publish changeset # catches up if a hook was skipped
-      - uses: changesets/action@v1
+      - uses: changesets/action@v2
         with:
-          version: yarn vibes-publish version --no-commit
-          publish: yarn vibes-publish release --push
-          commit: "chore(version): version packages"
-          title: "chore(version): version packages"
-        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+          version-script: yarn vibes-publish version --no-commit
+          publish-script: yarn vibes-publish release --push
+          commit-message: "chore(version): version packages"
+          pr-title: "chore(version): version packages"
+        env:
+          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          YARN_NPM_AUTH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" # GitHub Packages, both ways
 ```
+
+The action's v2 renamed its inputs (`version` to `version-script`, `publish` to
+`publish-script`, `commit` to `commit-message`, `title` to `pr-title`; checked against
+v2.1.2's `action.yml`). The job needs `permissions: contents: write, pull-requests: write,
+packages: write`. stock-vibes is the first repo to run it.
 
 With changesets in `.changeset/`, the action opens or updates the "version packages" PR with our
 version step's result. When that PR merges, there are none left, so it runs the release step:
