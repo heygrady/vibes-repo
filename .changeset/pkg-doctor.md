@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- fix(pkg-doctor): prune and node rule updates (eacd5b8)
 - feat(pkg-doctor): add new-repo command (f9442ff)
 - fix(pkg-doctor): tests layout, deno and node rules, and their docs (18f4557)
 - feat(pkg-doctor): fix --rule and a root [project] for uv registration (81a98c2)
