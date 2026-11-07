@@ -29,9 +29,12 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 ## The happy path
 
+Run every command here as is, with no `timeout` wrapper: macOS has none, and the hooks keep their
+own time budget.
+
 1. **Look.** Skim the repo's `AGENTS.md` for commit scopes and anything unusual about its commands,
    then `git status --short` and `git diff --stat`.
-2. **Format.** `yarn fmt` (`deno task fmt` in a legacy Deno-first repo). Always safe, on any file; run it as is (macOS has no `timeout`, and it needs none).
+2. **Format.** `yarn fmt` (`deno task fmt` in a legacy Deno-first repo). Always safe, on any file.
 3. **Check and test.** `yarn check` then `yarn test` (a legacy Deno-first repo: `deno task check`, `deno task test`), every pass that includes anything other
    than Markdown (a Markdown-only pass skips both; the caller's brief names your effort): other agents' code is in the tree too, and this is often its first check. Tidy
    what is quick and clear (an autofix, an unused import). Leave anything that needs its author's
