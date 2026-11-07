@@ -52,9 +52,11 @@ history through your commits too. A fresh agent or one reused from last time wor
    them. Getting things on policy is part of committing: fix the easy things they show (lint, a
    long line, a stale test) and commit the fix. Anything else follows the work loop's triage
    (ticket it on the owning track, or stop and tell the operator when it is really broken).
-7. **Report:** the commits (short hash and message), anything still red, anything added to
+7. **Look once more**, since other agents keep working: `git status --short`, and commit what
+   appeared the same way. One extra round is enough; the next pass gets anything newer.
+8. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. Diagnostic reports from other agents are files like any other: commit them.
-8. **Diagnostic report**, when the repo's `AGENTS.md` has `Diagnostics: on`: yes, commit passes
+9. **Diagnostic report**, when the repo's `AGENTS.md` has `Diagnostics: on`: yes, commit passes
    too. A few lines on what in this skill helped or got in the way
    ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
 
@@ -75,4 +77,4 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 ## Diagnostics
 
-Step 8 above. Every agent does it in a repo with `Diagnostics: on`, delegates included.
+Step 9 above. Every agent does it in a repo with `Diagnostics: on`, delegates included.
