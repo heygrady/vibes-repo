@@ -1,0 +1,74 @@
+---
+name: test-doctor
+description: Bring a test file or a package's tests on policy and keep them there - every test has a design goal written in the package's docs/, tests mirror src/ in tests/, nothing slow, flaky, redundant or asserting nothing - without chasing coverage. Also keeps the docs/ spec the tests check against. Use when asked to "use the test-doctor skill on <package or test file>", at the finish of the work loop for the tests you changed, when a test fails for a reason that is not a goof, or when a suite gets slow. Usually handed to a Sonnet agent.
+---
+
+# Test doctor
+
+Tests are the executable half of a spec. The other half is the package's `docs/`: what the code
+does and how it is supposed to work, in the domain's words. A good test checks one thing the doc
+says. The goal is that every test has a reason to exist and every behavior that matters has a test.
+Coverage numbers are not the goal; nobody edges toward 100%.
+
+## The layout
+
+```text
+packages/foo/
+  src/feature/index.ts      src/feature/bar.ts
+  tests/feature/bar.test.ts                     (mirrors src/; toolchain skill, Tests)
+  docs/feature.md           docs/feature/bar.md (mirrors src/ too, where there is something to say)
+  README.md                                     (what the package owns; links docs/)
+```
+
+Python mirrors the same way under `src/<module>/`: `tests/feature/test_bar.py`,
+`docs/feature/bar.md`. A doc covers a feature or module whose behavior needs words: rules,
+formats, ids, edge cases, why it works this way. A thin module with an obvious job needs no doc of
+its own; its feature's doc mentions it.
+
+## The happy path
+
+1. **Scope.** One test file, or one package (`tests/` and `docs/`). Note the test count and the
+   suite's time before you start (`yarn vp test run <path>`, `uv run pytest <path> --durations=10`).
+2. **Read the doc, then the tests.** For each test, name its design goal: the behavior it checks,
+   in one line. Find where the doc says that behavior.
+3. **Sort each test:**
+   - **Keep:** a clear goal the doc states. Rename it so its name says the goal.
+   - **Document:** a clear goal the doc does not state. Write the missing line or section in
+     `docs/` (that is the spec catching up), then keep the test.
+   - **Merge or drop:** asserts nothing new (a duplicate, a test of the language or a library),
+     asserts nothing at all (runs without a meaningful `expect`/`assert`), or pins an internal
+     detail no caller depends on.
+   - **Fix:** slow without a reason (over a second or two; a real model or big fixture is a
+     reason, so mark it), flaky (time, order, network, shared state), or in the wrong place
+     (not mirroring `src/`).
+4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
+   case, a past bug) with no test gets one. Leave the rest.
+5. **Green, then report.** Format, check, test. Same behavior asserted, test count and time before
+   and after, docs written or changed, and anything left for a ticket.
+
+## Policies
+
+- **One test, one goal.** The test name says it (`"keeps ids stable when a block is split"`).
+  Several asserts are fine when they check one goal.
+- **Test through the surface.** Import what the package exports, or the module under test; avoid
+  reaching into private helpers. A test that breaks on every refactor is pinning the wrong thing.
+- **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`;
+  a constant used by one test stays with it. Big data goes in `.local/data/` with a README, and the
+  test that needs it is marked slow or skips when it is absent.
+- **No behavior drift to go green.** Changing an expected value is a decision about the spec:
+  update the doc in the same change, or it is a bug.
+- **Docs describe, tests check.** The doc is prose a person or agent reads first; the tests
+  prove it. When they disagree, find out which one is right and fix the other.
+- **Not every line needs a test.** Glue, wiring and one-line wrappers are covered by the tests of
+  what they wire.
+
+## Handing it off
+
+The brief: "Use the test-doctor skill on `<package or test file>`." Add what changed and why if it
+follows your own work. The delegate owns the test spec for that scope: tests and the matching
+`docs/`, nothing in `src/` beyond what a fix needs (and it says so).
+
+## Diagnostics
+
+If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
