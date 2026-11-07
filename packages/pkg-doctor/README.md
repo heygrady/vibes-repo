@@ -9,8 +9,9 @@ pkg-doctor [check] [<dir>...]   # findings for the repo, or only those folders; 
 pkg-doctor fix [<dir>...]       # apply the fixable ones, list what is left
 pkg-doctor new py tools/x -d "what it owns"   # a new workspace, named and built like its siblings
 pkg-doctor new ts packages/y -d "what it owns"
+pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: cyclopts)
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
-pkg-doctor new --list           # the kinds it can make (py, ts) and what each gets
+pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli) and what each gets
 ```
 
 | Rule                 | Severity | Fixable | What                                                              |
@@ -46,5 +47,7 @@ filled-in package of each kind.
 
 - `src/check.ts`, `src/rules/`: one file per family of rules (`manifest`, `registration`,
   `python`, `node`).
-- `src/fix.ts`, `src/register.ts`: the fixes; `src/create.ts`, `src/names.ts`: `new`.
+- `src/fix.ts`, `src/register.ts`: the fixes; `src/create.ts`, `src/names.ts`: `new`, with one
+  module per kind in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`; `context.ts` shared).
+- `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
 - `src/toml.ts`: just enough TOML; `src/workspaces.ts`: finding workspace folders.
