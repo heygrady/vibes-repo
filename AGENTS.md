@@ -10,6 +10,8 @@ by linking its skills ([docs/adopting.md](docs/adopting.md)). This repo follows 
    [docs/field-notes.md](docs/field-notes.md): what has worked and what has not.
 2. The `work-loop` skill ([skills/work-loop/SKILL.md](skills/work-loop/SKILL.md)) for every task.
 3. `.devnotes/board.md` for open work; tracks in `.devnotes/tracks/`.
+4. **Sweep the diagnostic reports** not yet addressed (`.devnotes/README.md`, Reports): act on
+   them before your own task. Reports nobody reads are noise.
 
 ## Layout
 
@@ -28,6 +30,7 @@ docs/                      principles and adoption, for people and for refining 
 | `board-upkeep`      | Tickets, board, track Now and today's log from a short brief (Sonnet)  |
 | `split-file`        | Breaking a file over the line into named modules, as a repo job (Sonnet) |
 | `package-doctor`    | A workspace on policy: pkg-doctor fixes plus migrations                 |
+| `test-tiers`        | Fast tier on every commit, slow tier as a gate; marking slow tests       |
 | `test-doctor`       | A package's or file's tests on policy, each with a design goal in `docs/` (Sonnet) |
 | `package-create`    | A new workspace, named, built and registered like its siblings         |
 | `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
@@ -54,6 +57,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | --------------------- | ----------------------------------------------------------------- | ------------- |
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`) | —             |
 | `packages/pkg-doctor` | Workspace policy: manifests, registration, layout; `fix` and `new` (`pkg-doctor`) | —   |
+| `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | —   |
 
 Shared packages reach customers through `yarn link` (the `toolchain` skill).
 
