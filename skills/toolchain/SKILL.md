@@ -72,6 +72,10 @@ skill.
   **explicitly** in `[tool.uv.workspace].members` (globs would catch node folders), and each is
   also a root dependency with `{ workspace = true }` in `[tool.uv.sources]`, so `uv sync` installs
   them all. The root itself is `package = false`.
+- **`uv sync` is exact:** it removes whatever the lock's default set does not name, extras
+  included, from the shared `.venv`, under every agent using it. A repo whose `.venv` carries
+  extras (`pkg[gpu]`) names them every time (`uv sync --extra gpu`, or `--all-extras`), puts them
+  in `default-groups`, or syncs with `--inexact`, which only adds; its AGENTS.md says which.
 - Each member: `pyproject.toml`, code in `src/<module>/`, tests in `tests/` (see Tests), build backend
   `uv_build`.
 - Ruff (lint and format), ty (types) and pytest are root dev dependencies
