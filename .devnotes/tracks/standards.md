@@ -11,6 +11,9 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
 
 ## Now
 
+- Owner's order: (2) port code-rules as the first shared package via yarn link
+  ([261106-standards-code-rules](../tickets/open/261106-standards-code-rules.md)); Python sharing
+  stays parked.
 - Skills drafted 2026-11-06 from stock-vibes' `docs/code-organization.md` and `docs/development.md`
   and football-scans' toolchain.
 

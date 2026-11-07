@@ -24,4 +24,4 @@ tecmo-super-bowl, so the code-organization standard matters there now.
   first loop run in football-scans (its ticket `261106-repo-vibes-standard`): `yarn check` was red
   on a dead `rg.UPLOAD_PARTS` assignment from another track, fixed and noted; a concurrent agent
   committed its own work mid-session without conflict. `vp fmt` does not follow the skill links.
-  Follow-up: [261106-adoption-skill-links-load](../open/261106-adoption-skill-links-load.md).
+  Follow-up: [261106-adoption-skill-links-load](261106-adoption-skill-links-load.md).

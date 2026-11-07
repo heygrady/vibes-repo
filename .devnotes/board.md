@@ -2,15 +2,13 @@
 
 Open work, one row per ticket. Tracks in [README.md](README.md).
 
-**Now:** standard bootstrapped 2026-11-06 (five skills incl. `board-upkeep`; ceremony delegated: commits to Haiku, board to Sonnet); football-scans is the first customer.
+**Now:** owner's order: (1) tone pass, done 2026-11-06; (2) port code-rules as the first shared package (yarn link); (3) rebase stock-vibes, keeping the useful GitHub flow; (4) survey the other repos, tone-studio's work-session and spike-workflow first. Python sharing stays parked.
 
 **Waiting on the owner:** nothing.
 
 ## workflow
 
-| Ticket | Summary |
-| ------ | ------- |
-| [261106-workflow-skill-tone-pass](tickets/open/261106-workflow-skill-tone-pass.md) | Trust-the-agent, happy-path tone pass on `code-organization` and `toolchain` |
+None open.
 
 ## standards
 
@@ -24,7 +22,6 @@ Open work, one row per ticket. Tracks in [README.md](README.md).
 | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
 | [261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md) | Rebase stock-vibes on the standard; keep its GitHub mode |
 | [261106-adoption-survey](tickets/open/261106-adoption-survey.md)       | Other repos: who adopts, what to borrow                    |
-| [261106-adoption-skill-links-load](tickets/open/261106-adoption-skill-links-load.md) | Claude Code confirmed; Codex still to check |
 
 ## Parked
 

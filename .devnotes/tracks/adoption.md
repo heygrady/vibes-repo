@@ -13,8 +13,10 @@ feedback. The customer list is in [docs/adopting.md](../../docs/adopting.md).
 - football-scans adopted 2026-11-06
   ([261106-adoption-football-scans](../tickets/closed/261106-adoption-football-scans.md)).
 
-- [261106-adoption-skill-links-load](../tickets/open/261106-adoption-skill-links-load.md):
-  confirm the symlinked skills load in a fresh session.
+- Skill links confirmed in Claude Code; other agents out of scope, AGENTS.md "Not Claude?" note
+  ([261106-adoption-skill-links-load](../tickets/closed/261106-adoption-skill-links-load.md)).
+- Owner's order: (3) [261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md),
+  then (4) [261106-adoption-survey](../tickets/open/261106-adoption-survey.md).
 
 ## Proven, not yet integrated
 
