@@ -37,6 +37,16 @@ vibes-model label-rig `references/reviewer-runtimes.md` has the general rule. vi
 `261107-rig-core-agy-runtime` has the SDK path (`google-antigravity`, read-only by default), which
 may be smoother than driving the CLI.
 
+## The CLI is required (2026-11-07)
+
+agy's Python SDK (`google-antigravity` 0.1.23) authenticates only with a Gemini API key or
+Vertex AI: its `GeminiAPIEndpoint` refuses to start without `GEMINI_API_KEY`, and the docs offer
+Google-account sign-in only in the app and the CLI. Keys are never used (Quota and pace), so
+every agy job drives the CLI, with the fences below. Codex is the other way round: its SDK runs
+on the ChatGPT sign-in, so Codex jobs use the SDK (vibes-model rig-core `providers.codex`, with
+its machine fence profile), not `codex exec`. Next for agy (owner, 2026-11-07): our own job
+server over the CLI, modelled on Codex's app-server contract.
+
 ## The safe execution space (agy and codex)
 
 Every call, whichever CLI:
@@ -116,10 +126,31 @@ Every call, whichever CLI:
 
 ## Quota and pace
 
+**Hard policy** (owner, 2026-11-07): "normal auth, regular account quota, never api tokens or
+overage. No way. We're intending to stay within usage quota per 5 hours and per week." No API
+key, no AI credits, no overage, ever, on agy, codex or claude. Jobs strip keys and pin credits off
+per call; a job that finds credits on refuses to run.
+
 - A signed-in account runs on its plan's quota. **One stream** per account; never two runs in
-  parallel to save time, and never a full round to test a fix.
-- Check the quota with its own call (`agy -p /usage`, not inside a stream-json session) before and
-  after a run; say in the ticket how much a round used.
+  parallel to save time, and never a full round to test a fix. Different accounts (agy, codex,
+  claude) may run side by side.
+- Read the quota from the tools themselves, before and after every run, and say in the ticket how
+  much a round used:
+  - **agy**: `agy -p /usage --output-format json` (the CLI answers it; no model call):
+    `command.data.groups[].buckets[]` with `window` (five-hour, weekly), `remaining_fraction` and
+    `reset_time`, per model group ("Gemini Models" for flash). Run it as its own call, never
+    inside a stream-json session.
+  - **codex**: no usage command; every call writes `rate_limits` into its session log
+    (`~/.codex/sessions/**/rollout-*.jsonl`, `token_count` events): `primary`/`secondary` with
+    `used_percent`, `window_minutes` and `resets_at`, and `credits` (`has_credits` must be false).
+    Some plans carry only the weekly window.
+  - **claude**: `claude -p /usage --output-format json` (the CLI answers it; no model call):
+    the session (five-hour) and weekly windows as text in `result`, and it must say "using your
+    subscription". A Claude Agent SDK call also emits `RateLimitEvent`s (`utilization`,
+    `rate_limit_type`; `overage` must never appear). Subagents share the session's plan.
+- vibes-model rig-core does this per run (`rig_core.quota`): it refuses to start with under 15%
+  left in any window (`FLOOR`) or with codex credits on, and appends the windows before and after
+  to the run's `quota.jsonl`.
 - `--print-timeout` (10m) and a process timeout on every call; a timed-out call is an error,
   never retried without a diagnosed fix.
 
@@ -144,15 +175,29 @@ shown).
 
 ## What agy keeps
 
-- `~/.gemini/GEMINI.md` ("Gemini Added Memories") is loaded into **every** call, label jobs too.
-  It is the user's file: do not edit it; tell the owner what is in it and that it reaches every
-  job, and keep project notes out of it.
+- **Global rules load into every call**, label jobs too: `~/.gemini/GEMINI.md` (where
+  "Gemini Added Memories" are saved), `~/.gemini/AGENTS.md`, `~/.gemini/config/GEMINI.md` and
+  `AGENTS.md`. A memory from another project in there is a machine misconfiguration (owner,
+  2026-11-07: "we need to manage that file for our purposes"). The policy:
+  - the always-on global files stay **empty**; back one up (`GEMINI.md.<date>.bak`) before
+    emptying it;
+  - memories move to **modular rules**, `~/.gemini/config/rules/<name>.md` with frontmatter
+    `trigger: model_decision` and a `description` naming the project they are for: agy injects
+    only the path and description, and the model reads the file only when its work matches;
+  - a job's own instructions travel in its prompt, never in a global file;
+  - the smoke checks the global files are empty and flags any that are not (rig-core ticket
+    `261107-rig-core-agy-runtime`). An agy memory saved later lands in `GEMINI.md` again, so the
+    check runs before each run, not once.
 - Every call is saved under `~/.gemini/antigravity-cli/` (`conversations/`, `brain/`,
   `implicit/`), packet text and pictures included. It is agy's own history, not ours: never treat
   it as storage, never delete it without the owner's word, and keep packets free of anything
   that should not sit there (credentials, other people's private data).
 - The user's `settings.json` (`trustedWorkspaces`, `permissions`, `toolPermission`) is for
   interactive work. Jobs override it per call and never write to it.
+- **A workspace agent does not restrict print mode.** `.agents/agents/<name>.md` with
+  `tools: [view_file]` and `--agent <name>` is selected, but the model still had every tool (it
+  called `manage_task`; the audit caught it, 2026-11-07). Restrict with `--settings` denies and
+  the audit, not an agent file.
 
 ## Checklist for a new agy job
 
@@ -161,6 +206,7 @@ shown).
 3. Pictures opened in one step; sizes under 2,000 px.
 4. One-batch smoke: model calls, tool steps, seconds, cached input, thinking, the answer.
 5. One stream; the quota checked before and after; the round's usage in the ticket.
+6. Global rule files empty; no key, credit or overage anywhere in the path.
 
 Provider code that does all of this: vibes-model `packages/rig-core/src/rig_core/providers.py`
 (`Agy`, `Codex`, `isolated`, `clean_env`, `AGY_SETTINGS`, `parse_agy_events`, `audit`). Per-flag
