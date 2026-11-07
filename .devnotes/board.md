@@ -18,7 +18,6 @@ None open.
 | [261106-standards-ticket-lifecycle](tickets/open/261106-standards-ticket-lifecycle.md) | Parked reopen condition, completed/cancelled/superseded, reuse a ticket first |
 | [261106-standards-side-quest-rule](tickets/open/261106-standards-side-quest-rule.md) | work-loop: file discoveries as linked tickets, keep going |
 | [261106-standards-storage-safety](tickets/open/261106-standards-storage-safety.md) | Symlink preflight, unmounted archive is a blocker, verify before delete |
-| [261106-standards-fragile-gates-ledgers](tickets/open/261106-standards-fragile-gates-ledgers.md) | Principles: no fragile gates, append-only ledgers |
 | [261106-standards-ticket-template-additions](tickets/open/261106-standards-ticket-template-additions.md) | "Not doing" section and a spike template |
 | [261106-standards-tree-identity-report](tickets/open/261106-standards-tree-identity-report.md) | Commit pass report names the tree id checked |
 
