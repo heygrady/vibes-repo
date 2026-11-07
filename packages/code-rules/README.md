@@ -1,19 +1,30 @@
 # code-rules
 
 The mechanical checks behind the `code-organization` skill: file size, entry files, folder shapes,
-import boundaries, dependency direction and the ownership map, for TypeScript and Python
-workspaces under `apps/`, `packages/`, `tools/` and `templates/`. Ported from stock-vibes.
+import boundaries, dependency direction and the ownership map, for TypeScript (Node or Deno) and
+Python workspaces under `apps/`, `packages/`, `tools/` and `templates/`. Ported from stock-vibes.
 
 ```sh
-yarn check:rules        # "code rules: ok", or each finding with its rule and severity
+yarn check:rules                 # "code rules: ok", or each finding with its rule and severity
+code-rules --staged              # only the staged files (the pre-commit gate)
+code-rules baseline --init       # a legacy repo: record today's debt once; then only new work fails
 ```
 
-- **Errors fail the check:** a file over 500 lines (unless `code-rules.json` records why), relative
-  or deep imports into another workspace, importing an undeclared workspace, a package depending on
-  an app or tool, dependency cycles.
-- **Warnings do not:** a file over 300 lines, re-exports or code outside entry files, a folder
-  wrapping one module, bucket names (`utils`, `helpers`...), a workspace missing from the ownership
-  map.
+| Rule                   | Severity        | What                                                                     |
+| ---------------------- | --------------- | ------------------------------------------------------------------------ |
+| `file-size`            | warning / error | over 300 lines warns; over 500 fails, unless `code-rules.json` records why |
+| `import-boundary`      | error           | relative or deep imports into another workspace; importing an undeclared workspace |
+| `dependency-direction` | error           | a package depending on an app or tool; dependency cycles                 |
+| `re-exports`           | warning         | `export *`, code in an entry file, re-exports outside entry files        |
+| `single-module-folder` | warning         | a folder wrapping one module in an index                                 |
+| `bucket-name`          | warning         | `utils`, `helpers`, `common`... names a container, not a domain          |
+| `ownership-map`        | warning         | a workspace with no row in the ownership map                             |
+| `config`               | error / warning | a broken `off` entry or baseline; an `off` whose ticket has closed       |
+
+A workspace is a folder with `package.json`, `pyproject.toml` or `deno.json` (a Deno member:
+`exports`, subpaths included, is its public surface, `mod.ts` may be its entry, and its imports
+are its dependency list). A folder there with no manifest is still checked file by file.
+Git-ignored files are skipped.
 
 ## Using it in a repo
 
@@ -21,7 +32,8 @@ yarn check:rules        # "code rules: ok", or each finding with its rule and se
 yarn link ~/projects/vibes-repo/packages/code-rules
 ```
 
-Then `"check:rules": "code-rules"` in the root `package.json`, added to `check`. It checks the
+Then `"check:rules": "code-rules"` in the root `package.json`, added to `check`. A repo without
+Yarn runs it by path: `node ~/projects/vibes-repo/packages/code-rules/src/cli.ts`. It checks the
 directory it runs in. Optional `code-rules.json` at the repo root:
 
 ```json
@@ -33,10 +45,16 @@ directory it runs in. Optional `code-rules.json` at the repo root:
 
 Without `ownershipDoc` the map is looked for in `docs/code-organization.md`, then `AGENTS.md`; with neither, the hint names `AGENTS.md`.
 
+**Legacy repos** add a baseline that only shrinks, `off` entries (each with a reason and a
+ticket) and `--changed`/`--staged`: [docs/loose-mode.md](docs/loose-mode.md). With neither a
+baseline nor `off`, it is strict mode.
+
 ## Layout
 
-- `src/check.ts`: `checkRepo(root)` runs every rule; `src/cli.ts` (gunshi) and
-  `src/commands/check.ts` print and set the exit code ([docs/run.md](docs/run.md)).
+- `src/check.ts`: `scanRepo`/`checkRepo(root)` run every rule; `src/loose.ts` applies `off`, the
+  baseline and the change (`src/off.ts`, `src/baseline.ts`, `src/changed.ts`, `src/glob.ts`;
+  pkg-doctor uses the same ones); `src/config.ts` reads `code-rules.json`.
+- `src/cli.ts` (gunshi) and `src/commands/`: `check` and `baseline` ([docs/run.md](docs/run.md)).
 - `src/rules/`: one file per rule (`size`, `entry-files`, `folders`, `imports`, `dependencies`,
   `ownership`).
 - `src/workspaces.ts`, `src/sources.ts`, `src/syntax.ts`: finding workspaces, their files and

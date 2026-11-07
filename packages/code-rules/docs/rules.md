@@ -9,6 +9,16 @@ The [README](../README.md) lists what errors and what warns. The config details:
   the first of `docs/code-organization.md` and `AGENTS.md` that exists. A workspace with no row is
   a warning; with no doc at all, the warning names `AGENTS.md` (where the standard keeps the map).
 - **Root:** the directory the CLI runs in, or the first argument.
+- **Workspaces** (`src/workspaces.ts`): every folder under `apps/`, `packages/`, `tools/` and
+  `templates/`. `package.json` makes it node (a `deno.json` beside it is Deno config),
+  `pyproject.toml` Python, `deno.json` alone a Deno member. A Deno member's name is its
+  `deno.json` `name`; its `exports` keys are public subpaths (`@x/ids/join` is fine when it
+  exports `./join`; any other subpath is a deep import); `mod.ts` counts as an entry file; it
+  declares no dependencies, so it is never "undeclared", and what it imports is its dependency
+  list for `dependency-direction`. A Python workspace with a `deno.json` is imported from TS by
+  the Deno name. A folder with no manifest gets the per-file rules (size, entry files, folders,
+  relative imports out of it). Files git ignores (build output) are skipped; outside a git work
+  tree every file counts.
 - **A folder wrapping one module** (an index or `__init__` plus one file) warns: demote it to a
   flat file. A folder named `commands` is exempt: it is a CLI's route target, one module per
   command (cli-feature skill), and a new tool starts with one.
