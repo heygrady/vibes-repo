@@ -1,6 +1,6 @@
 import { hostname as osHostname } from "node:os";
 import { parseEnvName, type EnvName } from "./classes.ts";
-import { declaredEnvironments, type VibesConfig } from "./config.ts";
+import { declaredEnvironments, type EnvironmentEntry, type VibesConfig } from "./config.ts";
 
 /**
  * What an environment-sensitive command does in one environment: run it, hand it to another
@@ -11,10 +11,20 @@ export type Action = "run" | "read" | `queue:${string}` | `no-op: ${string}`;
 /** A command's declaration, per class (`worker`) or per named instance (`worker:5090`). */
 export type EnvPlan = Readonly<Record<string, Action>>;
 
+/** A leased worker in the way: said, never a refusal (the job goes on). */
+interface Notice {
+  readonly notice?: string;
+}
+
 export type Decision =
-  | { readonly kind: "run"; readonly env: EnvName; readonly how: string }
-  | { readonly kind: "read"; readonly env: EnvName; readonly how: string }
-  | { readonly kind: "queue"; readonly env: EnvName; readonly how: string; readonly to: EnvName }
+  | ({ readonly kind: "run"; readonly env: EnvName; readonly how: string } & Notice)
+  | ({ readonly kind: "read"; readonly env: EnvName; readonly how: string } & Notice)
+  | ({
+      readonly kind: "queue";
+      readonly env: EnvName;
+      readonly how: string;
+      readonly to: EnvName;
+    } & Notice)
   | { readonly kind: "no-op"; readonly env: EnvName; readonly how: string; readonly reason: string }
   | {
       readonly kind: "refuse";
@@ -127,9 +137,33 @@ function parseAction(
 
 const FORMS = "run, queue:<class>, read or no-op: <reason>";
 
+/** The declared entry for `worker:5090`, or for `worker` when the class has exactly one. */
+function entryFor(config: VibesConfig | undefined, env: EnvName): EnvironmentEntry | undefined {
+  if (!config) return undefined;
+  const declared = declaredEnvironments(config).filter((e) => e.class === env.class);
+  const exact = declared.find((e) => e.key === env.key);
+  if (exact) return exact.entry;
+  return env.name === undefined && declared.length === 1 ? declared[0]?.entry : undefined;
+}
+
+/** Why `env` is switched off (`disabled` in vibes.json), or undefined. */
+function disabledReason(config: VibesConfig | undefined, env: EnvName): string | undefined {
+  const reason = entryFor(config, env)?.disabled;
+  return typeof reason === "string" && reason !== "" ? reason : undefined;
+}
+
+/** The notice for a worker on lease, or undefined. */
+function leaseNotice(config: VibesConfig | undefined, env: EnvName): string | undefined {
+  return entryFor(config, env)?.lease === true
+    ? `${env.key} is on lease and may go away (vibes.json lease)`
+    : undefined;
+}
+
 /**
  * What `command` does here. A class with no entry is a refusal, never a silent skip or run;
- * so is an environment vibes.json does not declare, or an action that is not one of the four.
+ * so is an environment vibes.json does not declare, or an action that is not one of the four,
+ * or running in (or queueing to) an environment vibes.json marks `disabled`. A worker on
+ * `lease` goes on with a notice.
  */
 export function decide(command: string, plan: EnvPlan, options: EnvOptions = {}): Decision {
   const detected = detectEnv(options);
@@ -146,11 +180,21 @@ export function decide(command: string, plan: EnvPlan, options: EnvOptions = {})
     return refuse(`declares nothing for ${env.key} (${how}); give it ${FORMS}`);
   const parsed = parseAction(action);
   if (!parsed) return refuse(`"${action}" for ${env.key} is not ${FORMS}`);
-  if (parsed.kind !== "queue") return { ...parsed, env, how };
+  if (parsed.kind === "no-op") return { ...parsed, env, how };
+  const { config } = options;
+  const off = disabledReason(config, env);
+  if (off) return refuse(`${env.key} is disabled in vibes.json: ${off}`);
+  if (parsed.kind !== "queue") {
+    const notice = leaseNotice(config, env);
+    return notice ? { ...parsed, env, how, notice } : { ...parsed, env, how };
+  }
   const to = parseEnvName(parsed.to);
   if (!to) return refuse(`${action}: ${parsed.to} is not an environment class`);
   if (to.class === env.class) return refuse(`${action} queues ${env.key} to itself`);
-  return { kind: "queue", env, how, to };
+  const toOff = disabledReason(config, to);
+  if (toOff) return refuse(`${action}: ${to.key} is disabled in vibes.json: ${toOff}`);
+  const notice = leaseNotice(config, to);
+  return notice ? { kind: "queue", env, how, to, notice } : { kind: "queue", env, how, to };
 }
 
 /**
@@ -172,5 +216,6 @@ export function guard(
     log(`${decision.message}. Refusing (vibes-config, explicit no-op).`);
     return { decision, exitCode: 1 };
   }
+  if (decision.notice) log(`${command}: note: ${decision.notice}`);
   return { decision, exitCode: undefined };
 }

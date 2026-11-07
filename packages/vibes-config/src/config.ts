@@ -14,7 +14,10 @@ export type Destination = "tags" | "github-packages" | "git-tag" | "py-index" | 
 export interface PublishConfig {
   readonly strategy: "none" | "tags" | "registry";
   readonly push?: boolean;
+  /** The upstream; default origin. `none` opts the repo out of GitHub fully. */
   readonly remote?: string;
+  /** The repo merges through PRs (work-loop GitHub mode). */
+  readonly prs?: boolean;
   readonly destinations?: readonly Destination[];
 }
 
@@ -30,6 +33,10 @@ export interface EnvironmentEntry {
   readonly host?: string;
   readonly docs?: string;
   readonly notes?: string;
+  /** Declared but switched off, with the reason: the no-op helper refuses it. */
+  readonly disabled?: string;
+  /** A worker on lease that may go away: the no-op helper prints a notice. */
+  readonly lease?: boolean;
   readonly [fact: string]: unknown;
 }
 
