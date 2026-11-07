@@ -47,6 +47,11 @@ history through your commits too. A fresh agent or one reused from last time wor
    trailer: `Committed-by: <your model> (<effort>), commit pass`; the effort is the one you were
    started with, or `default effort` if you were not told.
 6. **Commit.** `git add <paths>`, then `git commit`. Repeat until `git status --short` is empty.
+   The hooks run on each commit: they format what you stage (a `style(<scope>): format` commit
+   follows yours) and print a few `vibes-hooks:` lines for the check and the fast tests. Read
+   them. Getting things on policy is part of committing: fix the easy things they show (lint, a
+   long line, a stale test) and commit the fix. Anything else follows the work loop's triage
+   (ticket it on the owning track, or stop and tell the operator when it is really broken).
 7. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. Diagnostic reports from other agents are files like any other: commit them.
 8. **Diagnostic report**, when the repo's `AGENTS.md` has `Diagnostics: on`: yes, commit passes
@@ -57,7 +62,11 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 - **Only add and commit.** `stash`, `reset`, `checkout`, `switch`, `rebase` and `--amend` would
   move other agents' work. `git add -A` merges groups; `git add -p` needs a terminal.
-- **A hook fails:** it found something real. Fix it if it is quick, then commit again.
+- **A hook reports red:** it found something real. Fix it if it is easy, commit the fix, and
+  say what is still red in your report. The hooks do not block unless the repo opted in; if one
+  does, fix and commit again.
+- **A hook says a gate went over its time budget:** the fast tests got slow. Mark or speed up
+  the slow test (`test-tiers` skill) if it is quick; otherwise report it.
 - **`.git/index.lock` exists:** someone is mid-commit. Try again in a moment.
 - **Files change while you work:** another agent is still going. Commit what is there; the next
   pass gets the rest.

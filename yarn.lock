@@ -45,6 +45,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@heygrady/git-hooks@workspace:*, @heygrady/git-hooks@workspace:packages/git-hooks":
+  version: 0.0.0-use.local
+  resolution: "@heygrady/git-hooks@workspace:packages/git-hooks"
+  bin:
+    vibes-hooks: ./src/cli.ts
+  languageName: unknown
+  linkType: soft
+
 "@heygrady/pkg-doctor@workspace:*, @heygrady/pkg-doctor@workspace:packages/pkg-doctor":
   version: 0.0.0-use.local
   resolution: "@heygrady/pkg-doctor@workspace:packages/pkg-doctor"
@@ -58,6 +66,7 @@ __metadata:
   resolution: "@heygrady/vibes-repo@workspace:."
   dependencies:
     "@heygrady/code-rules": "workspace:*"
+    "@heygrady/git-hooks": "workspace:*"
     "@heygrady/pkg-doctor": "workspace:*"
     "@types/node": "npm:^24"
     typescript: "npm:~7.0.2"

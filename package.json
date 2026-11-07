@@ -11,10 +11,12 @@
     "check:rules": "code-rules",
     "test": "vp test run",
     "format": "vp fmt",
-    "check:packages": "pkg-doctor"
+    "check:packages": "pkg-doctor",
+    "test:slow": "SLOW_TESTS=1 vp test run --passWithNoTests"
   },
   "devDependencies": {
     "@heygrady/code-rules": "workspace:*",
+    "@heygrady/git-hooks": "workspace:*",
     "@heygrady/pkg-doctor": "workspace:*",
     "@types/node": "^24",
     "typescript": "~7.0.2",

@@ -1,0 +1,66 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export interface Formatter {
+  /** Regex on the repo-relative path. */
+  readonly pattern: string;
+  /** Command and arguments; the files are appended. */
+  readonly command: readonly string[];
+}
+
+export interface Gate {
+  readonly name: string;
+  /** A shell command run at the repo root. */
+  readonly command: string;
+}
+
+export interface HookConfig {
+  readonly format: readonly Formatter[];
+  readonly gates: readonly Gate[];
+  readonly timeoutSeconds: number;
+  /** Fail the commit when a gate fails. Off by default: red work is committed and reported. */
+  readonly block: boolean;
+  /** Regexes for staged paths that do not need the gates (docs). */
+  readonly skip: readonly string[];
+}
+
+const JS_LIKE = String.raw`\.(c|m)?[jt]sx?$|\.jsonc?$|\.css$`;
+
+function scripts(root: string): Record<string, string> {
+  const path = join(root, "package.json");
+  if (!existsSync(path)) return {};
+  return (
+    (JSON.parse(readFileSync(path, "utf8")) as { scripts?: Record<string, string> }).scripts ?? {}
+  );
+}
+
+/** Defaults from the repo's toolchain, overridden by `vibes-hooks.json` at the root. */
+export function loadConfig(root: string): HookConfig {
+  const s = scripts(root);
+  const format: Formatter[] = [];
+  if (existsSync(join(root, "vite.config.ts")))
+    format.push({
+      pattern: JS_LIKE,
+      command: ["yarn", "vp", "fmt", "--no-error-on-unmatched-pattern"],
+    });
+  const pyproject = join(root, "pyproject.toml");
+  if (existsSync(pyproject) && readFileSync(pyproject, "utf8").includes("ruff"))
+    format.push({
+      pattern: String.raw`\.py$`,
+      command: ["uv", "run", "-q", "ruff", "format", "-q"],
+    });
+  const gates: Gate[] = [];
+  if (s.check) gates.push({ name: "check", command: "yarn check" });
+  const test = s["test:fast"] ? "test:fast" : s.test ? "test" : undefined;
+  if (test) gates.push({ name: "test", command: `yarn ${test}` });
+  const defaults: HookConfig = {
+    format,
+    gates,
+    timeoutSeconds: 60,
+    block: false,
+    skip: [String.raw`\.md$`, String.raw`^\.devnotes/`],
+  };
+  const path = join(root, "vibes-hooks.json");
+  if (!existsSync(path)) return defaults;
+  return { ...defaults, ...(JSON.parse(readFileSync(path, "utf8")) as Partial<HookConfig>) };
+}

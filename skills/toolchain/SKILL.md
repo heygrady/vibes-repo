@@ -78,6 +78,29 @@ say: `src/foo/index.ts` is described in `docs/foo.md`, `src/foo/bar.ts` in `docs
 says what the code does and how it is supposed to work, in the domain's words; the tests check it
 (`test-doctor` skill). The workspace `README.md` says what it owns and links into `docs/`.
 
+## Git hooks
+
+Every repo on this standard runs `vibes-hooks` (`packages/git-hooks`): `yarn vibes-hooks install`
+once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The policy:
+
+- **Fast.** The gates are the root `check` and fast `test` scripts, run in parallel within a time
+  budget (60 s), and once per working tree, so a pass of many commits checks once. The slow tier
+  never runs in a hook (`test-tiers` skill).
+- **Quiet.** One line per gate: `✓ check 4.2s` and its warning counts, or `✗ check failed`, the
+  error lines and the log path. The full output stays in `.git/vibes-hooks/<gate>.log`.
+- **Formats for you.** Staged files are formatted, and the formatting follows the commit as
+  `style(<scope>): format`. Formatting is always safe.
+- **Surfaces, does not block.** Red work is committed and reported; the agent committing reads
+  the lines and fixes the easy things (work-loop triage). A repo can opt into blocking with
+  `"block": true` in `vibes-hooks.json`.
+
+`VIBES_HOOKS=off git commit ...` skips the hooks for the rare commit that needs it.
+
+## Test tiers
+
+`yarn test` is the fast tier: every commit, seconds. `yarn test:slow` is the slow tier
+(`@pytest.mark.slow`, `*.slow.test.ts`), run as a gate at set points: the `test-tiers` skill.
+
 ## Root commands
 
 | Command       | What it does                                                    |
@@ -86,7 +109,8 @@ says what the code does and how it is supposed to work, in the domain's words; t
 | `uv sync`     | install Python deps and every workspace member                  |
 | `yarn format` | `vp fmt && uv run ruff check --fix && uv run ruff format`       |
 | `yarn check`  | `vp check`, then `uv run ruff check`, `ruff format --check`, `ty check` |
-| `yarn test`   | `vp test` and `uv run pytest`                                   |
+| `yarn test`   | `vp test` and `uv run pytest`: the fast tier                    |
+| `yarn test:slow` | the slow tier (`SLOW_TESTS=1 vp test`, `pytest -m slow`)     |
 
 `yarn check` and `yarn test` are the work loop's step 3. Repos add their own (`check:deno`,
 `check:rules`, `build`) under the same two names.

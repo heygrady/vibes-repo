@@ -1,0 +1,52 @@
+# git-hooks
+
+The commit hooks policy (toolchain skill, Git hooks), as code. Fast, quiet, honest: every commit
+gets formatted and checked, nobody waits minutes, and nobody reads a wall of test output.
+
+## pre-commit (`src/hooks.ts`, `preCommit`)
+
+1. **Format the staged files** (`src/format.ts`) with the formatters for their type: `vp fmt`
+   for JS/TS/JSON/CSS when there is a `vite.config.ts`, `ruff format` for Python when the root
+   `pyproject.toml` uses ruff. Only in the working tree, and only files whose working copy matches
+   what is staged; a file with other unstaged edits belongs to someone still working and is left
+   alone. The formatted files are listed in `.git/vibes-hooks/formatted` for post-commit.
+2. **Skip the gates** when every staged file matches `skip` (by default `*.md` and `.devnotes/`).
+3. **Reuse the last result** when the working tree is the same tree the gates last ran on
+   (`src/git.ts`, `treeKey`: the tree `git add -A` would write). A commit pass of eight commits
+   runs the gates once.
+4. **Run the gates** (`src/gates.ts`) in parallel, each in its own process group with colour off,
+   stopped at `timeoutSeconds` (60). Default gates: the root `check` script, and `test:fast` if
+   the repo has one, else `test`. Full output goes to `.git/vibes-hooks/<gate>.log`.
+5. **Summarize** (`src/summary.ts`): `✓ check 4.2s` plus any "N warning(s)" lines; on failure
+   `✗ check failed`, up to 20 error lines and the log path; on timeout, a pointer to the slow tier
+   (test-tiers skill).
+6. **Exit 0**: red work is committed and reported, as the commit-everything contract says. With
+   `"block": true` a failed gate stops the commit.
+
+## post-commit (`postCommit`)
+
+Commits the files pre-commit formatted, as they are in the working tree, with
+`git commit --only --no-verify`, one commit per scope (`src/scope.ts`: the workspace folder,
+`devnotes`, a skill name, or `repo`):
+
+```text
+style(block-store): format
+
+Formatting for 4a0b07e; formatting is always safe.
+
+Committed-by: vibes-hooks (post-commit), format pass
+```
+
+`VIBES_HOOKS_FORMAT_COMMIT` keeps that commit from triggering itself.
+
+## Config (`src/config.ts`)
+
+Defaults come from the repo's toolchain. `vibes-hooks.json` at the root overrides any of `format`
+(`[{ "pattern": "<regex>", "command": ["cmd", "args"] }]`), `gates`
+(`[{ "name", "command" }]`), `timeoutSeconds`, `block` and `skip`.
+
+## install (`src/install.ts`)
+
+Writes `.githooks/pre-commit` and `.githooks/post-commit` (small shell scripts that run
+`yarn vibes-hooks <hook>`), and sets `core.hooksPath` to `.githooks`. A hook file it did not
+write is left alone and reported.

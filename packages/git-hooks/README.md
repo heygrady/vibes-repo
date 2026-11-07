@@ -1,0 +1,19 @@
+# git-hooks
+
+Fast, quiet commit hooks for the hot branch (`vibes-hooks`). How it works:
+[docs/git-hooks.md](docs/git-hooks.md).
+
+```sh
+yarn link --private ~/projects/vibes-repo/packages/git-hooks   # plus "@heygrady/git-hooks": "*"
+yarn vibes-hooks install      # writes .githooks/, sets core.hooksPath; commit .githooks/
+```
+
+On every commit, in a few seconds and a few lines:
+
+- **pre-commit:** formats the staged files (working tree only), then runs the repo's `check` and
+  fast `test` scripts in parallel within a time budget, and prints one line per gate: warning
+  counts when green, the error lines and the log path when red. Never blocks unless
+  `vibes-hooks.json` says `"block": true`.
+- **post-commit:** commits what pre-commit formatted as `style(<scope>): format`.
+
+`VIBES_HOOKS=off git commit ...` skips both.

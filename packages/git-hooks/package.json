@@ -1,0 +1,13 @@
+{
+  "name": "@heygrady/git-hooks",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Fast, quiet git hooks for the hot branch: format staged files, surface check and test results, commit formatting with a standard message",
+  "bin": {
+    "vibes-hooks": "./src/cli.ts"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
