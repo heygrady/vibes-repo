@@ -18,7 +18,7 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `package-doctor`    | core     | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)                 |
 | `package-create`    | core     | A new workspace on policy (`yarn pkg-doctor new`)                            |
 | `test-doctor`       | core     | Tests on policy, each with a design goal in the package's `docs/`            |
-| `test-tiers`        | core     | Fast tests on every commit, the slow tier as a gate                          |
+| `test-tiers`        | core     | Fast tests on every commit; slow (a stated need) and e2e as gates            |
 | `publish`           | core     | Version and release from the changesets                                      |
 | `cli-feature`       | core     | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes           |
 | `agents-doctor`     | core     | A repo's AGENTS.md files on policy                                           |
