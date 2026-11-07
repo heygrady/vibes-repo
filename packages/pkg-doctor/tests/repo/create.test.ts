@@ -78,6 +78,7 @@ describe("new-repo", () => {
       expect.arrayContaining(["dev", "dev:py", "dev:ts", "build", "check:workspaces"]),
     );
     expect(pkg.scripts.check).toBe("yarn check:ts && yarn check:rules");
+    expect(pkg.scripts["test:e2e"]).toBeUndefined();
     expect(pkg.devDependencies).toEqual({});
     expect(read(target, ".yarnrc.yml")).not.toContain("packageExtensions");
     const agents = read(target, "AGENTS.md");

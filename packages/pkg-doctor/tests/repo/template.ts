@@ -23,6 +23,7 @@ export const TEMPLATE_FILES: Record<string, string> = {
         test: "yarn test:ts && yarn test:py",
         "test:ts": "vp test",
         "test:py": "uv run pytest",
+        "test:e2e": "yarn workspaces foreach -A --exclude . run test:e2e",
         build: "yarn workspaces foreach -Apt --exclude . run build",
         dev: 'concurrently -n ts,py "yarn dev:ts" "yarn dev:py"',
         "dev:ts": "yarn workspaces foreach -Api --exclude . run dev",
@@ -124,7 +125,12 @@ tools/
   "packages/example-py/pyproject.toml": pyproject("example-py"),
   "packages/example-py/CHANGELOG.md": "# example-py\n",
   "apps/example-app/package.json": pkg("@tpl-geo/example-app", {
-    scripts: { dev: "astro dev", build: "astro build", check: "astro sync" },
+    scripts: {
+      dev: "astro dev",
+      build: "astro build",
+      check: "astro sync",
+      "test:e2e": "playwright test",
+    },
     dependencies: { "@tpl-geo/example-ts": "workspace:*" },
   }),
   "apps/example-app/src/summary.ts": 'import { measureText } from "@tpl-geo/example-ts";\n',

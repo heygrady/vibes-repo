@@ -53,6 +53,23 @@ describe("checkWorkspaces", () => {
     expect(rules(virtual)).not.toContain("python-build tools/s");
   });
 
+  it("warns slow or e2e tests that no script runs", () => {
+    const app = (scripts: Record<string, string>) => ({
+      "apps/site/package.json": JSON.stringify({ name: "@demo/site", type: "module", scripts }),
+      "apps/site/tests/a.slow.test.ts": "",
+      "apps/site/e2e/home.spec.ts": "",
+      "apps/site/README.md": "",
+      "apps/site/docs/site.md": "",
+    });
+    const tiers = (root: string) => rules(root).filter((r) => /^(slow|e2e)-script/.test(r));
+    expect(tiers(healthyRepo(app({})))).toEqual(["slow-script apps/site", "e2e-script apps/site"]);
+    const declared = app({
+      "test:slow": "SLOW_TESTS=1 vp test run --root ../.. apps/site/",
+      "test:e2e": "playwright test",
+    });
+    expect(tiers(healthyRepo(declared))).toEqual([]);
+  });
+
   it("flags tests outside tests/, and lets a published library export its build", () => {
     const lib = JSON.stringify({
       name: "@demo/lib",
