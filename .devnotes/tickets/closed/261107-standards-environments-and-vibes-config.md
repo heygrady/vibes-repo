@@ -1,6 +1,6 @@
 ---
 title: "Environment classes, explicit no-op, and a repo config file (vibes config)"
-status: open
+status: closed
 track: standards
 claimant: (open; filed by tecmo-super-bowl corpus-data)
 created: 2026-11-07
@@ -62,10 +62,33 @@ Not in it: anything with a natural home (Vite+ config, `package.json`, `pyprojec
 ## Done when
 
 - [x] Class names agreed (owner, 2026-11-07: approved; add a class only when a target is honestly none of these).
-- [ ] The no-op rule written into a skill (`toolchain` or `cli-feature`) with the helper in a core
+- [x] The no-op rule written into a skill (`toolchain` or `cli-feature`) with the helper in a core
       package.
-- [ ] The config contract written (schema, a reader in the core package, `pkg-doctor` checks it),
+- [x] The config contract written (schema, a reader in the core package, `pkg-doctor` checks it),
       with tecmo-super-bowl and football-scans as the first two filled in.
+
+## Owner's answers (2026-11-07)
+
+What the open questions above became:
+
+- **Class names:** kept ("good names, keep").
+- **The publishing strategy** (the config's publish section): accepted as three stages, one per
+  environment, each a no-op with its reason when its precondition is missing: local (always),
+  github (only with an upstream), web host (only with an app target; CI deploys). A repo opts
+  out of GitHub fully with `publish.remote: "none"`; by default repos use GitHub for backup and
+  orchestration. Written in the publish skill (The stages) and `vibes-publish release`.
+- **Visibility:** private repos get private packages; public is a future, explicit decision.
+- **Cross-repo:** pinned by default, linked by choice; remotes for repos with cross-repo
+  customers; `@heygrady/<repo>-<package>` as the registry host's constraint, renamed on the
+  first cross-repo customer (`pkg-doctor rename`). Written in the cross-repo skill.
+- **ci:** the commit hooks set `VIBES_ENV=ci` for their gates ("CI is a key supported env").
+- **cloud:** RunPod is disabled for now (the 5090 is available), with a spend ceiling of $10 a
+  week: `disabled` (any environment; the helper refuses it with the reason) and `budgetPerWeek`
+  (replacing `priceCeilingPerHour`; per-job hourly caps stay in the job files). football-scans
+  and tecmo-super-bowl's `vibes.json` say so.
+- **worker:5090** is on lease and may go away: `lease: true` (the helper gives a notice).
+- **When a missing vibes.json becomes an error:** not answered; the recommendation stands
+  (after the remaining repos adopt it; until then pkg-doctor warns).
 
 ## Log
 
@@ -81,3 +104,7 @@ Not in it: anything with a natural home (Vite+ config, `package.json`, `pyprojec
   (`docs/adopting.md` 1a). Answered vibes-model's (was data-labelling-skill) ticket. Customer-
   visible: pkg-doctor warns `vibes-config` until a repo has `vibes.json`, and a repo linking
   pkg-doctor must also link vibes-config or `yarn` fails.
+- 2026-11-07 standards: the owner's answers applied (above): schema (`publish.remote` none,
+  `publish.prs`, `disabled`, `lease`, `budgetPerWeek`), the helper in both languages, git-hooks
+  `VIBES_ENV=ci`, `vibes-publish release` as stages (tested on temp repos with a bare remote and
+  a stub `gh`), `pkg-doctor rename`, the cross-repo, publish and toolchain docs. Closed.

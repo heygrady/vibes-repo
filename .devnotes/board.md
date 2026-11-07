@@ -6,17 +6,13 @@ Open work, one row per ticket. Tracks in [README.md](README.md).
 
 **Waiting on the owner:** cross-repo questions ([261107-standards-cross-repo](tickets/closed/261107-standards-cross-repo.md), final report): remotes for no-remote hosts, publishing vibes-repo's tools, scope renames.
 
-Also waiting: the environment class names ([261107-standards-environments-and-vibes-config](tickets/open/261107-standards-environments-and-vibes-config.md), Open for the owner).
-
 ## workflow
 
 None open.
 
 ## standards
 
-| Ticket | Summary |
-| ------ | ------- |
-| [261107-standards-environments-and-vibes-config](tickets/open/261107-standards-environments-and-vibes-config.md) | Open; built, class names pending owner review. Environment classes (local, worker, cloud, ci, app, agent), explicit no-op, a repo config file (vibes.json) |
+None open.
 
 ## adoption
 
