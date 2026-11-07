@@ -219,3 +219,25 @@ changed a skill says which.
   run found `yarn <bin>` does not reach a workspace's own bin (now `new ts-cli` adds the root
   devDependency), a too-long generated line, and a code-rules warning on a one-command
   `commands/` folder (now exempt).
+
+## 2026-11-07: loose mode for legacy repos (tecmo as the canary)
+
+- Owner (2026-11-06): "For these kinds of legacy repos where there are many many policy
+  violations you take the approach of policing new work and defining clearly where the refactor
+  boundaries are." Built as three opt-in pieces on the existing tools, no mode flag: a baseline
+  that only shrinks (`code-rules baseline --init`, `pkg-doctor baseline --init`), `off` entries
+  with a required reason and ticket, and `--changed`/`--staged`; plus Deno members read as
+  workspaces and `vibes-hooks install --runner node` for a repo without Yarn.
+- *Seeing the repo comes before relaxing it.* Reading `deno.json` and manifest-less folders took
+  tecmo from 505 to 1,438 code-rules errors: the tools had been under-reporting by two thirds. A
+  loose mode built on the old view would have baselined the wrong debt.
+- *Baseline by stable keys, not messages.* Each finding is recorded as `<rule> <key>` (`deep
+  <specifier>`, the line count for size), so rewording a message never turns debt into new
+  errors across hundreds of files.
+- *Measure a live repo through `--config`.* Pointing both tools at a config and baseline in
+  scratch gave tecmo's real numbers (2,109 code-rules entries, 136 pkg-doctor) with nothing
+  written there; its `git status` was the same before and after.
+- *Running the new code on the customer found the bugs the unit tests missed:* a workspace
+  compared by object identity (article-corpus "imported itself" 87 times), git-ignored build
+  output counted as source, `fix` registering a uv member whose rule was off, a `--config` typo
+  silently meaning strict mode, and a bucket-named module of my own (`commands/shared.ts`).

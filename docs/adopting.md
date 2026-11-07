@@ -70,7 +70,8 @@ Link every package you use **and the ones it depends on**: `git-hooks` depends o
 linking `git-hooks` alone fails with `Workspace not found (@heygrady/publish@workspace:*)`. The
 linked package's own `workspace:*` dependency resolves through your `resolutions` entry for the
 other package, so each needs both its `portal:` resolution (`yarn link` writes it) and a `"*"`
-devDependency. `code-rules` and `pkg-doctor` stand alone; `git-hooks` needs `publish`. Python
+devDependency. `code-rules` stands alone; `pkg-doctor` needs `code-rules`; `git-hooks` needs
+`publish`. Python
 packages, when one is shared, use a uv path source (toolchain skill, Sharing across repos).
 
 Versions (opt in): copy `.changeset/config.json` and `.changeset/README.md` from vibes-repo,
@@ -99,6 +100,47 @@ its `README.md` wins where it differs.
 ## 4. Register
 
 Add a row below and a log line in vibes-repo.
+
+## Legacy repos (loose mode)
+
+A repo with years of debt (hundreds of files over 500 lines, deep imports, folders with no
+manifest) cannot pass strict mode, and should not wait for the splits to start the normal work
+loop. Loose mode polices new work and counts the old, with the same tools and the same
+workflow; there is no mode flag. Use it when the strict findings run to dozens and fixing them
+is weeks of repo jobs; a repo with a handful fixes them, or exempts one file with a reason
+(`sizeExemptions`).
+
+**Set up** (one repo job, on a quiet tree; tecmo's plan is the worked example:
+`.devnotes/projects/03-legacy-mode/README.md` in vibes-repo):
+
+1. Steps 1-3 above as usual: skills, AGENTS.md, devnotes (an existing layout is declared in
+   `.devnotes/README.md`, not moved).
+2. Decide the **boundaries**: what the repo keeps on purpose (a convention, a deliberate
+   exception) becomes an `off` entry in `code-rules.json` or `pkg-doctor.json`, each with a
+   `reason` and a `ticket`: `{ "rule": "tests-layout", "kind": "deno", "reason": "...", "ticket":
+   "..." }`. Debt is not `off`; it goes in the baseline. Fix what is mechanical first
+   (`pkg-doctor fix` for registration).
+3. **Baseline:** `code-rules baseline --init --ticket <onboarding ticket>` and
+   `pkg-doctor baseline --init` write `code-rules.baseline.json` and `pkg-doctor.baseline.json`;
+   commit them. Both checks now pass, with the debt on one line:
+   `code rules: ok; legacy: 2,109 baselined in 1,373 files`.
+4. **Wire the checks.** With Yarn, the usual `check:rules` and `check:packages`. Without it
+   (a Deno repo), by path: `node ~/projects/vibes-repo/packages/code-rules/src/cli.ts` in a
+   deno task, and `vibes-hooks install --runner node` with gates in `vibes-hooks.json`
+   (`code-rules --staged` among them; git-hooks docs).
+5. File the boundary tickets: one per area that needs splitting, archiving or deleting, broad
+   ones parked with a reopen condition ("the next feature there"), the worst live file open.
+
+**How it shrinks.** Every check fails a baselined file that grows, any new file over the line,
+and any new deep import, even in an old file; a file may only shrink. When the summary says the
+baseline can tighten (`3 fixed, 2 shrank; run "code-rules baseline"`), run `code-rules baseline`
+and `pkg-doctor baseline` at the finish and commit the smaller file: it lowers line counts to
+today's, drops what was fixed, never adds, and the `ceiling` follows the total down. An `off`
+whose ticket closes warns until the rule is turned back on. When the baseline is empty, delete
+it: the repo is strict.
+
+`--changed <ref>` and `--staged` report only the files a change touches, for short output and
+for the pre-commit gate; with a baseline they fail exactly what a full check would.
 
 ## Customers
 
