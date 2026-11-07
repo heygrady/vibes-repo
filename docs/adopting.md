@@ -9,7 +9,7 @@ From the repo root:
 ```sh
 mkdir -p .agents/skills
 for s in work-loop commit-everything board-upkeep code-organization split-file toolchain \
-  package-doctor package-create test-doctor test-tiers; do
+  package-doctor package-create test-doctor test-tiers publish; do
   ln -s ~/projects/vibes-repo/skills/$s .agents/skills/$s
 done
 [ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }
@@ -21,6 +21,19 @@ mainline; other agents (Codex, agy) use these files as they are, with no adapter
 Repo-only skills sit next to the links as real folders. Commit the links: worktrees and other
 clones get them, and on a machine without vibes-repo they dangle harmlessly. A change to a skill
 in vibes-repo reaches every customer at once (this is the skills version of `yarn link`).
+
+## 1a. Link the packages
+
+```sh
+for p in code-rules pkg-doctor git-hooks publish; do
+  yarn link --private ~/projects/vibes-repo/packages/$p   # then "@heygrady/<p>": "*" in devDependencies
+done
+yarn vibes-hooks install
+```
+
+Versions (opt in): copy `.changeset/config.json` and `.changeset/README.md` from vibes-repo,
+then `yarn vibes-publish changeset` once to write the changesets for the commits so far. From
+then on post-commit keeps them (toolchain skill, Versions; `publish` skill).
 
 ## 2. Shape AGENTS.md
 

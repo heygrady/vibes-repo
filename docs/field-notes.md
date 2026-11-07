@@ -164,3 +164,12 @@ changed a skill says which.
   What a low-effort delegate does is the brief, not the skill's later steps. Fix: in
   `Diagnostics: on` repos the brief ends with "then write the diagnostic report" (work-loop,
   Delegate the ceremony; football-scans `AGENTS.md`).
+
+- Versioning (2026-11-06): the owner wanted lerna's conventional-commit autoversioning in
+  changesets' shape. What worked: deriving the changeset files from git instead of appending to
+  them (idempotent, so concurrent agents and skipped hooks cannot drift them), path-based package
+  matching (lerna's rule) instead of scopes, and a post-commit follow-up commit like the format
+  pass. What did not fit: changesets cannot see uv members, and a top-level changeset naming one
+  makes `changeset version` throw; they live in `.changeset/python/`, which changesets skips.
+  The owner's vocabulary (version, release, publish) arrived mid-build and renamed the package
+  and commands; settle words before naming code.
