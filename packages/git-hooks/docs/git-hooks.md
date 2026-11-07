@@ -64,7 +64,9 @@ write is left alone and reported.
 `node "$HOME/projects/vibes-repo/packages/git-hooks/src/cli.ts" <hook>`, this package's own entry
 by path (written from `$HOME` when it lives there), so they need vibes-repo checked out with
 `yarn` run, and Node 24 (it strips the types). Such a repo has no `check` script for the default
-gates, so `vibes-hooks.json` names them, for example:
+gates, so `vibes-hooks.json` names them, and the same goes for formatting: with no `vite.config.ts`
+nothing formats, so name a `format` entry too (for example `deno fmt`) if the repo wants it. For
+example:
 
 ```json
 {
