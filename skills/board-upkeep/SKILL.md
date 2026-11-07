@@ -31,6 +31,8 @@ happened. The files are the source of truth for where things stand.
    - New work in the brief (follow-ups, open questions) extends a matching open or parked ticket
      if there is one (grep first); otherwise it becomes a ticket on the right track, using the
      template; id `YYMMDD-<track>-<slug>`.
+   - Questions left open for the owner: a last log line `Owner to decide: ...` on the ticket (the
+     template has no field for it) and a row under **Waiting on the owner** on the board.
    - The owner's words, when the brief quotes them, go in as `Owner (YYYY-MM-DD): "..."`. That is
      the decision record.
 4. **Board.** Rows added for new tickets, removed for closed ones, summaries current. Open each
@@ -41,7 +43,8 @@ happened. The files are the source of truth for where things stand.
    the live path yet to **Proven, not yet integrated**.
 6. **Log.** One or two bullets for the brief in today's log, appended below what is there. Other
    agents write here too: add, don't rewrite their lines.
-7. **Check your links** (every `](...)` you wrote resolves; after closing, parking or moving
+7. **Check your links** (every `](...)` you wrote resolves, in tickets too, where links are
+   relative to `tickets/open/`; after closing, parking or moving
    tickets, every ticket link on the board:
    `grep -o '](tickets/[^)]*' .devnotes/board.md | cut -c3- | while read f; do [ -f ".devnotes/$f" ] || echo "missing $f"; done`),
    then report back: files changed and
