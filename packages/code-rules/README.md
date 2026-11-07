@@ -35,7 +35,8 @@ Without `ownershipDoc` the map is looked for in `docs/code-organization.md`, the
 
 ## Layout
 
-- `src/check.ts`: `checkRepo(root)` runs every rule; `src/cli.ts` prints and sets the exit code.
+- `src/check.ts`: `checkRepo(root)` runs every rule; `src/cli.ts` (gunshi) and
+  `src/commands/check.ts` print and set the exit code ([docs/run.md](docs/run.md)).
 - `src/rules/`: one file per rule (`size`, `entry-files`, `folders`, `imports`, `dependencies`,
   `ownership`).
 - `src/workspaces.ts`, `src/sources.ts`, `src/syntax.ts`: finding workspaces, their files and
