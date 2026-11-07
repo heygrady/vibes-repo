@@ -41,7 +41,7 @@ domain rules; they move into AGENTS.md word for word.
       Repo job (~10 min).
 - [ ] 6. Boundary tickets filed in tecmo (plan section 3): Python public surfaces and
       `lifecycle.ts` open; the broad ones parked with reopen conditions.
-- [ ] 8. Command contract rename (repo job, own pass; see the 2026-11-07 log line below).
+- [ ] 8. Command contract rename (repo job, own pass; see the 2026-11-07 log line below). Now linked from tecmo `261107-root-task-burndown`, which folds it in.
       2026-11-07: the rename now also includes the CI contract names: keep `lint` (`lint:ts`,
       `lint:py`) and `fmt:check` as their own tasks beside `check` rather than folding them in
       (toolchain skill, `references/commands.md`, The CI contract).
@@ -74,3 +74,4 @@ domain rules; they move into AGENTS.md word for word.
   default, README, tecmo-resources). Pre-existing reds ticketed in tecmo: local-paths guards
   (`261107-local-paths-guards-red`), region-cards test (`261107-region-cards-test-red`).
 - 2026-11-07: command contract ([261107-standards-command-contract](../closed/261107-standards-command-contract.md)) dogfooded on tecmo: agents-doctor run, root AGENTS.md 288 to 149, agents-md findings 8 to 0. Open, as its own repo job (step 8): rename tecmo's deno tasks onto the contract. `check` becomes the gate (fmt check + lint + types + rules); today's types-only `check` becomes `check:ts`; `lint`, `fmt:check` and `lint:py` fold into `check`/`check:py`; `fmt` gains `fmt:ts`/`fmt:py` (ruff); `test` gains `test:ts`; add `check:rules` (code-rules) and `check:packages` (pkg-doctor); update `.githooks/pre-commit`.
+- 2026-11-07: tecmo task inventory done (1,025 root tasks: 0 dead, 8 duplicates deleted and callers repointed, 1,017 left; 969 tool-local of which 174 quiet, 23 stale, 17 contract, 10 keep-root, 2 duplicates with no obvious survivor). Policy added: toolchain `references/commands.md` "Scripts and tasks: what earns a name" (a docs policy: a command is documented where its code lives, as a direct ecosystem call, and the root task deleted), with short mentions in agents-doctor (SKILL.md, template) and package-doctor. New code-rules rule `root-scripts` (error, loose-mode aware) fails root scripts/tasks outside the contract that AGENTS.md doesn't list; tecmo shows 996 findings, to be recorded by step 4's baseline. Burndown ticket in tecmo `261107-root-task-burndown` (standard track); step 8's contract rename is folded into it.
