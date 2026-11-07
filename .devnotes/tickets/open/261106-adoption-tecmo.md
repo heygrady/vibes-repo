@@ -1,0 +1,49 @@
+---
+title: Onboard tecmo-super-bowl in loose mode (the legacy canary)
+status: open
+track: adoption
+created: 2026-11-06
+updated: 2026-11-07
+---
+
+Plan: [03-legacy-mode](../../projects/03-legacy-mode/README.md) (numbers, boundaries, steps,
+open questions). Tools: [261106-standards-legacy-mode](261106-standards-legacy-mode.md).
+
+## Why
+
+Owner (2026-11-06): "I do wonder if we could get tecmo onboarded sooner with a config that relaxed
+some of the worst issues as it has some legacy and mixed practices that need to be allowed so that
+we can burn them down. But that should not block most of the process. ... tecmo is pretty well
+aligned except for some file size issues in the legacy code." Earlier: tecmo is "a heavy lift" and
+needs "dedicated attention and planning and decisions about how to clean house."
+
+## What we do with it
+
+Run the normal work loop in tecmo now, police new work through a baseline, and turn the legacy
+into tickets with clear boundaries (plan section 3). tecmo's agents are live: every step marked
+repo job is announced in tecmo's daily log and waits for a quiet tree. We never edit tecmo's
+domain rules; they move into AGENTS.md word for word.
+
+## Done when
+
+- [ ] Owner answers the plan's open questions (commits, blocking hook, devnotes layout, Deno,
+      Python deep imports, archive list, who runs it).
+- [ ] 1. Skills linked (`.agents/skills`, `.claude/skills`). Not a repo job.
+- [ ] 2. `.devnotes/README.md` declares the `.devnotes/agents/` layout; tecmo track `standard`.
+      Not a repo job.
+- [ ] 3. AGENTS.md merged: vibes header, tecmo's MUST/SHOULD as "Domain rules" verbatim, nested
+      AGENTS.md kept, ownership map in `docs/code-organization.md`. Repo job (~20 min).
+- [ ] 4. Loose-mode config, deno tasks `check:rules` and `check:packages` (Node by path),
+      `pkg-doctor fix` for uv registration, empty street-smith folders removed, baselines taken.
+      Repo job (~15 min). Needs the legacy-mode tools.
+- [ ] 5. `vibes-hooks install --runner node`, gates timed, deno gates blocking per the owner.
+      Repo job (~10 min).
+- [ ] 6. Boundary tickets filed in tecmo (plan section 3): Python public surfaces and
+      `lifecycle.ts` open; the broad ones parked with reopen conditions.
+- [ ] 7. One week of normal work in tecmo under loose mode; friction fed back to
+      261106-standards-legacy-mode or new tickets; Customers row in `docs/adopting.md`.
+
+## Log
+
+- 2026-11-07: filed with the plan. Schedule stays "future" (after stock-vibes and blog); steps 1-3
+  can run earlier, they need no tool work.
