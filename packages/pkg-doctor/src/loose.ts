@@ -43,6 +43,7 @@ export const RULES: readonly string[] = [
   "tests",
   "readme",
   "docs",
+  "cross-repo-link",
 ];
 
 const FOLDER_KINDS: Readonly<Record<string, string>> = {
@@ -166,7 +167,8 @@ export function baseline(
         ok: false,
         message: `${path} exists (ceiling ${old.ceiling}); "pkg-doctor baseline" tightens it, --init --force starts over.`,
       };
-    const entries = buildEntries(loose.kept);
+    // A link is a plan to pin, not debt: it stays listed.
+    const entries = buildEntries(loose.kept.filter((f) => f.rule !== "cross-repo-link"));
     const ticket = options.ticket ?? old?.ticket;
     writeBaseline(path, ENTRIES_KEY, {
       created: today(),

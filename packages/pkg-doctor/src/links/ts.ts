@@ -1,0 +1,98 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { findWorkspaceDirs, readText } from "../workspaces.ts";
+import { latestTag, tagVersion, type Host } from "./host.ts";
+
+type Manifest = Record<string, unknown> & {
+  resolutions?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};
+
+const DEP_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"] as const;
+
+function read(root: string, path: string): Manifest {
+  return JSON.parse(readText(root, path) || "{}") as Manifest;
+}
+
+function write(root: string, path: string, pkg: Manifest): void {
+  writeFileSync(join(root, path), `${JSON.stringify(pkg, null, 2)}\n`);
+}
+
+/** Every package.json in the repo that declares `name` as a dependency. */
+function declarers(root: string, name: string): string[] {
+  const paths = [
+    "package.json",
+    ...findWorkspaceDirs(root)
+      .filter((d) => d.hasPackageJson)
+      .map((d) => `${d.dir}/package.json`),
+  ];
+  return paths.filter((p) => {
+    const pkg = read(root, p) as Record<string, Record<string, string> | undefined>;
+    return DEP_FIELDS.some((f) => pkg[f]?.[name] !== undefined);
+  });
+}
+
+/**
+ * What `yarn link <dir>` writes: `"<name>": "portal:<absolute dir>"` in the root `resolutions`.
+ * A package nothing declares yet also gets `"*"` in the root devDependencies, as the standing
+ * links have, so it installs.
+ */
+export function linkTs(root: string, host: Host): string[] {
+  const pkg = read(root, "package.json");
+  const lines: string[] = [];
+  pkg.resolutions = { ...pkg.resolutions, [host.name]: `portal:${host.dir}` };
+  lines.push(`package.json: resolutions ${host.name} -> portal:${host.dir}`);
+  if (declarers(root, host.name).length === 0) {
+    pkg.devDependencies = { ...pkg.devDependencies, [host.name]: "*" };
+    lines.push(`package.json: devDependencies ${host.name} "*" (declare it where it is used)`);
+  }
+  write(root, "package.json", pkg);
+  return lines;
+}
+
+/** The root `portal:` resolution for `name`, as a folder, if it is linked. */
+export function linkedTsDir(root: string, name: string): string | undefined {
+  return /^portal:(.+)$/.exec(read(root, "package.json").resolutions?.[name] ?? "")?.[1];
+}
+
+/**
+ * The portable form: the `portal:` resolution removed, and each declaration of the package set
+ * to `^<version>` from the GitHub Packages release. Refuses (returns why) when the host is not
+ * set up to publish or has no version yet.
+ */
+export function pinTs(
+  root: string,
+  name: string,
+  host: Host | undefined,
+  tag?: string,
+): string[] | string {
+  if (host) {
+    if (host.private || !host.publishes)
+      return `${name} is not published: its package.json is ${host.private ? '"private": true' : "missing publishConfig.registry"} (toolchain references/sharing.md). The link stays.`;
+  }
+  const chosen = tag ?? (host ? latestTag(host) : undefined);
+  if (!chosen)
+    return `${name} has no version tag yet${host ? ` in ${host.repo}` : ""}: publish it first (publish skill), or pass --tag. The link stays.`;
+  const range = `^${tagVersion(chosen)}`;
+  const lines: string[] = [];
+  const rootPkg = read(root, "package.json");
+  if (rootPkg.resolutions?.[name] !== undefined) {
+    const { [name]: _gone, ...rest } = rootPkg.resolutions;
+    if (Object.keys(rest).length > 0) rootPkg.resolutions = rest;
+    else delete rootPkg.resolutions;
+    write(root, "package.json", rootPkg);
+    lines.push(`package.json: resolutions ${name} removed`);
+  }
+  for (const path of declarers(root, name)) {
+    const pkg = read(root, path) as Record<string, Record<string, string> | undefined>;
+    for (const f of DEP_FIELDS) {
+      const deps = pkg[f];
+      if (deps?.[name] === undefined || deps[name] === range) continue;
+      deps[name] = range;
+      lines.push(`${path}: ${f} ${name} ${range}`);
+    }
+    write(root, path, pkg as Manifest);
+  }
+  return lines;
+}

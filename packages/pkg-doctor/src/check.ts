@@ -1,6 +1,7 @@
 import type { Finding } from "./finding.ts";
 import {
   checkDeno,
+  checkLinks,
   checkManifests,
   checkNode,
   checkPython,
@@ -20,6 +21,7 @@ export function checkWorkspaces(root: string, only: readonly string[] = []): Fin
       ...checkNode(root, w, internal),
       ...checkDeno(root, w),
     ]),
+    ...checkLinks(root),
   ];
   const wanted = only.map((p) => p.replace(/\/+$/, ""));
   return wanted.length === 0 ? findings : findings.filter((f) => wanted.includes(f.path));

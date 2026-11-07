@@ -23,6 +23,24 @@ const commands = {
     name: "new",
     description: "A new workspace on policy, named and built like its siblings",
   }),
+  link: lazy(async () => (await import("./commands/link.ts")).default, {
+    name: "link",
+    description:
+      "Link a package from another repo: yarn link's portal, or a uv editable path source",
+  }),
+  pin: lazy(async () => (await import("./commands/pin.ts")).default, {
+    name: "pin",
+    description:
+      "Switch a link to its portable form: the GitHub Packages range, or a git source at the tag",
+  }),
+  unlink: lazy(async () => (await import("./commands/pin.ts")).default, {
+    name: "unlink",
+    description: "The same as pin: drop the link for the published version",
+  }),
+  links: lazy(async () => (await import("./commands/links.ts")).default, {
+    name: "links",
+    description: "List the dependencies on other repos' packages, linked and pinned",
+  }),
   "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
     name: "new-repo",
     description:

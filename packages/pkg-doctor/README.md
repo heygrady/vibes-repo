@@ -15,7 +15,12 @@ pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: 
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
 pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli) and what each gets
 pkg-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from text-geometry
+pkg-doctor link ~/projects/other/packages/rig-core   # use another repo's package from its folder
+pkg-doctor pin rig-core          # switch to the portable form (unlink is the same command)
+pkg-doctor links                 # what this repo takes from other repos, linked and pinned
 ```
+
+Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill).
 
 | Rule                 | Severity | Fixable | What                                                              |
 | -------------------- | -------- | ------- | ----------------------------------------------------------------- |
@@ -38,6 +43,7 @@ pkg-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from
 | `slow-script`        | warning  | no      | `*.slow.test.ts` under `tests/` and no `test:slow` script: they never run (test-tiers skill) |
 | `e2e-script`         | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
 | `docs`               | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
+| `cross-repo-link`    | warning  | no      | a package linked from another repo; `pkg-doctor pin <name>` once its host publishes ([docs/links.md](docs/links.md)) |
 
 A workspace is TS or Python: `package.json` or `pyproject.toml`. A `deno.json` beside a
 `package.json` is that package's Deno exception (it needs WebGPU or another web API Node lacks;
