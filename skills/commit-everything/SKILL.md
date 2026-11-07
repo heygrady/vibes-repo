@@ -36,7 +36,9 @@ history through your commits too. A fresh agent or one reused from last time wor
    than Markdown (a Markdown-only pass skips both; the caller's brief names your effort): other agents' code is in the tree too, and this is often its first check. Tidy
    what is quick and clear (an autofix, an unused import). Leave anything that needs its author's
    intent and mention it in your report. Red means errors and failing tests; warnings are not red.
-   Red work gets committed as it is. Warnings an open
+   Red work gets committed as it is. Red in files another session has in flight (its track's Now
+   names them, or they changed in the last few minutes and you did not touch them) is theirs:
+   commit it as is, don't fix or hold it, and name it in your report. Warnings an open
    ticket already covers (file sizes, missing `docs/`) are known: leave them and do not list them.
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`), and any other
    folder the repo's `AGENTS.md` names as a scope (`skills/<name>` in vibes-repo), gets its own
