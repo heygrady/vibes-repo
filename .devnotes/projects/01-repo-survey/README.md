@@ -145,6 +145,21 @@ warnings, and `code-rules` counts oversized files (many are genuine, e.g. tone-s
     order) is a nice record when adopting; adopting.md could ask for one. Recommend: borrow as
     "adoption log".
 
+## Owner decisions (2026-11-06)
+
+Filter: "ticket the ones that are in line with our philosophy and are clearly additive and good common sense to adopt and inline with broader community concensus of process that works. Park the idea that are good as optional clamps that make more sense once your strap on a collaboration platfom like github and additional developers requiring a pr ceremony." Tests: "effective documentation -- capture enough that it's useful"; "avoid tedium and pointless ceremony for no one -- don't add ceremony where we write something no one will ever care to read"; "embrace what helps -- if traceability is easy and helpful then add that in; if it's noisy and wasteful then delete it or skip it."
+
+**Ticketed (open):** idea 3 [ticket lifecycle](../../tickets/open/261106-standards-ticket-lifecycle.md); 4 [side-quest rule](../../tickets/open/261106-standards-side-quest-rule.md); 5 [storage safety](../../tickets/open/261106-standards-storage-safety.md); 6 [guard tests](../../tickets/open/261106-standards-ratcheting-guard-tests.md); 7 and 8 [fragile gates, ledgers](../../tickets/open/261106-standards-fragile-gates-ledgers.md); 10 and 11 [template additions](../../tickets/open/261106-standards-ticket-template-additions.md); 9 [README What's here](../../tickets/open/261106-standards-readme-whats-here.md); 1, easy part only, [tree identity](../../tickets/open/261106-standards-tree-identity-report.md); [text-geometry as the template](../../tickets/open/261106-adoption-text-geometry-template.md) (folds in idea 13, `pkg-doctor new --dry-run` and template listing).
+
+**Parked (with reopen conditions):** [blocking hooks and PR ceremony](../../tickets/parked/261106-standards-blocking-hooks-pr-ceremony.md), [feature branches in publish](../../tickets/parked/261106-standards-feature-branches-publish.md), [Deno-first variant](../../tickets/parked/261106-standards-deno-first-variant.md), [ADRs](../../tickets/parked/261106-standards-adrs.md) (idea 12).
+
+**Recorded, no ticket:**
+- Adopt later, only these are published and maintained by the owner: neat-js, hexagonoids, blog. Owner: "Only neat-js, hexagonoids and blog are considered published and maintained by me." The others onboard "as we re-activate them".
+- tecmo-super-bowl is "likely a next target but there are some violations in legacy code that will need some dedicated attention and planning and decisions about how to clean house." Not now.
+- Published TypeScript packages export `dist/`: "typescript package need this when they end up in a package registry or publish to the web. neat-js is a prime example." pkg-doctor already allows it (done).
+- Dropped: the three-agent finish chain and the scripted commit helper (ideas 1 and 14, superseded by commit-everything); the release state machine (idea 15) is covered by `packages/publish` and the publish skill.
+- Already done: idea 2 (code-rules runs in `yarn check`).
+
 ## Contradictions
 
 - **Branching and pushing.** tone-studio's work-session and release-workflow assume feature

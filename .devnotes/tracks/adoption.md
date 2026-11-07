@@ -17,8 +17,8 @@ feedback. The customer list is in [docs/adopting.md](../../docs/adopting.md).
   ([261106-adoption-skill-links-load](../tickets/closed/261106-adoption-skill-links-load.md)).
 - Focus is football-scans. stock-vibes rebase parked ("Eventually"; inspiration only):
   [261106-adoption-stock-vibes](../tickets/parked/261106-adoption-stock-vibes.md).
-- Survey in progress, a Sonnet agent collecting into `.devnotes/projects/01-repo-survey/README.md`:
-  [261106-adoption-survey](../tickets/open/261106-adoption-survey.md).
+- Survey closed; the owner's decisions are in `.devnotes/projects/01-repo-survey/README.md` ("Owner decisions"). Next: [261106-adoption-text-geometry-template](../tickets/open/261106-adoption-text-geometry-template.md), text-geometry as the repo template.
+- Adopt later, only as re-activated: neat-js, hexagonoids, blog (the owner publishes and maintains only these). tecmo-super-bowl likely next but needs planning for legacy violations; not now.
 
 ## Proven, not yet integrated
 
@@ -28,5 +28,4 @@ None yet.
 
 - [261106-adoption-stock-vibes](../tickets/parked/261106-adoption-stock-vibes.md): rebase stock-vibes
   on the standard, keeping its GitHub mode.
-- [261106-adoption-survey](../tickets/open/261106-adoption-survey.md): which other repos adopt, and
-  what they have that the standard should borrow.
+- [261106-adoption-text-geometry-template](../tickets/open/261106-adoption-text-geometry-template.md): adopt the standard in text-geometry and make it the template.
