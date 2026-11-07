@@ -22,7 +22,7 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
 - Skills drafted 2026-11-06 from stock-vibes' `docs/code-organization.md` and `docs/development.md`
   and football-scans' toolchain.
 
-- From the repo survey (owner-filtered 2026-11-06): small tickets for ticket lifecycle, side-quest rule, storage safety, guard tests, fragile gates and ledgers, template additions, README "What's here", tree identity. Parked with reopen conditions: blocking hooks and PR ceremony, feature branches in publish, Deno-first variant, ADRs. See the board.
+- From the repo survey (owner-filtered 2026-11-06): small tickets for ticket lifecycle, side-quest rule, storage safety, guard tests, fragile gates and ledgers, template additions, README "What's here", tree identity. Parked with reopen conditions: blocking hooks and PR ceremony, feature branches in publish, ADRs (the Deno-first variant closed 2026-11-07, superseded by the per-package Deno exception). See the board.
 
 ## Proven, not yet integrated
 

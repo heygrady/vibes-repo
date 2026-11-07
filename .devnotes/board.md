@@ -37,5 +37,4 @@ None open.
 | ------------------------------------------------------------------------------ | ----------------------------------------- |
 | [261106-standards-blocking-hooks-pr-ceremony](tickets/parked/261106-standards-blocking-hooks-pr-ceremony.md) | Blocking hooks, PR ceremony (reopen: collaborator or PR workflow) |
 | [261106-standards-feature-branches-publish](tickets/parked/261106-standards-feature-branches-publish.md) | Feature branches in publish (reopen: first publish in a repo that pushes to a shared remote or registry) |
-| [261106-standards-deno-first-variant](tickets/parked/261106-standards-deno-first-variant.md) | Deno-first toolchain variant (reopen: webgpu repo active) |
 | [261106-standards-adrs](tickets/parked/261106-standards-adrs.md) | ADRs (reopen: decisions ticket logs do not hold) |
