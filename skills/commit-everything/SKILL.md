@@ -33,7 +33,7 @@ held back, and nobody needs to be asked.
    workspace folder name or one the repo lists (`repo`, `devnotes`...). Write the summary from the
    diff you read. A body is optional.
    End every message with a trailer naming who made it, so readers know what they are looking at:
-   `Committed-by: haiku (low), commit pass` (or your model and effort, e.g. a Codex agent's).
+   `Committed-by: haiku (low), commit pass` (or your own model and effort).
    Good enough is the bar: nobody re-checks a commit pass, and that is the deal.
 6. **Commit.** `git add <the paths in this group>`, then `git commit -m "..."`. Repeat until
    `git status --short` is empty.
