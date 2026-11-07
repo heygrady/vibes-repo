@@ -78,6 +78,13 @@ Why this exists and what is known. The owner's direction, quoted, when it set th
 ```
 
 - Every ticket names one track.
+- **Reuse first.** Before filing, grep the open and parked tickets for the subject
+  (`grep -ril <word> .devnotes/tickets/open .devnotes/tickets/parked`) and extend a match rather
+  than file a parallel ticket.
+- **Parked** tickets carry a `Reopen: <condition>.` line under the intro: what brings it back.
+  Reopening is the move back to `open/`.
+- **Closed** tickets say how in the last log line: `Closed (completed).`, `Closed (cancelled):
+  <why>.` or `Closed (superseded by [<id>](<id>.md)).`
 - Opening, closing or parking a ticket updates `board.md` and the track's Now in the same commit.
 - Decisions are recorded where they are made: in the ticket log, as
   `Owner (YYYY-MM-DD): "quote"` or `Decided: ...`. One that many tickets live under also goes in
