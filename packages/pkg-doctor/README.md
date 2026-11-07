@@ -19,7 +19,6 @@ pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli)
 | -------------------- | -------- | ------- | ----------------------------------------------------------------- |
 | `manifest`           | error    | no      | no manifest, or `pyproject.toml` beside `package.json` or `deno.json` |
 | `yarn-workspace`     | error    | no      | not covered by the root `workspaces` globs                        |
-| `deno-workspace`     | error    | no      | a Deno member not covered by the root `deno.json` `workspace`     |
 | `uv-member`          | error    | yes     | missing from (or stale in) `[tool.uv.workspace].members`          |
 | `uv-root-dependency` | error    | yes     | not a root dependency, so `uv sync` skips it                      |
 | `uv-source`          | error    | yes     | no `{ workspace = true }` in `[tool.uv.sources]`                  |
@@ -31,14 +30,16 @@ pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli)
 | `python-requires`    | warning  | no      | no `requires-python`                                              |
 | `node-exports`       | warning  | no      | `exports "."` is not `./src/index.ts` (packages and tools)        |
 | `node-entry`         | warning  | no      | no `src/index.ts` (packages and tools)                            |
-| `deno-exports`       | warning  | no      | a Deno member with no `exports` (packages and tools)              |
+| `deno-only`          | warning  | no      | `deno.json` with no `package.json`: migrate; Deno is a per-package exception |
 | `tests-layout`       | warning  | yes     | test files outside `tests/` (in `test/`, `__tests__/` or `src/`); fix moves them, mirroring `src/`, and rewrites relative TS imports |
 | `tests`, `readme`    | warning  | no      | no `tests/`, no `README.md`                                       |
 | `docs`               | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
 
-A workspace is TS or Python: `package.json` (a `deno.json` beside it is Deno config),
-`deno.json` alone (a Deno member: its `exports` is the public surface, the entry may be `mod.ts`,
-tests may sit beside the code as `*_test.ts`, which `fix` leaves), or `pyproject.toml`.
+A workspace is TS or Python: `package.json` or `pyproject.toml`. A `deno.json` beside a
+`package.json` is that package's Deno exception (it needs WebGPU or another web API Node lacks;
+its `test` script runs `deno test`). A `deno.json` alone is a legacy Deno member: it is still
+read and checked (tests, README, docs; `*_test.ts` beside the code, which `fix` leaves), and
+`deno-only` warns it to migrate. No root `deno.json` is expected.
 
 **Legacy repos:** `pkg-doctor.json` takes `off` entries (rule, `paths` or `kind`, `reason`,
 `ticket`; `fix` leaves a rule that is off alone) and a baseline that only shrinks

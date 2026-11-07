@@ -25,7 +25,6 @@ const ENTRIES_KEY = "workspaces";
 export const RULES: readonly string[] = [
   "manifest",
   "yarn-workspace",
-  "deno-workspace",
   "uv-member",
   "uv-root-dependency",
   "uv-source",
@@ -34,7 +33,7 @@ export const RULES: readonly string[] = [
   "node-internal-dep",
   "node-exports",
   "node-entry",
-  "deno-exports",
+  "deno-only",
   "python-name",
   "python-layout",
   "python-build",

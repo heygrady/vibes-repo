@@ -9,9 +9,11 @@ The table in the [README](../README.md) lists every rule. Two need the reasoning
   name. Fine for a folder of scripts; a package gets `src/` and a backend
   ([migrations](../../../skills/package-doctor/references/migrations.md)).
 
-- **Deno members** (`deno.json` alone, `src/rules/deno.ts`): registered by the root `deno.json`
-  `workspace` globs (`deno-workspace`), public through `exports` (`deno-exports` warns when there
-  is none; apps are exempt), with tests, README and docs like any workspace. Deno names tests
+- **Deno is a per-package exception** (`src/rules/deno.ts`): a `deno.json` beside a
+  `package.json` is that package's Deno config and draws no finding. A legacy Deno member
+  (`deno.json` alone) warns `deno-only` (migrate to `package.json`; a warning, so a legacy repo's
+  check still passes) and is not registered anywhere: there is no root `deno.json` workspace to
+  check against. It gets tests, README and docs like any workspace. Deno names tests
   `*_test.ts` beside the code; `tests-layout` reports them but is not fixable here (moving them
   is a repo's own decision; a repo keeping the convention turns the rule off for `kind: "deno"`).
   A `deno.json` with a `pyproject.toml` is a dual-language folder: a `manifest` error.
