@@ -52,7 +52,7 @@ describe("checkWorkspaces", () => {
     expect(rules(virtual)).not.toContain("python-build tools/s");
   });
 
-  it("accepts test/ and colocated tests, and lets a published library export its build", () => {
+  it("flags tests outside tests/, and lets a published library export its build", () => {
     const lib = JSON.stringify({
       name: "@demo/lib",
       type: "module",
@@ -64,13 +64,9 @@ describe("checkWorkspaces", () => {
       "packages/lib/src/index.ts": "",
       "packages/lib/src/a.test.ts": "",
       "packages/lib/README.md": "",
-      "tools/t/pyproject.toml": ALPHA_PYPROJECT.replaceAll("alpha", "t"),
-      "tools/t/src/t/__init__.py": "",
-      "tools/t/test/test_t.py": "",
-      "tools/t/README.md": "",
     });
-    const found = rules(root).filter((r) => r.startsWith("tests") || r.startsWith("node-exports"));
-    expect(found).toEqual([]);
+    const found = checkWorkspaces(root).filter((f) => f.path === "packages/lib");
+    expect(found.map((f) => [f.rule, f.fixable])).toEqual([["tests-layout", true]]);
   });
 
   it("flags internal node dependencies that are not workspace:*", () => {

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
-import { hasTests } from "../tests-folder.ts";
+import { hasTestsFolder, strayTests } from "../tests-layout.ts";
 import { section, sectionText, stringValue } from "../toml.ts";
 import { moduleName, readText, type WorkspaceDir } from "../workspaces.ts";
 
@@ -38,7 +38,16 @@ export function checkPython(root: string, w: WorkspaceDir): Finding[] {
     );
   if (!stringValue(toml, "project", "requires-python"))
     warn("python-requires", "no requires-python; copy the root's.");
-  if (!hasTests(root, w.dir)) warn("tests", "no tests (tests/, test/ or test_*.py in src/).");
+  const stray = strayTests(root, w.dir, true);
+  if (stray.length > 0)
+    out.push({
+      rule: "tests-layout",
+      severity: "warning",
+      path: w.dir,
+      message: `${stray.length} test file(s) outside tests/ (e.g. ${stray[0]?.from}).`,
+      fixable: true,
+    });
+  else if (!hasTestsFolder(root, w.dir)) warn("tests", "no tests/ folder.");
   if (!existsSync(join(root, w.dir, "README.md")))
     warn("readme", "no README.md saying what it owns.");
   return out;

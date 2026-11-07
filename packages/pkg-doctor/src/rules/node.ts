@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
-import { hasTests } from "../tests-folder.ts";
+import { hasTestsFolder, strayTests } from "../tests-layout.ts";
 import { readText, type WorkspaceDir } from "../workspaces.ts";
 
 export interface PackageJson {
@@ -56,8 +56,15 @@ export function checkNode(root: string, w: WorkspaceDir, internal: ReadonlySet<s
       "error",
       true,
     );
-  if (!hasTests(root, w.dir))
-    push("tests", "no tests (tests/, test/, __tests__/ or *.test.ts in src/).", "warning");
+  const stray = strayTests(root, w.dir, false);
+  if (stray.length > 0)
+    push(
+      "tests-layout",
+      `${stray.length} test file(s) outside tests/ (e.g. ${stray[0]?.from}).`,
+      "warning",
+      true,
+    );
+  else if (!hasTestsFolder(root, w.dir)) push("tests", "no tests/ folder.", "warning");
   if (!existsSync(join(root, w.dir, "README.md")))
     push("readme", "no README.md saying what it owns.", "warning");
   return out;

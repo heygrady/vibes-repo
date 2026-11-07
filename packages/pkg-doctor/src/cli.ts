@@ -32,7 +32,10 @@ if (command === "new") {
     `created ${dir} (${name}). Next: ${kind === "py" ? "uv sync" : "yarn"}, add its ownership-map row, yarn check.`,
   );
 } else if (command === "fix") {
-  const fixed = fixWorkspaces(root, paths);
+  const result = fixWorkspaces(root, paths);
+  const fixed = result.filter((f) => f.fixable);
+  const kept = result.filter((f) => !f.fixable);
+  if (kept.length > 0) console.log(`pkg-doctor: left in place:\n${formatFindings(kept)}\n`);
   console.log(
     fixed.length === 0
       ? "pkg-doctor: nothing to fix"

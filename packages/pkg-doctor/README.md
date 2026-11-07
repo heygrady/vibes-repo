@@ -26,6 +26,7 @@ pkg-doctor new ts packages/y -d "what it owns"
 | `python-requires`    | warning  | no      | no `requires-python`                                              |
 | `node-exports`       | warning  | no      | `exports "."` is not `./src/index.ts` (packages and tools)        |
 | `node-entry`         | warning  | no      | no `src/index.ts` (packages and tools)                            |
+| `tests-layout`       | warning  | yes     | test files outside `tests/` (in `test/`, `__tests__/` or `src/`); fix moves them, mirroring `src/`, and rewrites relative TS imports |
 | `tests`, `readme`    | warning  | no      | no `tests/`, no `README.md`                                       |
 
 Ownership-map rows and import boundaries are code-rules' job. New names copy the prefix the
