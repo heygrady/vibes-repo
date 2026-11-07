@@ -22,7 +22,8 @@ should fail a build; the rest is a warning that makes drift visible.
 2. **Name the file for what it does**, in the domain's words: `lexicon.ts`, `ids.py`, `filled_export.py`.
 3. **Expose it on purpose.** If other workspaces need it, add a named re-export to the package's
    entry file (`src/index.ts`, `__init__.py`) and import it by package name from outside.
-4. **Split as it grows**, by responsibility, well before 300 lines.
+4. **Split as it grows**, by responsibility, well before 300 lines. A file already past the line:
+   the `split-file` skill.
 5. **Move freely** when the shape gets clearer, updating the callers in the same commit.
 
 The rest of this page is the detail behind each step.
@@ -113,8 +114,8 @@ Reorganizing as the domain becomes clear is the point.
 - Internal moves only change the entry file's `from` paths.
 - Renaming a public name of a **published** package is a breaking change (major version), not an
   alias.
-- In a tree other agents share, a move that touches many callers is a good reason for a worktree
-  branch (`work-loop`, step 1a).
+- A move that touches many callers is a repo job (`work-loop`, step 1a): schedule it, announce
+  it, land it in small green passes.
 
 ## Scope and enforcement
 
