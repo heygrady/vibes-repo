@@ -31,8 +31,10 @@ held back, and nobody needs to be asked.
 5. **Write the message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters.
    Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the
    workspace folder name or one the repo lists (`repo`, `devnotes`...). Write the summary from the
-   diff you read. A body is optional; when you add one, keep it to what you saw in the diff or the
-   check output, because a reader will trust it.
+   diff you read. A body is optional.
+   End every message with a trailer naming who made it, so readers know what they are looking at:
+   `Committed-by: haiku (low), commit pass` (or your model and effort, e.g. a Codex agent's).
+   Good enough is the bar: nobody re-checks a commit pass, and that is the deal.
 6. **Commit.** `git add <the paths in this group>`, then `git commit -m "..."`. Repeat until
    `git status --short` is empty.
 7. **Report back:** the commits (short hash and message, oldest first), anything still red, and
