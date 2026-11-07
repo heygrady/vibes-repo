@@ -10,8 +10,9 @@ by linking its skills ([docs/adopting.md](docs/adopting.md)). This repo follows 
    [docs/field-notes.md](docs/field-notes.md): what has worked and what has not.
 2. The `work-loop` skill ([skills/work-loop/SKILL.md](skills/work-loop/SKILL.md)) for every task.
 3. `.devnotes/board.md` for open work; tracks in `.devnotes/tracks/`.
-4. **Sweep the diagnostic reports** not yet addressed (`.devnotes/README.md`, Reports): act on
-   them before your own task. Reports nobody reads are noise.
+4. **Changing a skill?** First read the open diagnostic reports that name it
+   (`grep -l <skill> .devnotes/reports/*.md`), fold them in and delete them. Past about ten
+   reports, triage the folder first (`.devnotes/README.md`, Reports).
 
 ## Layout
 
