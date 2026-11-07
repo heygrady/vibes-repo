@@ -15,8 +15,10 @@ when it went smoothly: "it just worked" is a finding too.
 ## The report
 
 A new file, `~/projects/vibes-repo/.devnotes/reports/<YYMMDD>-<repo>-<skill>-<slug>.md` (`skill`
-is the main one you used; `slug` a few words for the task). Write only your own report; the
-vibes-repo commit pass picks it up.
+is the main one you used; `slug` a few words for the task). Write only your own report.
+
+**Leave it uncommitted, even though it is in another repo.** That is by design, not a gap:
+vibes-repo's next commit pass commits it, and you have nothing more to do with it.
 
 ```markdown
 ---
