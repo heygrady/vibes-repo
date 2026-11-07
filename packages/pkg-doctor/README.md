@@ -9,6 +9,8 @@ pkg-doctor [check] [<dir>...]   # findings for the repo, or only those folders; 
 pkg-doctor fix [<dir>...]       # apply the fixable ones, list what is left
 pkg-doctor new py tools/x -d "what it owns"   # a new workspace, named and built like its siblings
 pkg-doctor new ts packages/y -d "what it owns"
+pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
+pkg-doctor new --list           # the kinds it can make (py, ts) and what each gets
 ```
 
 | Rule                 | Severity | Fixable | What                                                              |
@@ -33,6 +35,12 @@ pkg-doctor new ts packages/y -d "what it owns"
 Ownership-map rows and import boundaries are code-rules' job. New names copy the prefix the
 repo's other workspaces put before their folder name; a new Python package copies a sibling's
 build backend and the root's `requires-python`.
+
+`new` generates its skeleton in code rather than copying template folders: copying a real
+workspace would mean renaming identifiers inside arbitrary code, and a skeleton named like its
+siblings is all a new package needs. Whole new repos start from text-geometry instead
+([adopting](../../docs/adopting.md), "Start a new repo"), whose example workspaces show a
+filled-in package of each kind.
 
 ## Layout
 
