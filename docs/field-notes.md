@@ -131,3 +131,13 @@ changed a skill says which.
 - pkg-doctor: `tests-layout` (fixable) replaces the earlier "accept any location" fix; `fix` moves
   stray tests, rewrites relative TS imports and mocks, and leaves Python tests with relative imports
   in place with the reason.
+
+## 2026-11-06: test-doctor, docs/ and the alarm
+
+- Owner: really broken means **stop and tell the operator**, with a message they can forward to
+  the owning track's agent ("Please pass this message to the foo track agent..."). Triage reference
+  updated with the template.
+- Owner: tests need a design goal, and the goal is written down: each package gets `docs/`
+  mirroring `src/` (`docs/foo.md`, `docs/foo/bar.md`). New `test-doctor` skill sorts tests into
+  keep, document, merge or drop, fix; no chasing coverage. It is step 2 of the finish now.
+- pkg-doctor warns on a workspace with no `docs/` (not fixable; the content is the point).

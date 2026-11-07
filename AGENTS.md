@@ -28,6 +28,7 @@ docs/                      principles and adoption, for people and for refining 
 | `board-upkeep`      | Tickets, board, track Now and today's log from a short brief (Sonnet)  |
 | `split-file`        | Breaking a file over the line into named modules, as a repo job (Sonnet) |
 | `package-doctor`    | A workspace on policy: pkg-doctor fixes plus migrations                 |
+| `test-doctor`       | A package's or file's tests on policy, each with a design goal in `docs/` (Sonnet) |
 | `package-create`    | A new workspace, named, built and registered like its siblings         |
 | `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
 | `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage             |
