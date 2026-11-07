@@ -16,7 +16,9 @@ calmly, without changing what the code does.
    code-organization findings (size, imports, ownership map).
 2. **Apply the mechanical fixes.** `yarn pkg-doctor fix <dir>`: registration in the root
    `pyproject.toml` (member, root dependency, uv source), `"type": "module"`, internal
-   dependencies as `workspace:*`. Then `uv sync` or `yarn`.
+   dependencies as `workspace:*`; it also moves stray tests. `--rule <rule>` (repeatable) takes
+   one fix at a time, as a legacy repo wants: `--rule uv-member` is the uv registration alone.
+   Then `uv sync` or `yarn`.
 3. **Work through the rest** with the matching migration in
    [references/migrations.md](references/migrations.md): no manifest, flat Python layout, missing
    build backend, TS entry and exports, tests and README.
