@@ -1,9 +1,9 @@
 ---
 title: Release versioning - commits to version numbers and history
-status: open
+status: closed
 track: standards
 created: 2026-11-06
-updated: 2026-11-06
+updated: 2026-11-07
 ---
 
 Owner (2026-11-06): "What it looks like at the file and git level is all that really matters."
@@ -47,3 +47,4 @@ bump table from the tone-studio script.
 - Open: whether `refactor`/`build` should ever bump (decided none for now); per-package publish
   (all-at-once today, as changesets does); the GitHub-mode workflow is documented, not run.
 - 2026-11-06: First real version landed, in text-geometry (not football-scans): example-api, example-app, example-py, example-ts 0.1.0 -> 0.2.0, tags `<folder>@0.2.0`. Practice found two bugs, fixed in `packages/publish` with tests (CHANGELOG date was UTC, now local; a node package's deno.json version is now written). The football-scans item stays open.
+- 2026-11-07: Closed (completed). What is left is not standards work: the shape is in the standard (toolchain Versions, the `publish` skill, `packages/publish/docs/`), proven by a real version in text-geometry with two bugs fixed. The football-scans first version lands when the owner says something there is ready (its AGENTS.md already points at the `publish` skill); the done-when item stays unticked as a record. Decided for now: `refactor`/`build` never bump; all-at-once publish, as changesets does.
