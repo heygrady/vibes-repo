@@ -145,3 +145,17 @@ changed a skill says which.
 - Low-effort commit passes skipped `yarn check`/`yarn test` when the diff looked like docs (once
   with another agent's block-store code in it), and skipped the diagnostic report. Both are now
   stated as required in commit-everything; the checks were green when run afterwards.
+
+## 2026-11-06: commit hooks and test tiers
+
+- Owner: "Adopt commit hooks for this and make slow tests a standard gate with a skill", with
+  hooks that are fast, quiet, format and commit formatting with a standard message, and surface
+  errors and warnings; the commit agent fixes the easy stuff and elevates per triage.
+- Built `packages/git-hooks` (`vibes-hooks`): pre-commit formats staged files in the working tree,
+  runs check and fast tests in parallel within 60 s, once per tree (a tree-hash cache, so a pass
+  of eight commits checks once), and prints one line per gate; post-commit commits the formatting
+  as `style(<scope>): format`. Surfaces, does not block, because red work is still committed.
+- New `test-tiers` skill: `@pytest.mark.slow` and `*.slow.test.ts`, deselected by default,
+  `yarn test:slow` as a gate at the finish, before a release and in test-doctor, run by a delegate.
+- Diagnostics: the reports were used (both addressed), but nothing made anyone read new ones. Any
+  agent starting work in vibes-repo now sweeps unaddressed reports first.
