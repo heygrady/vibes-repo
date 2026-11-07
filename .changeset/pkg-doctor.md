@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- feat(pkg-doctor): add cross-repo link, pin and links commands (94d8c13)
 - fix(pkg-doctor): prune and node rule updates (eacd5b8)
 - feat(pkg-doctor): add new-repo command (f9442ff)
 - fix(pkg-doctor): tests layout, deno and node rules, and their docs (18f4557)
