@@ -1,7 +1,8 @@
 # Tests layout (`src/tests-layout.ts`)
 
 Every test lives in the workspace's `tests/` folder, mirroring `src/`. The `tests-layout` rule
-finds test files anywhere else; `pkg-doctor fix` moves them.
+finds test files anywhere else; `pkg-doctor fix --rule tests-layout` (or `--all`) moves them. A
+bare `fix` does not: it is a warning, and moving every stray test is a repo job.
 
 ## Where a stray test goes
 

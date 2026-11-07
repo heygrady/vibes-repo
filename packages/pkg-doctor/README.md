@@ -6,8 +6,10 @@ looks, laid out the same way. The `package-doctor` and `package-create` skills s
 
 ```sh
 pkg-doctor [check] [<dir>...]   # findings for the repo, or only those folders; exit 1 on errors
-pkg-doctor fix [<dir>...]       # apply the fixable ones, list what is left
+pkg-doctor fix [<dir>...]       # apply what the shown errors need (then uv lock), list what is left
+pkg-doctor fix --dry-run        # what it would fix; changes nothing
 pkg-doctor fix --rule uv-member # only that rule (repeatable; any uv-* is the whole uv registration)
+pkg-doctor fix --all            # also the fixable warnings (tests-layout moves files: a repo job)
 pkg-doctor baseline --init      # a legacy repo: record today's debt once; then only new work fails
 pkg-doctor new py tools/x -d "what it owns"   # a new workspace, named and built like its siblings
 pkg-doctor new ts packages/y -d "what it owns"
@@ -15,7 +17,8 @@ pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: 
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
 pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli) and what each gets
 pkg-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from text-geometry
-pkg-doctor link ~/projects/other/packages/rig-core   # use another repo's package from its folder
+pkg-doctor link ~/projects/other/packages/rig-core   # use another repo's package (into the member that declares it)
+pkg-doctor link ~/projects/other/packages/rig-core --to packages/x   # ... when none declares it yet
 pkg-doctor pin rig-core          # switch to the portable form (unlink is the same command)
 pkg-doctor links                 # what this repo takes from other repos, linked and pinned
 pkg-doctor rename packages/x     # its published name, @heygrady/<repo>-x, on a first cross-repo customer
@@ -28,7 +31,7 @@ Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo 
 | `manifest`           | error    | no      | no manifest, or `pyproject.toml` beside `package.json` or `deno.json` |
 | `yarn-workspace`     | error    | no      | not covered by the root `workspaces` globs                        |
 | `uv-member`          | error    | yes     | missing from (or stale in) `[tool.uv.workspace].members`          |
-| `uv-root-dependency` | error    | yes     | not a root dependency, so `uv sync` skips it                      |
+| `uv-root-dependency` | error    | yes     | not a root dependency, so `uv sync` skips it (only a root with a `[project]`: a virtual root syncs every member) |
 | `uv-source`          | error    | yes     | no `{ workspace = true }` in `[tool.uv.sources]`                  |
 | `node-esm`           | error    | yes     | `package.json` without `"type": "module"`                         |
 | `node-internal-dep`  | error    | yes     | a dependency on another workspace not written `workspace:*`       |
@@ -44,6 +47,10 @@ Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo 
 | `slow-script`        | warning  | no      | `*.slow.test.ts` under `tests/` and no `test:slow` script: they never run (test-tiers skill) |
 | `e2e-script`         | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
 | `docs`               | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
+| `dependency-level`   | warning  | no      | a root dependency or source (not a member) that one member uses, or none ([docs/dependencies.md](docs/dependencies.md)) |
+| `lock-stale`         | warning  | no      | `uv.lock` or `yarn.lock` out of date with the manifests (checked offline, under a second) |
+| `dependency-unused`  | warning  | no      | declared, but nothing in the workspace imports it, runs its bin or names it in a config |
+| `dependency-undeclared` | warning | no     | imported, but not declared (tests and configs may lean on the root's dev tooling) |
 | `cross-repo-link`    | warning  | no      | a package linked from another repo; `pkg-doctor pin <name>` once its host publishes ([docs/links.md](docs/links.md)) |
 | `vibes-config`       | both     | no      | the root `vibes.json`: missing or off its schema (error), a cross-check (warning: an app or model folder, a registry destination with no script), or a `pin` left in `pkg-doctor.json` (error) ([docs/vibes-config.md](docs/vibes-config.md)) |
 | `vibes-home`         | error    | no      | `vibes.json` copies a key with a natural home (package.json, pyproject, tsconfig, Slurm...); a `docs` pointer that resolves to nothing is a warning |

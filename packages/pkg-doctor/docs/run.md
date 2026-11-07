@@ -7,11 +7,11 @@ version (cli-feature skill).
 | Command                                  | What it does                                            |
 | ---------------------------------------- | ------------------------------------------------------- |
 | `pkg-doctor [check] [<dir>...]`          | findings for the repo, or only these folders; no command, or folders in its place, means check |
-| `pkg-doctor fix [<dir>...] [--rule <rule>...]` | apply the fixable findings (only those rules, with `--rule`), then list what is left by hand |
+| `pkg-doctor fix [<dir>...] [--rule <rule>...] [--all] [--dry-run] [--no-sync]` | apply what the shown errors need (`--rule`: those rules; `--all`: the fixable warnings too), run `uv lock` after a uv registration, then list what is left by hand |
 | `pkg-doctor baseline [--init [--ticket <id>] [--force]]` | tighten the legacy baseline, or record it ([loose-mode.md](loose-mode.md)) |
 | `pkg-doctor new <kind> <dir> -d "..." [--dry-run]` | a new workspace on policy (`create.ts`, `templates/`) |
 | `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`               |
-| `pkg-doctor link <path> [--no-sync]`     | link a package from another repo: a `portal:` (TS) or an editable uv path source (Python) ([links.md](links.md)) |
+| `pkg-doctor link <path> [--to <workspace>] [--no-sync]` | link a package from another repo: a `portal:` (TS) or an editable uv path source (Python) ([links.md](links.md)) |
 | `pkg-doctor pin <name> [--tag <folder>@<version>] [--backend git\|index] [--index <name>] [--index-url <url>] [--no-sync]` | switch it to the portable form; `unlink` is the same command ([links.md](links.md)) |
 | `pkg-doctor links [--json]`              | the dependencies on other repos' packages, linked and pinned |
 | `pkg-doctor rename <folder> [--to <name>] [--no-sync]` | give a TS workspace its published name, `@<owner>/<repo>-<folder>`, everywhere in the repo ([links.md](links.md)) |
@@ -20,13 +20,21 @@ version (cli-feature skill).
 `--config <file>` on `check`, `fix` and `baseline` reads `pkg-doctor.json` from there, with the
 baseline beside it, so a repo can be measured without writing into it.
 
+A bare `fix` applies only the fixable **errors** the check shows (never a baselined or `off`
+finding): what the red needs. A fixable warning (`tests-layout`, which moves test files across
+whole workspaces) says `(fixable: pkg-doctor fix --rule <rule>)`; `--all` takes every fixable
+finding. `--dry-run` lists what it would fix and writes nothing. A uv registration is followed
+by `uv lock` so the lock is never stale (`--no-sync` prints it instead).
+
 `fix --rule <rule>` (repeatable) fixes only those rules, so a legacy repo can take one fix at a
 time: `--rule uv-member` registers Python workspaces and moves no tests. uv registration is one
 fix, so any `uv-*` rule selects all three parts. A rule name not in the README's table is a usage
 error.
 
-Registering a Python workspace writes the root `pyproject.toml`. A root with only `[tool.uv]`
-tables gets a whole `[project]` at the top (name from the root `package.json`, scope dropped,
+Registering a Python workspace writes the root `pyproject.toml`. A virtual root (a
+`[tool.uv.workspace]` and no `[project]`) stays virtual: it gets the member and its source, and
+no `[project]`, since `uv sync` installs every member there and a `[project]` would make it sync
+only those listed (and refuse members' extras). A root with no workspace yet gets a whole `[project]` at the top (name from the root `package.json`, scope dropped,
 else the folder; `version = "0.0.0"`; `requires-python` from `.python-version`), and a nameless
 `[project]` gets the name: uv refuses a `[project]` without one (`uv lock`: "`project.name` field
 is not set").

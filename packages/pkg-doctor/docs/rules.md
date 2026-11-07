@@ -20,4 +20,7 @@ The table in the [README](../README.md) lists every rule. Two need the reasoning
   A `deno.json` with a `pyproject.toml` is a dual-language folder: a `manifest` error.
 
 Errors fail `yarn check`; warnings show what is left and never block. A fixable finding names
-`pkg-doctor fix`, which changes manifests and moves stray tests, and nothing else.
+`pkg-doctor fix`, which changes manifests and moves stray tests, and nothing else. A bare `fix`
+applies only what the shown errors need; a fixable warning names `fix --rule <rule>` ([run.md](run.md)).
+The dependency rules (`dependency-level`, `dependency-unused`, `dependency-undeclared`,
+`lock-stale`): [dependencies.md](dependencies.md).

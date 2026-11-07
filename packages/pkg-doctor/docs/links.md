@@ -7,9 +7,9 @@ When to use which: the cross-repo skill.
 
 | | TS | Python |
 | --- | --- | --- |
-| `link <path>` | `"<name>": "portal:<absolute path>"` in the root `resolutions`, what `yarn link` writes; `"*"` in the root devDependencies when nothing declares it | `<name> = { path = "<relative path>", editable = true }` in the root `[tool.uv.sources]`; the name in the root `dependencies` when nothing declares it |
-| `pin <name>` (`unlink`) | the resolution removed; each declaration set to `^<version>` (GitHub Packages) | `<name> = { git = "<origin>", tag = "<folder>@<version>", subdirectory = "<path in the host>" }` |
-| `pin --backend index` | — | a named `[[tool.uv.index]]` (`explicit = true`), `<name> = { index = "<index>" }`, `"<name>>=x,<y"` in each declaration |
+| `link <path> [--to <dir>]` | `"<name>": "portal:<absolute path>"` in the root `resolutions`, what `yarn link` writes (Yarn reads resolutions only at the root); when nothing declares it, `"*"` in the dependencies of the `--to` workspace, else in the root devDependencies (root tooling) | `<name> = { path = "<relative to the member>", editable = true }` in the `[tool.uv.sources]` of the one member that declares it, where `uv add --package <m> --editable` writes it; the root's old line for it (source, non-member dependency) is dropped. Declared by two or more members: one shared line in the root's sources. Declared by none: refused unless `--to <member>` names it, which adds the dependency there |
+| `pin <name>` (`unlink`) | the resolution removed; each declaration set to `^<version>` (GitHub Packages) | `<name> = { git = "<origin>", tag = "<folder>@<version>", subdirectory = "<path in the host>" }`, in whichever pyproject holds the source |
+| `pin --backend index` | — | a named `[[tool.uv.index]]` (`explicit = true`) at the root, `<name> = { index = "<index>" }` where the source was (a member may name a root index), `"<name>>=x,<y"` in each declaration |
 | `links` | linked: `portal:`/`link:`/`file:` outside the repo; pinned: a range in a scope `.yarnrc.yml` routes to GitHub Packages | linked: a `path` source outside the repo; pinned: a `git` or `index` source |
 
 - **The host** is the folder's repo (`git rev-parse --show-toplevel`). Its tags are
@@ -26,8 +26,8 @@ When to use which: the cross-repo skill.
   repo's default, so switching backends is one line; flags win over the file. The index's URL
   is needed once (`--index-url`), to declare it; its token comes from the environment
   (`UV_INDEX_<NAME>_PASSWORD`), never the file.
-- **The install** runs after a change: `yarn`, or `uv lock --upgrade-package <name>` (pin only)
-  then `uv sync --inexact` (inexact, so extras other agents installed stay). `--no-sync` prints
+- **The install** runs after a change: `yarn`; for Python `uv lock` (link) or
+  `uv lock --upgrade-package <name>` (pin), then `uv sync --inexact` (inexact, so extras other agents installed stay). `--no-sync` prints
   the commands instead. A refusal changes nothing; a failed install keeps the manifest change.
 - **The standing links** to the standard's own tools (anything inside the vibes-repo checkout
   pkg-doctor runs from, and their `"*"` devDependencies) are not listed.
