@@ -11,6 +11,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@heygrady/vibes-config": "workspace:*",
     "gunshi": "^0.37.3"
   }
 }

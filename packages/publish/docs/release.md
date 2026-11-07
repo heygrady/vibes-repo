@@ -4,7 +4,7 @@ Owner's words (2026-11-06): **version** updates all package versions automatical
 ensures the packages and apps are at their destination; **publish** (the skill) does both, as
 part of branch finishing. "We only push or require push if we're integrating with a remote."
 
-## `vibes-publish release [--push]`
+## `vibes-publish release [--push | --no-push]`
 
 1. Tags every package whose current version has no `<folder>@<version>` tag, on the commit that
    set that version (0.0.0 is never tagged). After a local version step there is nothing to do;
@@ -15,8 +15,10 @@ part of branch finishing. "We only push or require push if we're integrating wit
    Locally there is usually none, and the version commit and tags are the release. A Python
    package other repos use needs no destination: they pin a git source to its tag (toolchain
    skill, `references/sharing.md`).
-3. With `--push`: `git push origin HEAD --follow-tags`. Only in repos that push (football-scans
-   backs up `main`; vibes-repo has no remote).
+3. Pushes, `git push <remote> HEAD --follow-tags`, when the repo's `vibes.json` says
+   `publish.push: true` (football-scans backs up `main`; vibes-repo has no remote), to
+   `publish.remote` (default `origin`). `--push` or `--no-push` overrides it for one run
+   (`releaseOptions`). No `vibes.json`: no push without `--push`.
 
 ## GitHub mode (opt-in repos)
 

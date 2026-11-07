@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { git, tryGit } from "./git.ts";
 import { tagName, versionCommit } from "./history.ts";
 import { findPackages } from "./packages.ts";
@@ -9,6 +10,15 @@ export interface ReleaseOptions {
   /** Push the branch and its tags: only for repos that integrate with a remote. */
   readonly push?: boolean;
   readonly remote?: string;
+}
+
+/**
+ * The options for a run: push when `--push` (or `--no-push`) says so, else when vibes.json's
+ * `publish.push` does (the repo's backup decision lives there), to its `publish.remote`.
+ */
+export function releaseOptions(root: string, push?: boolean): ReleaseOptions {
+  const publish = vibesConfigOrUndefined(root)?.publish;
+  return { push: push ?? publish?.push ?? false, remote: publish?.remote };
 }
 
 /**
