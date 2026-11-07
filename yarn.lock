@@ -45,11 +45,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@heygrady/pkg-doctor@workspace:*, @heygrady/pkg-doctor@workspace:packages/pkg-doctor":
+  version: 0.0.0-use.local
+  resolution: "@heygrady/pkg-doctor@workspace:packages/pkg-doctor"
+  bin:
+    pkg-doctor: ./src/cli.ts
+  languageName: unknown
+  linkType: soft
+
 "@heygrady/vibes-repo@workspace:.":
   version: 0.0.0-use.local
   resolution: "@heygrady/vibes-repo@workspace:."
   dependencies:
     "@heygrady/code-rules": "workspace:*"
+    "@heygrady/pkg-doctor": "workspace:*"
     "@types/node": "npm:^24"
     typescript: "npm:~7.0.2"
     vite-plus: "npm:~1.1.0"

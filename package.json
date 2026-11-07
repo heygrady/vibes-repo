@@ -7,13 +7,15 @@
   ],
   "type": "module",
   "scripts": {
-    "check": "vp check && yarn check:rules",
+    "check": "vp check && yarn check:rules && yarn check:packages",
     "check:rules": "code-rules",
     "test": "vp test run",
-    "format": "vp fmt"
+    "format": "vp fmt",
+    "check:packages": "pkg-doctor"
   },
   "devDependencies": {
     "@heygrady/code-rules": "workspace:*",
+    "@heygrady/pkg-doctor": "workspace:*",
     "@types/node": "^24",
     "typescript": "~7.0.2",
     "vite-plus": "~1.1.0"
