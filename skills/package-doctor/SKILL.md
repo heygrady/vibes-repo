@@ -1,0 +1,53 @@
+---
+name: package-doctor
+description: Bring a workspace (a folder under apps/, packages/ or tools/) on policy and keep it there - one manifest, registered with Yarn or uv, src layout, tests, README, ownership-map row - using the pkg-doctor tool for the mechanical part and migration notes for the rest. Use when asked to "use the package-doctor skill to make sure <package> is on policy and up to date", when pkg-doctor or code-rules flags a workspace, or before splitting or moving code in a package that looks off.
+---
+
+# Package doctor
+
+Policy is what lets every tool and agent find a package's code the same way. A package off policy
+is usually just old: written before the policy, or in a hurry. Bringing it on is a migration, done
+calmly, without changing what the code does.
+
+## The happy path
+
+1. **Ask the tool.** From the repo root: `yarn pkg-doctor <dir>` (or `yarn check:packages`).
+   It lists each finding with its rule and whether it is fixable. `yarn check:rules` adds the
+   code-organization findings (size, imports, ownership map).
+2. **Apply the mechanical fixes.** `yarn pkg-doctor fix <dir>`: registration in the root
+   `pyproject.toml` (member, root dependency, uv source), `"type": "module"`, internal
+   dependencies as `workspace:*`. Then `uv sync` or `yarn`.
+3. **Work through the rest** with the matching migration in
+   [references/migrations.md](references/migrations.md): no manifest, flat Python layout, missing
+   build backend, TS entry and exports, tests and README.
+4. **Ownership map.** The package has a row in the repo's map (`AGENTS.md` or
+   `docs/code-organization.md`): what it owns, what it may depend on.
+5. **Up to date** means it also matches what its siblings do now: the same build backend, the same
+   `requires-python`, devDependencies the root provides not duplicated, scripts named like the
+   others'. Compare with a sibling that is on policy.
+6. **Green.** `yarn check` and `yarn test`. `pkg-doctor <dir>` shows no errors; any warnings left
+   are ones the ticket's next step will clear (a pending layout move, say).
+
+## Moving is a repo job
+
+Steps 2 and 4 are small. Moving files (flat layout to `src/`, renaming the distribution) touches
+every caller and every place that runs the code, so schedule it like any repo job (`work-loop`,
+step 1a): wait for the owning track to be quiet, and check nothing long-running has the old paths
+loaded (a job runner, a watcher, a queued remote job). When the move has to wait, land the
+manifest and registration now and leave the move as the ticket's next step. That still puts the
+package in front of the tools.
+
+## Good to know
+
+- `pkg-doctor` reads the repo's own conventions (naming prefix, build backend) from its other
+  workspaces; when the package is the odd one out, it is the package that moves.
+- Where the package runs matters as much as where it lives: commands in docs and scripts
+  (`uv run python tools/x/run.py`), entry points (`[project.scripts]`, `bin`), job specs that
+  upload files by path, CI workflows. Grep for the folder name before and after.
+- A finding that is wrong for a package (a deliberate exception) is worth a line in the
+  package's README saying why, and a diagnostic report if diagnostics are on.
+
+## Diagnostics
+
+If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
