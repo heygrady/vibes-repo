@@ -12,6 +12,12 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
 
 - Skills drafted 2026-11-06 and in use at football-scans
   ([261106-adoption-football-scans](../tickets/closed/261106-adoption-football-scans.md)).
+- Delegation model (owner, 2026-11-06): ceremony goes to cheaper agents. Commits to Haiku
+  (`commit-everything`), board and ticket upkeep to Sonnet (`board-upkeep`, new); the working agent
+  stays on the work. See the `work-loop` "Delegate the ceremony" section and
+  [field notes](../../docs/field-notes.md).
+- Tone pass on `code-organization` and `toolchain`
+  ([261106-workflow-skill-tone-pass](../tickets/open/261106-workflow-skill-tone-pass.md)).
 
 ## Proven, not yet integrated
 
