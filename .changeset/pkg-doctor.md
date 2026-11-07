@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- feat(pkg-doctor): add baseline, loose mode and deno workspace rules (e1bf2d6)
 - feat(pkg-doctor): move folder checks into their own command (50cbc68)
 - feat(pkg-doctor): register node CLI bins and fill the python CLI help (f4070e2)
 - feat(pkg-doctor): wire the cli to the split commands (a4945c3)
