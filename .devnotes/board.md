@@ -12,7 +12,10 @@ None open.
 
 ## standards
 
-None open.
+| Ticket | Summary |
+| ------ | ------- |
+| [261106-standards-release-versioning](tickets/open/261106-standards-release-versioning.md) | Versions from conventional commits; built (`packages/publish`), first real version waits for the owner |
+| [261106-standards-shared-package-deps](tickets/open/261106-standards-shared-package-deps.md) | How shared (portal-linked) packages depend on each other |
 
 ## adoption
 
