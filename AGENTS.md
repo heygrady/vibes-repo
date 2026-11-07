@@ -44,7 +44,8 @@ docs/                      principles and adoption, for people and for refining 
 
 - Work loop; the hot branch is `main`. No remote: this repo does not use GitHub.
 - Toolchain: Vite+ and Yarn for `packages/` (the `toolchain` skill; Node 24). `yarn fmt` fixes
-  what it can; `yarn check` is `vp check` plus code-rules and pkg-doctor; `yarn test` is vitest
+  what it can; `yarn lint` is `vp lint` and `yarn fmt:check` is `vp fmt --check`; `yarn check`
+  is `vp check` (both of those) plus code-rules and pkg-doctor; `yarn test` is vitest
   (one package: `yarn vp test run packages/<name>`). Markdown is formatted by hand, so
   for a skill change step 3 also means reading it end to end and checking its links resolve.
 - Commit scopes: the skill or package folder name (`work-loop`, `code-rules`...), `devnotes`,
