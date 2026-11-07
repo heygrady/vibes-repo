@@ -16,6 +16,7 @@ The table in the [README](../README.md) lists every rule. Two need the reasoning
   check against. It gets tests, README and docs like any workspace. Deno names tests
   `*_test.ts` beside the code; `tests-layout` reports them but is not fixable here (moving them
   is a repo's own decision; a repo keeping the convention turns the rule off for `kind: "deno"`).
+  They keep counting once the member gains a `package.json` ([tests-layout.md](tests-layout.md)).
   A `deno.json` with a `pyproject.toml` is a dual-language folder: a `manifest` error.
 
 Errors fail `yarn check`; warnings show what is left and never block. A fixable finding names

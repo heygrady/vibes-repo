@@ -56,6 +56,28 @@ describe("Deno is a per-package exception", () => {
     expect(rules(root)).toEqual(["deno-only packages/ids", "tests-layout packages/ids"]);
   });
 
+  it("a Deno member that gains a package.json still reports its *_test.ts beside the code", () => {
+    const root = healthyRepo({
+      ...DENO_MEMBER,
+      "packages/ids/package.json": JSON.stringify({
+        name: "@demo/ids",
+        type: "module",
+        exports: { ".": "./src/index.ts" },
+      }),
+      "packages/ids/src/index.ts": "",
+      "packages/ids/src/id_test.ts": "",
+      "packages/ids/lib/more_test.ts": "",
+      "packages/ids/tests/nested_test.ts": "",
+    });
+    const findings = checkWorkspaces(root);
+    expect(findings.map((f) => [f.rule, f.severity, f.fixable])).toEqual([
+      ["tests-layout", "warning", false],
+    ]);
+    expect(findings[0]?.message).toBe(
+      "2 test file(s) outside tests/ (e.g. lib/more_test.ts); 2 Deno-named (*_test.ts), which fix leaves.",
+    );
+  });
+
   it("with a pyproject.toml beside the deno.json are two languages in one folder", () => {
     const root = healthyRepo({
       ...DENO_MEMBER,

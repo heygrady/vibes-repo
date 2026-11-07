@@ -7,6 +7,7 @@ looks, laid out the same way. The `package-doctor` and `package-create` skills s
 ```sh
 pkg-doctor [check] [<dir>...]   # findings for the repo, or only those folders; exit 1 on errors
 pkg-doctor fix [<dir>...]       # apply the fixable ones, list what is left
+pkg-doctor fix --rule uv-member # only that rule (repeatable; any uv-* is the whole uv registration)
 pkg-doctor baseline --init      # a legacy repo: record today's debt once; then only new work fails
 pkg-doctor new py tools/x -d "what it owns"   # a new workspace, named and built like its siblings
 pkg-doctor new ts packages/y -d "what it owns"
@@ -39,7 +40,8 @@ A workspace is TS or Python: `package.json` or `pyproject.toml`. A `deno.json` b
 `package.json` is that package's Deno exception (it needs WebGPU or another web API Node lacks;
 its `test` script runs `deno test`). A `deno.json` alone is a legacy Deno member: it is still
 read and checked (tests, README, docs; `*_test.ts` beside the code, which `fix` leaves), and
-`deno-only` warns it to migrate. No root `deno.json` is expected.
+`deno-only` warns it to migrate. Once it gains a `package.json`, its `*_test.ts` still count in
+`tests-layout` (and `fix` still leaves them). No root `deno.json` is expected.
 
 **Legacy repos:** `pkg-doctor.json` takes `off` entries (rule, `paths` or `kind`, `reason`,
 `ticket`; `fix` leaves a rule that is off alone) and a baseline that only shrinks

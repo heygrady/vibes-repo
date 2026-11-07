@@ -18,7 +18,7 @@ import { dirname, join, posix } from "node:path";
  */
 const TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?|^test_.*\.py|_test\.py|^conftest\.py)$/;
 const STRAY_DIRS = new Set(["test", "__tests__"]);
-const SKIP = new Set(["node_modules", "dist", "build", "__pycache__"]);
+const SKIP = new Set(["node_modules", "dist", "build", "coverage", "__pycache__"]);
 const JS_FILE = /\.[cm]?[jt]sx?$/;
 const PY_RELATIVE = /^\s*from\s+\.+\w*\s+import\b/m;
 
@@ -63,6 +63,32 @@ export function strayTests(root: string, dir: string, python: boolean): TestMove
     const to = destination(from, python);
     return to ? [{ from, to }] : [];
   });
+}
+
+/** Deno's test names (`*_test.ts`) and the standard's (`*.test.ts`). */
+const JS_TEST_FILE = /(_test|\.test|\.spec)\.[cm]?[jt]sx?$/;
+const DENO_TEST_FILE = /_test\.[cm]?[jt]sx?$/;
+
+/** Every JS/TS test file in the workspace outside a `tests/` folder, wherever it sits (Deno's view). */
+export function jsTestsOutsideTests(root: string, dir: string): string[] {
+  const files: string[] = [];
+  walk(join(root, dir), "", files);
+  return files.filter((f) => {
+    const parts = f.split("/");
+    return !parts.includes("tests") && JS_TEST_FILE.test(parts.at(-1) ?? "");
+  });
+}
+
+/**
+ * Deno-named tests (`*_test.ts`) outside `tests/` that `strayTests` does not move: a Deno member
+ * that gains a `package.json` still has them beside the code, and `fix` leaves them (moving them
+ * is the repo's own decision, as for a Deno member).
+ */
+export function denoNamedTests(root: string, dir: string): string[] {
+  const moved = new Set(strayTests(root, dir, false).map((m) => m.from));
+  return jsTestsOutsideTests(root, dir).filter(
+    (f) => !moved.has(f) && DENO_TEST_FILE.test(f.split("/").at(-1) ?? ""),
+  );
 }
 
 export function hasTestsFolder(root: string, dir: string): boolean {

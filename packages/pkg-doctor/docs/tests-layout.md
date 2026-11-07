@@ -15,6 +15,11 @@ finds test files anywhere else; `pkg-doctor fix` moves them.
 A test file is `*.test.*` or `*.spec.*` (JS/TS), or `test_*.py`, `*_test.py` or `conftest.py`.
 Every file inside a `test/` or `__tests__/` folder moves, fixtures included.
 
+Deno names tests `*_test.ts` beside the code. In a node workspace (a Deno member that gained a
+`package.json`, say) they still count in `tests-layout`, anywhere outside a `tests/` folder, and
+the finding says how many are Deno-named; `fix` leaves those (moving them is the repo's own
+decision, as for a Deno member), so a finding with only Deno-named files is not fixable.
+
 ## What the move keeps true
 
 - A moved JS/TS file's relative specifiers (`from`, `import()`, `require`, `vi.mock`,

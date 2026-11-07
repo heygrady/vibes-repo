@@ -54,6 +54,7 @@ describe("pkg-doctor", () => {
       ["no/such/dir"],
       ["baseline", "--bogus"],
       ["--config", "/no/such/pkg-doctor.json"],
+      ["fix", "--rule", "no-such-rule"],
     ];
     for (const argv of cases) {
       const { code, out, err } = await run(...argv);

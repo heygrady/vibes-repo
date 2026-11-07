@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
-import { hasTestsFolder, strayTests } from "../tests-layout.ts";
+import { denoNamedTests, hasTestsFolder, strayTests } from "../tests-layout.ts";
 import { readText, type WorkspaceDir } from "../workspaces.ts";
 
 export interface PackageJson {
@@ -59,12 +59,16 @@ export function checkNode(root: string, w: WorkspaceDir, internal: ReadonlySet<s
       key: dep,
     });
   const stray = strayTests(root, w.dir, false);
-  if (stray.length > 0)
+  // Deno's `*_test.ts` beside the code (a Deno member that gained a package.json): report them too.
+  const deno = denoNamedTests(root, w.dir);
+  if (stray.length + deno.length > 0)
     push(
       "tests-layout",
-      `${stray.length} test file(s) outside tests/ (e.g. ${stray[0]?.from}).`,
+      `${stray.length + deno.length} test file(s) outside tests/ (e.g. ${stray[0]?.from ?? deno[0]})${
+        deno.length > 0 ? `; ${deno.length} Deno-named (*_test.ts), which fix leaves` : ""
+      }.`,
       "warning",
-      true,
+      stray.length > 0,
     );
   else if (!hasTestsFolder(root, w.dir)) push("tests", "no tests/ folder.", "warning");
   if (!existsSync(join(root, w.dir, "README.md")))
