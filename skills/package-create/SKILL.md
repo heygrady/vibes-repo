@@ -23,7 +23,9 @@ is only one part of an existing domain, a module or feature folder there is the 
 3. **Install.** `uv sync` (Python) or `yarn` (TS).
 4. **Ownership map.** Add the row: what it owns (the README's first line), what it may depend on.
 5. **Move the first code in**, replacing the placeholder module, test and docstring. Declare the
-   workspaces it imports as dependencies (`dependencies = ["block-store"]`, or `"workspace:*"`).
+   workspaces it imports as dependencies: TS as `"workspace:*"` (also between packages shared by
+   `yarn link`; the customer links them together, see toolchain, Sharing across repos), Python as
+   `dependencies = ["block-store"]` plus `[tool.uv.sources] block-store = { workspace = true }`.
 6. **Green.** `yarn check` (pkg-doctor and code-rules included) and `yarn test`.
 
 ## Good to know
