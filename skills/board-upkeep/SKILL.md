@@ -21,18 +21,26 @@ happened. The files are the source of truth for where things stand.
    - A dated log line on each ticket touched: what happened, with links.
    - Tick done-when items the brief shows are done.
    - Finished: `status: closed`, `updated:` today, `git mv` it to `tickets/closed/`, and fix links
-     that pointed at its old path (`grep -rn <ticket-id> .devnotes`).
+     that pointed at its old path. List them with `grep -rln <ticket-id> .devnotes` and edit each
+     hit with the editor, not a bulk `sed`: a sed over the folder rewrites files you meant to
+     leave alone (the board, other agents' log lines). `git diff --stat` afterwards shows what
+     you touched.
    - New work in the brief (follow-ups, open questions) becomes a ticket on the right track, using
      the template; id `YYMMDD-<track>-<slug>`.
    - The owner's words, when the brief quotes them, go in as `Owner (YYYY-MM-DD): "..."`. That is
      the decision record.
-4. **Board.** Rows added for new tickets, removed for closed ones, summaries current. Refresh the
+4. **Board.** Rows added for new tickets, removed for closed ones, summaries current. Open each
+   ticket you add or reword a row for and write its summary from the ticket, never from its
+   slug (slugs mislead). Refresh the
    top lines (**Now**, **Running**, **Waiting on the owner**) when the brief changes them.
 5. **Track.** The track's **Now** lists what is in flight; move results that work but are not on
    the live path yet to **Proven, not yet integrated**.
 6. **Log.** One or two bullets for the brief in today's log, appended below what is there. Other
    agents write here too: add, don't rewrite their lines.
-7. **Check your links** (every `](...)` you wrote resolves), then report back: files changed and
+7. **Check your links** (every `](...)` you wrote resolves; after closing, parking or moving
+   tickets, every ticket link on the board:
+   `grep -o '](tickets/[^)]*' .devnotes/board.md | cut -c3- | while read f; do [ -f ".devnotes/$f" ] || echo "missing $f"; done`),
+   then report back: files changed and
    tickets opened, closed or moved. Committing is the commit pass's job, so leave that to it.
 
 ## Good to know
