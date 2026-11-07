@@ -39,7 +39,7 @@ its own; its feature's doc mentions it.
      asserts nothing at all (runs without a meaningful `expect`/`assert`), or pins an internal
      detail no caller depends on.
    - **Fix:** slow without a reason (over a second or two; a real model or big fixture is a
-     reason, so mark it), flaky (time, order, network, shared state), or in the wrong place
+     reason, so mark it slow: `test-tiers` skill), flaky (time, order, network, shared state), or in the wrong place
      (not mirroring `src/`).
 4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
    case, a past bug) with no test gets one. Leave the rest.

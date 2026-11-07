@@ -118,7 +118,8 @@ and carry on with the recommended path.
    added or changed gets its words in the package's `docs/` (the spec the tests check).
 2. **Test doctor** for the tests you added or changed: the `test-doctor` skill, yourself for a
    file or two, or a Sonnet agent ("Use the test-doctor skill on `<package>`"). Every test has a
-   design goal the docs state; nothing slow, redundant or asserting nothing.
+   design goal the docs state; nothing slow, redundant or asserting nothing. Packages with slow
+   tests also get the slow gate (`test-tiers` skill), through a delegate that reports a summary.
 3. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
    board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
    words), what surprised you, what is open.
