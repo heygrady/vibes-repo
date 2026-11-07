@@ -48,11 +48,8 @@ __metadata:
 "@heygrady/git-hooks@workspace:*, @heygrady/git-hooks@workspace:packages/git-hooks":
   version: 0.0.0-use.local
   resolution: "@heygrady/git-hooks@workspace:packages/git-hooks"
-  peerDependencies:
-    "@heygrady/publish": "*"
-  peerDependenciesMeta:
-    "@heygrady/publish":
-      optional: true
+  dependencies:
+    "@heygrady/publish": "workspace:*"
   bin:
     vibes-hooks: ./src/cli.ts
   languageName: unknown

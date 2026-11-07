@@ -89,7 +89,7 @@ function formatCommits(root: string, after: string): string[] {
   return lines;
 }
 
-/** The publish package is optional: a repo opts in with `.changeset/config.json` and the link. */
+/** A repo opts in to changesets with `.changeset/config.json`; the pass reports when it is skipped. */
 async function changesets(root: string, sha: string): Promise<string[]> {
   try {
     const publish = await import("@heygrady/publish");

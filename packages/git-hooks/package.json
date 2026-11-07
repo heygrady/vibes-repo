@@ -10,12 +10,7 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "peerDependencies": {
-    "@heygrady/publish": "*"
-  },
-  "peerDependenciesMeta": {
-    "@heygrady/publish": {
-      "optional": true
-    }
+  "dependencies": {
+    "@heygrady/publish": "workspace:*"
   }
 }
