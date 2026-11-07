@@ -1,0 +1,25 @@
+# Skills catalog
+
+Every skill in this folder, one line each. **Core** skills are linked into every repo
+(`docs/adopting.md` step 1). **Optional** skills are uncommon: they are advertised here and in
+each repo's AGENTS.md, not linked; read the `SKILL.md` directly when the task comes up.
+
+An optional skill gets an account-level link (`~/.claude/skills/<name>`) only when it is needed
+outside a repo. `repo-create` has one because a new repo is started from outside any repo.
+
+| Skill               | Tier     | For                                                                          |
+| ------------------- | -------- | ---------------------------------------------------------------------------- |
+| `work-loop`         | core     | Every task: ticket and log, hot branch and repo jobs, check, finish          |
+| `commit-everything` | core     | The finish: whole tree, atomic conventional commits by package (Haiku)       |
+| `board-upkeep`      | core     | Tickets, board, track Now and today's log from a short brief (Sonnet)        |
+| `code-organization` | core     | Where code belongs, file size, entry files, imports, moving code             |
+| `split-file`        | core     | Breaking a file over the line into named modules, as a repo job              |
+| `toolchain`         | core     | Vite+, Yarn, uv, ruff, ty, pytest; the command contract; storage             |
+| `package-doctor`    | core     | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)                 |
+| `package-create`    | core     | A new workspace on policy (`yarn pkg-doctor new`)                            |
+| `test-doctor`       | core     | Tests on policy, each with a design goal in the package's `docs/`            |
+| `test-tiers`        | core     | Fast tests on every commit, the slow tier as a gate                          |
+| `publish`           | core     | Version and release from the changesets                                      |
+| `cli-feature`       | core     | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes           |
+| `agents-doctor`     | core     | A repo's AGENTS.md files on policy                                           |
+| `repo-create`       | optional | A new repo from the text-geometry template (account-level link, too)         |

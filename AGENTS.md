@@ -24,22 +24,7 @@ docs/                      principles and adoption, for people and for refining 
 .devnotes/                 tickets, tracks, board, log (skills/work-loop/references/devnotes.md)
 ```
 
-| Skill               | For                                                                  |
-| ------------------- | -------------------------------------------------------------------- |
-| `work-loop`         | Ticket to final report; approval and the stop list; hot branch, repo jobs |
-| `commit-everything` | The finish: whole tree, atomic conventional commits by package (Haiku) |
-| `board-upkeep`      | Tickets, board, track Now and today's log from a short brief (Sonnet)  |
-| `split-file`        | Breaking a file over the line into named modules, as a repo job (Sonnet) |
-| `package-doctor`    | A workspace on policy: pkg-doctor fixes plus migrations                 |
-| `test-tiers`        | Fast tier on every commit, slow tier as a gate; marking slow tests       |
-| `test-doctor`       | A package's or file's tests on policy, each with a design goal in `docs/` (Sonnet) |
-| `package-create`    | A new workspace, named, built and registered like its siblings         |
-| `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
-| `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage; bump policy |
-| `cli-feature`       | CLI tools and commands: gunshi (TS), cyclopts (Python), help, version, exit codes |
-| `publish`           | Version and release: apply changesets, version commits and tags, destinations |
-| `agents-doctor`     | A repo's AGENTS.md files on policy: the bootstrap, budget, one home per fact (Sonnet) |
-| `repo-create`       | A new repo from the text-geometry template: `pkg-doctor new-repo`, then the judgment steps |
+The catalog, core and optional, is [skills/README.md](skills/README.md): one line per skill.
 
 ## How we work here
 
