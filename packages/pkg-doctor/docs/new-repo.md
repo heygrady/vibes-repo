@@ -32,7 +32,10 @@ In order:
    - reset the board's Now, Running and table rows, and the repo track's Now ("started from
      <template> @ <sha> on <date>");
    - replace AGENTS.md's intro and Rules with **To fill** lines and the backup line;
-   - replace README's intro with a **To fill** line.
+   - replace README's intro with a **To fill** line;
+   - make `vibes.json` the new repo's: `kind` `library` (the template's is `template`),
+     `publish.push` true only with `--remote`, `apps` only for kept apps (none left: no `app`
+     environment either).
 6. **`git init -b main`**, plus `origin` given `--remote`. No commit, no installs.
 
 The report gives the kept, added and dropped kinds, the count of renamed files, and the

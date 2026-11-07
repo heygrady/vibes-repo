@@ -44,6 +44,8 @@ export const RULES: readonly string[] = [
   "readme",
   "docs",
   "cross-repo-link",
+  "vibes-config",
+  "vibes-home",
 ];
 
 const FOLDER_KINDS: Readonly<Record<string, string>> = {

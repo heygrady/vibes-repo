@@ -86,8 +86,35 @@ function resetDocs(root: string, { date, template, head, remote }: ResetOptions)
 }
 
 /** Everything that belonged to the template's own life: history, versions, its self-description. */
+/**
+ * The template's vibes.json, made the new repo's: a library (the repo-create skill says to
+ * change the kind), pushing only with a remote, and only the apps that were kept.
+ */
+function resetVibesConfig(root: string, { remote }: ResetOptions): void {
+  edit(root, "vibes.json", (text) => {
+    const config = JSON.parse(text) as {
+      kind?: string;
+      publish?: { push?: boolean };
+      apps?: Record<string, unknown>;
+      environments?: Record<string, unknown>;
+    };
+    config.kind = "library";
+    config.publish = { ...config.publish, push: remote !== undefined };
+    const apps = Object.fromEntries(
+      Object.entries(config.apps ?? {}).filter(([dir]) => existsSync(join(root, dir))),
+    );
+    if (Object.keys(apps).length > 0) config.apps = apps;
+    else {
+      delete config.apps;
+      if (config.environments) delete config.environments.app;
+    }
+    return `${JSON.stringify(config, null, 2)}\n`;
+  });
+}
+
 export function resetRepo(root: string, options: ResetOptions): void {
   emptyHistory(root);
   resetVersions(root);
   resetDocs(root, options);
+  resetVibesConfig(root, options);
 }

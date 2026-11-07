@@ -44,6 +44,8 @@ Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo 
 | `e2e-script`         | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
 | `docs`               | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
 | `cross-repo-link`    | warning  | no      | a package linked from another repo; `pkg-doctor pin <name>` once its host publishes ([docs/links.md](docs/links.md)) |
+| `vibes-config`       | both     | no      | the root `vibes.json`: missing (warning), off its schema (error), a cross-check (warning: an app or model folder, a registry destination with no script), or a `pin` left in `pkg-doctor.json` (error) ([docs/vibes-config.md](docs/vibes-config.md)) |
+| `vibes-home`         | error    | no      | `vibes.json` copies a key with a natural home (package.json, pyproject, tsconfig, Slurm...); a `docs` pointer that resolves to nothing is a warning |
 
 A workspace is TS or Python: `package.json` or `pyproject.toml`. A `deno.json` beside a
 `package.json` is that package's Deno exception (it needs WebGPU or another web API Node lacks;

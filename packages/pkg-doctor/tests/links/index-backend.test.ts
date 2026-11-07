@@ -45,13 +45,19 @@ describe("pin --backend index (config only; nothing is published)", () => {
     ]);
   });
 
-  it("takes the backend and index from pkg-doctor.json, so switching is configuration", () => {
+  it("takes the backend and index from vibes.json, so switching is configuration", () => {
     const root = consumer(
       '\n[[tool.uv.index]]\nname = "private"\nurl = "https://example.com/simple"\nexplicit = true\n',
     );
     writeFileSync(
-      join(root, "pkg-doctor.json"),
-      JSON.stringify({ pin: { backend: "index", index: "private" } }),
+      join(root, "vibes.json"),
+      JSON.stringify({
+        kind: "library",
+        visibility: "private",
+        publish: { strategy: "tags" },
+        environments: { local: {} },
+        crossRepo: { pin: { backend: "index", index: "private" } },
+      }),
     );
     pin(root, "rig-core", { tag: "rig-core@1.0.0" });
     expect(read(root)).toMatch(/^rig-core = \{ index = "private" \}$/m);

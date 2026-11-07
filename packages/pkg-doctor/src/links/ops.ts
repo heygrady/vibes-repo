@@ -1,5 +1,5 @@
-import { readFileSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { realpathSync } from "node:fs";
+import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { readHost, type Host } from "./host.ts";
 import { pinPyIndex } from "./index-backend.ts";
 import { linkedPyDir, linkPy, pinPy } from "./py.ts";
@@ -46,18 +46,12 @@ export interface PinOptions {
 }
 
 /**
- * The repo's defaults for `pin`, from `pkg-doctor.json`:
- * `{ "pin": { "backend": "index", "index": "<name>" } }`. Switching backends is this line.
+ * The repo's defaults for `pin`, from `vibes.json`:
+ * `{ "crossRepo": { "pin": { "backend": "index", "index": "<name>" } } }`. Switching backends
+ * is this line. An invalid vibes.json gives no defaults (`pkg-doctor` says why).
  */
 export function pinDefaults(root: string): PinOptions {
-  try {
-    const raw = JSON.parse(readFileSync(join(root, "pkg-doctor.json"), "utf8")) as {
-      pin?: PinOptions;
-    };
-    return raw.pin ?? {};
-  } catch {
-    return {};
-  }
+  return vibesConfigOrUndefined(root)?.crossRepo?.pin ?? {};
 }
 
 /**

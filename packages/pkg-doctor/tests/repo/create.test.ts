@@ -129,4 +129,16 @@ describe("new-repo", () => {
     expect(report.dropped).toContain("api");
     expect(existsSync(target)).toBe(false);
   });
+
+  it("makes the template's vibes.json the new repo's: a library, its apps, push with a remote", () => {
+    const all = JSON.parse(
+      read(make({ remote: "git@example.com:me/acme.git" }).target, "vibes.json"),
+    );
+    expect(all).toMatchObject({ kind: "library", publish: { push: true } });
+    expect(Object.keys(all.apps)).toEqual(["apps/example-app", "apps/example-api"]);
+    const libs = JSON.parse(read(make({ keep: ["ts", "py"] }).target, "vibes.json"));
+    expect(libs.publish.push).toBe(false);
+    expect(libs.apps).toBeUndefined();
+    expect(Object.keys(libs.environments)).toEqual(["local", "ci"]);
+  });
 });

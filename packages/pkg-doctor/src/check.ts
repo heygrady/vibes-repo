@@ -6,6 +6,7 @@ import {
   checkNode,
   checkPython,
   checkRegistration,
+  checkVibesConfig,
 } from "./rules/index.ts";
 import { findWorkspaceDirs } from "./workspaces.ts";
 
@@ -22,6 +23,7 @@ export function checkWorkspaces(root: string, only: readonly string[] = []): Fin
       ...checkDeno(root, w),
     ]),
     ...checkLinks(root),
+    ...checkVibesConfig(root),
   ];
   const wanted = only.map((p) => p.replace(/\/+$/, ""));
   return wanted.length === 0 ? findings : findings.filter((f) => wanted.includes(f.path));

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@heygrady/code-rules": "workspace:*",
+    "@heygrady/vibes-config": "workspace:*",
     "gunshi": "^0.37.3"
   }
 }

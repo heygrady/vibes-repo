@@ -22,7 +22,7 @@ When to use which: the cross-repo skill.
 - **A bump** is `pin <name> --tag <new tag>` on a package already pinned: the git URL and
   subdirectory stay, the tag moves. The lock follows with `uv lock --upgrade-package <name>`.
 - **The index backend** is future, not yet set up anywhere: it writes config and publishes
-  nothing. `pkg-doctor.json` `{ "pin": { "backend": "index", "index": "<name>" } }` makes it the
+  nothing. `vibes.json` `{ "crossRepo": { "pin": { "backend": "index", "index": "<name>" } } }` makes it the
   repo's default, so switching backends is one line; flags win over the file. The index's URL
   is needed once (`--index-url`), to declare it; its token comes from the environment
   (`UV_INDEX_<NAME>_PASSWORD`), never the file.

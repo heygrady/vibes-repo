@@ -11,6 +11,16 @@ const pyproject = (name: string) =>
 
 /** A miniature text-geometry: the six examples, the root registrations, history to reset. */
 export const TEMPLATE_FILES: Record<string, string> = {
+  "vibes.json": `${JSON.stringify({
+    kind: "template",
+    visibility: "private",
+    publish: { strategy: "tags", push: false },
+    apps: {
+      "apps/example-app": { host: "none" },
+      "apps/example-api": { host: "none" },
+    },
+    environments: { local: {}, ci: {}, app: {} },
+  })}\n`,
   "package.json": `${JSON.stringify(
     {
       name: "tpl-geo",

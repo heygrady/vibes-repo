@@ -2,10 +2,19 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** A throwaway repo with the given files (path -> contents). */
-export function repo(files: Record<string, string>): string {
+/** A valid vibes.json, which every fixture repo gets unless it says otherwise. */
+export const VIBES_JSON = JSON.stringify({
+  kind: "library",
+  visibility: "private",
+  publish: { strategy: "tags" },
+  environments: { local: {}, ci: {} },
+});
+
+/** A throwaway repo with the given files (path -> contents; `null` leaves a default file out). */
+export function repo(files: Record<string, string | null>): string {
   const root = mkdtempSync(join(tmpdir(), "pkg-doctor-"));
-  for (const [path, text] of Object.entries(files)) {
+  for (const [path, text] of Object.entries({ "vibes.json": VIBES_JSON, ...files })) {
+    if (text === null) continue;
     mkdirSync(join(root, path, ".."), { recursive: true });
     writeFileSync(join(root, path), text);
   }
