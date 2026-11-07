@@ -1,6 +1,41 @@
 # Adopting vibes-repo
 
-How a repo becomes a customer. vibes-repo lives at `~/projects/vibes-repo`.
+How a repo becomes a customer. vibes-repo lives at `~/projects/vibes-repo`. A new repo starts
+from the template (next section) and is on the standard from its first commit; an existing repo
+follows steps 1-4.
+
+## Start a new repo
+
+New repos start from **text-geometry** (`~/projects/_fun/text-geometry`), the repo template
+vibes-repo owns (owner, 2026-11-06: "You own text-geometry as your repo template"). It is
+already on the standard: skill links, `AGENTS.md`/`CLAUDE.md`, the four shared packages linked,
+hooks, changesets, test tiers, `Diagnostics: on`, devnotes, and four example workspaces (a TS
+library, a Python library, an Astro app, a FastAPI app) that show a filled-in package of each kind.
+
+```sh
+mkdir ~/projects/<new> && cd ~/projects/<new>
+git -C ~/projects/_fun/text-geometry archive HEAD | tar -x   # tracked files only, links kept
+git init && yarn && uv sync && yarn vibes-hooks install
+```
+
+Then rename and reset, in one first commit (`chore(repo): start from text-geometry`):
+
+- **Names:** `text-geometry` in the root `package.json` and `pyproject.toml` names, the
+  `@text-geometry/` scope (workspace `package.json` and `deno.json` names, the app's dependency
+  and imports), the first lines of `AGENTS.md` and `README.md`.
+- **Examples:** keep the kinds you need and make them real (`git mv` to the domain's name, replace
+  the code, docs and tests, update the ownership map and the root registrations: `deno.json`
+  workspace, uv members, dependencies and sources), delete the rest. New packages come from
+  `yarn pkg-doctor new` (`--dry-run` to preview).
+- **History:** empty `.devnotes/tickets/*`, `log/` and `projects/`; reset `board.md` and the
+  `repo` track's Now. Delete workspace `CHANGELOG.md` files and set versions to `0.0.0`; the
+  first publish makes `0.1.0`. A fresh `git init` has no tags.
+- **AGENTS.md:** say what the repo is, its backup (a remote to push to, or none), and any
+  stop-list additions (step 2 below).
+- `yarn check && yarn test`, then add a Customers row (step 4).
+
+The template changes over time; repos started from it do not follow it. Pull a later change in
+by hand when it is worth it.
 
 ## 1. Link the skills
 
@@ -70,4 +105,5 @@ Add a row below and a log line in vibes-repo.
 | Repo                                | Since      | Mode                             | Notes                                       |
 | ----------------------------------- | ---------- | -------------------------------- | ------------------------------------------- |
 | `~/projects/_fun/football-scans`    | 2026-11-06 | hot branch `main`, many agents; push backup | first customer                              |
+| `~/projects/_fun/text-geometry`    | 2026-11-06 | hot branch `main`; no remote     | the repo template; first practice publish   |
 | `~/projects/stock-vibes`            | —          | GitHub mode (two humans)         | its docs seeded the standard; rebase later  |

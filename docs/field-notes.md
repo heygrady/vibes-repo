@@ -175,3 +175,5 @@ changed a skill says which.
   and commands; settle words before naming code.
 
 - A brief asked board-upkeep to quote the owner's filter in all 13 survey tickets; the delegate rightly called it noise. Quote a decision once, in its record, and link to it.
+
+- Three commit passes reported "the skill does not say where a cross-repo report goes" while two places said it. Low-effort agents doubt an instruction that looks like an oversight (leaving a file uncommitted); say plainly that it is by design.
