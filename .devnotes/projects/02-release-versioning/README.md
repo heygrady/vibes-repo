@@ -202,3 +202,56 @@ is Python? confirm) or keep a small Node script.
 5. Path fallback: yes, an unscoped commit touching one package counts for it, and the plan says so.
 6. pkg-doctor is TypeScript: `pkg-doctor version` (plan) and `pkg-doctor release <pkg>` (write) live there.
 7. Apps deploy by commit; no version tags until an app needs them.
+
+## Decided and built (2026-11-06, later)
+
+Owner: "We don't want to be in the business of package versioning. Changesets is perfect for that
+as it generates all of it. We just need to adopt a policy on top of our conventional commits. ...
+use breaking as the major ... automate it so that the changesets file updates itself with each
+commit using the conventional commits package versioning scheme that used to work with lerna mono
+repos ... Let's mix oldschool lerna conventional commit autoversioning and changesets." On 0.1.0:
+"For now, maybe." "We want to borrow the spirit more than the implementation."
+
+Owner, vocabulary: **version** = update all package versions automatically; **release** = ensure
+packages and apps are at their destination; **publish** = the skill that does both, part of
+branch finishing ("the v9 corpus is ready to release or the vNext block-type model is
+released"). Tags `<folder>@<version>`, yes. "We only push or require push if we're integrating
+with a remote." Local-only "should work the same", with much less ceremony.
+
+This supersedes section 3 above (no change files locally) and the `pkg-doctor version/release`
+home (section 7): changesets **are** kept locally, by the post-commit hook, and the code is its own
+package.
+
+Built: `packages/publish` (`vibes-publish`; docs in `packages/publish/docs/`), the `publish`
+skill, a Versions section in `toolchain`, publish in the work loop's finish and GitHub mode.
+
+- **Policy:** feat minor; fix, perf, revert patch; `!` or `BREAKING CHANGE:` major, minor below
+  1.0.0 (lerna's pre-major rule); docs, refactor, test, chore, style, build, ci none. 0.0.0 goes to
+  0.1.0 first; 1.0.0 only by a hand-written changeset. A commit counts for every package folder it
+  touches (lerna), not by scope.
+- **Kept changesets:** `.changeset/<folder>.md` (node, a plain changeset) and
+  `.changeset/python/<folder>.md` (uv; changesets reads only the top level, so a plain
+  `changeset version` never trips on it). Rewritten from git: the bumping commits since the last
+  version (tag `<folder>@<version>`, else the commit that changed the version's value, else the
+  start).
+- **Trigger:** post-commit (git-hooks calls `changesetPass` from `@heygrady/publish`, an optional
+  peer), a follow-up `chore(<folder>): update changeset` commit with `--only`. 12 ms when the
+  commit does not bump; ~80 ms per package when it does. Why not commit-msg or folding into the
+  format commit: `packages/publish/docs/hook.md`.
+- **Version step:** `vibes-publish version`: recomputes kept changesets from git, applies
+  hand-written ones, writes manifest version, CHANGELOG (conventional-changelog groups), uv.lock,
+  removes used files, one `chore(version): <folder>@<version>` commit and annotated tag per
+  package. Refuses over uncommitted files or an existing tag. `--no-commit` for CI.
+- **Release step:** `vibes-publish release [--push]`: tags untagged versions, runs the root
+  `release:destinations` script if any, pushes only with `--push`.
+- **GitHub mode:** `changesets/action` with `version: yarn vibes-publish version --no-commit`,
+  `publish: yarn vibes-publish release --push` (workflow in `packages/publish/docs/release.md`).
+
+Adopted in vibes-repo and football-scans (`.changeset/config.json`, kept changesets written
+for the history so far). Not run: the version step, in either repo.
+
+Prior art, second search: `/Volumes/Archive/projects/repo-utils`, `stockbots` and
+`archive/neat-abandoned` (changesets + commitlint + husky, `changesets/action` release.yml,
+`"version": "changeset version && yarn install"`; no generator). No lerna `--conventional-commits`
+setup outside a vendored `Babylon.js` clone. The tone-studio and neat-js generators above remain
+the only commit-to-changeset code; we kept their parser shape and bump table.

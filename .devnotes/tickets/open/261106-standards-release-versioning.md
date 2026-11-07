@@ -28,7 +28,21 @@ bump table from the tone-studio script.
 
 ## Done when
 
-- Owner answers the open questions in the README.
-- The release shape (tags, commit message, CHANGELOG format, 0.x rules) is written into the standard.
-- A dry-run `pkg-doctor version` works on football-scans and prints a sane plan.
-- One real release of a football-scans package lands as a release commit plus tag.
+- [x] Owner answers the open questions in the README (2026-11-06, quoted there).
+- [x] The shape (tags, commit message, CHANGELOG format, 0.x rules) is written into the standard:
+  `toolchain` (Versions), the `publish` skill, `packages/publish/docs/`.
+- [x] A dry run works on football-scans: `yarn vibes-publish status` prints a sane plan (7
+  packages).
+- [ ] One real version of a football-scans package lands as a `chore(version)` commit plus tag
+  (when the owner says something is ready to release).
+
+## Log
+
+- 2026-11-06: Owner: "Changesets is perfect for that ... adopt a policy on top of our conventional
+  commits ... use breaking as the major ... automate it so that the changesets file updates itself
+  with each commit." Vocabulary version / release / publish; tags `<folder>@<version>`; push only
+  where the repo pushes. Built `packages/publish` (`vibes-publish`), the `publish` skill, toolchain
+  Versions; git-hooks post-commit runs the changeset pass. Adopted in vibes-repo and
+  football-scans. Supersedes the "no change files locally" and pkg-doctor parts of the proposal.
+- Open: whether `refactor`/`build` should ever bump (decided none for now); per-package publish
+  (all-at-once today, as changesets does); the GitHub-mode workflow is documented, not run.
