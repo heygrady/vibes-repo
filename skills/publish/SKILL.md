@@ -39,8 +39,18 @@ finish publishes.
    and tag per package, not one for the run.
 5. **Release.** `yarn vibes-publish release`, plus `--push` in a repo whose `AGENTS.md` says it
    pushes (football-scans pushes `main` as a backup; vibes-repo has no remote). It tags anything
-   untagged and runs the root `release:destinations` script if the repo has one.
+   untagged and runs the root `release:destinations` script if the repo has one. What reaches
+   another repo (the `cross-repo` skill):
+   - **TS packages** another repo uses go to GitHub Packages from `release:destinations`
+     (`yarn build && yarn workspaces foreach -A --no-private npm publish --tolerate-republish`;
+     the package setup: toolchain `references/sharing.md`). The repo opts in by having the
+     script; its `AGENTS.md` says what it publishes and whether it is public.
+   - **Python packages** need nothing more: the `<folder>@<version>` tag is the release, and
+     consumers pin a git source to it. In a repo with a remote, `--push` is what makes the tag
+     fetchable; without one, consumers on this machine read it from the local checkout.
 6. **Log it done**, with the versions: `- REPO JOB done: publish (block-store@0.2.0, ...)`.
+   A package another repo uses: hand that repo's active session the bump (`cross-repo` skill,
+   Messages), unless its pointer ticket already says to bump on this version.
    Before a release of a package with slow tests, or an app with e2e tests, run the slow or
    e2e gate (`test-tiers` skill).
 

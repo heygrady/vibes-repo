@@ -10,8 +10,11 @@ part of branch finishing. "We only push or require push if we're integrating wit
    set that version (0.0.0 is never tagged). After a local version step there is nothing to do;
    after a merged "Version Packages" PR this is what tags it.
 2. Runs the root `release:destinations` script when the repo has one: its registries and app
-   platforms (`changeset publish`, a deploy). Locally there is usually none, and the version
-   commit and tags are the release.
+   platforms (a deploy; for TS packages other repos use, GitHub Packages:
+   `yarn build && yarn workspaces foreach -A --no-private npm publish --tolerate-republish`).
+   Locally there is usually none, and the version commit and tags are the release. A Python
+   package other repos use needs no destination: they pin a git source to its tag (toolchain
+   skill, `references/sharing.md`).
 3. With `--push`: `git push origin HEAD --follow-tags`. Only in repos that push (football-scans
    backs up `main`; vibes-repo has no remote).
 
