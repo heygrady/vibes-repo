@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- feat(pkg-doctor): make a missing vibes.json an error in adopted repos (732a69e)
 - feat(pkg-doctor): add a rename command for cross-repo links (9547b18)
 - feat(pkg-doctor): add vibes config rules and docs (4acd495)
 - feat(pkg-doctor): add cross-repo link, pin and links commands (94d8c13)
