@@ -251,19 +251,53 @@ the focused form; `yarn test` is for the finish, and the commit hook runs it any
 changed-only plugin for pytest (`pytest-testmon`, `pytest-picked`) is not worth its upkeep: a
 package's tests run in seconds, and pytest's `--lf` covers the edit loop.
 
-## Per-package calling patterns
+## Running a package's command
+
+One recommended form per language, from the repo root:
+
+| Language | Recommended                                  | For many packages                                     |
+| -------- | -------------------------------------------- | ----------------------------------------------------- |
+| TS       | `yarn workspace @scope/foo run <script>`     | `yarn workspaces foreach -A --exclude . run <script>` |
+| Python   | `uv run pytest packages/foo` (tests), `uv run --package foo <cli>` (its command) | `uv run pytest` (every member) |
+
+**Why these win.**
+
+- `yarn workspace @scope/foo run <script>` runs the script the package itself declares, in its
+  folder, with its bins on the `PATH`; it is what the root's own fan-outs call, so one package
+  and every package are the same command. Keep the `run`: `yarn workspace x <name>` also works,
+  but a Yarn command of the same name (`pack`, `version`, `info`) wins over the script. A missing
+  script fails loudly ("Couldn't find a script").
+- `yarn workspaces foreach -A --exclude . run <script>` runs it in each workspace that declares
+  it, skipping the rest (mind the colon trap, Root scripts); add `-p` for parallel, `-t` for
+  dependency order, `--since=main -R` for what changed.
+- Python members have no scripts, and the uv workspace shares one `.venv` and the root's pytest,
+  ruff and ty config, so the honest call is the tool with the package's path:
+  `uv run pytest packages/foo` (the same as `yarn test:py packages/foo`). From the root, pytest
+  finds the root `pyproject.toml` (a member's `pyproject.toml` with no `[tool.pytest]` table is
+  passed over). `uv run --package foo` adds nothing for tests: it only makes sure foo and its
+  dependencies are synced into the same `.venv` (inexact, so nothing is removed) before running
+  the command in the current folder. Use it to run a member's own command (`[project.scripts]`)
+  or a module (`uv run --package foo python -m foo.x`), where it says whose command it is.
+
+**The alternatives, and when.** `yarn vp run @scope/foo#<script>` (Vite+'s task runner: caching,
+`--filter "@scope/foo..."` to take its dependencies too) when you want those; it is not the fan-out
+form, since `vp run` fails when no package has the task and `-r` includes the root. `cd` into
+the package and `yarn <script>` is the same as the recommended form, but the rest of this
+contract runs from the root. `uv run --directory packages/foo ...` changes the working folder,
+which is what a test must not depend on (test-doctor skill).
 
 | You want                       | Node workspace                                            | uv member                                 |
 | ------------------------------ | --------------------------------------------------------- | ----------------------------------------- |
-| run one package's script       | `yarn workspace @scope/x build`                           | `uv run --package x <cmd>`                |
-| the same, through Vite+        | `yarn vp run @scope/x#build`                              | —                                         |
+| run one package's script       | `yarn workspace @scope/x run build`                       | `uv run --package x <cmd>`                |
+| its tests                      | `yarn test:ts packages/x`                                 | `uv run pytest packages/x`                |
+| its slow or e2e gate           | `yarn workspace @scope/x run test:slow` (or `test:e2e`)   | `uv run pytest -m slow packages/x`        |
 | a script across every package  | `yarn workspaces foreach -Apt --exclude . run build`      | `uv build --all-packages`                 |
 | only packages changed since main | `yarn workspaces foreach --since=main -Rpt run build`   | —                                         |
 | a package and its dependencies | `yarn vp run --filter "@scope/x..." build`                | `uv sync --package x`                     |
 | build a wheel or tarball       | `yarn workspace @scope/x pack` (or `vp pack`)             | `uv build --package x`                    |
 | run its CLI                    | `yarn <bin>` (a root devDependency)                       | `uv run <script>` (`[project.scripts]`)   |
 | lint or check one package      | `yarn lint:ts packages/x`, `yarn vp check packages/x`     | `yarn lint:py packages/x`, `uv run ty check packages/x` |
-| a Deno-exception package's tests | `yarn workspace @scope/x test` (its script runs `deno test`) | —                                     |
+| a Deno-exception package's tests | `yarn workspace @scope/x run test` (its script runs `deno test`) | —                                 |
 
 `yarn vp ...` and a global `vp` both use the repo's pinned Vite+.
 
@@ -277,12 +311,13 @@ framework's own commands onto the repo names in its `package.json` and changes n
 | `build`   | `vp pack` (published only) | `astro build`: the static site or server bundle, assets, to `dist/` | none, or an image or wheel (`uv build --package api`) |
 | `dev`     | `vp pack --watch`          | `astro dev`: dev server with reload         | `uv run uvicorn api.main:app --reload`, in the root `dev:py` |
 | `check`   | root `vp check`            | `astro check` (types in `.astro` files), as the app's `check` | root ruff and ty                       |
-| `test`    | root `vp test`             | root `vp test` for its modules; browser tests are their own `test:e2e` | root pytest with FastAPI's `TestClient` |
+| `test`    | root `vp test`             | root `vp test` for its modules in `tests/`  | root pytest with FastAPI's `TestClient`        |
+| `test:e2e` | —                         | `playwright test`: `e2e/*.spec.ts` against a build it serves on its own port (test-tiers skill) | — |
 | `preview` | —                          | `astro preview`: serve the built site       | —                                              |
 
 **One app instead of the whole repo:**
 
-- Node app: `yarn workspace @scope/site dev` (or `build`, `preview`), or
+- Node app: `yarn workspace @scope/site run dev` (or `build`, `preview`, `test:e2e`), or
   `yarn vp run @scope/site#dev`; its dependencies' watch builds too:
   `yarn vp run --filter "@scope/site..." dev`.
 - Python app: `uv run --package api uvicorn api.main:app --reload --port 8000`, or the root
@@ -299,8 +334,11 @@ if you need it running, restarted, or on another port, ask, and say why. If you 
 it (it is down, stale, or wedged), tell the operator rather than working around it.
 
 **Prove things with tests, not by driving the dev server.** Unit and integration tests first;
-for an app, an e2e test (Playwright for Astro) shows the page works. A small e2e smoke test is
-the usual way to show the dev stack is healthy without running it yourself. The Vite+ and Astro
+for an app, an e2e test (Playwright for Astro, `yarn workspace <app> run test:e2e`) shows the page
+works. Its Playwright `webServer` builds the app and serves it on the app's own e2e port with
+`reuseExistingServer: false`, so it never attaches to, restarts or races the operator's dev
+server (test-tiers skill, E2E). A small e2e smoke test is the usual way to show the app is
+healthy without running a dev server yourself. The Vite+ and Astro
 rigs are solid: in normal work the dev server needs no fiddling, so trust it.
 
 **Debugging the dev server itself** is the allowed exception. Ask the operator to stop theirs,
@@ -323,6 +361,11 @@ What a workspace provides to plug into the root commands:
   watch build (`vp pack --watch`), so `yarn dev` keeps its dependents current.
 - **`check`**, only for a checker the root cannot run (an app's `astro check`); the root runs
   every workspace `check` through `"check:workspaces": "yarn workspaces foreach -A --exclude . run check"`.
+- **`test:slow`**, only when it has slow tests with a stated need (test-tiers skill): it runs
+  them from the root, `SLOW_TESTS=1 vp test run --root ../.. <dir>/`. The root `test:slow:ts`
+  fans out to it. A uv member marks them `@pytest.mark.slow` instead.
+- **`test:e2e`**, for an app with e2e tests: `playwright test`, with `playwright.config.ts` and
+  `e2e/` beside it (test-tiers skill). The root `test:e2e` fans out to it.
 - **`test`**, only for a runner the root cannot run: the **Deno exception**. A package that needs
   WebGPU, or another web API Deno has and Node lacks, keeps its own `deno.json` beside its
   `package.json` and runs its tests with `"test": "deno test -A"`. The root adds
