@@ -75,6 +75,10 @@ your branch.
 
 - Other agents' files live in this tree too, so `git add` and `git commit` are all you need here.
   Branch switching, stashes and resets would move everyone's files.
+- **Expect your files to move under you.** Another session's commit pass may format and commit
+  your work at any time; the hooks and `yarn fmt` autoformat as part of committing. A file that
+  changed on disk, or your change landing in a commit you did not make, is normal and nothing is
+  lost: re-read the file before your next edit and carry on. No need to investigate or report it.
 - **Big changes are jobs.** Anything that touches a lot at once (a large split or move, a sweeping
   rename) is a repo job, scheduled like GPU, heavy-local and remote jobs: wait for the owning
   track to be quiet, announce it in today's log (`- REPO JOB: <what>, HH:MM, about N min.`), land
@@ -134,7 +138,8 @@ and carry on with the recommended path.
 2. **Test doctor** for the tests you added or changed: the `test-doctor` skill, yourself for a
    file or two, or a Sonnet agent ("Use the test-doctor skill on `<package>`"). Every test has a
    design goal the docs state; nothing slow, redundant or asserting nothing. Packages with slow
-   tests also get the slow gate (`test-tiers` skill), through a delegate that reports a summary.
+   tests get the slow gate, and apps you changed that have e2e tests get the e2e gate
+   (`test-tiers` skill), each through a delegate that reports a summary.
 3. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
    board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
    words), what surprised you, what is open.
