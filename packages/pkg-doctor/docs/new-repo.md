@@ -17,7 +17,8 @@ In order:
    - its uv member, root dependency and source;
    - its root devDependency;
    - the root scripts that name it (`dev:py`);
-   - the scripts no kept workspace can run (`build`, `dev:ts`, `check:workspaces`), with `dev`
+   - the scripts no kept workspace can run (`build`, `dev:ts`, `check:workspaces`, `test:e2e`,
+     whose fan-out would recurse with no declarer), with `dev`
      reduced to the one left and `concurrently` dropped once unused;
    - its `.yarnrc.yml` extension and Python dev dependency;
    - its rows in the AGENTS.md ownership map, its rows in the commands table (for removed

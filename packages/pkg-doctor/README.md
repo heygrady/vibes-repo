@@ -35,6 +35,8 @@ pkg-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from
 | `deno-only`          | warning  | no      | `deno.json` with no `package.json`: migrate; Deno is a per-package exception |
 | `tests-layout`       | warning  | yes     | test files outside `tests/` (in `test/`, `__tests__/` or `src/`); fix moves them, mirroring `src/`, and rewrites relative TS imports |
 | `tests`, `readme`    | warning  | no      | no `tests/`, no `README.md`                                       |
+| `slow-script`        | warning  | no      | `*.slow.test.ts` under `tests/` and no `test:slow` script: they never run (test-tiers skill) |
+| `e2e-script`         | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
 | `docs`               | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
 
 A workspace is TS or Python: `package.json` or `pyproject.toml`. A `deno.json` beside a
