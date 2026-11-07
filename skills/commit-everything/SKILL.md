@@ -57,7 +57,8 @@ history through your commits too. A fresh agent or one reused from last time wor
    the paths keeps anything another agent has staged out of your commit. A rename already
    staged (`R` in `git status`, a ticket `git mv`'d to `closed/`): leave the old path out of
    `git add` (it fails there, the file is gone) but name both in the commit,
-   `git commit -m "..." -- <old> <new>`. Repeat until
+   `git commit -m "..." -- <old> <new>`. A staged deletion (`D`, a `git rm`) is the same: leave it out of `git add`, name it in the
+   commit. Repeat until
    `git status --short` is empty.
    The hooks run on each commit: they format what you stage (a `style(<scope>): format` commit
    follows yours) and print a few `vibes-hooks:` lines for the check and the fast tests. Read
