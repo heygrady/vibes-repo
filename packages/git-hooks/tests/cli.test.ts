@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import manifest from "../package.json" with { type: "json" };
@@ -34,7 +34,13 @@ describe("vibes-hooks", () => {
   });
 
   it("exits 2 with a message on stderr for usage errors", async () => {
-    for (const argv of [[], ["nope"], ["pre-commit", "--bogus"], ["install", "extra"]]) {
+    for (const argv of [
+      [],
+      ["nope"],
+      ["pre-commit", "--bogus"],
+      ["install", "extra"],
+      ["install", "--runner", "npm"],
+    ]) {
       const { code, out, err } = await run(...argv);
       expect({ argv, code }).toEqual({ argv, code: 2 });
       expect(err).toMatch(/^vibes-hooks: /);
@@ -51,5 +57,18 @@ describe("vibes-hooks", () => {
     expect(execFileSync("git", ["config", "core.hooksPath"], { cwd: root, encoding: "utf8" })).toBe(
       ".githooks\n",
     );
+  });
+
+  it("--runner node writes hooks that call this cli.ts through Node, and they run without Yarn", () => {
+    const root = tempRepo();
+    const done = spawnSync(process.execPath, [BIN, "install", "--runner", "node"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(done.status).toBe(0);
+    const script = readFileSync(join(root, ".githooks/post-commit"), "utf8");
+    expect(script).toMatch(/^exec node ".*packages\/git-hooks\/src\/cli\.ts" post-commit$/m);
+    const hook = spawnSync("sh", [".githooks/post-commit"], { cwd: root, encoding: "utf8" });
+    expect({ status: hook.status, stderr: hook.stderr }).toEqual({ status: 0, stderr: "" });
   });
 });
