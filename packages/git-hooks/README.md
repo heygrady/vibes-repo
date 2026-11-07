@@ -1,7 +1,8 @@
 # git-hooks
 
 Fast, quiet commit hooks for the hot branch (`vibes-hooks`). How it works:
-[docs/git-hooks.md](docs/git-hooks.md).
+[docs/git-hooks.md](docs/git-hooks.md); the command line, exit codes and startup time:
+[docs/run.md](docs/run.md).
 
 ```sh
 yarn link --private ~/projects/vibes-repo/packages/git-hooks   # plus "@heygrady/git-hooks": "*"

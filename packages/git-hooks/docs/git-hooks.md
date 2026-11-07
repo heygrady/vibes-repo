@@ -41,7 +41,7 @@ Committed-by: vibes-hooks (post-commit), format pass
 `VIBES_PUBLISH_COMMIT`, the publish package's own commits).
 
 Then, in a repo with `.changeset/config.json`, the **changeset pass** for the commit just made:
-`changesetPass` from `@heygrady/publish` (an optional peer, loaded only then), which follows a
+`changesetPass` from `@heygrady/publish` (a dependency, imported only then), which follows a
 bumping commit with `chore(<folder>): update changeset`
 (`packages/publish/docs/hook.md`). Without the package it says it skipped, and nothing else
 changes.
