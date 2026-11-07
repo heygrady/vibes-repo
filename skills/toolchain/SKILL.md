@@ -1,0 +1,92 @@
+---
+name: toolchain
+description: The portable monorepo rigging used across vibes-style repos - Vite+ (vp) for TypeScript format/lint/type-check/test, Yarn 4 workspaces, a uv workspace for Python with ruff, ty and pytest, the apps/packages/tools layout, root commands, adding a workspace, and the .local/.archive storage layout. Use when setting up or changing a repo's toolchain, adding a TS or Python workspace, wiring yarn check/test/format, or when a check or test command misbehaves.
+---
+
+# Toolchain
+
+One layout and one set of commands for TypeScript and Python in the same repo. A repo's
+`AGENTS.md` lists where it differs (versions, extra checkers like Deno).
+
+## Layout
+
+```text
+apps/       runnable things: web apps, services, CLIs that compose domains
+packages/   libraries, one domain each (code-organization skill)
+tools/      repo tooling and job CLIs; never imported by apps or packages
+.local/     gitignored: cache/, scratch/, data/ (below)
+.archive    gitignored symlink to bulk storage on another drive, when the repo needs one
+```
+
+Every folder under `apps/`, `packages/` and `tools/` is **either** a node workspace
+(`package.json`) **or** a uv workspace member (`pyproject.toml`), never both.
+
+## TypeScript: Vite+ and Yarn
+
+- Node pinned by `.node-version`, Yarn 4 by `package.json#packageManager`; both supplied by the
+  Vite+ global CLI (`vp env current` shows them; global tools via `vp install -g <pkg>`). Yarn uses
+  `node_modules` (`nodeLinker: node-modules` in `.yarnrc.yml`).
+- Vite+ (`vp`) formats (oxfmt), lints and type-checks (oxlint, type-aware), tests (vitest) and
+  packs libraries. Config lives in the root `vite.config.ts`. Tests import from `vite-plus/test`.
+- Workspaces: `"workspaces": ["apps/*", "packages/*", "tools/*"]` in the root `package.json`.
+- **Packages are used from source:** `exports` points at `./src/index.ts`; use `.ts` import
+  extensions and erasable syntax only (no enums, namespaces or parameter properties), so Node,
+  Deno and Vite run the same files with no build. Only a package published to a registry builds
+  (`vp pack` to `dist/`, swapped in through `publishConfig.exports`).
+- Each TS workspace lists `vite-plus` and `typescript` as its own devDependencies when it has its
+  own scripts (Yarn only exposes a workspace's own bins).
+- Never `npx` a tool: `yarn <bin>` or `yarn workspace <name> <script>`.
+
+## Python: uv, ruff, ty, pytest
+
+- One uv workspace at the root, Python pinned by `.python-version`. Members are listed
+  **explicitly** in `[tool.uv.workspace].members` (globs would catch node folders), and each is
+  also a root dependency with `{ workspace = true }` in `[tool.uv.sources]`, so `uv sync` installs
+  them all. The root itself is `package = false`.
+- Each member: `pyproject.toml`, code in `src/<module>/`, tests in `tests/`, build backend
+  `uv_build`.
+- Ruff (lint and format), ty (types) and pytest are root dev dependencies
+  (`[dependency-groups].dev`). Shared settings in the root `pyproject.toml`: line length 100,
+  `--import-mode=importlib` for pytest, `.archive`, `.devnotes`, `.local`, `node_modules` excluded.
+- Run Python through uv: `uv run pytest`, `uv run python -m <module>`. Never a bare `python` or
+  `pip install`.
+
+## Root commands
+
+| Command       | What it does                                                    |
+| ------------- | --------------------------------------------------------------- |
+| `yarn`        | install node deps                                               |
+| `uv sync`     | install Python deps and every workspace member                  |
+| `yarn format` | `vp fmt && uv run ruff check --fix && uv run ruff format`       |
+| `yarn check`  | `vp check`, then `uv run ruff check`, `ruff format --check`, `ty check` |
+| `yarn test`   | `vp test` and `uv run pytest`                                   |
+
+`yarn check` and `yarn test` are the work loop's step 3. Repos add their own (`check:deno`,
+`check:rules`, `build`) under the same two names.
+
+## Adding a workspace
+
+- Use the repo's scaffold if it has one (`yarn new <template> <dir>/<name>`).
+- TS: folder with `package.json` (name `@<scope>/<name>`, `"type": "module"`,
+  `exports: "./src/index.ts"`), `src/index.ts`, `tests/*.test.ts`. Then `yarn`.
+- Python: folder with `pyproject.toml` (`uv_build`), `src/<module>/__init__.py`, `tests/`. Add it to
+  the root's `members`, `dependencies` and `[tool.uv.sources]`, then `uv sync`.
+- Add its row to the ownership map (code-organization skill).
+
+## Local storage
+
+| Where                                   | What                                      | Rule                                        |
+| --------------------------------------- | ----------------------------------------- | ------------------------------------------- |
+| `.local/cache/<tool-or-source>/`        | re-downloadable or recomputable           | delete any time                             |
+| `.local/scratch/<track>/<YYMMDD>-<slug>/` | throwaway session output                | expires; never cited as a source            |
+| `.local/data/<dataset>/` + `README.md`  | dev datasets                              | README says how to rebuild it               |
+| `.archive/` (symlink)                   | bulk or cold data on another drive        | code fails when the drive is absent         |
+
+Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not committed.
+
+## Sharing across repos
+
+- Skills and standards: symlinks to vibes-repo (its `docs/adopting.md`).
+- TS packages: `yarn link <path>` for local development across repos.
+- Python packages: open question (path source, git source, or a private index); tracked in
+  vibes-repo, decided when the first shared Python package appears.
