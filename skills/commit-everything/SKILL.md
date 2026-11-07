@@ -33,7 +33,7 @@ history through your commits too. A fresh agent or one reused from last time wor
    then `git status --short` and `git diff --stat`.
 2. **Format.** `yarn fmt` (`deno task fmt` in a legacy Deno-first repo). Always safe, on any file.
 3. **Check and test.** `yarn check` then `yarn test` (a legacy Deno-first repo: `deno task check`, `deno task test`), every pass that includes anything other
-   than Markdown: other agents' code is in the tree too, and this is often its first check. Tidy
+   than Markdown (a Markdown-only pass skips both; the caller's brief names your effort): other agents' code is in the tree too, and this is often its first check. Tidy
    what is quick and clear (an autofix, an unused import). Leave anything that needs its author's
    intent and mention it in your report. Red means errors and failing tests; warnings are not red.
    Red work gets committed as it is. Warnings an open
