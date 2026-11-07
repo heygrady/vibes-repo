@@ -88,7 +88,9 @@ take it over with the operator's say and hand it back after (`toolchain` skill, 
 <Only where the repo runs CI: "CI runs the CI contract (`toolchain` skill, commands), nothing
 more.">
 
-<The repo's own scripts, one row each, if any.>
+<The repo's own scripts, one row each, if any: only cross-cutting commands that earn a root
+name. A tool's commands are documented in its README or docs/run.md (toolchain skill,
+commands, "Scripts and tasks: what earns a name").>
 
 ## Packages
 

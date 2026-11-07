@@ -34,7 +34,8 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
    workspace with ruff, ty and pytest for Python) and only what this repo adds or pins.
 5. **Commands:** the root scripts this repo has (the contract: toolchain skill,
    `references/commands.md`), the focused-test forms, one app's dev command, the repo's own
-   scripts, and that the operator owns the dev servers (agents ask, test, and borrow one only to debug it).
+   scripts (the few that earn a root name, one line each; a tool's commands belong in its own
+   docs, "Scripts and tasks: what earns a name" in the same reference), and that the operator owns the dev servers (agents ask, test, and borrow one only to debug it).
 6. **Packages:** the ownership map (code-organization skill), or a link to where it lives.
 7. **Layout:** the folders, storage links (`.archive`), nested `AGENTS.md` files.
 8. **Rules:** this repo's own stop-list additions and domain rules, one or two lines each;
@@ -89,7 +90,8 @@ Run it from the repo root. It edits Markdown only, unless a rule moves into a pa
 4. **Rewrite the root** from the template, section by section, keeping the repo's facts. Commands
    must match the scripts that exist; if a script is off contract (`format`, `lint`, `test:fast`),
    rename it everywhere it is named (scripts, docs, hooks config, CI) rather than documenting the
-   old name. When renames are out of this pass's scope (a legacy repo, a caller's brief), document
+   old name. A root script that is neither contract nor a listed repo command becomes a doc line
+   in its workspace and a deletion (`root-scripts` rule), not a new row. When renames are out of this pass's scope (a legacy repo, a caller's brief), document
    the real names and list the renames in the report, for their own repo job. A Deno-first repo
    uses the template's Deno commands table.
 5. **Verify.** `yarn check:rules` shows no `agents-md` findings; every skill in the table is in
