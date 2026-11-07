@@ -27,6 +27,8 @@ finish publishes.
 
 1. **Look.** `yarn vibes-publish status`: one line per package, `block-store 0.1.0 -> 0.2.0
    (minor) from 4 commit(s) since block-store@0.1.0`. Nothing listed means nothing to version.
+   A package with no tag yet counts every commit that ever touched its folder, bootstrap
+   `feat(repo)` commits included: expected, and its first CHANGELOG shows them.
 2. **Commit everything first** (the commit pass): the version step refuses to write over
    uncommitted manifests, CHANGELOGs or changesets.
 3. **It is a repo job.** One line in today's log: `- REPO JOB: publish, HH:MM, about 1 min.`
