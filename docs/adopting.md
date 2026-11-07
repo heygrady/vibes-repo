@@ -30,8 +30,8 @@ Then rename and reset, in one first commit (`chore(repo): start from text-geomet
 - **History:** empty `.devnotes/tickets/*`, `log/` and `projects/`; reset `board.md` and the
   `repo` track's Now. Delete workspace `CHANGELOG.md` files and set versions to `0.0.0`; the
   first publish makes `0.1.0`. A fresh `git init` has no tags.
-- **AGENTS.md:** say what the repo is, its backup (a remote to push to, or none), and any
-  stop-list additions (step 2 below).
+- **AGENTS.md:** fill the template's placeholders: what the repo is, its backup (a remote to
+  push to, or none), and any stop-list additions (the `agents-doctor` skill).
 - `yarn check && yarn test`, then add a Customers row (step 4).
 
 The template changes over time; repos started from it do not follow it. Pull a later change in
@@ -44,7 +44,7 @@ From the repo root:
 ```sh
 mkdir -p .agents/skills
 for s in work-loop commit-everything board-upkeep code-organization split-file toolchain \
-  package-doctor package-create test-doctor test-tiers publish cli-feature; do
+  package-doctor package-create test-doctor test-tiers publish cli-feature agents-doctor; do
   ln -s ~/projects/vibes-repo/skills/$s .agents/skills/$s
 done
 [ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }
@@ -80,17 +80,10 @@ then on post-commit keeps them (toolchain skill, Versions; `publish` skill).
 
 ## 2. Shape AGENTS.md
 
-`CLAUDE.md` is one line, `@AGENTS.md`. `AGENTS.md` is an index plus what is specific to this repo,
-not a copy of the skills:
-
-- **What the repo is**, in two lines.
-- **Start here:** the `work-loop` skill, `.devnotes/board.md`, anything the repo must read first.
-- **How we work here:** mode (the hot branch, `main` by default; GitHub mode if opted in), backup (`git push` after
-  committing, or none), commit scopes beyond workspace folders, stop-list additions (a shared GPU
-  protocol, read-only data, cost limits).
-- **Packages:** the ownership map (code-organization skill), or a link to `docs/code-organization.md`.
-- **Layout and toolchain:** only where the repo differs from the toolchain skill.
-- **Commands** and **Rules** that are this repo's own.
+Use the `agents-doctor` skill: it holds the policy (what the root `AGENTS.md` says and in which
+order, nested files, `CLAUDE.md` as `@AGENTS.md`, the line budget) and the template. Rename any
+root script that is off the command contract (toolchain skill, `references/commands.md`) in the
+same pass, everywhere it is named.
 
 ## 3. Devnotes
 

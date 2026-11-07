@@ -38,12 +38,14 @@ docs/                      principles and adoption, for people and for refining 
 | `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage; bump policy |
 | `cli-feature`       | CLI tools and commands: gunshi (TS), cyclopts (Python), help, version, exit codes |
 | `publish`           | Version and release: apply changesets, version commits and tags, destinations |
+| `agents-doctor`     | A repo's AGENTS.md files on policy: the bootstrap, budget, one home per fact (Sonnet) |
 
 ## How we work here
 
 - Work loop; the hot branch is `main`. No remote: this repo does not use GitHub.
-- Toolchain: Vite+ and Yarn for `packages/` (the `toolchain` skill; Node 24). `yarn check` is
-  `vp check` plus code-rules on this repo; `yarn test` is vitest. Markdown is formatted by hand, so
+- Toolchain: Vite+ and Yarn for `packages/` (the `toolchain` skill; Node 24). `yarn fmt` fixes
+  what it can; `yarn check` is `vp check` plus code-rules and pkg-doctor; `yarn test` is vitest
+  (one package: `yarn vp test run packages/<name>`). Markdown is formatted by hand, so
   for a skill change step 3 also means reading it end to end and checking its links resolve.
 - Commit scopes: the skill or package folder name (`work-loop`, `code-rules`...), `devnotes`,
   `repo`; `docs/` changes use `docs` as the type with no scope (`docs: ...`).
@@ -75,7 +77,8 @@ Shared packages reach customers through `yarn link` (the `toolchain` skill).
   what does not goes in `docs/field-notes.md`, and a lesson that changes a skill says so.
 - **Trust the agent.** Skills lead with the happy path and give the reason beside each caution.
 - **Changing a skill changes every customer at once.** Note behavior changes in the log, and in
-  the ticket of any customer they affect.
+  the ticket of any customer they affect. A change to the command contract or the workflow also
+  means an `agents-doctor` pass on each customer.
 - **General here, specific there.** What holds for every repo goes in a skill. What is true of one
   repo (its ownership map, its GPU protocol, its extra stop-list items) stays in that repo's
   `AGENTS.md`.
