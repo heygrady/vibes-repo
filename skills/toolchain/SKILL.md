@@ -54,13 +54,22 @@ each tool sure of what it owns.
   **explicitly** in `[tool.uv.workspace].members` (globs would catch node folders), and each is
   also a root dependency with `{ workspace = true }` in `[tool.uv.sources]`, so `uv sync` installs
   them all. The root itself is `package = false`.
-- Each member: `pyproject.toml`, code in `src/<module>/`, tests in `tests/`, build backend
+- Each member: `pyproject.toml`, code in `src/<module>/`, tests in `tests/` (see Tests), build backend
   `uv_build`.
 - Ruff (lint and format), ty (types) and pytest are root dev dependencies
   (`[dependency-groups].dev`). Shared settings in the root `pyproject.toml`: line length 100,
   `--import-mode=importlib` for pytest, `.archive`, `.devnotes`, `.local`, `node_modules` excluded.
 - Run Python through uv (`uv run pytest`, `uv run python -m <module>`) and add dependencies with
   `uv add`: a bare `python` or `pip install` lands outside the workspace's environment.
+
+## Tests
+
+One place, every workspace, both languages: a `tests/` folder at the workspace root that mirrors
+`src/`. `src/foo/bar.ts` is tested in `tests/foo/bar.test.ts`; `src/<module>/foo/bar.py` in
+`tests/foo/test_bar.py`. Shared fixtures sit beside the tests (`tests/fixtures.ts`,
+`tests/conftest.py`). Not `test/`, `__tests__/` or next to the code: tests next to the code end
+up on the export path and in builds, and one consistent place is easiest for every agent to find.
+Python tests import the package by name. `pkg-doctor fix` moves stray tests into `tests/`.
 
 ## Root commands
 
