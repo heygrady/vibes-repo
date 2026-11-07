@@ -126,7 +126,9 @@ describe("disabled and lease", () => {
     );
     expect(exitCode).toBeUndefined();
     expect(decision).toMatchObject({ kind: "queue", notice: expect.stringMatching(/on lease/) });
-    expect(lines).toEqual(["train: note: worker:5090 is on lease and may go away (vibes.json lease)"]);
+    expect(lines).toEqual([
+      "train: note: worker:5090 is on lease and may go away (vibes.json lease)",
+    ]);
   });
 });
 
