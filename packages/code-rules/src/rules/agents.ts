@@ -109,7 +109,7 @@ function checkLinks(root: string, file: AgentsFile): Violation[] {
 }
 
 /** Text inside backticks and fenced blocks: where commands are written. */
-function codeText(text: string): string[] {
+export function codeText(text: string): string[] {
   const fenced = [...text.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map((m) => m[1] ?? "");
   const prose = text.replace(/^```[^\n]*\n[\s\S]*?^```/gm, "");
   const spans = [...prose.matchAll(/`([^`\n]+)`/g)].map((m) => m[1] ?? "");

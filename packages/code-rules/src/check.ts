@@ -9,6 +9,7 @@ import {
   checkEntryFiles,
   checkImports,
   checkOwnership,
+  checkRootScripts,
   checkSingleModuleFolders,
   checkSize,
   findAgentsFiles,
@@ -45,6 +46,7 @@ export function scanRepo(root: string, config: CodeRulesConfig = loadConfig(root
     ...checkDependencies(workspaces),
     ...checkOwnership(workspaces, doc, docPath),
     ...checkAgentsFiles(root, findAgentsFiles(root, gitVisible(root))),
+    ...checkRootScripts(root),
   ];
   return { violations, files, workspaces, ownershipDoc: docPath };
 }

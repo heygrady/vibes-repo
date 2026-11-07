@@ -30,6 +30,7 @@ export const RULES: readonly string[] = [
   "dependency-direction",
   "ownership-map",
   "agents-md",
+  "root-scripts",
 ];
 
 const ENTRIES_KEY = "files";
