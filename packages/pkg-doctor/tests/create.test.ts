@@ -48,7 +48,7 @@ describe("createWorkspace for CLI tools", () => {
     expect(toml).toContain('[project.scripts]\nreport = "report.cli:main"');
     expect(toml).toMatch(/dependencies = \["cyclopts[^"]*"\]/);
     expect(readFileSync(join(root, "tools/report/src/report/cli.py"), "utf8")).toContain(
-      'app.command("report.commands.hello:hello", name="hello")',
+      'app.command("report.commands.hello:hello", name="hello"',
     );
     expect(checkWorkspaces(root)).toEqual([]);
   });

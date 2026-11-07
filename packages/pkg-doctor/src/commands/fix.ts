@@ -2,7 +2,7 @@ import { define } from "gunshi";
 import { checkWorkspaces } from "../check.ts";
 import { formatFindings } from "../finding.ts";
 import { fixWorkspaces } from "../fix.ts";
-import { folders, refuseMissing } from "./check.ts";
+import { folders, refuseMissing } from "./folders.ts";
 
 export default define({
   args: { folders },
