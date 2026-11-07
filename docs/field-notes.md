@@ -177,3 +177,21 @@ changed a skill says which.
 - A brief asked board-upkeep to quote the owner's filter in all 13 survey tickets; the delegate rightly called it noise. Quote a decision once, in its record, and link to it.
 
 - Three commit passes reported "the skill does not say where a cross-repo report goes" while two places said it. Low-effort agents doubt an instruction that looks like an oversight (leaving a file uncommitted); say plainly that it is by design.
+
+## 2026-11-06: diagnostics triaged, narrowed and given a retention rule
+
+- Owner: "decide if we still want those diagnostic reports or if they are no longer finding useful
+  stuff ... update the policies to keep the reports from getting out of hand"; earlier, "don't add
+  ceremony where we write something no one will ever care to read."
+- *Where they paid off:* working agents and skill-driven delegates on skills new that day.
+  Six test-doctor passes gave that skill about ten changes; one package-doctor pass gave the
+  exemption shape, the deep-import fix and pkg-doctor's virtual-member hint; a Haiku pass found
+  another agent's staged files leaking into its commit (`git commit -- <paths>` now). Nothing else
+  would have surfaced these: the agents' final reports go to a caller who is not editing skills.
+- *Where they were noise:* commit and board passes, 14 of 25 reports. Mostly "it just worked" and
+  the same three questions repeated across passes, answered once in the skill the first time.
+- *Decided:* keep them, written only when a skill got in the way; ceremony passes report back to
+  their caller instead. `.devnotes/reports/` holds only open reports: each is fixed, ticketed,
+  folded here or closed with no change, then deleted (git history keeps it). An agent changing a
+  skill reads the reports that name it; past about ten, the next session triages. All 25 deleted
+  in this pass (`261106-workflow-diagnostics-triage`).
