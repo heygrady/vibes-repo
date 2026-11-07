@@ -63,3 +63,19 @@ changed a skill says which.
   let a later pass catch a stray broken link.
 - *Push is easy to drop.* Haiku correctly does not push; the coordinator has to remember the
   backup push after the commit pass.
+
+## 2026-11-06: third pass, the commit contract and code-rules
+
+- *The brief names the skill.* Owner: "Use the commit-everything skill to get everything committed
+  using atomic conventional commits by package." The skill now opens with the situation (any
+  number of agents in any state), the promise (everything committed, by package, good enough,
+  nothing moved) and the edges. Commits need only the code; intent lives in `.devnotes/`. Grouping
+  stops at whole files: no surgical splitting inside a file. Small files keep collisions rare.
+- *code-rules through `yarn link`.* `yarn link` alone writes only a `resolutions` entry with a
+  `portal:` path; the customer also needs a devDependency (`"@heygrady/code-rules": "*"`) and
+  `--private` for a private package. Node runs the linked `.ts` bin fine (the link resolves outside
+  `node_modules`). The CLI checks the directory it runs in.
+- *First run in football-scans:* 5 errors (4 deep imports into `corpus_units` and
+  `keyed_sources`, one 601-line test file), 13 warnings. Imports fixed by widening the two entry
+  files; the test file exempted with a reason until block-store is quiet. Gap: `tools/rented-gpu`
+  is scripts without a manifest, so the check does not see its two largest files.
