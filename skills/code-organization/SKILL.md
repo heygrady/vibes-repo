@@ -86,6 +86,8 @@ adds a hop without adding meaning.
 **Entry files gather; they do not implement.** `src/index.ts` and a package's `__init__.py` are its
 public surface: explicit, named re-exports of what other workspaces may use. Keep code out of
 them and name each export (rather than `export * from`), so the surface stays a deliberate list.
+A top-level `__init__.py` of imports plus `__all__` is exactly right; code-rules' `re-exports`
+warning fires only when it holds more than that.
 Everywhere else, import from the module that owns a thing rather than re-exporting it
 (`import { x }; export { x }` included): that keeps the import graph readable.
 
