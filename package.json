@@ -7,11 +7,11 @@
   ],
   "type": "module",
   "scripts": {
+    "fmt": "vp check --fix",
     "check": "vp check && yarn check:rules && yarn check:packages",
     "check:rules": "code-rules",
-    "test": "vp test run",
-    "format": "vp fmt",
     "check:packages": "pkg-doctor",
+    "test": "vp test run",
     "test:slow": "SLOW_TESTS=1 vp test run --passWithNoTests"
   },
   "devDependencies": {
