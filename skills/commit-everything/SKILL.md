@@ -33,9 +33,9 @@ history through your commits too. A fresh agent or one reused from last time wor
    then `git status --short` and `git diff --stat`.
 2. **Format.** `yarn format` (or the repo's command). Always safe, on any file.
 3. **Check and test.** `yarn check`, then `yarn test`, every pass that includes anything other
-   than Markdown: other agents' code is in the tree too, and this is often its first check. Tidy what is quick and clear (an autofix,
-   an unused import). Leave anything that needs its author's intent and mention it in your report.
-   Red work gets committed as it is.
+   than Markdown: other agents' code is in the tree too, and this is often its first check. Tidy
+   what is quick and clear (an autofix, an unused import). Leave anything that needs its author's
+   intent and mention it in your report. Red work gets committed as it is.
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`) gets its own
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
    formatting pass). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
@@ -64,5 +64,5 @@ history through your commits too. A fresh agent or one reused from last time wor
 ## Diagnostics
 
 If the repo's `AGENTS.md` says `Diagnostics: on`, the pass is not done until you have written the
-diagnostic turn's report (a few lines is fine)
+diagnostic turn's report, even a few lines
 ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
