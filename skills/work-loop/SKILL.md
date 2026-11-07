@@ -105,6 +105,10 @@ your branch.
   commands: the `toolchain` skill.
 - **Side quests:** a discovery that does not block the work (a bug elsewhere, an idea, a cleanup)
   is fixed now if it is quick; otherwise it becomes a ticket linked from yours, and you keep going.
+  Write down what you are questing about before you start: a log line or your ticket's log. A
+  tool or fix touches only what its errors name, or says first exactly what else it will change.
+  A side quest that was aligned, on policy and done well is a good thing, even unplanned: record
+  it after the fact (ticket, log, commit) and nobody unwinds it.
 - Commit as you go when a piece stands on its own, or leave it all for step 6. Both are fine.
 - Throwaway output goes in the repo's scratch area, never loose in the tree. A result that matters
   does not live only in scratch.
