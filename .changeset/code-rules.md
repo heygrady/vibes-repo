@@ -4,6 +4,7 @@
 
 Commits to packages/code-rules since the start, kept by vibes-publish:
 
+- fix(code-rules): accept release:destinations as a contract script (a10c39f)
 - feat(code-rules): add links rule for cross-repo references (ad1d7ed)
 - feat(code-rules): check root script fan-out (e545f52)
 - fix(code-rules): allow imports and name lists in entry files (a3ab4dd)
