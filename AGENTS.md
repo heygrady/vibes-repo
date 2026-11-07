@@ -32,15 +32,25 @@ docs/                      principles and adoption, for people and for refining 
 ## How we work here
 
 - Work loop, trunk mode. No remote: this repo does not use GitHub.
-- No toolchain yet: there is no code to check. Step 3 is reading the changed skill end to end and
-  checking its links resolve. The toolchain arrives with the first shared package.
-- Commit scopes: the skill folder name (`work-loop`, `toolchain`...), `docs`, `devnotes`, `repo`.
+- Toolchain: Vite+ and Yarn for `packages/` (the `toolchain` skill; Node 24). `yarn check` is
+  `vp check` plus code-rules on this repo; `yarn test` is vitest. Markdown is formatted by hand, so
+  for a skill change step 3 also means reading it end to end and checking its links resolve.
+- Commit scopes: the skill or package folder name (`work-loop`, `code-rules`...), `devnotes`,
+  `repo`; `docs/` changes use `docs` as the type with no scope (`docs: ...`).
 
 ## Not Claude?
 
 Codex, agy and other agents: the skills are in `.agents/skills/` and this file is your entry
 point. When you first open this repo, add a line to today's log saying whether the skills loaded
 for you. Nothing else is needed; there are no per-agent adapters.
+
+## Packages
+
+| Workspace             | Owns                                                              | May depend on |
+| --------------------- | ----------------------------------------------------------------- | ------------- |
+| `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`) | —             |
+
+Shared packages reach customers through `yarn link` (the `toolchain` skill).
 
 ## Rules
 
