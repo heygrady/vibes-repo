@@ -50,7 +50,14 @@ This skill is the policy and the workflow around them.
 - **In a repo that collaborates or runs GitHub workflows** (stock-vibes, neat-js, blog), `main`
   never depends on a link: other people and CI cannot resolve it. Needing a link there is the
   signal to cut a branch (work-loop, GitHub mode); the branch merges when the linked packages
-  are published and the link is swapped for the published version.
+  are published and the link is swapped for the published version. That includes vibes-repo's
+  own tools: such a repo pins them from GitHub Packages on `main` and links them only on a
+  branch.
+- **The GitHub Packages path for a collaborating repo:** the owner publishes (private); each
+  package's settings grant the consuming repo Actions access, so its CI's `GITHUB_TOKEN`
+  installs it; each collaborator has read on the owner repo (packages inherit it) and a classic
+  `read:packages` token in `~/.yarnrc.yml`. The consumer's docs list these
+  (work-loop `references/github-mode.md`, Access for collaborators).
 - **Link a package with what it depends on in its repo** (TS: Yarn's `Workspace not found`
   trap). uv resolves a member's own workspace siblings for you.
 - **Unlinking is pinning**: `pkg-doctor pin <name>` puts the published form in the link's place,
@@ -119,8 +126,9 @@ the reason printed (publish skill, The stages): its versions and tags are local.
   bridge. Adding one is the owner's call (stop list: outward-facing), so it goes in the repo's
   ticket as a question.
 
-vibes-repo's own tools (code-rules, pkg-doctor, git-hooks, publish) are the standing exception:
-linked into every customer (`docs/adopting.md`), not listed by `pkg-doctor links`.
+vibes-repo's own tools (code-rules, pkg-doctor, git-hooks, publish, vibes-config) are the
+standing exception: linked into every hot-branch customer (`docs/adopting.md`), not listed by
+`pkg-doctor links`. A GitHub-mode customer pins them instead (above).
 
 ## Tickets: one home per fact
 
