@@ -18,8 +18,10 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
   [field notes](../../docs/field-notes.md).
 - Tone pass on `code-organization` and `toolchain` done 2026-11-06
   ([261106-workflow-skill-tone-pass](../tickets/closed/261106-workflow-skill-tone-pass.md)).
-- Next (owner's order): rebase stock-vibes' GitHub flow
-  ([261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md)), then survey.
+- Opt-in diagnostic turn (work-loop step 8, `references/diagnostics.md`, reports in
+  `.devnotes/reports/`), turned on in football-scans. Owner: "Diagnostics is opt in but it's the best
+  way to improve the policy."
+- stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](../tickets/parked/261106-adoption-stock-vibes.md)); the repo survey is next.
 
 ## Proven, not yet integrated
 
@@ -28,6 +30,6 @@ None yet.
 ## Backlog
 
 - GitHub mode refined from stock-vibes' practice
-  ([261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md)).
+  ([261106-adoption-stock-vibes](../tickets/parked/261106-adoption-stock-vibes.md)).
 - Ideas worth borrowing from tone-studio (`work-session` scoped sessions, `spike-workflow`)
   ([261106-adoption-survey](../tickets/open/261106-adoption-survey.md)).

@@ -11,21 +11,23 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
 
 ## Now
 
-- code-rules ported to `packages/code-rules`; football-scans runs it via yarn link. Only the
-  stock-vibes switch remains
-  ([261106-standards-code-rules](../tickets/open/261106-standards-code-rules.md)). Python sharing
-  stays parked.
+- `packages/pkg-doctor`: manypkg-style workspace policy for Yarn + uv (check, fix, new); in this
+  repo's `yarn check`. It caught the setuptools trap: a uv member with no build backend and no
+  `[tool.uv] package = false` breaks `uv sync` once the root depends on it. Skills `package-doctor`
+  (with `references/migrations.md`) and `package-create` use it.
+- code-rules ported to `packages/code-rules`; football-scans runs it via yarn link. Ticket closed;
+  the stock-vibes switch moved to the parked rebase ticket. Python sharing stays parked.
 - Skills drafted 2026-11-06 from stock-vibes' `docs/code-organization.md` and `docs/development.md`
   and football-scans' toolchain.
 
 ## Proven, not yet integrated
 
-- `packages/code-rules` runs in football-scans; stock-vibes still has its own copy
-  ([261106-standards-code-rules](../tickets/open/261106-standards-code-rules.md)).
+- `packages/code-rules` runs in football-scans; stock-vibes keeps its own copy until
+  [261106-adoption-stock-vibes](../tickets/parked/261106-adoption-stock-vibes.md) unparks.
 
 ## Backlog
 
-- [261106-standards-code-rules](../tickets/open/261106-standards-code-rules.md): code-rules as the
+- [261106-standards-code-rules](../tickets/closed/261106-standards-code-rules.md): code-rules as the
   first shared package; gives this repo its toolchain.
 - [261106-standards-python-sharing](../tickets/parked/261106-standards-python-sharing.md): how a
   Python package is shared across repos (parked until one is needed).
