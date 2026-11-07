@@ -42,6 +42,9 @@ domain rules; they move into AGENTS.md word for word.
 - [ ] 6. Boundary tickets filed in tecmo (plan section 3): Python public surfaces and
       `lifecycle.ts` open; the broad ones parked with reopen conditions.
 - [ ] 8. Command contract rename (repo job, own pass; see the 2026-11-07 log line below).
+      2026-11-07: the rename now also includes the CI contract names: keep `lint` (`lint:ts`,
+      `lint:py`) and `fmt:check` as their own tasks beside `check` rather than folding them in
+      (toolchain skill, `references/commands.md`, The CI contract).
 - [ ] 7. One week of normal work in tecmo under loose mode; friction fed back to
       261106-standards-legacy-mode or new tickets; Customers row in `docs/adopting.md`.
 
