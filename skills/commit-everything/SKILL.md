@@ -54,8 +54,10 @@ history through your commits too. A fresh agent or one reused from last time wor
    started with, or `default effort` if you were not told.
 6. **Commit only your paths:** `git add <paths>` (always first: a new file is unknown to
    `git commit -- <path>` until added), then `git commit -m "..." -- <paths>`. Naming
-   the paths keeps anything another agent has staged out of your commit. A rename (a ticket
-   `git mv`'d to `closed/`) needs both paths: `git commit -- <old> <new>`. Repeat until
+   the paths keeps anything another agent has staged out of your commit. A rename already
+   staged (`R` in `git status`, a ticket `git mv`'d to `closed/`): leave the old path out of
+   `git add` (it fails there, the file is gone) but name both in the commit,
+   `git commit -m "..." -- <old> <new>`. Repeat until
    `git status --short` is empty.
    The hooks run on each commit: they format what you stage (a `style(<scope>): format` commit
    follows yours) and print a few `vibes-hooks:` lines for the check and the fast tests. Read
