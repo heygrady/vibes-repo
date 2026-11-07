@@ -110,3 +110,14 @@ changed a skill says which.
 - *Diagnostics turned on in football-scans:* every agent files a report in `.devnotes/reports/`
   here after each task. Owner: "Diagnostics is opt in but it's the best way to improve the
   policy, as it's right now not imagining every real world use case."
+
+## 2026-11-06: sixth pass, triage and set-it-and-forget-it
+
+- Owner: red is usually a normal goof, so **just fix it**; ticket what is hot onto the track that
+  holds it; raise the alarm only when it is broken for real. Written into work-loop step 3 and
+  `references/triage.md`, with a short test audit for your own tests.
+- What it corrected: I had deferred the rented-gpu splits correctly (two live GPU jobs load the
+  files) but treated "who will pick it up" as my problem. The answer is a bullet in the holding
+  track's Now (paddle-ocr here); its agent sees it at its own board ceremony. No watchers.
+- Diagnostic reports keep paying off: a Haiku commit pass flagged the missing scope for skill
+  links and the unstated trailer effort, both fixed in commit-everything the same hour.
