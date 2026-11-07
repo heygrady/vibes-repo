@@ -39,7 +39,7 @@ finish publishes.
    and tag per package, not one for the run.
 5. **Release.** `yarn vibes-publish release`. It tags anything untagged, runs the root
    `release:destinations` script if the repo has one, and pushes when `vibes.json` says
-   `publish.push: true` (football-scans pushes `main` as a backup; vibes-repo has no remote;
+   `publish.push: true` (football-scans and vibes-repo push `main` as a private backup;
    `--push` or `--no-push` overrides it for one run). What reaches
    another repo (the `cross-repo` skill):
    - **TS packages** another repo uses go to GitHub Packages from `release:destinations`
