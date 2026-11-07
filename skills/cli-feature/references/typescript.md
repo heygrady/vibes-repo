@@ -1,7 +1,7 @@
 # TypeScript CLIs: gunshi
 
 gunshi `^0.37.3` (no dependencies, about 120 KB, Node 22+). Runs from `.ts` source like every
-package here: the bin is `./src/cli.ts`, Node strips the types, Deno and Vite read the same file.
+package here: the bin is `./src/cli.ts`, Node strips the types, Vite reads the same file.
 
 ## Why gunshi, not citty
 
