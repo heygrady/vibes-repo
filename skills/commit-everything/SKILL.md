@@ -32,7 +32,8 @@ history through your commits too. A fresh agent or one reused from last time wor
 1. **Look.** Skim the repo's `AGENTS.md` for commit scopes and the format/check/test commands,
    then `git status --short` and `git diff --stat`.
 2. **Format.** `yarn format` (or the repo's command). Always safe, on any file.
-3. **Check and test.** `yarn check`, then `yarn test`. Tidy what is quick and clear (an autofix,
+3. **Check and test.** `yarn check`, then `yarn test`, every pass that includes anything other
+   than Markdown: other agents' code is in the tree too, and this is often its first check. Tidy what is quick and clear (an autofix,
    an unused import). Leave anything that needs its author's intent and mention it in your report.
    Red work gets committed as it is.
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`) gets its own
@@ -62,5 +63,6 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 ## Diagnostics
 
-If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+If the repo's `AGENTS.md` says `Diagnostics: on`, the pass is not done until you have written the
+diagnostic turn's report (a few lines is fine)
 ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
