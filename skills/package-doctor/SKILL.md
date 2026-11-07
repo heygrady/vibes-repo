@@ -20,6 +20,8 @@ calmly, without changing what the code does.
 3. **Work through the rest** with the matching migration in
    [references/migrations.md](references/migrations.md): no manifest, flat Python layout, missing
    build backend, TS entry and exports, tests and README.
+   Tests live in `tests/`, mirroring `src/` (toolchain skill, Tests); `pkg-doctor fix` moves
+   stray ones, and a Python test it leaves (relative imports) needs its imports by package name.
 4. **Ownership map.** The package has a row in the repo's map (`AGENTS.md` or
    `docs/code-organization.md`): what it owns, what it may depend on.
 5. **Up to date** means it also matches what its siblings do now: the same build backend, the same
