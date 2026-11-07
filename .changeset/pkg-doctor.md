@@ -4,5 +4,6 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- feat(pkg-doctor): add new --dry-run and --list; fix CLI flag parsing (2e0a470)
 - feat(pkg-doctor): warn on missing docs/ and scaffold docs in new workspaces (4a23847)
 - feat(pkg-doctor): add workspace policy checker with check, fix and new (ece0ba2)
