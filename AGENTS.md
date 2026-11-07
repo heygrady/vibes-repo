@@ -39,6 +39,7 @@ docs/                      principles and adoption, for people and for refining 
 | `cli-feature`       | CLI tools and commands: gunshi (TS), cyclopts (Python), help, version, exit codes |
 | `publish`           | Version and release: apply changesets, version commits and tags, destinations |
 | `agents-doctor`     | A repo's AGENTS.md files on policy: the bootstrap, budget, one home per fact (Sonnet) |
+| `repo-create`       | A new repo from the text-geometry template: `pkg-doctor new-repo`, then the judgment steps |
 
 ## How we work here
 
@@ -62,7 +63,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | Workspace             | Owns                                                              | May depend on |
 | --------------------- | ----------------------------------------------------------------- | ------------- |
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`), and loose mode's baseline and `off` primitives | —             |
-| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout; `fix` and `new` (`pkg-doctor`) | code-rules |
+| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout; `fix`, `new` and `new-repo` (`pkg-doctor`) | code-rules |
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | publish |
 | `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | —   |
 
