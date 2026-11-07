@@ -39,3 +39,21 @@ changed a skill says which.
 - Codex loading the per-skill symlinks is still pending. Claude Code is confirmed: it loaded them
   from football-scans' `.agents/skills/` mid-session
   (`.devnotes/tickets/open/261106-adoption-skill-links-load.md`).
+
+## 2026-11-06: second pass, ceremony delegated
+
+**Works**
+
+- *The bare one-line brief.* Haiku given only "get everything in this repo committed using atomic
+  conventional commits by package" found `commit-everything` itself, ran format/check/test and
+  made clean commits in both repos (2 in football-scans, 6 here). Briefs can stay one line.
+- *Sonnet board upkeep from a short brief*, in parallel across two repos, about 20 s each; no
+  collisions with other agents' devnotes edits.
+- *Claude Code loads per-skill symlinks* and picks up new ones mid-session.
+
+**Does not work (yet)**
+
+- *Partial link checks.* The Sonnet upkeep agent checked only the links it wrote; the coordinator
+  ran the full check. Fine as a split for now: the coordinator owns verification.
+- *Push is easy to drop.* Haiku correctly does not push; the coordinator has to remember the
+  backup push after the commit pass.
