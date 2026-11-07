@@ -1,6 +1,6 @@
 ---
 name: publish
-description: Publish packages in a vibes-style repo - version (apply the changesets kept from conventional commits: bumps, CHANGELOGs, one chore(version) commit and a <folder>@<version> tag per package) then release (tags, the repo's destinations, a push only where the repo pushes) - as part of branch finishing. Use when the owner says something is ready to release ("the v9 corpus is ready", "release the vNext block-type model"), when asked to "publish", "version the packages", "cut a release" or "bump the versions", or to read what the next versions would be.
+description: Publish packages in a vibes-style repo - version (apply the changesets kept from conventional commits: bumps, CHANGELOGs, a chore(version) commit and a <folder>@<version> tag per package) then release (tags, the repo's destinations, a push only where the repo pushes) - as part of branch finishing. Use when the owner says something is ready to release ("the v9 corpus is ready", "release the vNext block-type model"), when asked to "publish", "version the packages", "cut a release" or "bump the versions", or to read what the next versions would be.
 ---
 
 # Publish
@@ -34,8 +34,9 @@ finish publishes.
 3. **It is a repo job.** One line in today's log: `- REPO JOB: publish, HH:MM, about 1 min.`
    It touches every versioned package's manifest and CHANGELOG at once.
 4. **Version.** `yarn vibes-publish version`: per package the manifest version, a CHANGELOG
-   section, `uv.lock` for a uv member, the used changesets removed, one
-   `chore(version): <folder>@<version>` commit and an annotated tag `<folder>@<version>`.
+   section, `uv.lock` for a uv member, the used changesets removed, then its own
+   `chore(version): <folder>@<version>` commit and annotated tag `<folder>@<version>`: one commit
+   and tag per package, not one for the run.
 5. **Release.** `yarn vibes-publish release`, plus `--push` in a repo whose `AGENTS.md` says it
    pushes (football-scans pushes `main` as a backup; vibes-repo has no remote). It tags anything
    untagged and runs the root `release:destinations` script if the repo has one.
@@ -61,6 +62,10 @@ The action opens a "version packages" PR; merging it is the release.
 - **Kept changesets** (`.changeset/<folder>.md`, `.changeset/python/<folder>.md`) are rewritten
   from git; editing them does nothing lasting. Out of date (a hook skipped)? `yarn vibes-publish
   changeset`, or nothing at all: the version step recomputes from git.
+- **Every package is tagged, private ones included.** `.changeset/config.json` carries
+  `"privatePackages": { "version": true, "tag": true }`; copy it from vibes-repo (it is the
+  template) and never leave `tag` false. Version numbers come only from conventional commits
+  through changesets: never hand-set one in a manifest.
 - **A bad version** is fixed by a new one, never by moving a tag or rewriting a commit.
 - Tags are local until a push; `--follow-tags` pushes only annotated tags on the pushed branch.
 
