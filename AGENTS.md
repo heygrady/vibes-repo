@@ -23,15 +23,16 @@ docs/                      principles and adoption, for people and for refining 
 
 | Skill               | For                                                                  |
 | ------------------- | -------------------------------------------------------------------- |
-| `work-loop`         | Ticket to final report; approval and the stop list; trunk or worktree |
+| `work-loop`         | Ticket to final report; approval and the stop list; hot branch, repo jobs |
 | `commit-everything` | The finish: whole tree, atomic conventional commits by package (Haiku) |
 | `board-upkeep`      | Tickets, board, track Now and today's log from a short brief (Sonnet)  |
+| `split-file`        | Breaking a file over the line into named modules, as a repo job (Sonnet) |
 | `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
 | `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage             |
 
 ## How we work here
 
-- Work loop, trunk mode. No remote: this repo does not use GitHub.
+- Work loop; the hot branch is `main`. No remote: this repo does not use GitHub.
 - Toolchain: Vite+ and Yarn for `packages/` (the `toolchain` skill; Node 24). `yarn check` is
   `vp check` plus code-rules on this repo; `yarn test` is vitest. Markdown is formatted by hand, so
   for a skill change step 3 also means reading it end to end and checking its links resolve.
