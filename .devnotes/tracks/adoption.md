@@ -12,9 +12,9 @@ feedback. The customer list is in [docs/adopting.md](../../docs/adopting.md).
 
 - **Schedule.** Owner (2026-11-06): "Today: football-scans and text-geometry. Tomorrow (next):
   stock-vibes. Next week (future): blog, tecmo <-- tecmo is a heavy lift."
-  - Today: football-scans (adopted) and
-    [text-geometry](../tickets/open/261106-adoption-text-geometry-template.md), the repo template,
-    with its first practice publish.
+  - Done today: football-scans and
+    [text-geometry](../tickets/closed/261106-adoption-text-geometry-template.md) (the repo template;
+    first practice publish 0.2.0 there).
   - Next: [stock-vibes](../tickets/open/261106-adoption-stock-vibes.md), keeping its GitHub mode.
   - Future: blog, then tecmo-super-bowl (a heavy lift: plan the legacy clean-up first).
 - football-scans adopted 2026-11-06
@@ -24,7 +24,7 @@ feedback. The customer list is in [docs/adopting.md](../../docs/adopting.md).
   ([261106-adoption-skill-links-load](../tickets/closed/261106-adoption-skill-links-load.md)).
 - Focus is football-scans. stock-vibes rebase parked ("Eventually"; inspiration only):
   [261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md).
-- Survey closed; the owner's decisions are in `.devnotes/projects/01-repo-survey/README.md` ("Owner decisions"). Next: [261106-adoption-text-geometry-template](../tickets/open/261106-adoption-text-geometry-template.md), text-geometry as the repo template.
+- Survey closed; the owner's decisions are in `.devnotes/projects/01-repo-survey/README.md` ("Owner decisions"). text-geometry is done (closed). Next: stock-vibes.
 - Adopt later, only as re-activated: neat-js, hexagonoids, blog (the owner publishes and maintains only these). tecmo-super-bowl likely next but needs planning for legacy violations; not now.
 
 ## Proven, not yet integrated
@@ -35,4 +35,3 @@ None yet.
 
 - [261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md): rebase stock-vibes
   on the standard, keeping its GitHub mode.
-- [261106-adoption-text-geometry-template](../tickets/open/261106-adoption-text-geometry-template.md): adopt the standard in text-geometry and make it the template.

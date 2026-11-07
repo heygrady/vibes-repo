@@ -1,6 +1,6 @@
 ---
 title: Adopt the standard in text-geometry and make it the repo template
-status: open
+status: closed
 track: adoption
 created: 2026-11-06
 updated: 2026-11-06
@@ -13,10 +13,11 @@ Tests (owner): "effective documentation -- capture enough that it's useful"; "av
 
 ## Done when
 
-- [ ] text-geometry on the standard: skills linked, AGENTS.md, code-rules, pkg-doctor, git-hooks, publish.
-- [ ] docs/adopting.md says new repos start from text-geometry.
-- [ ] `pkg-doctor new --dry-run` and template listing decided or added.
+- [x] text-geometry on the standard: skills linked, AGENTS.md, code-rules, pkg-doctor, git-hooks, publish.
+- [x] docs/adopting.md says new repos start from text-geometry.
+- [x] `pkg-doctor new --dry-run` and template listing decided or added.
 
 ## Log
 
 - 2026-11-06: filed from the owner's decisions on [the survey](../../projects/01-repo-survey/README.md).
+- 2026-11-06: Done. text-geometry is on the standard (AGENTS.md + CLAUDE.md, skill links, code-rules, pkg-doctor, git-hooks and publish linked, hooks, changesets, test tiers in one root vite.config.ts, `Diagnostics: on`, standard devnotes); its own ticket is `text-geometry/.devnotes/tickets/closed/261106-repo-vibes-standard.md`. Fixed a real `formatAsciiBox` bug in both examples. `docs/adopting.md` gained "Start a new repo" and a Customers row. `pkg-doctor new --dry-run` and `--list` added; decided no template folders (`new` keeps generating a skeleton in code; the examples show filled-in packages); also fixed the CLI dropping a positional after a bare flag. code-rules hint now names AGENTS.md when no ownership doc exists. First practice publish in text-geometry: all four examples 0.1.0 -> 0.2.0, surfaced and fixed two publish bugs (local-date CHANGELOG, node deno.json version). Owner: "Practice on text-geometry where it won't be disruptive."
