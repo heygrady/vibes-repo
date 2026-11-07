@@ -8,18 +8,28 @@ description: The portable monorepo rigging used across vibes-style repos - Vite+
 One layout and one set of commands for TypeScript and Python in the same repo. A repo's
 `AGENTS.md` lists where it differs (versions, extra checkers like Deno).
 
+## The happy path
+
+- New machine or fresh clone: `yarn && uv sync`, then `yarn check && yarn test`.
+- While working: `yarn format` whenever you like (it is always safe), `yarn check` and
+  `yarn test` before you finish.
+- Run tools through the repo: `yarn <bin>` or `yarn workspace <name> <script>` for node, `uv run
+  <cmd>` for Python. That way you get the repo's pinned versions and config.
+- New package: `yarn new` if the repo has it, otherwise "Adding a workspace" below.
+
 ## Layout
 
 ```text
 apps/       runnable things: web apps, services, CLIs that compose domains
 packages/   libraries, one domain each (code-organization skill)
-tools/      repo tooling and job CLIs; never imported by apps or packages
+tools/      repo tooling and job CLIs; apps and packages don't import them
 .local/     gitignored: cache/, scratch/, data/ (below)
 .archive    gitignored symlink to bulk storage on another drive, when the repo needs one
 ```
 
 Every folder under `apps/`, `packages/` and `tools/` is **either** a node workspace
-(`package.json`) **or** a uv workspace member (`pyproject.toml`), never both.
+(`package.json`) **or** a uv workspace member (`pyproject.toml`). One manifest per folder keeps
+each tool sure of what it owns.
 
 ## TypeScript: Vite+ and Yarn
 
@@ -35,7 +45,8 @@ Every folder under `apps/`, `packages/` and `tools/` is **either** a node worksp
   (`vp pack` to `dist/`, swapped in through `publishConfig.exports`).
 - Each TS workspace lists `vite-plus` and `typescript` as its own devDependencies when it has its
   own scripts (Yarn only exposes a workspace's own bins).
-- Never `npx` a tool: `yarn <bin>` or `yarn workspace <name> <script>`.
+- Reach tools through Yarn (`yarn <bin>`, `yarn workspace <name> <script>`); `npx` may fetch a
+  different version with none of the repo's config.
 
 ## Python: uv, ruff, ty, pytest
 
@@ -48,8 +59,8 @@ Every folder under `apps/`, `packages/` and `tools/` is **either** a node worksp
 - Ruff (lint and format), ty (types) and pytest are root dev dependencies
   (`[dependency-groups].dev`). Shared settings in the root `pyproject.toml`: line length 100,
   `--import-mode=importlib` for pytest, `.archive`, `.devnotes`, `.local`, `node_modules` excluded.
-- Run Python through uv: `uv run pytest`, `uv run python -m <module>`. Never a bare `python` or
-  `pip install`.
+- Run Python through uv (`uv run pytest`, `uv run python -m <module>`) and add dependencies with
+  `uv add`: a bare `python` or `pip install` lands outside the workspace's environment.
 
 ## Root commands
 
