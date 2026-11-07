@@ -1,6 +1,6 @@
 ---
 name: publish
-description: Publish packages in a vibes-style repo - version (apply the changesets kept from conventional commits: bumps, CHANGELOGs, a chore(version) commit and a <folder>@<version> tag per package) then release (tags, the repo's destinations, a push only where the repo pushes) - as part of branch finishing. Use when the owner says something is ready to release ("the v9 corpus is ready", "release the vNext block-type model"), when asked to "publish", "version the packages", "cut a release" or "bump the versions", or to read what the next versions would be.
+description: Publish packages in a vibes-style repo - version (apply the changesets kept from conventional commits: bumps, CHANGELOGs, a chore(version) commit and a <folder>@<version> tag per package) then release (three stages, one per environment - local, github with an upstream, web host by CI - each run or an explicit no-op) - as part of branch finishing. Use when the owner says something is ready to release ("the v9 corpus is ready", "release the vNext block-type model"), when asked to "publish", "version the packages", "cut a release" or "bump the versions", or to read what the next versions would be.
 ---
 
 # Publish
@@ -15,7 +15,7 @@ Three words, one meaning each (owner, 2026-11-06):
 
 Nobody picks numbers. Conventional commits decide the bumps (the `toolchain` skill, Versions),
 and the commit hooks keep `.changeset/` up to date as commits land. Publishing applies what is
-already there. The flow is the same with or without GitHub, with much less ceremony locally.
+already there. The flow is the same with or without GitHub; the stages a repo lacks are no-ops (The stages).
 
 ## When
 
@@ -37,19 +37,13 @@ finish publishes.
    section, `uv.lock` for a uv member, the used changesets removed, then its own
    `chore(version): <folder>@<version>` commit and annotated tag `<folder>@<version>`: one commit
    and tag per package, not one for the run.
-5. **Release.** `yarn vibes-publish release`. It tags anything untagged, runs the root
-   `release:destinations` script if the repo has one, and pushes when `vibes.json` says
-   `publish.push: true` (football-scans and vibes-repo push `main` as a private backup;
-   `--push` or `--no-push` overrides it for one run). What reaches
-   another repo (the `cross-repo` skill):
+5. **Release.** `yarn vibes-publish release`: the stages below, each printing `run` or
+   `no-op: <reason>`. What reaches another repo (the `cross-repo` skill):
    - **TS packages** another repo uses go to GitHub Packages from `release:destinations`
-     (`yarn build && yarn workspaces foreach -A --no-private npm publish --tolerate-republish`;
-     the package setup: toolchain `references/sharing.md`). The repo opts in by having the
-     script and naming the destination in `vibes.json` `publish.destinations`; its
-     `visibility` there says whether it is public.
+     (the registry step; the package setup: toolchain `references/sharing.md`). The repo opts
+     in with `publish.strategy: "registry"` and the script.
    - **Python packages** need nothing more: the `<folder>@<version>` tag is the release, and
-     consumers pin a git source to it. In a repo with a remote, `--push` is what makes the tag
-     fetchable; without one, consumers on this machine read it from the local checkout.
+     consumers pin a git source to it once the GitHub stage has pushed it.
 6. **Log it done**, with the versions: `- REPO JOB done: publish (block-store@0.2.0, ...)`.
    A package another repo uses: hand that repo's active session the bump (`cross-repo` skill,
    Messages), unless its pointer ticket already says to bump on this version.
@@ -59,20 +53,37 @@ finish publishes.
 One package only? There is no per-package flag: everything with changes is versioned together,
 which is what changesets does too. A package that should wait is not committed to yet.
 
-## GitHub mode
+## The stages
 
-Same commands; the changesets action runs them on `main` after a PR lands
-(`work-loop/references/github-mode.md`). The workflow is in vibes-repo
+Publishing has one perspective per environment (owner, 2026-11-07), and **a stage whose
+precondition is missing is a no-op that says why**, never a silent skip (the explicit no-op
+rule: cli-feature skill). `vibes-publish release` prints every stage and step; the facts come
+from `vibes.json` `publish` and `apps` (toolchain `references/vibes-config.md`) and from git.
+
+| Stage | Runs when | Steps (each `run` or `no-op: <reason>`) |
+| --- | --- | --- |
+| **local** | always | fully committed (else it refuses); build (the root `build` script, if any); branch (a non-main branch is merged into `main`, unless it goes through a PR); tags (untagged versions); finish (the merged branch deleted) when there is no GitHub stage |
+| **github** | an upstream: `publish.remote` (default `origin`) is not `none` and exists in git, and `publish.push` is not false (default true; `--push`/`--no-push` for one run) | on `main`: push HEAD and tags; wait for CI (`gh run watch` on the pushed commit's runs, only with `.github/workflows`); registry (`release:destinations`, with `strategy: "registry"`); resync `main` (`pull --ff-only`); finish the merged branch. From a branch with `publish.prs: true`: push it, open or reuse its PR, wait for its checks, merge with a merge commit, resync `main`, delete the branch |
+| **web host** | an app in `vibes.json` `apps` with a host, the github stage ran, and the repo has workflows | nothing locally: CI deploys (the blog deploys www.heygrady.com to Firebase this way), and the github stage's CI wait covers it |
+
+So: **no upstream** is a local build, branch finishing and tags. **An upstream** adds push,
+wait for CI, resync and finish. **A web host** is deployed by CI. `publish.remote: "none"`
+opts a repo out of GitHub fully, even with a remote (by default repos use GitHub for backup and
+orchestration). In CI (the changesets action) the waits and the resync are no-ops: it does not
+wait on itself. A red CI run stops the release after the push, with `gh`'s message.
+
+**GitHub mode** (PR repos) keeps the changesets action on `main`; the workflow is in vibes-repo
 `packages/publish/docs/release.md`: `vibes-publish changeset`, then `changesets/action` with
 `version: yarn vibes-publish version --no-commit` and `publish: yarn vibes-publish release --push`.
-The action opens a "version packages" PR; merging it is the release.
+The action opens a "version packages" PR; merging it is the release. From a branch, the local
+stage makes no tags: versions and tags are made on `main` after the merge.
 
 ## Good to know
 
 - **What the repo publishes is `vibes.json` `publish`**: `strategy` `none` (never versioned),
   `tags` (version commits and tags only) or `registry` (tags plus `release:destinations`),
-  with `destinations` naming where releases go and `push` the backup (toolchain
-  `references/vibes-config.md`).
+  `destinations` naming where releases go, and `push`, `remote` and `prs` for the github stage
+  (the fields: toolchain `references/vibes-config.md`).
 
 - **Going to 1.0.0**, or any bump the commits did not earn: a hand-written changeset
   (`.changeset/<any-name>.md`, `"<package name>": major`, a summary). It is applied as written
