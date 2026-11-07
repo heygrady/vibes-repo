@@ -21,4 +21,5 @@
 
 The CLI entry text is `cliEntry()` in `templates/ts-cli.ts`, the same entry vibes-repo's own CLIs
 use (cli-feature skill); generated tests drive the command in-process. A skeleton is a start:
-`hello` and `greet` are there to be replaced.
+`hello` and `greet` are there to be replaced. Every kind's README has a "What's here" section
+listing the generated exports or commands, one line each (`readme()` in `templates/context.ts`).
