@@ -4,6 +4,7 @@
 
 Commits to packages/git-hooks since the start, kept by vibes-publish:
 
+- feat(git-hooks): update the gates and their tests (2f83748)
 - fix(git-hooks): summarize hook output (aa7ff58)
 - fix(git-hooks): drop the test:fast script lookup (bfa6137)
 - feat(git-hooks): add a node runner for repos without yarn (f8cb76f)
