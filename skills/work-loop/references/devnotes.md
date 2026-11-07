@@ -94,7 +94,8 @@ has a tool for it (then never edit it by hand).
 
 One file per day (per person per day when several humans share the repo). Short bullets: what was
 started and done (link tickets), what was decided, what surprised you, long jobs started and
-finished. Agents append; they do not rewrite other agents' lines.
+finished. Agents append; they do not rewrite other agents' lines. The file is the local date you
+write the line on: a task that crosses midnight logs its finish in the new day's file.
 
 ## Projects
 

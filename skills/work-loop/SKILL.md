@@ -49,7 +49,9 @@ low-effort delegates do what the brief says and work from what they can read. Us
 both. Run board upkeep before the commit pass when both are due, so the notes
 land in the commits. Trust the delegate: its commits are marked as a commit pass and are good
 enough as they are, so don't re-check them or rewrite them. Read the report for anything it says
-is red or open. Small notes (one log line) you can just write.
+is red or open. Small notes (one log line) you can just write. Ask a delegate for results as
+data files (TSV, JSON) and for its summary in its report: harnesses may refuse a subagent
+writing a summary `.md`.
 
 ## 1. Ticket and log
 
