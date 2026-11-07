@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { namePrefix } from "./names.ts";
-import { registerPython } from "./register.ts";
+import { registerBin, registerPython } from "./register.ts";
 import type { PlannedFile, TemplateContext } from "./templates/context.ts";
 import { pyCli } from "./templates/py-cli.ts";
 import { pyLibrary } from "./templates/py.ts";
@@ -9,8 +9,6 @@ import { tsCli } from "./templates/ts-cli.ts";
 import { tsLibrary } from "./templates/ts.ts";
 import { sectionText, stringValue } from "./toml.ts";
 import { findWorkspaceDirs, moduleName, readText } from "./workspaces.ts";
-
-export type { PlannedFile } from "./templates/context.ts";
 
 /** The kinds `new` can make, for `pkg-doctor new --list`. */
 export const TEMPLATES = {
@@ -60,6 +58,8 @@ export interface WorkspacePlan {
   name: string;
   files: PlannedFile[];
   registersWithUv: boolean;
+  /** A node CLI tool: the root gets it as a `workspace:*` devDependency, for `yarn <bin>`. */
+  registersBin: boolean;
 }
 
 /** Work out a new workspace on policy, named and built like its siblings, without writing it. */
@@ -91,7 +91,14 @@ export function planWorkspace(
     requiresPython:
       stringValue(readText(root, "pyproject.toml"), "project", "requires-python") ?? ">=3.12",
   };
-  return { kind, dir, name, registersWithUv: python, files: MAKERS[kind](ctx) };
+  return {
+    kind,
+    dir,
+    name,
+    registersWithUv: python,
+    registersBin: kind === "ts-cli",
+    files: MAKERS[kind](ctx),
+  };
 }
 
 /** Create a workspace that is on policy from the start, registered and named like its siblings. */
@@ -104,5 +111,6 @@ export function createWorkspace(
   const plan = planWorkspace(root, kind, dir, description);
   for (const f of plan.files) write(root, f.path, f.text);
   if (plan.registersWithUv) registerPython(root, dir, plan.name);
+  if (plan.registersBin) registerBin(root, plan.name);
   return plan.name;
 }

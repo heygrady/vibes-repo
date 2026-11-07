@@ -4,14 +4,14 @@ export {
   isPackageKind,
   type PackageKind,
   planWorkspace,
-  type PlannedFile,
   TEMPLATES,
   type WorkspacePlan,
 } from "./create.ts";
+export type { PlannedFile } from "./templates/context.ts";
 export { formatFindings, type Finding } from "./finding.ts";
 export { fixWorkspaces } from "./fix.ts";
 export { namePrefix } from "./names.ts";
-export { dropMembers, registerPython } from "./register.ts";
+export { dropMembers, registerBin, registerPython } from "./register.ts";
 export {
   checkManifests,
   checkNode,

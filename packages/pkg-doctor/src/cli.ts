@@ -4,12 +4,13 @@ import manifest from "../package.json" with { type: "json" };
 
 const NAME = "pkg-doctor";
 
-const check = async () => (await import("./commands/check.ts")).default;
+// A loader each: lazy() keeps its name and description on the loader it is given.
+const check = () => async () => (await import("./commands/check.ts")).default;
 const CHECK = "Findings for the repo, or only these folders; exit 1 on errors";
 
 /** The routes: one module per command, loaded only when it runs (cli-feature skill). */
 const commands = {
-  check: lazy(check, { name: "check", description: CHECK }),
+  check: lazy(check(), { name: "check", description: CHECK }),
   fix: lazy(async () => (await import("./commands/fix.ts")).default, {
     name: "fix",
     description: "Apply the fixable findings, then list what is left to do by hand",
@@ -21,7 +22,7 @@ const commands = {
 };
 
 /** No command, or folders in its place, means check: `pkg-doctor`, `pkg-doctor tools/x`. */
-const entry = lazy(check, { name: NAME, description: CHECK });
+const entry = lazy(check(), { name: NAME, description: CHECK });
 
 /** gunshi lets surplus positionals through; a command that takes a fixed number refuses them. */
 function noExtraPositionals(ctx: Readonly<CommandContext>): void {

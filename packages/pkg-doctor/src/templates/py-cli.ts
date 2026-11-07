@@ -8,8 +8,10 @@ function cli(ctx: TemplateContext): string {
 
 from cyclopts import App
 
-app = App(name="${ctx.leaf}", help="${ctx.description}")
-app.command("${ctx.module}.commands.hello:hello", name="hello")
+import ${ctx.module}
+
+app = App(name="${ctx.leaf}", help=${ctx.module}.__doc__)
+app.command("${ctx.module}.commands.hello:hello", name="hello", help="Print a greeting.")
 
 
 def main() -> None:

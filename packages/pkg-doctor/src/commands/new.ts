@@ -36,6 +36,7 @@ export default define({
       for (const f of plan.files) console.log(`  ${f.path}`);
       if (plan.registersWithUv)
         console.log("  pyproject.toml: uv member, root dependency, uv source");
+      if (plan.registersBin) console.log("  package.json: root devDependency, for yarn <bin>");
       return;
     }
     const name = createWorkspace(root, kind, dir, description);

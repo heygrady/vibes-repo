@@ -25,6 +25,35 @@ describe("createWorkspace", () => {
   });
 });
 
+describe("createWorkspace for CLI tools", () => {
+  it("makes a TS CLI on policy: a bin, gunshi, a route to one command module", () => {
+    const root = healthyRepo();
+    expect(createWorkspace(root, "ts-cli", "tools/report", "Reports")).toBe("@demo/report");
+    const pkg = JSON.parse(readFileSync(join(root, "tools/report/package.json"), "utf8"));
+    expect(pkg.bin).toEqual({ report: "./src/cli.ts" });
+    expect(pkg.dependencies.gunshi).toBeTruthy();
+    const cli = readFileSync(join(root, "tools/report/src/cli.ts"), "utf8");
+    expect(cli).toContain('import("./commands/hello.ts")');
+    expect(cli).toContain('const NAME = "report";');
+    expect(existsSync(join(root, "tools/report/docs/run.md"))).toBe(true);
+    const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    expect(rootPkg.devDependencies["@demo/report"]).toBe("workspace:*");
+    expect(checkWorkspaces(root, ["tools/report"])).toEqual([]);
+  });
+
+  it("makes a Python CLI on policy: a script entry, cyclopts, registered with uv", () => {
+    const root = healthyRepo();
+    expect(createWorkspace(root, "py-cli", "tools/report", "Reports")).toBe("report");
+    const toml = readFileSync(join(root, "tools/report/pyproject.toml"), "utf8");
+    expect(toml).toContain('[project.scripts]\nreport = "report.cli:main"');
+    expect(toml).toMatch(/dependencies = \["cyclopts[^"]*"\]/);
+    expect(readFileSync(join(root, "tools/report/src/report/cli.py"), "utf8")).toContain(
+      'app.command("report.commands.hello:hello", name="hello")',
+    );
+    expect(checkWorkspaces(root)).toEqual([]);
+  });
+});
+
 describe("planWorkspace", () => {
   it("lists what createWorkspace would write and writes nothing", () => {
     const root = healthyRepo();

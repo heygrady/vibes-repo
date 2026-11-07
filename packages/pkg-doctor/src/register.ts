@@ -46,3 +46,18 @@ export function dropMembers(root: string, stale: readonly string[]): void {
       replaceArray(toml, "tool.uv.workspace", "members", kept),
     );
 }
+
+/**
+ * Make a node CLI tool's bin runnable from the root (`yarn <bin>`): Yarn only exposes the bins of
+ * the root's own dependencies, so the root gets `"<name>": "workspace:*"` in devDependencies.
+ */
+export function registerBin(root: string, name: string): void {
+  const pkg = JSON.parse(readText(root, "package.json") || "{}") as {
+    devDependencies?: Record<string, string>;
+  };
+  const deps = { ...pkg.devDependencies, [name]: "workspace:*" };
+  pkg.devDependencies = Object.fromEntries(
+    Object.entries(deps).toSorted(([a], [b]) => a.localeCompare(b)),
+  );
+  writeFileSync(join(root, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
+}
