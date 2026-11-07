@@ -31,8 +31,8 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 1. **Look.** Skim the repo's `AGENTS.md` for commit scopes and the format/check/test commands,
    then `git status --short` and `git diff --stat`.
-2. **Format.** `yarn format` (or the repo's command). Always safe, on any file.
-3. **Check and test.** `yarn check`, then `yarn test`, every pass that includes anything other
+2. **Format.** the repo's format command (`yarn format`). Always safe, on any file.
+3. **Check and test.** the repo's check and test commands from its `AGENTS.md` (`yarn check` then `yarn test`; a Deno repo has `deno task check` and the like), every pass that includes anything other
    than Markdown: other agents' code is in the tree too, and this is often its first check. Tidy
    what is quick and clear (an autofix, an unused import). Leave anything that needs its author's
    intent and mention it in your report. Red means errors and failing tests; warnings are not red.
