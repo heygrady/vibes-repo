@@ -81,7 +81,8 @@ own setup or imports it has become a domain: a folder with one module per entry.
 (`sentiment/lexicon.ts`). Promote it to a folder when distinct subdomains appear
 (`scoring/lexicon.ts`, `scoring/model.ts`, `scoring/index.ts`). Demote back to a flat file, keeping
 the concrete name, when a folder shrinks to one module. A folder that wraps one module in an index
-adds a hop without adding meaning.
+adds a hop without adding meaning. A CLI's `commands/` is a folder of route targets, one module
+per command, even with one command (`cli-feature` skill); code-rules does not flag it.
 
 **Entry files gather; they do not implement.** `src/index.ts` and a package's `__init__.py` are its
 public surface: explicit, named re-exports of what other workspaces may use. Keep code out of
