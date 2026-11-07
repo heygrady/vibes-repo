@@ -46,7 +46,7 @@ history through your commits too. A fresh agent or one reused from last time wor
    trailer: `Committed-by: <your model> (<effort>), commit pass`.
 6. **Commit.** `git add <paths>`, then `git commit`. Repeat until `git status --short` is empty.
 7. **Report:** the commits (short hash and message), anything still red, anything added to
-   `.gitignore`.
+   `.gitignore`. Diagnostic reports from other agents are files like any other: commit them.
 
 ## The edges
 
@@ -58,3 +58,8 @@ history through your commits too. A fresh agent or one reused from last time wor
   pass gets the rest.
 - **Something untracked should never be committed** (`.env`, keys, caches, large data): add it to
   `.gitignore` in a `chore(repo)` commit and say so.
+
+## Diagnostics
+
+If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
