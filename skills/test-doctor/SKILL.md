@@ -21,7 +21,8 @@ packages/foo/
 ```
 
 Python mirrors the same way under `src/<module>/`: `tests/feature/test_bar.py`,
-`docs/feature/bar.md`. A doc covers a feature or module whose behavior needs words: rules,
+`docs/feature/bar.md`. A flat `src/` with one test file per module already mirrors; nothing to
+move. A doc covers a feature or module whose behavior needs words: rules,
 formats, ids, edge cases, why it works this way. A thin module with an obvious job needs no doc of
 its own; its feature's doc mentions it. An entry file that only re-exports (`index.ts`,
 `__init__.py`) gets no doc; the README says what the package exports.
@@ -45,7 +46,8 @@ doc says so.
 
 1. **Scope.** One test file, or one package (`tests/` and `docs/`). Note the test count before
    you start, and the time only if the suite takes more than a few seconds
-   (`yarn vp test run <path>`, `uv run pytest <path> --durations=10`).
+   (`yarn vp test run <path>`, `uv run pytest <path> --durations=10`). A package too big for one
+   pass: contracts first (ids, schemas, exports), then the rest, and list what is left in the ticket.
 2. **Read the doc, then the tests.** For each test, name its design goal: the behavior it checks,
    in one line. Find where the doc says that behavior.
 3. **Sort each test:**
@@ -83,9 +85,10 @@ doc says so.
   not checked in, so each test shows the shape it needs.
 - **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`
   (Python helpers there are fixtures, not functions to import: `from conftest import x` fails
-  under pytest's importlib mode);
-  a constant used by one test stays with it. Big data goes in `.local/data/` with a README, and the
-  test that needs it is marked slow or skips when it is absent.
+  under pytest's importlib mode); a constant used by one test stays with it. When several files
+  build the same input on disk, a factory fixture (`make_source(...)` returning a folder) is the
+  usual shape. Big data goes in `.local/data/` with a README, and the test that needs it is
+  marked slow or skips when it is absent.
 - **No behavior drift to go green.** Changing an expected value is a decision about the spec:
   update the doc in the same change, or it is a bug.
 - **Docs describe, tests check.** The doc is prose a person or agent reads first; the tests
