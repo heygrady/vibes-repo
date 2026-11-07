@@ -29,10 +29,11 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 ## How we work here
 
 - Work loop; the hot branch is `main`. No remote: this repo does not use GitHub.
-- Toolchain: Vite+ and Yarn for `packages/` (the `toolchain` skill; Node 24). `yarn fmt` fixes
-  what it can; `yarn lint` is `vp lint` and `yarn fmt:check` is `vp fmt --check`; `yarn check`
-  is `vp check` (both of those) plus code-rules and pkg-doctor; `yarn test` is vitest
-  (one package: `yarn vp test run packages/<name>`). Markdown is formatted by hand, so
+- Toolchain: Vite+ and Yarn for the TS packages, one uv workspace (ruff, ty, pytest) for the
+  Python one (the `toolchain` skill; Node 24, Python 3.12). `yarn fmt` fixes what it can;
+  `yarn check` is `check:ts` (`vp check`), `check:py`, code-rules and pkg-doctor; `yarn test` is
+  vitest and pytest (one package: `yarn vp test run packages/<name>`, `uv run pytest
+  packages/<name>`). Repo decisions: `vibes.json`. Markdown is formatted by hand, so
   for a skill change step 3 also means reading it end to end and checking its links resolve.
 - Commit scopes: the skill or package folder name (`work-loop`, `code-rules`...), `devnotes`,
   `repo`; `docs/` changes use `docs` as the type with no scope (`docs: ...`).
@@ -48,9 +49,11 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | Workspace             | Owns                                                              | May depend on |
 | --------------------- | ----------------------------------------------------------------- | ------------- |
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`), and loose mode's baseline and `off` primitives | —             |
-| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout; `fix`, `new`, `new-repo`; cross-repo `link`, `pin`, `links` (`pkg-doctor`) | code-rules |
+| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout, `vibes.json`; `fix`, `new`, `new-repo`; cross-repo `link`, `pin`, `links` (`pkg-doctor`) | code-rules, vibes-config |
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | publish |
-| `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | —   |
+| `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | vibes-config |
+| `packages/vibes-config` | The `vibes.json` contract: schema, reader, natural-homes check, environment classes, the explicit no-op helper | — |
+| `packages/vibes-config-py` | The Python twin: reading `vibes.json` and the no-op helper for Python commands | — |
 
 Shared packages reach customers through `yarn link` as standing links (`docs/adopting.md`);
 other repos' packages follow the `cross-repo` skill.

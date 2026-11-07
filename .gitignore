@@ -4,3 +4,7 @@ node_modules/
 .venv/
 .yarn/*
 !.yarn/releases
+.ruff_cache/
+.pytest_cache/
+__pycache__/
+*.pyc
