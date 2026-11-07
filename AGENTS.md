@@ -36,6 +36,12 @@ docs/                      principles and adoption, for people and for refining 
   checking its links resolve. The toolchain arrives with the first shared package.
 - Commit scopes: the skill folder name (`work-loop`, `toolchain`...), `docs`, `devnotes`, `repo`.
 
+## Not Claude?
+
+Codex, agy and other agents: the skills are in `.agents/skills/` and this file is your entry
+point. When you first open this repo, add a line to today's log saying whether the skills loaded
+for you. Nothing else is needed; there are no per-agent adapters.
+
 ## Rules
 
 - **Skills are the product.** A rule lives in exactly one skill; others link to it. Customers read
