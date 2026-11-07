@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Workspace } from "./workspaces.ts";
@@ -55,11 +56,30 @@ function walk(root: string, dir: string, out: string[]): void {
   }
 }
 
+/**
+ * The files git would track (committed, or new and not ignored), relative to `root`; undefined
+ * outside a git work tree. Ignored files are build output, never ours to organize.
+ */
+function gitVisible(root: string): Set<string> | undefined {
+  try {
+    const out = execFileSync("git", ["-C", root, "ls-files", "-co", "--exclude-standard"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 256 * 1024 * 1024,
+    });
+    return new Set(out.split("\n").filter(Boolean));
+  } catch {
+    return undefined;
+  }
+}
+
 export function collectSources(root: string, workspaces: readonly Workspace[]): SourceFile[] {
+  const visible = gitVisible(root);
   return workspaces.flatMap((workspace) => {
     const paths: string[] = [];
     walk(root, workspace.dir, paths);
-    return paths.toSorted().map((path) => ({
+    const kept = visible ? paths.filter((p) => visible.has(p)) : paths;
+    return kept.toSorted().map((path) => ({
       path,
       workspace,
       text: readFileSync(join(root, path), "utf8"),

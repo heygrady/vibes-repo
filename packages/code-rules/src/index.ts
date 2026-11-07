@@ -1,4 +1,48 @@
-export { CONFIG_FILE, checkRepo, loadConfig, type CodeRulesConfig } from "./check.ts";
+export {
+  type Applied,
+  type Baseline,
+  type BaselineEntry,
+  type LooseFinding,
+  type Sizing,
+  applyBaseline,
+  buildEntries,
+  entryTotal,
+  findingId,
+  formatBaseline,
+  legacyLine,
+  readBaseline,
+  today,
+  writeBaseline,
+} from "./baseline.ts";
+export { changedFiles, inChange, stagedFiles } from "./changed.ts";
+export { checkRepo, scanRepo, type Scan } from "./check.ts";
+export { BASELINE_FILE, CONFIG_FILE, loadConfig, type CodeRulesConfig } from "./config.ts";
+export { globToRegExp, matchesPath } from "./glob.ts";
+export {
+  type BaselineOptions,
+  type BaselineResult,
+  type CheckOptions,
+  type CheckReport,
+  RULES,
+  initBaseline,
+  runCheck,
+  summaryLine,
+  tightenBaseline,
+} from "./loose.ts";
+export {
+  type ConfigProblem,
+  type OffEntry,
+  isOff,
+  kindsOf,
+  ticketClosed,
+  validateOff,
+} from "./off.ts";
 export { collectSources, lineCount, type SourceFile } from "./sources.ts";
 export { formatViolations, type Violation } from "./violation.ts";
-export { findWorkspaces, pyprojectDependencies, type Workspace } from "./workspaces.ts";
+export {
+  findWorkspaces,
+  MANIFESTS,
+  pyprojectDependencies,
+  type Workspace,
+  workspaceOf,
+} from "./workspaces.ts";

@@ -38,6 +38,7 @@ export function checkBucketNames(files: readonly SourceFile[]): Violation[] {
         severity: "warning",
         path,
         message: `"${name}" names a container, not a domain; name it for what it owns.`,
+        key: name,
       });
     });
   }
@@ -58,10 +59,15 @@ export function checkSingleModuleFolders(files: readonly SourceFile[]): Violatio
   const violations: Violation[] = [];
   for (const [dir, dirFiles] of byDir) {
     const { workspace } = dirFiles[0] as SourceFile;
-    const roots = [`${workspace.dir}/src`, `${workspace.dir}/src/${workspace.module ?? ""}`];
+    // The workspace folder itself is a root too: a Deno member keeps mod.ts there.
+    const roots = [
+      workspace.dir,
+      `${workspace.dir}/src`,
+      `${workspace.dir}/src/${workspace.module ?? ""}`,
+    ];
     if (roots.includes(dir) || baseName(dir) === "commands") continue;
-    const entry = dirFiles.find((f) => isEntryFile(f.path));
-    const modules = dirFiles.filter((f) => !isEntryFile(f.path));
+    const entry = dirFiles.find((f) => isEntryFile(f.path, f.workspace));
+    const modules = dirFiles.filter((f) => !isEntryFile(f.path, f.workspace));
     const hasSubfolders = [...byDir.keys()].some((other) => other.startsWith(`${dir}/`));
     if (entry && modules.length === 1 && !hasSubfolders) {
       const only = modules[0] as SourceFile;

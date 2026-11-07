@@ -38,6 +38,7 @@ export function checkDependencies(workspaces: readonly Workspace[]): Violation[]
           severity: "error",
           path: w.dir,
           message: `a ${w.kind} may not depend on the ${target.kind} ${target.name}.`,
+          key: target.name,
         });
       }
     }
@@ -53,6 +54,7 @@ export function checkDependencies(workspaces: readonly Workspace[]): Violation[]
         severity: "error",
         path: w.dir,
         message: `dependency cycle: ${cycle.join(" -> ")}.`,
+        key: `cycle ${key}`,
       });
     }
   }

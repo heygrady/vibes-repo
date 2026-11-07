@@ -4,11 +4,21 @@ import manifest from "../package.json" with { type: "json" };
 
 const NAME = "code-rules";
 
-/** One command, so the entry is the route: `code-rules [root]` (cli-feature skill). */
-const entry = lazy(async () => (await import("./commands/check.ts")).default, {
-  name: NAME,
-  description: "Check the repo against the code-organization skill; exit 1 on errors",
-});
+// A loader each: lazy() keeps its name and description on the loader it is given.
+const check = () => async () => (await import("./commands/check.ts")).default;
+const CHECK = "Check the repo against the code-organization skill; exit 1 on errors";
+
+/** The routes: one module per command, loaded only when it runs (cli-feature skill). */
+const commands = {
+  check: lazy(check(), { name: "check", description: CHECK }),
+  baseline: lazy(async () => (await import("./commands/baseline.ts")).default, {
+    name: "baseline",
+    description: "Tighten the legacy baseline (only shrinks); --init records it",
+  }),
+};
+
+/** No command, or a root in its place, means check: `code-rules`, `code-rules ../repo`. */
+const entry = lazy(check(), { name: NAME, description: CHECK });
 
 /** gunshi lets surplus positionals through; a command that takes a fixed number refuses them. */
 function noExtraPositionals(ctx: Readonly<CommandContext>): void {
@@ -29,6 +39,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       name: NAME,
       version: manifest.version,
       description: manifest.description,
+      subCommands: commands,
+      fallbackToEntry: true,
       strict: true,
       renderHeader: null,
       renderValidationErrors: null,

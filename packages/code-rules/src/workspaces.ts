@@ -1,18 +1,34 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, posix } from "node:path";
 
 export type WorkspaceKind = "app" | "package" | "tool" | "template";
 
-/** A Yarn or uv workspace under apps/, packages/, tools/ or templates/. */
+/** The manifests a workspace can carry; `package.json` and `deno.json` may sit together. */
+export const MANIFESTS: readonly string[] = ["package.json", "pyproject.toml", "deno.json"];
+
+/**
+ * A Yarn, uv or Deno workspace under apps/, packages/, tools/ or templates/; or a folder there with
+ * no manifest at all (`language: "none"`), whose files the per-file rules still see.
+ */
 export interface Workspace {
   /** Repo-relative folder, e.g. `packages/db`. */
   readonly dir: string;
   readonly kind: WorkspaceKind;
-  readonly language: "node" | "python";
-  /** `@demo/db` or `demo-db`. */
+  /** `deno` when `deno.json` is its only TS manifest; `none` when it has no manifest. */
+  readonly language: "node" | "deno" | "python" | "none";
+  /** `@demo/db` or `demo-db`; the folder for a manifest-less one. */
   readonly name: string;
-  /** Python import name (`demo_db`); undefined for node workspaces. */
+  /** Python import name (`demo_db`); undefined for TS workspaces. */
   readonly module?: string;
+  /** The name TS code imports it by, when it is not `name` (a Python workspace with a `deno.json`). */
+  readonly specifier?: string;
+  /**
+   * `deno.json` `exports`, subpath -> repo-relative target (`./join` -> `packages/x/join.ts`).
+   * `.` is the entry; any other key is a public subpath, not a deep import.
+   */
+  readonly exports?: Readonly<Record<string, string>>;
+  /** The manifests found in the folder. */
+  readonly manifests?: readonly string[];
   /** Names of the other workspaces it declares as dependencies. */
   readonly dependsOn: readonly string[];
 }
@@ -32,13 +48,30 @@ export function pyprojectDependencies(toml: string): string[] {
   return [...list.matchAll(/"([A-Za-z0-9._-]+)/g)].map((m) => m[1] ?? "");
 }
 
+interface DenoJson {
+  name?: string;
+  exports?: string | Record<string, string>;
+}
+
+function readJson<T>(root: string, path: string): T {
+  return JSON.parse(readFileSync(join(root, path), "utf8")) as T;
+}
+
+/** `deno.json` `exports`, a string or a map, as subpath -> repo-relative file. */
+export function denoExports(dir: string, deno: DenoJson): Record<string, string> {
+  const raw = typeof deno.exports === "string" ? { ".": deno.exports } : (deno.exports ?? {});
+  return Object.fromEntries(
+    Object.entries(raw).map(([key, target]) => [key, posix.normalize(posix.join(dir, target))]),
+  );
+}
+
 function nodeWorkspace(dir: string, kind: WorkspaceKind, root: string): Workspace {
-  const pkg = JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")) as {
+  const pkg = readJson<{
     name: string;
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
     peerDependencies?: Record<string, string>;
-  };
+  }>(root, `${dir}/package.json`);
   const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
   return { dir, kind, language: "node", name: pkg.name, dependsOn: Object.keys(deps) };
 }
@@ -56,18 +89,52 @@ function pythonWorkspace(dir: string, kind: WorkspaceKind, root: string): Worksp
   };
 }
 
+function workspaceAt(dir: string, kind: WorkspaceKind, root: string): Workspace {
+  const manifests = MANIFESTS.filter((m) => existsSync(join(root, dir, m)));
+  const deno = manifests.includes("deno.json")
+    ? readJson<DenoJson>(root, `${dir}/deno.json`)
+    : undefined;
+  // A Deno member declares no dependencies (members resolve each other by name): see
+  // importsDeclareDeps. A folder with no manifest still has files the per-file rules check.
+  const base: Workspace = manifests.includes("package.json")
+    ? nodeWorkspace(dir, kind, root)
+    : manifests.includes("pyproject.toml")
+      ? pythonWorkspace(dir, kind, root)
+      : deno
+        ? { dir, kind, language: "deno", name: deno.name ?? dir, dependsOn: [] }
+        : { dir, kind, language: "none", name: dir, dependsOn: [] };
+  if (!deno) return { ...base, manifests };
+  const specifier = base.language === "python" && deno.name ? deno.name : undefined;
+  return { ...base, manifests, exports: denoExports(dir, deno), ...(specifier && { specifier }) };
+}
+
 export function findWorkspaces(root: string): Workspace[] {
   const found: Workspace[] = [];
   for (const [top, kind] of Object.entries(KINDS)) {
     if (!existsSync(join(root, top))) continue;
     for (const name of readdirSync(join(root, top)).toSorted()) {
       const dir = `${top}/${name}`;
-      if (existsSync(join(root, dir, "package.json"))) found.push(nodeWorkspace(dir, kind, root));
-      else if (existsSync(join(root, dir, "pyproject.toml")))
-        found.push(pythonWorkspace(dir, kind, root));
+      if (name.startsWith(".") || !statSync(join(root, dir)).isDirectory()) continue;
+      found.push(workspaceAt(dir, kind, root));
     }
   }
   // Only dependencies on other workspaces matter here.
   const names = new Set(found.map((w) => w.name));
   return found.map((w) => ({ ...w, dependsOn: w.dependsOn.filter((d) => names.has(d)) }));
+}
+
+/** The name TS code imports a workspace by. */
+export function specifierOf(w: Workspace): string {
+  return w.specifier ?? w.name;
+}
+
+/** Its TS manifest is `deno.json` alone, so its imports are its dependency list. */
+export function importsDeclareDeps(w: Workspace): boolean {
+  const manifests = w.manifests ?? [];
+  return manifests.includes("deno.json") && !manifests.includes("package.json");
+}
+
+/** The workspace a repo-relative path belongs to, if any. */
+export function workspaceOf(path: string, workspaces: readonly Workspace[]): Workspace | undefined {
+  return workspaces.find((w) => path === w.dir || path.startsWith(`${w.dir}/`));
 }

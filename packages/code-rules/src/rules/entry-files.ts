@@ -1,6 +1,7 @@
 import { stripPyComments, stripTsComments } from "../syntax.ts";
 import { baseName, extension, type SourceFile } from "../sources.ts";
 import type { Violation } from "../violation.ts";
+import type { Workspace } from "../workspaces.ts";
 
 const TS_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".mjs"]);
 
@@ -9,11 +10,16 @@ const REEXPORT =
 const STAR_EXPORT = /\bexport\s+\*\s+from\b/;
 const LOCAL_EXPORT_LIST = /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*(?!\s*from)/g;
 
-/** `index.ts` and `__init__.py` gather a domain; nothing else does. */
-export function isEntryFile(path: string): boolean {
+/**
+ * `index.ts` and `__init__.py` gather a domain; nothing else does, except `mod.ts` in a
+ * workspace with a `deno.json` (the Deno convention).
+ */
+export function isEntryFile(path: string, workspace?: Workspace): boolean {
   const ext = extension(path);
   if (ext === ".py") return baseName(path) === "__init__";
-  return TS_EXTENSIONS.has(ext) && baseName(path) === "index";
+  if (!TS_EXTENSIONS.has(ext)) return false;
+  const deno = workspace?.manifests?.includes("deno.json") ?? false;
+  return baseName(path) === "index" || (deno && baseName(path) === "mod");
 }
 
 /** Local names bound by import statements (`a`, `b` in `import a, { x as b } from "m"`). */
@@ -43,21 +49,24 @@ function importedNames(code: string): Set<string> {
 function checkTs(file: SourceFile): Violation[] {
   const code = stripTsComments(file.text, { blankStrings: true });
   const violations: Violation[] = [];
-  const v = (message: string): void => {
-    violations.push({ rule: "re-exports", severity: "warning", path: file.path, message });
+  const v = (message: string, key: string): void => {
+    violations.push({ rule: "re-exports", severity: "warning", path: file.path, message, key });
   };
   if (STAR_EXPORT.test(code)) {
-    v("`export * from` hides the surface; name each export.");
+    v("`export * from` hides the surface; name each export.", "star");
   }
-  if (isEntryFile(file.path)) {
+  if (isEntryFile(file.path, file.workspace)) {
     const rest = code.replaceAll(REEXPORT, "").trim();
     if (rest.length > 0) {
-      v("index files only re-export; move the code into a module named for what it does.");
+      v(
+        "index files only re-export; move the code into a module named for what it does.",
+        "entry-code",
+      );
     }
     return violations;
   }
   if (REEXPORT.test(code)) {
-    v("re-exports belong in index.ts only; import from the owning module instead.");
+    v("re-exports belong in index.ts only; import from the owning module instead.", "reexport");
   }
   REEXPORT.lastIndex = 0;
   const imported = importedNames(code);
@@ -74,7 +83,10 @@ function checkTs(file: SourceFile): Violation[] {
       )
       .filter((name) => imported.has(name));
     if (forwarded.length > 0) {
-      v(`re-exports imported ${forwarded.join(", ")}; callers should import the owner.`);
+      v(
+        `re-exports imported ${forwarded.join(", ")}; callers should import the owner.`,
+        `forwarded ${forwarded.join(",")}`,
+      );
     }
   }
   return violations;
@@ -98,6 +110,7 @@ function checkPy(file: SourceFile): Violation[] {
       severity: "warning",
       path: file.path,
       message: "__init__.py only imports and lists __all__; move the code into a named module.",
+      key: "entry-code",
     },
   ];
 }

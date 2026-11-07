@@ -8,6 +8,11 @@ export interface Violation {
   /** Repo-relative path of the file, folder or workspace. */
   readonly path: string;
   readonly message: string;
+  /**
+   * What tells this finding apart from others of its rule at the same path (`deep @x/y/z`), kept
+   * stable across message rewording: the baseline records `<rule> <key>`.
+   */
+  readonly key?: string;
 }
 
 export function formatViolations(violations: readonly Violation[]): string {
