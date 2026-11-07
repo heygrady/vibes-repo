@@ -52,7 +52,8 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | publish |
 | `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | —   |
 
-Shared packages reach customers through `yarn link` (the `toolchain` skill).
+Shared packages reach customers through `yarn link` as standing links (`docs/adopting.md`);
+other repos' packages follow the `cross-repo` skill.
 
 ## Rules
 

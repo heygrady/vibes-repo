@@ -20,6 +20,7 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `test-doctor`       | core     | Tests on policy, each with a design goal in the package's `docs/`            |
 | `test-tiers`        | core     | Fast tests on every commit; slow (a stated need) and e2e as gates            |
 | `publish`           | core     | Version and release from the changesets                                      |
+| `cross-repo`        | core     | Packages across repos: link while developing, publish, bump; tickets and handoffs |
 | `cli-feature`       | core     | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes           |
 | `agents-doctor`     | core     | A repo's AGENTS.md files on policy                                           |
 | `repo-create`       | optional | A new repo from the text-geometry template (account-level link, too)         |

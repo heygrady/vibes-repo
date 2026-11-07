@@ -20,7 +20,7 @@ not linked). From the repo root:
 ```sh
 mkdir -p .agents/skills
 for s in work-loop commit-everything board-upkeep code-organization split-file toolchain \
-  package-doctor package-create test-doctor test-tiers publish cli-feature agents-doctor; do
+  package-doctor package-create test-doctor test-tiers publish cross-repo cli-feature agents-doctor; do
   ln -s ~/projects/vibes-repo/skills/$s .agents/skills/$s
 done
 [ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }
@@ -49,6 +49,9 @@ other package, so each needs both its `portal:` resolution (`yarn link` writes i
 devDependency. `code-rules` stands alone; `pkg-doctor` needs `code-rules`; `git-hooks` needs
 `publish`. Python
 packages, when one is shared, use a uv path source (toolchain skill, Sharing across repos).
+These are the standing links; other repos' packages follow the `cross-repo` skill (linked while
+developing, published once stable), and the `.yarnrc.yml` `npmScopes` block for `@heygrady`
+comes from the template (toolchain `references/sharing.md`).
 
 Versions (opt in): copy `.changeset/config.json` and `.changeset/README.md` from vibes-repo,
 then `yarn vibes-publish changeset` once to write the changesets for the commits so far. From
