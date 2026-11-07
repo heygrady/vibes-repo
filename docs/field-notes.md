@@ -195,3 +195,27 @@ changed a skill says which.
   folded here or closed with no change, then deleted (git history keeps it). An agent changing a
   skill reads the reports that name it; past about ten, the next session triages. All 25 deleted
   in this pass (`261106-workflow-diagnostics-triage`).
+
+## 2026-11-06: a CLI framework for the shared tools
+
+- Owner: "CLI tools in vibes repo should adopt a CLI framework ... Pick something modern and
+  light and easy and try not to have it eat the world ... (citty is maybe a good one?) ... We want
+  to be able to configure the routes and keep the features self contained." The four CLIs
+  (`code-rules`, `pkg-doctor`, `vibes-hooks`, `vibes-publish`) moved to gunshi; the Python
+  template uses cyclopts. New skill `cli-feature`; `pkg-doctor new ts-cli|py-cli`; text-geometry
+  has `tools/example-cli-ts` and `tools/example-cli-py`.
+- *Probe the edge cases before choosing.* citty looked right on paper (35 KB, lazy commands, the
+  owner's pick) and failed the first probe: `--bogus`, a missing value and an extra argument all
+  pass silently, the same class of bug as pkg-doctor's hand-rolled parser. Ten argv cases in a
+  scratch project per framework took minutes and decided it.
+- *Every framework left something to the caller.* gunshi: exit codes, stderr for validation
+  messages, extra positionals, and a mutable `lazy()` (two routes sharing one loader share a
+  name). The answer is one standard entry, written once in `pkg-doctor new ts-cli` and copied, not
+  a shared runtime package: a customer's tool should not need vibes-repo at runtime.
+- *Lazy routes made the hook faster.* `vibes-hooks post-commit` 91 to 85 ms, the usage path 66 to
+  50 ms (Node 24.11); `yarn` itself is about 230 ms of every hook run, the next place to look if
+  hook time matters.
+- *A template is proven by generating it into a real repo*, not by its unit tests: the first
+  run found `yarn <bin>` does not reach a workspace's own bin (now `new ts-cli` adds the root
+  devDependency), a too-long generated line, and a code-rules warning on a one-command
+  `commands/` folder (now exempt).
