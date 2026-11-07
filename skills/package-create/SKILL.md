@@ -20,6 +20,7 @@ is only one part of an existing domain, a module or feature folder there is the 
    `yarn pkg-doctor new py packages/<name> -d "what it owns"` (or `ts`). It copies the repo's
    naming prefix, build backend and `requires-python` from the existing workspaces, writes the
    manifest, `src/` entry, a first test and a README, and registers a Python package with uv.
+   Add `--dry-run` to see the files first; `new --list` shows the kinds.
 3. **Install.** `uv sync` (Python) or `yarn` (TS).
 4. **Ownership map.** Add the row: what it owns (the README's first line), what it may depend on.
 5. **Move the first code in**, replacing the placeholder module, test and docstring. Declare the
