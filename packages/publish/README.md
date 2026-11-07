@@ -17,5 +17,5 @@ yarn vibes-publish release       # tags, release:destinations; --push only where
 - [docs/version.md](docs/version.md): the version step, CHANGELOG, safety on the hot branch.
 - [docs/release.md](docs/release.md): the release step and the GitHub-mode workflow.
 
-No runtime dependencies: it reads `package.json` and `pyproject.toml` itself, so it links into
-any repo. Changesets compatible: node packages' files are plain changesets.
+One runtime dependency, gunshi, for the command line ([docs/run.md](docs/run.md)); it reads
+`package.json` and `pyproject.toml` itself, so it links into any repo. Changesets compatible: node packages' files are plain changesets.

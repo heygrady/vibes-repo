@@ -1,0 +1,20 @@
+# Running vibes-publish
+
+`vibes-publish <command>`, from anywhere inside the repo (commands find the top of the work tree).
+`--help` lists the commands, `<command> --help` their flags, `--version` prints the package
+version (cli-feature skill). The `publish` skill says when to run which.
+
+| Command                              | What it does                                                    |
+| ------------------------------------ | --------------------------------------------------------------- |
+| `status`                             | what the version step would do; read only                       |
+| `changeset [--check]`                | rewrite `.changeset/` from the commits; `--check` exits 1 if it was out of date |
+| `version [--dry-run] [--no-commit]`  | apply the changesets ([version.md](version.md)); `--dry-run` is `status` |
+| `release [--push]`                   | tags, `release:destinations`, push only with `--push` ([release.md](release.md)) |
+
+- **stdout:** one line per thing done or planned. **stderr:** `vibes-publish: <why>`.
+- **Exit codes:** 0 done, 1 a failure (not in a git repo, a dirty tree, a failed destination) or
+  `changeset --check` found it out of date, 2 usage: no command, an unknown command or flag, an
+  extra argument.
+
+Tests: `tests/cli.test.ts` (in-process for help, version and usage; `status` spawned in a temp
+repo and outside any repo).
