@@ -195,8 +195,8 @@ The tools are Node packages in vibes-repo; tecmo has no Yarn and its AGENTS.md s
 
 | Option                                                                                   | Works today | Cost                                                                                                         |
 | ---------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------ |
-| A. Root `package.json` + Yarn for the tools only                                         | no          | Yarn and Deno (`nodeModulesDir: auto`) would fight over `node_modules`; switching to `manual` (football-scans' way) moves the Astro app's deps under Yarn: a repo job, and it breaks a MUST |
-| **B. Node from the vibes-repo path, wrapped in deno tasks**                              | **yes** (pkg-doctor ran this way for this survey) | needs `~/projects/vibes-repo` checked out with `yarn` run (it is: the skills link there); tracks vibes-repo `main` live, as `yarn link` does in football-scans |
+| A. Root `package.json` + Yarn for the tools only                                         | no          | Yarn and Deno (`nodeModulesDir: auto`) would fight over `node_modules`; switching to `manual` moves the Astro app's deps under Yarn: a repo job, and it breaks a MUST |
+| **B. Node from the vibes-repo path, wrapped in deno tasks**                              | **yes** (pkg-doctor ran this way for this survey) | needs `~/projects/vibes-repo` checked out with `yarn` run (it is: the skills link there); tracks vibes-repo `main` live, as the skills links do |
 | C. `deno run -A` on the TS from the path                                                 | untested    | Deno resolving vibes-repo's npm deps (gunshi) is unproven; nothing gained over B                               |
 | D. Global install (`npm i -g` from a tag)                                                | yes         | an install step per release, drift between machines and repos                                                 |
 
