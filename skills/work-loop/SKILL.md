@@ -42,7 +42,9 @@ does it better. Hand it off with a short brief and keep going while it runs:
 | Commits                                | Haiku agent | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
 | Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`) |
 
-Use low effort for both. Run board upkeep before the commit pass when both are due, so the notes
+In a repo with `Diagnostics: on`, end either brief with "then write the diagnostic report":
+low-effort delegates do what the brief asks and reliably skip steps it does not name. Use low
+effort for both. Run board upkeep before the commit pass when both are due, so the notes
 land in the commits. Trust the delegate: its commits are marked as a commit pass and are good
 enough as they are, so don't re-check them or rewrite them. Read the report for anything it says
 is red or open. Small notes (one log line) you can just write.
