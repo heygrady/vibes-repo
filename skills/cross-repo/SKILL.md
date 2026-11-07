@@ -1,18 +1,20 @@
 ---
 name: cross-repo
-description: Work that spans vibes-style repos - using one repo's package in another, linking while you develop (yarn link; a uv editable path source), publishing for other repos (TS to GitHub Packages, private by default; Python as a git source pinned to the <folder>@<version> tag), the one verb set for both languages (pkg-doctor link, pin or unlink, links), the consumer bump, which repo holds the ticket, each repo's own commit pass, board and log, and handoff messages to another repo's active session. Use when code in one repo needs a package from another, "link X into Y", "pin it", "unlink it", "use rig-core from data-labelling-skill", a cross-repo-link warning, releasing a package another repo uses, bumping one another repo published, filing work in another repo, or handing something to another repo's session.
+description: Work that spans vibes-style repos - using one repo's package in another, pinned to its published version by default and linked by choice for active development (yarn link; a uv editable path source), publishing for other repos (TS to GitHub Packages as @heygrady/<repo>-<package>, private; Python as a git source pinned to the <folder>@<version> tag), the rename on a package's first cross-repo customer (pkg-doctor rename), the one verb set for both languages (pkg-doctor link, pin or unlink, links), the consumer bump, which repo holds the ticket, each repo's own commit pass, board and log, and handoff messages to another repo's active session. Use when code in one repo needs a package from another, "link X into Y", "pin it", "unlink it", "use rig-core from data-labelling-skill", a cross-repo-link warning, releasing a package another repo uses, bumping one another repo published, filing work in another repo, or handing something to another repo's session.
 ---
 
 # Cross-repo
 
 Repos use each other's packages all the time. Each package lives in the repo that owns it, and
-other repos (its consumers) take it in one of two ways: **linked** while you develop, or
-**published** and pinned once it is stable. The direction (owner, 2026-11-07): link freely now,
-then move to unlinked, portable connections with GitHub as the bridge. **Repos must never be
-paired so that they have to sit side by side long term**: that is the antipattern the registry
-exists to end.
+other repos (its consumers) take it in one of two ways: **pinned** to its published version,
+the default, or **linked** to the owner's local checkout, by choice. Owner, 2026-11-07: "Even on
+local, it's often better to stay on the upstream published tag rather than the local branch
+unless you are doing active dev and you want to opt into local branch for a hot local
+integration." **Repos must never be paired so that they have to sit side by side long term**:
+that is the antipattern the registry exists to end. GitHub is the bridge: a repo with
+cross-repo customers gets a private remote (owner, 2026-11-07).
 
-One verb set covers both languages, from the consumer's root (pkg-doctor; it runs the install
+One verb set covers both languages, from the consumer's root (`rename` from the owner's) (pkg-doctor; it runs the install
 after, `--no-sync` prints it instead):
 
 | Command | TypeScript | Python |
@@ -21,20 +23,28 @@ after, `--no-sync` prints it instead):
 | `yarn pkg-doctor pin <name>` (or `unlink`) | the portal dropped; `^<version>` from GitHub Packages | a git source at the host's newest `<folder>@<version>` tag |
 | `yarn pkg-doctor pin <name> --tag <folder>@<version>` | that version | that tag: the bump |
 | `yarn pkg-doctor links` | linked and pinned packages from other repos, both languages | |
+| `yarn pkg-doctor rename <folder>` (owner repo) | `@<owner>/<repo>-<folder>` everywhere in the repo | — (names stay) |
 
 What each writes and when it refuses: pkg-doctor `docs/links.md`. The config files, auth and
 traps behind it: toolchain skill, [references/sharing.md](../toolchain/references/sharing.md).
 This skill is the policy and the workflow around them.
 
-## Linking while you develop
+## Pinned by default, linked by choice
 
-- **Link freely** during development and bootstrapping: no ticket, no ceremony. uv has no link
-  command: the editable path source is its `yarn link` (`pkg-doctor link` writes it), and
+- **Pin** (`pkg-doctor pin <name>`) is the default way to take another repo's package, on
+  local as everywhere: you get the published tag, and the owner's branch can move without
+  moving you. Bump with `--tag` when you want the new version.
+- **Link** (`pkg-doctor link <path>`) is an opt-in for active development: a hot local
+  integration while both sides are moving. No ticket or ceremony to opt in, and no hard guard:
+  `pkg-doctor` lists each link as a `cross-repo-link` warning, so the way back to the pin
+  stays in view. Pin again when the hot part is over.
+- **uv has no link command**: the editable path source is its `yarn link` (`pkg-doctor link` writes it), and
   nothing local-only exists (sharing.md, Python). A Python package never gets a `package.json`
   to ride on Yarn's links: sharing.md says why that was rejected.
-- **A committed link is fine on a hot branch.** football-scans, tecmo, data-labelling-skill and
-  the other hot-branch repos may keep links on `main`. `pkg-doctor` lists each one as a
-  `cross-repo-link` warning (never an error), so the plan to pin stays in view.
+- **Before the owner has published** there is nothing to pin, so a link is the only way in;
+  `pin` refuses and keeps it. Publishing it (below) is the way out.
+- **A committed link is allowed on a hot branch** (football-scans, tecmo, vibes-model and the
+  other hot-branch repos) while the integration is hot; the warning is the reminder to pin.
 - **In a repo that collaborates or runs GitHub workflows** (stock-vibes, neat-js, blog), `main`
   never depends on a link: other people and CI cannot resolve it. Needing a link there is the
   signal to cut a branch (work-loop, GitHub mode); the branch merges when the linked packages
@@ -48,14 +58,31 @@ This skill is the policy and the workflow around them.
 ## Publishing for other repos
 
 - **The burden is on the owner repo.** Once a package has a consumer in another repo, the owner
-  publishes it (the `publish` skill), and each consumer's ticket records its link and the
-  publish-and-unlink step for later. Nobody is forced to unlink now.
+  publishes it (the `publish` skill) so the consumer can pin; until then the consumer's ticket
+  records its link and the pin step for later. Nobody is forced to unlink now.
+- **The name.** GitHub Packages requires the owner's namespace for npm packages
+  (`@<account or org>/<name>`), so every repo's packages share one namespace and the repo goes
+  in the name: **`@heygrady/<repo>-<package>`** (`@heygrady/football-scans-corpus-units`).
+  Verbose but clear. This is a vendor constraint of the registry host, not a style: a different
+  host would change it (and `publishedName` in pkg-doctor `src/links/rename.ts`). An org's repos
+  use the org's scope (`@neat-evolution/...`).
+- **Renamed on the first cross-repo customer**, not before: inside its repo a workspace keeps
+  its repo-scoped name (`@football-scans/corpus-units`). `pkg-doctor rename <folder>` (owner's
+  repo, from the root) writes `@<owner>/<repo>-<folder>` (`--to` for another) into its
+  `package.json`, every dependency key on it, the import specifiers and the docs (whole-name
+  matches only), runs `yarn` for the lock, and prints what is left: drop `"private": true`, add
+  `publishConfig` (toolchain `references/sharing.md`), and re-link any consumer that linked the
+  old name. Commit it as its own `refactor(<folder>)`. Python packages keep their names: a git
+  source has no namespace (pkg-doctor `docs/links.md`).
 - **TS libraries go to the GitHub Packages registry**, scope `@heygrady` (an org's repos use the
   org's scope, as neat-js does `@neat-evolution`). Yarn is set up for it in every repo: the
   `npmScopes` block in `.yarnrc.yml`, from the template.
-- **Private by default.** A package is private unless its repo is public by an explicit
-  repo-level decision: `"visibility": "public"` in that repo's `vibes.json` (toolchain
-  `references/vibes-config.md`; blog and neat-js are public that way). GitHub sets visibility from the repo the package links to; unlinked, it is private.
+- **Private repos get private packages.** GitHub sets a package's visibility from the repo it
+  links to (`repository`); unlinked, it is private. Public is a future, explicit decision, to be
+  worked out when it comes (owner, 2026-11-07); `vibes.json` `visibility` records it. The model
+  is the blog: a shared library a repo subscribes to, managing its own versions through the
+  yarn contract (a `^` range, `yarn up`); for uv the same contract runs on git sources and tags.
+  vibes-repo publishes its own tools to GitHub Packages this way, privately.
 - **Python packages are a git source pinned to the version tag** (`<folder>@<version>`, which
   `vibes-publish version` already writes), with `subdirectory`: our private registry for now.
   The release is the push of the tag. Honest differences from a registry: no version ranges
@@ -76,17 +103,19 @@ settles.
 
 ## Repos with no remote
 
-vibes-repo, text-geometry, tecmo and data-labelling-skill have no remote, so nothing in them can
-be fetched from another machine.
+Remotes are for repos with cross-repo customers (owner, 2026-11-07: accepted; tecmo and
+vibes-repo get theirs). A repo with no remote, or one that opts out (`vibes.json`
+`publish.remote: "none"`), treats the remote and registry stages of publishing as no-ops, with
+the reason printed (publish skill, The stages): its versions and tags are local.
 
-- **TS** can still publish: GitHub Packages needs a token, not a remote, and a package with no
-  linked repo is private. Leave `repository` out until the repo has a remote.
-- **Python** has no portable form yet, and `pkg-doctor pin` says so and keeps the link. A git
-  source at the local checkout (`git = "file:///Users/heygrady/projects/<repo>"`, by hand) pins
-  and reproduces, but only on this machine; it becomes the ssh URL once the repo has a remote.
-- A no-remote repo with cross-repo consumers is a reason to give it a private GitHub remote:
-  that is the bridge. Adding a remote is the owner's call (stop list: outward-facing), so it
-  goes in the repo's ticket as a question.
+- **Nothing in it can be pinned from another machine.** `pkg-doctor pin` says so and keeps the
+  link: TS has no registry release (the registry step needs the github stage), and Python has
+  no fetchable tag. A git source at the local checkout
+  (`git = "file:///Users/heygrady/projects/<repo>"`, by hand) pins and reproduces, but only on
+  this machine; it becomes the ssh URL once the repo has a remote.
+- **A customer in another repo is the reason to add a remote**: a private GitHub remote is the
+  bridge. Adding one is the owner's call (stop list: outward-facing), so it goes in the repo's
+  ticket as a question.
 
 vibes-repo's own tools (code-rules, pkg-doctor, git-hooks, publish) are the standing exception:
 linked into every customer (`docs/adopting.md`), not listed by `pkg-doctor links`.
