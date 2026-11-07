@@ -97,7 +97,9 @@ module. A file that only renames another module is a re-export.
 - **From another workspace:** its package name and nothing deeper
   (`import { VERTICALS } from "@scope/verticals"`, `from block_store import open_store`). The entry
   file is the contract; the folders are its business. Declare the dependency in the importer's
-  `package.json` or `pyproject.toml`.
+  `package.json` or `pyproject.toml`. Need a name the entry file does not offer? Add it there, as
+  a named re-export: the owning package decides its surface. `from pkg import submodule` gets past
+  the check but still ties the caller to the package's internal layout.
 - **Inside a workspace:** relative imports in TS (`./scoring/model.ts`), absolute own-package
   imports in Python (`from block_store.units import cut`). Import the module that owns the thing,
   not a sibling that happens to pass it along.
@@ -127,6 +129,8 @@ Reorganizing as the domain becomes clear is the point.
 - Where the repo has a rules check (stock-vibes' `tools/code-rules`: file size, import boundaries,
   dependency direction, re-exports, bucket names, ownership map), it runs in `yarn check`. Without
   one, these are review questions. A new warning on a file you touched: fix it or say why.
+- A long file with a reason gets an exemption in `code-rules.json`, with a `max` above its current
+  size: `{ "sizeExemptions": { "tools/x/run.py": { "max": 1000, "reason": "split scheduled: <ticket>" } } }`.
 
 ## Review checklist
 
@@ -136,3 +140,8 @@ Reorganizing as the domain becomes clear is the point.
 - Is a file becoming a dictionary of cases, fixtures or handlers?
 - When code moved, were the callers updated rather than bridged?
 - Does each entry file expose a deliberate surface, or everything?
+
+## Diagnostics
+
+If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
