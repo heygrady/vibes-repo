@@ -101,3 +101,8 @@ Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not 
 - TS packages: `yarn link <path>` for local development across repos.
 - Python packages: open question (path source, git source, or a private index); tracked in
   vibes-repo, decided when the first shared Python package appears.
+
+## Diagnostics
+
+If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
