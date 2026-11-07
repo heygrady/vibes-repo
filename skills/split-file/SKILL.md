@@ -92,6 +92,8 @@ smaller, and is gone or demoted to a plain module when the last pass lands.
 - **Code that runs somewhere else.** A script shipped to a pod or another host as a single file
   needs its new siblings shipped too (the job's upload list), or should stay one file with a size
   exemption and a reason.
+- **Proving it loads.** By type checks and the import graph, never by running the file
+  (`code-organization`, "Moving code").
 - **Fake progress.** Moving a wrapper while the real logic stays behind does not shrink the domain.
 - **A real exemption.** One coherent algorithm, a generated table or a fixed protocol can stay long.
   Record why in `code-rules.json` instead of chopping it into arbitrary pieces.
