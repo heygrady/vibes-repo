@@ -35,3 +35,7 @@ test-doctor pass on packages/corpus-units (second of the docs/ series): 3 module
   the exact formula first.
 - Add: for a function that needs a real model, either mark a slow test or document it as untested.
 - Clarify "surface": helpers named in docs as rules count as surface.
+
+## Addressed
+
+- 2026-11-06: test-doctor: doc length follows the rules, contracts (id formula) first; real-model behavior gets a slow-tier test that skips when absent before falling back to "documented as untested". The Stanza cuts are noted on the package-docs ticket as a slow-test candidate.

@@ -21,7 +21,7 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
 - Opt-in diagnostic turn (work-loop step 8, `references/diagnostics.md`, reports in
   `.devnotes/reports/`), turned on in football-scans. Owner: "Diagnostics is opt in but it's the best
   way to improve the policy."
-- stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](../tickets/parked/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
+- stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
 
 ## Proven, not yet integrated
 
@@ -30,6 +30,6 @@ None yet.
 ## Backlog
 
 - GitHub mode refined from stock-vibes' practice
-  ([261106-adoption-stock-vibes](../tickets/parked/261106-adoption-stock-vibes.md)).
+  ([261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md)).
 - Ideas worth borrowing from tone-studio (`work-session` scoped sessions, `spike-workflow`)
   ([261106-adoption-survey](../tickets/closed/261106-adoption-survey.md)).

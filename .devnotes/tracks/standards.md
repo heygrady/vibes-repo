@@ -25,13 +25,13 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
 ## Proven, not yet integrated
 
 - `packages/code-rules` runs in football-scans; stock-vibes keeps its own copy until
-  [261106-adoption-stock-vibes](../tickets/parked/261106-adoption-stock-vibes.md) unparks.
+  [261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md) unparks.
 
 ## Backlog
 
 - [261106-standards-code-rules](../tickets/closed/261106-standards-code-rules.md): code-rules as the
   first shared package; gives this repo its toolchain.
-- [261106-standards-python-sharing](../tickets/parked/261106-standards-python-sharing.md): how a
-  Python package is shared across repos (parked until one is needed).
+- [261106-standards-python-sharing](../tickets/closed/261106-standards-python-sharing.md): how a
+  Python package is shared across repos (closed: uv conventions).
 - Templates and `yarn new` (stock-vibes `templates/`, `tools/scaffold`) as shared scaffolding,
   after code-rules.
