@@ -7,6 +7,7 @@ Fast, quiet commit hooks for the hot branch (`vibes-hooks`). How it works:
 ```sh
 yarn link --private ~/projects/vibes-repo/packages/git-hooks   # plus "@heygrady/git-hooks": "*"
 yarn vibes-hooks install      # writes .githooks/, sets core.hooksPath; commit .githooks/
+node ~/projects/vibes-repo/packages/git-hooks/src/cli.ts install --runner node   # a repo without Yarn
 ```
 
 On every commit, in a few seconds and a few lines:

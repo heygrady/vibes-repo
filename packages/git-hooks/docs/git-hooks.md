@@ -57,3 +57,21 @@ Defaults come from the repo's toolchain. `vibes-hooks.json` at the root override
 Writes `.githooks/pre-commit` and `.githooks/post-commit` (small shell scripts that run
 `yarn vibes-hooks <hook>`), and sets `core.hooksPath` to `.githooks`. A hook file it did not
 write is left alone and reported.
+
+`--runner node` is for a repo without Yarn (a Deno repo): the scripts run
+`node "$HOME/projects/vibes-repo/packages/git-hooks/src/cli.ts" <hook>`, this package's own entry
+by path (written from `$HOME` when it lives there), so they need vibes-repo checked out with
+`yarn` run, and Node 24 (it strips the types). Such a repo has no `check` script for the default
+gates, so `vibes-hooks.json` names them, for example:
+
+```json
+{
+  "gates": [
+    { "name": "check", "command": "deno task check" },
+    { "name": "rules", "command": "node $HOME/projects/vibes-repo/packages/code-rules/src/cli.ts --staged" }
+  ]
+}
+```
+
+A gate's result is reused for the same working tree; `code-rules --staged` with a baseline fails
+the same whatever is staged (an untouched file cannot regress), so the reuse is safe.
