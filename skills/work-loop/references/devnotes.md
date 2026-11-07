@@ -1,7 +1,9 @@
 # Devnotes
 
 How work is tracked: plain files in `.devnotes/`, next to the code, greppable by any agent. Prose,
-not product code; formatters may skip the folder. A repo's own `.devnotes/README.md` holds its
+not product code; formatters may skip the folder. No images, PDFs, binaries or datasets: only
+markdown and small text receipts. Screenshots and files from the operator go in `.operator/`;
+where everything else goes is the toolchain skill's `references/storage.md`. A repo's own `.devnotes/README.md` holds its
 specifics (its track list, ticket template fields, local protocols) and wins where it differs.
 The layout is not negotiable: a repo with an older system (`.devnotes/agents/tasks/{open,parked,done}`,
 say) moves onto the one below, as a repo job. Do not declare the old paths.
@@ -17,9 +19,12 @@ projects/<NN>-<slug>/    research and experiments: longer than a ticket
 primers/                 procedures for recurring agent jobs (read before doing that job)
 reports/                 agent reports: reviews, audits, diagnostics; reports/proofs/ holds receipts
 notes/                   reference notes too small for a project
-history/                 retired session files and old records
+history/                 retired session files and old records, kept as they are
 log/<YYYY-MM-DD>.md      daily notes
 ```
+
+Nothing else at the top level: no `scratch.md` (scratch is `.local/scratch/`, operator notes are
+`.operator/`), no tool inputs (a prompt a tool reads lives with the tool), no extra folders.
 
 ## Tracks
 
@@ -115,11 +120,17 @@ write the line on: a task that crosses midnight logs its finish in the new day's
 ## Projects
 
 Research or an experiment longer than a ticket: a survey, a bake-off, a quality report. Numbered
-in order. `README.md` says the question, method, result and what it means; scripts and small data
-sit next to it. Research code is not production code: it moves into a package, with tests, when it
+in order. `README.md` says the question, method, result and what it means; scripts and small text
+data sit next to it (images and run outputs go to `.local/` or the archive). Research code is not production code: it moves into a package, with tests, when it
 earns a place.
 
 ## Moving an old layout
+
+Sort every off-layout file first, in a ticket with an audit table (path, what it is, destination),
+then move in passes. Each file goes to one of: a ticket (open or parked) if it is live work; a
+package's `docs/` or repo `docs/` if it is durable knowledge; `history/` if it is a record worth
+keeping as it is; deleted (or `.operator/`) if it is scratch whose content has landed somewhere.
+Unsure: `history/`. Nothing is deleted before its content has landed.
 
 Move with `git mv`, then fix the paths that name the old layout. Do not rewrite: hashed or frozen
 records (JSON provenance, sha256'd policies, release manifests), and files code reads by path
