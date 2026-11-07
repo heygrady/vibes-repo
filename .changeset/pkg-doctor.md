@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- fix(pkg-doctor): keep lock checks to the workspace's own deps (08fa9dc)
 - feat(pkg-doctor): check package dependency ownership (dcb1e57)
 - feat(pkg-doctor): make a missing vibes.json an error in adopted repos (732a69e)
 - feat(pkg-doctor): add a rename command for cross-repo links (9547b18)
