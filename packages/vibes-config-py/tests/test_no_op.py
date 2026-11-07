@@ -84,3 +84,24 @@ def test_guard_logs_and_gives_exit_codes() -> None:
     assert guard("train", PLAN, log=lines.append, **opts())[1] is None
     assert lines[0] == "train: no-op in ci (--env): needs the GPU"
     assert lines[1].endswith("Refusing (vibes-config, explicit no-op).")
+
+
+OFF: dict[str, Any] = {
+    "environments": {
+        "local": {},
+        "worker:5090": {"host": "gpu-box", "lease": True},
+        "cloud": {"provider": "runpod", "disabled": "the worker covers it"},
+    }
+}
+
+
+def test_disabled_refuses_with_its_reason_and_lease_gives_a_notice() -> None:
+    found = decide("train", {"cloud": "run"}, **opts(env="cloud", config=OFF))
+    assert found.kind == "refuse"
+    assert found.message == "train: cloud is disabled in vibes.json: the worker covers it"
+    assert decide("train", {"local": "queue:cloud"}, **opts(config=OFF)).kind == "refuse"
+    assert decide("train", {"cloud": "no-op: off"}, **opts(env="cloud", config=OFF)).kind == "no-op"
+    lines: list[str] = []
+    decision, code = guard("train", {"local": "queue:worker"}, log=lines.append, **opts(config=OFF))
+    assert code is None and decision.kind == "queue"
+    assert lines == ["train: note: worker:5090 is on lease and may go away (vibes.json lease)"]

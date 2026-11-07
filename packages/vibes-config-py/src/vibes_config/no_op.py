@@ -51,6 +51,7 @@ class Decision:
     to: EnvName | None = None
     reason: str = ""
     message: str = ""
+    notice: str = ""
 
 
 def _truthy(value: str | None) -> bool:
@@ -119,6 +120,32 @@ def detect_env(
     return _resolve(EnvName(cls="local", key="local"), "no signal: local", config)
 
 
+def _entry_for(config: Mapping[str, Any] | None, env: EnvName) -> tuple[str, dict[str, Any]] | None:
+    """The declared entry for ``worker:5090``, or for ``worker`` when the class has one."""
+    if config is None:
+        return None
+    declared = [d for d in declared_environments(dict(config)) if d.env.cls == env.cls]
+    exact = next((d for d in declared if d.env.key == env.key), None)
+    if exact is not None:
+        return exact.env.key, exact.entry
+    if env.name is None and len(declared) == 1:
+        return declared[0].env.key, declared[0].entry
+    return None
+
+
+def _disabled(config: Mapping[str, Any] | None, env: EnvName) -> str | None:
+    found = _entry_for(config, env)
+    reason = found[1].get("disabled") if found else None
+    return reason if isinstance(reason, str) and reason else None
+
+
+def _lease_notice(config: Mapping[str, Any] | None, env: EnvName) -> str:
+    found = _entry_for(config, env)
+    if found and found[1].get("lease") is True:
+        return f"{found[0]} is on lease and may go away (vibes.json lease)"
+    return ""
+
+
 def decide(command: str, plan: Mapping[str, str], **options: Any) -> Decision:
     """What ``command`` does here; ``options`` are detect_env's. Missing entries refuse."""
     found = detect_env(**options)
@@ -129,22 +156,29 @@ def decide(command: str, plan: Mapping[str, str], **options: Any) -> Decision:
     def refuse(why: str) -> Decision:
         return Decision(kind="refuse", env=env, how=how, message=f"{command}: {why}")
 
+    config = options.get("config")
     action = plan.get(env.key, plan.get(env.cls))
     if action is None:
         return refuse(f"declares nothing for {env.key} ({how}); give it {FORMS}")
-    if action in ("run", "read"):
-        return Decision(kind=action, env=env, how=how)
-    if action.startswith("queue:"):
-        to = parse_env_name(action.removeprefix("queue:"))
-        if to is None:
-            return refuse(f"{action}: {action.removeprefix('queue:')} is not an environment class")
-        if to.cls == env.cls:
-            return refuse(f"{action} queues {env.key} to itself")
-        return Decision(kind="queue", env=env, how=how, to=to)
     noop = re.match(r"^no-op:\s*(\S.*)$", action)
     if noop:
         return Decision(kind="no-op", env=env, how=how, reason=noop.group(1).strip())
-    return refuse(f'"{action}" for {env.key} is not {FORMS}')
+    if action not in ("run", "read") and not action.startswith("queue:"):
+        return refuse(f'"{action}" for {env.key} is not {FORMS}')
+    off = _disabled(config, env)
+    if off:
+        return refuse(f"{env.key} is disabled in vibes.json: {off}")
+    if action in ("run", "read"):
+        return Decision(kind=action, env=env, how=how, notice=_lease_notice(config, env))
+    to = parse_env_name(action.removeprefix("queue:"))
+    if to is None:
+        return refuse(f"{action}: {action.removeprefix('queue:')} is not an environment class")
+    if to.cls == env.cls:
+        return refuse(f"{action} queues {env.key} to itself")
+    to_off = _disabled(config, to)
+    if to_off:
+        return refuse(f"{action}: {to.key} is disabled in vibes.json: {to_off}")
+    return Decision(kind="queue", env=env, how=how, to=to, notice=_lease_notice(config, to))
 
 
 def guard(
@@ -167,4 +201,6 @@ def guard(
     if decision.kind == "refuse":
         say(f"{decision.message}. Refusing (vibes-config, explicit no-op).")
         return decision, 1
+    if decision.notice:
+        say(f"{command}: note: {decision.notice}")
     return decision, None
