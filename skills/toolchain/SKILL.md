@@ -40,6 +40,9 @@ each tool sure of what it owns.
   `node_modules` (`nodeLinker: node-modules` in `.yarnrc.yml`).
 - Vite+ (`vp`) formats (oxfmt), lints and type-checks (oxlint, type-aware), tests (vitest) and
   packs libraries. Config lives in the root `vite.config.ts`. Tests import from `vite-plus/test`.
+  Its ignore patterns keep `vp fmt` and `vp lint` off the skill links (`.agents/`, `.claude/`)
+  and data JSON (references/commands.md, What vp fmt and vp lint reach). A whole-tree reformat
+  is a repo job with its own recipe: [references/reformat.md](references/reformat.md).
 - Workspaces: `"workspaces": ["apps/*", "packages/*", "tools/*"]` in the root `package.json`.
 - **Packages are used from source:** `exports` points at `./src/index.ts`; use `.ts` import
   extensions and erasable syntax only (no enums, namespaces or parameter properties), so Node and

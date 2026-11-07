@@ -74,6 +74,60 @@ flag cannot pass through; it is one line with no `:ts`/`:py` parts. Do not add a
 (`format`, `format:check`, `typecheck`, `test:fast`) beside the standard names; one name per
 meaning is what makes the promise worth having.
 
+## What vp fmt and vp lint reach
+
+Unscoped, `vp fmt` and `vp lint` walk the whole repo minus `.gitignore`, and a path or glob
+named on the command line (an agent's `vp fmt '**/*.md'`, a hook's staged list) reaches through
+symlinks. So the root `vite.config.ts` says what they never touch, rather than every script
+naming its folders:
+
+```ts
+const ignored = [
+  "**/node_modules/**",
+  "**/.yarn/**",
+  "**/.venv/**",
+  "**/dist/**",
+  "**/.astro/**",
+  ".local/**",
+  ".archive/**",
+  // Skill links into vibes-repo (adopting.md): another repo's files, never formatted from here.
+  ".agents/**",
+  ".claude/**",
+];
+
+export default defineConfig({
+  fmt: {
+    // Devnotes prose is written by hand. Data JSON is written by code (JSON.stringify,
+    // json.dump, the baselines), so formatting it would churn every regeneration: only the
+    // manifests are formatted.
+    ignorePatterns: [
+      ...ignored,
+      ".devnotes/**",
+      "**/*.json",
+      "!**/package.json",
+      "!**/tsconfig*.json",
+      "!**/deno.json",
+    ],
+    // printWidth, semi, singleQuote, sortPackageJson...
+  },
+  lint: { ignorePatterns: ignored /* plugins, rules, options, overrides... */ },
+});
+```
+
+- **`.agents/**` and `.claude/**`** are always in: they hold the skill links, and a format
+  through them rewrites vibes-repo's files from a customer repo. Repo-only skills there are
+  prose, formatted by hand like the linked ones.
+- **Data JSON** is anything a program writes (`JSON.stringify(x, null, 2)`, `json.dump(indent=2)`,
+  `code-rules.baseline.json`): oxfmt collapses short arrays, so each regeneration would churn
+  (+17k/-56k lines in tecmo). Hand-written config JSON beside it (`code-rules.json`,
+  `.changeset/config.json`) is left as written too; that costs nothing.
+- **Captured bytes** (`**/fixtures/**` of scraped HTML or recorded JSON) and folders that are not
+  code (an experiments tree, an archived `docs/`) are added per repo, with a comment.
+- The scripts stay unscoped (`vp check --fix`, `vp lint`); scoping them to `apps packages tools`
+  also works, but the root config files then go unformatted and a new top-level folder is missed.
+- Ignored paths stay ignored when named: `vp fmt .agents/x.md` formats nothing ("all matched
+  files may have been excluded"), and the hooks pass `--no-error-on-unmatched-pattern`.
+
 ## The CI contract
 
 Most of the owner's repos run no CI: they push for backup only. A repo that does (stock-vibes,
@@ -283,3 +337,11 @@ There is no supported Yarn-less layout. A legacy Deno-first repo (a root `deno.j
 types and tests, its members on `package.json`, and Deno kept only in the packages that need a
 web API Node lacks. Until then loose mode (code-rules and pkg-doctor) reads its `deno.json`
 files, and `vibes-hooks install --runner node` runs its hooks.
+
+**When lint moves from `deno lint` to `vp lint`:** `deno lint` reaches only workspace members;
+oxlint reaches every TS file, so expect findings deno never saw. Turn on deno's recommended rules
+that oxlint's correctness category lacks (tecmo's `vite.config.ts` has the list: `no-explicit-any`,
+`ban-ts-comment`, `no-var`, `prefer-const`, `require-await`...) so nothing regresses, and baseline
+what `--fix` cannot fix (adopting.md, The lint baseline). Do not take
+`unicorn/no-useless-spread`'s fix on typed arrays: `[...u8.slice()]` to `u8.slice()` turns an
+array into a `Uint8Array`. The reformat itself is a repo job: [reformat.md](reformat.md).
