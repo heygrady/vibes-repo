@@ -41,7 +41,8 @@ finish publishes.
    pushes (football-scans pushes `main` as a backup; vibes-repo has no remote). It tags anything
    untagged and runs the root `release:destinations` script if the repo has one.
 6. **Log it done**, with the versions: `- REPO JOB done: publish (block-store@0.2.0, ...)`.
-   Before a release of a package with slow tests, run the slow gate (`test-tiers` skill).
+   Before a release of a package with slow tests, or an app with e2e tests, run the slow or
+   e2e gate (`test-tiers` skill).
 
 One package only? There is no per-package flag: everything with changes is versioned together,
 which is what changesets does too. A package that should wait is not committed to yet.
