@@ -27,3 +27,7 @@ Commit the whole football-scans tree after the publish adoption, then push with 
 
 - In step 4, add: "Changeset files under `.changeset/python/<package>.md` take that package's scope; root `.changeset/*.md` take `repo`."
 - In step 3, state whether pkg-doctor and code-rules warnings count as red.
+
+## Addressed
+
+- 2026-11-06: commit-everything step 4 names the scope for kept changesets: `chore(<folder>)`.

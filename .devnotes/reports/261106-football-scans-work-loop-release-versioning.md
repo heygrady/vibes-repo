@@ -36,3 +36,7 @@ release steps), the `publish` skill, adopted in vibes-repo and football-scans.
 - code-organization or toolchain (Sharing across repos): "A shared package used through
   `yarn link` depends on other shared packages only as optional peers, or not at all; portal
   links cannot resolve `workspace:*`." And let pkg-doctor accept `peerDependencies` for that case.
+
+## Addressed
+
+- 2026-11-06: ticketed as [261106-standards-shared-package-deps](../tickets/open/261106-standards-shared-package-deps.md); the optional-peer workaround stays until it is decided.

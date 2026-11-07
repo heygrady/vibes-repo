@@ -29,7 +29,9 @@ Bring tools/rented-gpu (flat scripts, no manifest) onto policy without moving fi
 - Say in migrations.md what to do with deep-import errors when the dependency's `__init__` is empty (import the submodule: `from pkg import module`, or add re-exports).
 - pkg-doctor `manifest` message could suggest the virtual-member template directly.
 
-Addressed 2026-11-06: exemption shape in `code-organization`; deep imports fixed by adding the
+## Addressed
+
+- 2026-11-06: exemption shape in `code-organization`; deep imports fixed by adding the
 name to the dependency's entry file (`code-organization`, migrations; `from pkg import module` is
 noted as a workaround, not the fix); package-doctor step 6 allows expected warnings; pkg-doctor's
 `manifest` message names the virtual member.
