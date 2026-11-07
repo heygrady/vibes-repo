@@ -58,7 +58,7 @@ say" filter already samples).
   the delegate cannot see go in the brief; edit files with the editor tool, not `sed -i`),
   code-organization (`__init__` of imports plus `__all__` is right), publish (an untagged package
   counts every commit). Ticketed:
-  [261106-standards-code-rules-init-message](../open/261106-standards-code-rules-init-message.md).
+  [261106-standards-code-rules-init-message](../closed/261106-standards-code-rules-init-message.md).
   No change: unfilled onboarding placeholders (one-off), a commit pass committing half-made work
   (by design), Vite+ version on adoption (the template carries it), a ticket-close helper (not
   worth a tool yet), second-look skipping, rename letters in `git status`. All 25 reports deleted;

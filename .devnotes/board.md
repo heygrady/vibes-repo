@@ -21,7 +21,6 @@ None open.
 | [261106-standards-fragile-gates-ledgers](tickets/open/261106-standards-fragile-gates-ledgers.md) | Principles: no fragile gates, append-only ledgers |
 | [261106-standards-ticket-template-additions](tickets/open/261106-standards-ticket-template-additions.md) | "Not doing" section and a spike template |
 | [261106-standards-readme-whats-here](tickets/open/261106-standards-readme-whats-here.md) | Package README "What's here" section |
-| [261106-standards-code-rules-init-message](tickets/open/261106-standards-code-rules-init-message.md) | code-rules: clearer Python `re-exports` message (after the CLI work) |
 | [261106-standards-tree-identity-report](tickets/open/261106-standards-tree-identity-report.md) | Commit pass report names the tree id checked |
 
 ## adoption
