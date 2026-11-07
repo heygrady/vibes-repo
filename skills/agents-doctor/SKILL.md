@@ -29,7 +29,9 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
 2. **How work moves:** tracks and tickets in `.devnotes/` (the board, a track's Now, the log), the
    `work-loop` skill for every task, the hot branch and repo jobs, the subagent policy (Haiku
    commits, Sonnet board upkeep, delegated sweeps and doctors), `Diagnostics: on`.
-3. **Skills:** a table of the linked skills, one line each saying what it is for.
+3. **Skills:** a table of the linked skills, one line each saying what it is for, then the optional-skills line from the template
+   (uncommon tasks have optional skills in `~/projects/vibes-repo/skills/`, not linked; catalog
+   `skills/README.md`).
 4. **Toolchain:** the hybrid monorepo in a few lines (Yarn 4 workspaces and Vite+ for TS; one uv
    workspace with ruff, ty and pytest for Python) and only what this repo adds or pins.
 5. **Commands:** the root scripts this repo has (the contract: toolchain skill,

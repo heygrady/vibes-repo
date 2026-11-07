@@ -54,6 +54,9 @@ Linked from vibes-repo into `.agents/skills/`.
 | `publish`           | Version and release from the changesets                                 |
 | `agents-doctor`     | This file and any nested AGENTS.md on policy                            |
 
+Uncommon tasks have optional skills in `~/projects/vibes-repo/skills/` that are not linked here
+(catalog: `skills/README.md`): read the SKILL.md directly when the task comes up.
+
 ## Toolchain
 
 A hybrid monorepo: TypeScript in Yarn 4 workspaces with Vite+ (`vp`: oxfmt, oxlint, type
