@@ -11,16 +11,16 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
 
 ## Now
 
-- Owner's order: (2) port code-rules as the first shared package via yarn link
-  ([261106-standards-code-rules](../tickets/open/261106-standards-code-rules.md)); Python sharing
+- code-rules ported to `packages/code-rules`; football-scans runs it via yarn link. Only the
+  stock-vibes switch remains
+  ([261106-standards-code-rules](../tickets/open/261106-standards-code-rules.md)). Python sharing
   stays parked.
 - Skills drafted 2026-11-06 from stock-vibes' `docs/code-organization.md` and `docs/development.md`
   and football-scans' toolchain.
 
 ## Proven, not yet integrated
 
-- stock-vibes' `tools/code-rules` (file size, import boundaries, dependency direction, re-exports,
-  bucket names, ownership map) runs in its `yarn check`
+- `packages/code-rules` runs in football-scans; stock-vibes still has its own copy
   ([261106-standards-code-rules](../tickets/open/261106-standards-code-rules.md)).
 
 ## Backlog

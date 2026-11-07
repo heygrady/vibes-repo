@@ -15,7 +15,7 @@ feedback. The customer list is in [docs/adopting.md](../../docs/adopting.md).
 
 - Skill links confirmed in Claude Code; other agents out of scope, AGENTS.md "Not Claude?" note
   ([261106-adoption-skill-links-load](../tickets/closed/261106-adoption-skill-links-load.md)).
-- Owner's order: (3) [261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md),
+- Next: rebase stock-vibes, which also switches it to the shared code-rules. Owner's order: (3) [261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md),
   then (4) [261106-adoption-survey](../tickets/open/261106-adoption-survey.md).
 
 ## Proven, not yet integrated
