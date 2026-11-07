@@ -1,8 +1,12 @@
+import { spawnSync } from "node:child_process";
 import { define } from "gunshi";
-import { formatFindings } from "../finding.ts";
+import { type Finding, formatFindings } from "../finding.ts";
 import { fixWorkspaces } from "../fix.ts";
 import { looseCheck, RULES } from "../loose.ts";
 import { config, folders, refuseMissing } from "./folders.ts";
+import { sync } from "./sync.ts";
+
+const id = (f: Finding): string => `${f.rule} ${f.path} ${f.key ?? ""}`;
 
 export default define({
   args: {
@@ -13,6 +17,12 @@ export default define({
       multiple: true,
       description: "Fix only this rule (repeatable); any uv-* rule means the whole uv registration",
     },
+    all: {
+      type: "boolean",
+      description: "Also apply the fixable warnings (tests-layout moves test files): a repo job",
+    },
+    "dry-run": { type: "boolean", description: "List what it would fix, and change nothing" },
+    sync,
   },
   run: ({ values }) => {
     const root = process.cwd();
@@ -22,11 +32,22 @@ export default define({
     if (unknown.length > 0)
       throw new AggregateError(unknown.map((r) => new Error(`no such rule: ${r}`)));
     if (refuseMissing(root, dirs, values.config)) return;
-    // A rule turned off is a practice the repo keeps: fix leaves it alone.
-    const off = looseCheck(root, dirs, values.config).off;
-    const skip = (f: { rule: string; path: string }) =>
-      off.some((o) => o.rule === f.rule && o.path === f.path);
-    const result = fixWorkspaces(root, dirs, skip, rules);
+    const before = looseCheck(root, dirs, values.config);
+    // Only what the check shows (never baselined or off findings), and by default only the
+    // errors: a bare `fix` does what the red needs. Warnings' fixes take --rule or --all.
+    const shown = new Set(before.shown.map(id));
+    const select = (f: Finding): boolean =>
+      shown.has(id(f)) && (values.all === true || rules.length > 0 || f.severity === "error");
+    const targets = before.shown.filter((f) => f.fixable && select(f));
+    if (values["dry-run"]) {
+      console.log(
+        targets.length === 0
+          ? "pkg-doctor: nothing to fix"
+          : `pkg-doctor: would fix ${targets.length}:\n${formatFindings(targets)}`,
+      );
+      return;
+    }
+    const result = fixWorkspaces(root, dirs, () => false, rules, select);
     const fixed = result.filter((f) => f.fixable);
     const kept = result.filter((f) => !f.fixable);
     if (kept.length > 0) console.log(`pkg-doctor: left in place:\n${formatFindings(kept)}\n`);
@@ -35,6 +56,14 @@ export default define({
         ? "pkg-doctor: nothing to fix"
         : `pkg-doctor: fixed ${fixed.length}:\n${formatFindings(fixed)}`,
     );
+    // A manifest edit leaves its lock right in the same change (toolchain dependencies.md).
+    if (fixed.some((f) => f.rule.startsWith("uv-"))) {
+      if (!values.sync) console.log("next: uv lock");
+      else if (spawnSync("uv", ["lock"], { cwd: root, stdio: "inherit" }).status !== 0) {
+        console.error("pkg-doctor: uv lock failed; the manifest change is kept");
+        process.exitCode = 1;
+      }
+    }
     const left = looseCheck(root, dirs, values.config).shown;
     if (left.length > 0)
       console.log(`\nstill to do by hand (package-doctor skill):\n${formatFindings(left)}`);

@@ -1,4 +1,5 @@
 export { checkWorkspaces } from "./check.ts";
+export { checkDependencies, DEPENDENCY_RULES, type DependencyException } from "./deps/index.ts";
 export {
   createWorkspace,
   isPackageKind,

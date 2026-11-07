@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import manifest from "../package.json" with { type: "json" };
 import { main } from "../src/cli.ts";
-import { healthyRepo, repo } from "./fixtures.ts";
+import { ALPHA_PYPROJECT, healthyRepo, repo } from "./fixtures.ts";
 
 const BIN = join(import.meta.dirname, "../src/cli.ts");
 
@@ -81,6 +81,24 @@ describe("pkg-doctor", () => {
     const root = healthyRepo();
     expect(program(root)).toEqual({ code: 0, out: "pkg-doctor: ok\n" });
     expect(program(root, "packages/alpha")).toEqual({ code: 0, out: "pkg-doctor: ok\n" });
+  });
+
+  it("fix does only what the errors need: a stray test (a warning) stays until --rule or --all", () => {
+    const root = healthyRepo({
+      "packages/beta/pyproject.toml": ALPHA_PYPROJECT.replaceAll("alpha", "beta"),
+      "packages/beta/src/beta/__init__.py": "",
+      "packages/beta/src/beta/test_x.py": "",
+      "packages/beta/README.md": "",
+      "packages/beta/docs/x.md": "",
+    });
+    const dry = program(root, "fix", "--dry-run");
+    expect(dry.out).toContain("would fix 3:");
+    expect(dry.out).not.toContain("tests-layout");
+    expect(program(root, "fix", "--no-sync").out).toContain("next: uv lock");
+    expect(existsSync(join(root, "packages/beta/src/beta/test_x.py"))).toBe(true);
+    expect(program(root).out).toContain("(fixable: pkg-doctor fix --rule tests-layout)");
+    program(root, "fix", "--all", "--no-sync");
+    expect(existsSync(join(root, "packages/beta/tests/test_x.py"))).toBe(true);
   });
 
   it("reads a boolean flag before a valued one (the old parser took --dry-run's neighbour)", () => {

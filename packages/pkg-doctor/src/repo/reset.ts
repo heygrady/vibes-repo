@@ -1,4 +1,12 @@
-import { existsSync, readdirSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { findWorkspaceDirs } from "../workspaces.ts";
 import { edit } from "./prune.ts";
@@ -112,7 +120,34 @@ function resetVibesConfig(root: string, { remote }: ResetOptions): void {
   });
 }
 
+/** The README a new repo's `.operator/` gets when the template has none. */
+export const OPERATOR_README = `# .operator
+
+The operator's drop folder: screenshots, pasted notes and other files made to show an agent
+something. Gitignored except this README; agents process each file into a ticket, a doc, the log
+or the archive, then delete it. The rules: the toolchain skill's \`references/storage.md\`,
+"The operator's folder".
+`;
+
+const OPERATOR_IGNORE = ["/.operator/*", "!/.operator/README.md"];
+
+/** Every new repo has the operator's drop folder: its README, and ignored but for it. */
+function ensureOperatorFolder(root: string): void {
+  const readme = join(root, ".operator", "README.md");
+  if (!existsSync(readme)) {
+    mkdirSync(join(root, ".operator"), { recursive: true });
+    writeFileSync(readme, OPERATOR_README);
+  }
+  const ignore = join(root, ".gitignore");
+  const lines = existsSync(ignore) ? readFileSync(ignore, "utf8").split("\n") : [];
+  const missing = OPERATOR_IGNORE.filter((line) => !lines.includes(line));
+  if (missing.length === 0) return;
+  const lead = lines.length > 0 && lines.at(-1) !== "" ? "\n" : "";
+  appendFileSync(ignore, `${lead}${missing.join("\n")}\n`);
+}
+
 export function resetRepo(root: string, options: ResetOptions): void {
+  ensureOperatorFolder(root);
   emptyHistory(root);
   resetVersions(root);
   resetDocs(root, options);

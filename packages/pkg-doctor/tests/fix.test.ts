@@ -94,7 +94,7 @@ describe("fixWorkspaces", () => {
     expect(checkWorkspaces(root).map((f) => f.rule)).toEqual(["tests-layout"]);
   });
 
-  it("gives a root pyproject with no [project] table a whole one, so uv lock can read it", () => {
+  it("keeps a virtual root virtual: a member and a source, no [project] (uv syncs every member there)", () => {
     const root = healthyRepo({
       ...BETA,
       ".python-version": "3.12\n",
@@ -104,9 +104,9 @@ describe("fixWorkspaces", () => {
     });
     fixWorkspaces(root);
     const toml = readFileSync(join(root, "pyproject.toml"), "utf8");
-    expect(toml).toMatch(
-      /^\[project\]\nname = "demo"\nversion = "0\.0\.0"\nrequires-python = ">=3\.12"\ndependencies = \[\n {2}"alpha",\n {2}"beta",\n\]\n/,
-    );
+    expect(toml).not.toContain("[project]");
+    expect(toml).toContain('  "packages/beta",');
+    expect(toml).toContain("beta = { workspace = true }");
     expect(toml).toContain('[tool.uv]\ncache-dir = ".cache"');
     expect(checkWorkspaces(root)).toEqual([]);
   });

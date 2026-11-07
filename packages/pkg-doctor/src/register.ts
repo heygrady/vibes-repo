@@ -66,14 +66,21 @@ function ensureRootProject(root: string, toml: string): string {
   return `${lines.join("\n")}\n\n${toml.trimStart()}`;
 }
 
-/** Register a Python workspace in the root pyproject: member, root dependency, uv source. */
+/**
+ * Register a Python workspace in the root pyproject: member, uv source, and root dependency
+ * when the root has a `[project]`. A virtual root (none) gets no `[project]` written: `uv sync`
+ * already installs every member there, and adding one would make it sync only those listed.
+ */
 export function registerPython(root: string, dir: string, name: string): void {
-  let toml = ensureRootProject(root, readText(root, "pyproject.toml"));
+  let toml = readText(root, "pyproject.toml");
+  const virtual =
+    section(toml, "project") === undefined && section(toml, "tool.uv.workspace") !== undefined;
+  if (!virtual) toml = ensureRootProject(root, toml);
   const members = stringArray(toml, "tool.uv.workspace", "members")?.items ?? [];
   if (!members.includes(dir))
     toml = replaceArray(toml, "tool.uv.workspace", "members", [...members, dir].toSorted());
   const deps = stringArray(toml, "project", "dependencies")?.items ?? [];
-  if (!deps.map(requirementName).includes(name))
+  if (!virtual && !deps.map(requirementName).includes(name))
     toml = replaceArray(toml, "project", "dependencies", [...deps, name].toSorted());
   toml = addSource(toml, name);
   writeFileSync(join(root, "pyproject.toml"), toml);

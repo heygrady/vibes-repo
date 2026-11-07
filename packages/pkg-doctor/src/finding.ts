@@ -14,7 +14,9 @@ export function formatFindings(findings: readonly Finding[]): string {
   return findings
     .map((f) => {
       const tag = f.severity === "error" ? "error" : "warn ";
-      const fix = f.fixable ? " (fixable: pkg-doctor fix)" : "";
+      // A bare `fix` applies only the errors; a warning's fix is asked for by its rule.
+      const command = f.severity === "error" ? "pkg-doctor fix" : `pkg-doctor fix --rule ${f.rule}`;
+      const fix = f.fixable ? ` (fixable: ${command})` : "";
       return `${tag} ${f.rule.padEnd(20)} ${f.path}\n${" ".repeat(27)}${f.message}${fix}`;
     })
     .join("\n");

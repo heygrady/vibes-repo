@@ -1,5 +1,7 @@
-import { writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { externalSources, pyDeclared } from "../deps/declared.ts";
+import { normalize } from "../deps/py-dists.ts";
 import { formatArray, requirementName, section, stringArray } from "../toml.ts";
 import { findWorkspaceDirs, readText } from "../workspaces.ts";
 import { field, uvSources } from "./find.ts";
@@ -7,7 +9,7 @@ import { latestTag, remoteUrl, tagExists, type Host } from "./host.ts";
 
 const ROOT = "pyproject.toml";
 
-/** `name = { ... }` set in the root `[tool.uv.sources]`, replacing the package's old line. */
+/** `name = { ... }` set in a pyproject's `[tool.uv.sources]`, replacing the package's old line. */
 export function setSource(toml: string, name: string, table: string): string {
   const line = `${name} = ${table}`;
   const sec = section(toml, "tool.uv.sources");
@@ -20,59 +22,103 @@ export function setSource(toml: string, name: string, table: string): string {
   return toml.slice(0, sec.start) + next + toml.slice(sec.end);
 }
 
-function declared(root: string, name: string): boolean {
-  const paths = [
-    ROOT,
-    ...findWorkspaceDirs(root)
-      .filter((d) => d.hasPyproject)
-      .map((d) => `${d.dir}/pyproject.toml`),
-  ];
-  return paths.some((p) =>
-    (stringArray(readText(root, p), "project", "dependencies")?.items ?? [])
-      .map(requirementName)
-      .includes(name),
-  );
+/** The uv members (folders) whose pyproject declares `name`: dependencies, extras or groups. */
+export function pyUsers(root: string, name: string): string[] {
+  return findWorkspaceDirs(root)
+    .filter((d) => d.hasPyproject && !d.hasPackageJson)
+    .filter((d) => {
+      const own = pyDeclared(readText(root, `${d.dir}/pyproject.toml`));
+      return own.runtime.has(normalize(name)) || own.dev.has(normalize(name));
+    })
+    .map((d) => d.dir);
 }
 
-function addRootDependency(toml: string, name: string): string {
+/** The manifest holding `name`'s uv source that is not `{ workspace = true }`: a member's first, else the root's. */
+export function sourceManifest(root: string, name: string): string | undefined {
+  const members = findWorkspaceDirs(root)
+    .filter((d) => d.hasPyproject && !d.hasPackageJson)
+    .map((d) => `${d.dir}/pyproject.toml`);
+  return [...members, ROOT].find((p) => externalSources(readText(root, p)).includes(name));
+}
+
+function addDependency(toml: string, name: string): string {
   const found = stringArray(toml, "project", "dependencies");
+  if (found?.items.map(requirementName).includes(name)) return toml;
   if (!found) {
     const sec = section(toml, "project");
     if (!sec) return `[project]\n${formatArray("dependencies", [name])}\n\n${toml}`;
     return `${toml.slice(0, sec.end).trimEnd()}\n${formatArray("dependencies", [name])}\n\n${toml.slice(sec.end).trimStart()}`;
   }
-  const items = [...found.items, name];
   return (
     toml.slice(0, found.span.start) +
-    formatArray("dependencies", items) +
+    formatArray("dependencies", [...found.items, name]) +
     toml.slice(found.span.end)
   );
 }
 
-/**
- * The uv equivalent of `yarn link`: an editable path source in the root `pyproject.toml`
- * (relative to the root), and a root dependency when nothing in the repo declares it yet.
- */
-export function linkPy(root: string, host: Host): string[] {
+/** The root's own line for `name` dropped: its non-workspace source, and a dependency that is not a member. */
+function dropFromRoot(root: string, name: string): string[] {
   let toml = readText(root, ROOT);
   const lines: string[] = [];
-  const path = relative(root, host.dir);
-  toml = setSource(toml, host.name, `{ path = "${path}", editable = true }`);
-  lines.push(
-    `pyproject.toml: [tool.uv.sources] ${host.name} = { path = "${path}", editable = true }`,
-  );
-  if (!declared(root, host.name)) {
-    toml = addRootDependency(toml, host.name);
-    lines.push(`pyproject.toml: dependencies + ${host.name} (declare it where it is used)`);
+  const sec = section(toml, "tool.uv.sources");
+  if (sec && externalSources(toml).includes(name)) {
+    const old = new RegExp(`^"?${name.replaceAll(".", "\\.")}"?\\s*=.*\\n?`, "m");
+    toml =
+      toml.slice(0, sec.start) +
+      toml.slice(sec.start, sec.end).replace(old, "") +
+      toml.slice(sec.end);
+    lines.push(`pyproject.toml: [tool.uv.sources] ${name} removed (it belongs to the member)`);
   }
-  writeFileSync(join(root, ROOT), toml);
+  const deps = stringArray(toml, "project", "dependencies");
+  const member = findWorkspaceDirs(root).some((d) => d.hasPyproject && d.name === name);
+  if (deps && !member && deps.items.map(requirementName).includes(name)) {
+    const kept = deps.items.filter((d) => requirementName(d) !== name);
+    toml =
+      toml.slice(0, deps.span.start) +
+      formatArray("dependencies", kept) +
+      toml.slice(deps.span.end);
+    lines.push(`pyproject.toml: dependencies - ${name} (the member declares it)`);
+  }
+  if (lines.length > 0) writeFileSync(join(root, ROOT), toml);
   return lines;
 }
 
-/** The root path source for `name`, as an absolute folder, if it is linked. */
+/**
+ * The uv equivalent of `yarn link`, where uv's own `uv add --package <m> --editable <path>`
+ * puts it: an editable path source in the pyproject of the member that declares the package
+ * (relative to that member), and nothing at the root. `to` names the member when none declares
+ * it yet, and adds the dependency there. Declared by two or more members, the source is the
+ * shared line in the root's `[tool.uv.sources]`. Returns why not when no member is known.
+ */
+export function linkPy(root: string, host: Host, to?: string): string[] | string {
+  const users = pyUsers(root, host.name);
+  const target =
+    to?.replace(/\/+$/, "") ?? (users.length === 1 ? users[0] : users.length > 1 ? "." : undefined);
+  if (target === undefined)
+    return `no uv member declares ${host.name}: pass --to <member folder> (the member that imports it), and link adds it there. Nothing changed.`;
+  if (target !== "." && !existsSync(join(root, target, "pyproject.toml")))
+    return `${target} is not a uv member (no pyproject.toml). Nothing changed.`;
+  const manifest = target === "." ? ROOT : `${target}/pyproject.toml`;
+  let toml = readText(root, manifest);
+  const lines: string[] = [];
+  const path = relative(join(root, target), host.dir);
+  toml = setSource(toml, host.name, `{ path = "${path}", editable = true }`);
+  lines.push(`${manifest}: [tool.uv.sources] ${host.name} = { path = "${path}", editable = true }`);
+  if (target !== "." && !users.includes(target)) {
+    toml = addDependency(toml, host.name);
+    lines.push(`${manifest}: dependencies + ${host.name}`);
+  }
+  writeFileSync(join(root, manifest), toml);
+  if (target !== ".") lines.push(...dropFromRoot(root, host.name));
+  return lines;
+}
+
+/** The path source for `name` (a member's or the root's), as an absolute folder, if it is linked. */
 export function linkedPyDir(root: string, name: string): string | undefined {
-  const path = field(uvSources(readText(root, ROOT)).get(name) ?? "", "path");
-  return path ? resolve(root, path) : undefined;
+  const manifest = sourceManifest(root, name);
+  if (!manifest) return undefined;
+  const path = field(uvSources(readText(root, manifest)).get(name) ?? "", "path");
+  return path ? resolve(root, dirname(manifest), path) : undefined;
 }
 
 /**
@@ -86,7 +132,8 @@ export function pinPy(
   host: Host | undefined,
   tag?: string,
 ): string[] | string {
-  let toml = readText(root, ROOT);
+  const manifest = sourceManifest(root, name) ?? ROOT;
+  let toml = readText(root, manifest);
   const current = uvSources(toml).get(name) ?? "";
   let url = field(current, "git");
   let subdirectory = field(current, "subdirectory");
@@ -101,13 +148,13 @@ export function pinPy(
       return `${name} has no version tag in ${host.repo} yet: version it first (publish skill). The link stays.`;
     if (!tagExists(host.repo, chosen)) return `no tag ${chosen} in ${host.repo}. The link stays.`;
   } else if (!url) {
-    return `${name} is neither linked nor pinned in ${ROOT}: link it first (pkg-doctor link <path>).`;
+    return `${name} is neither linked nor pinned in any pyproject.toml: link it first (pkg-doctor link <path>).`;
   } else if (!chosen) {
     return `${name} is pinned to ${field(current, "tag") ?? "a commit"}; pass --tag <folder>@<version> to move it.`;
   }
   const sub = subdirectory ? `, subdirectory = "${subdirectory}"` : "";
   const table = `{ git = "${url}", tag = "${chosen}"${sub} }`;
   toml = setSource(toml, name, table);
-  writeFileSync(join(root, ROOT), toml);
-  return [`pyproject.toml: [tool.uv.sources] ${name} = ${table}`];
+  writeFileSync(join(root, manifest), toml);
+  return [`${manifest}: [tool.uv.sources] ${name} = ${table}`];
 }

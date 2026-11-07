@@ -15,19 +15,29 @@ export interface LinkResult {
   readonly sync: readonly (readonly string[])[];
 }
 
-/** Link the package at `path` (in another repo): `yarn link`'s portal, or a uv editable path source. */
-export function link(at: string, path: string): LinkResult | string {
+/**
+ * Link the package at `path` (in another repo): `yarn link`'s portal, or a uv editable path
+ * source in the member that declares it. `to` names the workspace that will use it when none
+ * declares it yet (`docs/links.md`).
+ */
+export function link(at: string, path: string, to?: string): LinkResult | string {
   const root = realpathSync(at);
   const host = readHost(path);
   if (typeof host === "string") return host;
   if (host.repo === root) return `${path} is in this repo: use a workspace dependency instead`;
   if (host.language === "ts")
-    return { language: "ts", name: host.name, changed: linkTs(root, host), sync: [["yarn"]] };
+    return { language: "ts", name: host.name, changed: linkTs(root, host, to), sync: [["yarn"]] };
+  const changed = linkPy(root, host, to);
+  if (typeof changed === "string") return changed;
+  // The lock first, so it is never left stale; then the install, inexact so extras stay.
   return {
     language: "py",
     name: host.name,
-    changed: linkPy(root, host),
-    sync: [["uv", "sync", "--inexact"]],
+    changed,
+    sync: [
+      ["uv", "lock"],
+      ["uv", "sync", "--inexact"],
+    ],
   };
 }
 

@@ -44,6 +44,10 @@ export const RULES: readonly string[] = [
   "readme",
   "docs",
   "cross-repo-link",
+  "dependency-level",
+  "dependency-unused",
+  "dependency-undeclared",
+  "lock-stale",
   "vibes-config",
   "vibes-home",
 ];

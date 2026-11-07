@@ -34,11 +34,20 @@ function host(options: { remote?: string; publishes?: boolean } = {}): string {
   return root;
 }
 
-function consumer(): string {
-  const root = repo({ "package.json": ROOT_PACKAGE, "pyproject.toml": ROOT_PYPROJECT });
+/** A consumer whose member alpha declares rig-core (`declares: false` leaves it out). */
+function consumer(options: { declares?: boolean; files?: Record<string, string> } = {}): string {
+  const deps = options.declares === false ? "[]" : '["rig-core"]';
+  const root = repo({
+    "package.json": ROOT_PACKAGE,
+    "pyproject.toml": ROOT_PYPROJECT,
+    "packages/alpha/pyproject.toml": `[project]\nname = "alpha"\ndependencies = ${deps}\n`,
+    ...options.files,
+  });
   git(root, "init", "-q", "-b", "main");
   return root;
 }
+
+const ALPHA = "packages/alpha/pyproject.toml";
 
 const read = (root: string, path: string) => readFileSync(join(root, path), "utf8");
 const pkg = (root: string) =>
@@ -57,20 +66,70 @@ describe("link", () => {
     expect(pkg(root).devDependencies?.["@heygrady/rig-ts"]).toBe("*");
   });
 
-  it("links a Python package as an editable path source and a root dependency", () => {
+  it("links a Python package where uv add --editable puts it: the declaring member's sources", () => {
     const from = host();
     const root = consumer();
     expect(link(root, join(from, "packages/rig-core"))).toMatchObject({
       language: "py",
-      sync: [["uv", "sync", "--inexact"]],
+      sync: [
+        ["uv", "lock"],
+        ["uv", "sync", "--inexact"],
+      ],
     });
-    const toml = read(root, "pyproject.toml");
-    expect(toml).toMatch(
-      /^rig-core = \{ path = "\.\.\/.*packages\/rig-core", editable = true \}$/m,
+    expect(read(root, ALPHA)).toMatch(
+      /^rig-core = \{ path = "\.\.\/\.\.\/\.\.\/.*packages\/rig-core", editable = true \}$/m,
     );
-    expect(toml).toContain('  "rig-core",');
-    expect(toml).toContain("alpha = { workspace = true }");
-    expect(toml).toContain('[dependency-groups]\ndev = ["pytest>=8"]');
+    expect(read(root, "pyproject.toml")).toBe(ROOT_PYPROJECT);
+  });
+
+  it("refuses a package no member declares, and --to declares it in that member", () => {
+    const from = host();
+    const root = consumer({ declares: false });
+    expect(link(root, join(from, "packages/rig-core"))).toMatch(/no uv member declares rig-core/);
+    expect(read(root, ALPHA)).not.toContain("rig-core");
+    link(root, join(from, "packages/rig-core"), "packages/alpha");
+    expect(read(root, ALPHA)).toContain('  "rig-core",');
+    expect(read(root, ALPHA)).toMatch(/^rig-core = \{ path = /m);
+  });
+
+  it("moves an old root link into the member, dropping the root's source and dependency", () => {
+    const from = host();
+    const rootToml = ROOT_PYPROJECT.replace(
+      'dependencies = ["alpha"]',
+      'dependencies = ["alpha", "rig-core"]',
+    ).replace(
+      "alpha = { workspace = true }",
+      'alpha = { workspace = true }\nrig-core = { path = "../old/rig-core", editable = true }',
+    );
+    const root = consumer({ files: { "pyproject.toml": rootToml } });
+    link(root, join(from, "packages/rig-core"));
+    expect(read(root, "pyproject.toml")).not.toContain("rig-core");
+    expect(read(root, "pyproject.toml")).toContain("alpha = { workspace = true }");
+    expect(read(root, ALPHA)).toMatch(/^rig-core = \{ path = /m);
+  });
+
+  it("keeps one shared root line when two members declare the package", () => {
+    const from = host();
+    const root = consumer({
+      files: {
+        "packages/beta/pyproject.toml": '[project]\nname = "beta"\ndependencies = ["rig-core"]\n',
+      },
+    });
+    link(root, join(from, "packages/rig-core"));
+    expect(read(root, "pyproject.toml")).toMatch(
+      /^rig-core = \{ path = "\.\.\/.*", editable = true \}$/m,
+    );
+    expect(read(root, ALPHA)).not.toContain("path =");
+  });
+
+  it("links a TS package nothing declares into the workspace --to names", () => {
+    const from = host();
+    const root = consumer({ files: { "packages/web/package.json": '{"name":"@demo/web"}' } });
+    link(root, join(from, "packages/rig-ts"), "packages/web");
+    expect(pkg(root).devDependencies?.["@heygrady/rig-ts"]).toBeUndefined();
+    expect(JSON.parse(read(root, "packages/web/package.json")).dependencies).toEqual({
+      "@heygrady/rig-ts": "*",
+    });
   });
 
   it("refuses a folder with no manifest and a package in this repo", () => {
@@ -92,7 +151,7 @@ describe("pin", () => {
         ["uv", "sync", "--inexact"],
       ],
     });
-    expect(read(root, "pyproject.toml")).toContain(
+    expect(read(root, ALPHA)).toContain(
       'rig-core = { git = "ssh://git@github.com/heygrady/rig.git", tag = "rig-core@0.2.0", subdirectory = "packages/rig-core" }',
     );
     expect(findLinks(root)).toEqual([
@@ -106,17 +165,17 @@ describe("pin", () => {
     link(root, join(from, "packages/rig-core"));
     pin(root, "rig-core", { tag: "rig-core@0.1.0" });
     pin(root, "rig-core", { tag: "rig-core@0.2.0" });
-    expect(read(root, "pyproject.toml")).toContain('tag = "rig-core@0.2.0"');
-    expect(read(root, "pyproject.toml").match(/^rig-core = /gm)).toHaveLength(1);
+    expect(read(root, ALPHA)).toContain('tag = "rig-core@0.2.0"');
+    expect(read(root, ALPHA).match(/^rig-core = /gm)).toHaveLength(1);
   });
 
   it("leaves the link alone when the host has no remote", () => {
     const from = host();
     const root = consumer();
     link(root, join(from, "packages/rig-core"));
-    const before = read(root, "pyproject.toml");
+    const before = read(root, ALPHA);
     expect(pin(root, "rig-core")).toMatch(/has no remote/);
-    expect(read(root, "pyproject.toml")).toBe(before);
+    expect(read(root, ALPHA)).toBe(before);
   });
 
   it("pins a linked TS package to a ^ range and drops the portal", () => {

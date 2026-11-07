@@ -64,6 +64,14 @@ describe("new-repo", () => {
     expect(read(target, "pyproject.toml")).not.toContain("monorepo template");
   });
 
+  it("gives the new repo the operator's drop folder: its README, ignored but for it", () => {
+    const { target } = make();
+    expect(read(target, ".operator/README.md")).toContain("drop folder");
+    const ignore = read(target, ".gitignore").split("\n");
+    expect(ignore).toEqual(expect.arrayContaining(["/.operator/*", "!/.operator/README.md"]));
+    expect(ignore).toContain("node_modules/");
+  });
+
   it("drops the examples not kept, with their root registrations", () => {
     const { target, report } = make({ keep: ["ts", "py"] });
     expect(report.dropped).toEqual(["astro", "api", "cli-ts", "cli-py"]);

@@ -3,13 +3,14 @@ import { join } from "node:path";
 import { formatArray, requirementName, stringArray } from "../toml.ts";
 import { findWorkspaceDirs, readText } from "../workspaces.ts";
 import { latestTag, tagVersion, type Host } from "./host.ts";
-import { setSource } from "./py.ts";
+import { setSource, sourceManifest } from "./py.ts";
 
 /**
  * The `index` backend for Python pins: a private index (GitLab's PyPI registry, pyx) instead of
  * git tags. Future, not yet set up anywhere (cross-repo skill); this writes the config only:
- * a named `[[tool.uv.index]]` with `explicit = true`, `<name> = { index = "<index>" }` in the
- * root `[tool.uv.sources]`, and a version range in each declaring `dependencies`.
+ * a named `[[tool.uv.index]]` with `explicit = true` at the root, `<name> = { index = "<index>" }`
+ * where its source was (a member's `[tool.uv.sources]`, else the root's), and a version range in
+ * each declaring `dependencies`.
  */
 export interface IndexPin {
   /** The index's name in `[[tool.uv.index]]`. */
@@ -66,8 +67,15 @@ export function pinPyIndex(
     toml = `${toml.trimEnd()}\n\n[[tool.uv.index]]\nname = "${index}"\nurl = "${options.url}"\nexplicit = true\n`;
     lines.push(`pyproject.toml: [[tool.uv.index]] ${index} = ${options.url} (explicit)`);
   }
-  toml = setSource(toml, name, `{ index = "${index}" }`);
-  lines.push(`pyproject.toml: [tool.uv.sources] ${name} = { index = "${index}" }`);
+  // The source stays where it was (a member's pyproject, as link writes it); the index is the root's.
+  const holder = sourceManifest(root, name) ?? ROOT;
+  if (holder === ROOT) toml = setSource(toml, name, `{ index = "${index}" }`);
+  else
+    writeFileSync(
+      join(root, holder),
+      setSource(readText(root, holder), name, `{ index = "${index}" }`),
+    );
+  lines.push(`${holder}: [tool.uv.sources] ${name} = { index = "${index}" }`);
   const requirement = `${name}${caretRange(tagVersion(tag))}`;
   const paths = [
     ROOT,

@@ -122,6 +122,7 @@ tools/
     "# Board\n\n**Now:** the template.\n\n**Running:** a job.\n\n## repo\n\n| Ticket | Summary |\n| ------ | ------- |\n| [x](tickets/open/x.md) | old work |\n",
   ".devnotes/tracks/repo.md":
     "# Track: repo\n\n## Now\n\n- Template work.\n  Still the template.\n\n## Backlog\n\n- None.\n",
+  ".gitignore": "node_modules/\n.local/",
   ".devnotes/tickets/open/x.md": "# x\n",
   ".devnotes/tickets/closed/y.md": "# y\n",
   ".devnotes/log/2026-11-06.md": "- a day\n",

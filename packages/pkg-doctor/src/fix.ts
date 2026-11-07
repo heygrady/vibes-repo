@@ -11,14 +11,16 @@ const UV_RULES: readonly string[] = ["uv-member", "uv-root-dependency", "uv-sour
 
 /**
  * Apply every fixable finding (but those `skip` says to leave, and, when `rules` names some, only
- * those rules); return what was fixed, plus any part a fix had to leave (not fixable). uv
- * registration is one fix, so naming any `uv-*` rule selects all three.
+ * those rules; `select` narrows further, as the command does to what the check shows); return
+ * what was fixed, plus any part a fix had to leave (not fixable). uv registration is one fix,
+ * so naming any `uv-*` rule selects all three.
  */
 export function fixWorkspaces(
   root: string,
   only: readonly string[] = [],
   skip: (finding: Finding) => boolean = () => false,
   rules: readonly string[] = [],
+  select: (finding: Finding) => boolean = () => true,
 ): Finding[] {
   const uvWanted = rules.some((r) => UV_RULES.includes(r));
   const wanted = (f: Finding): boolean =>
@@ -26,8 +28,8 @@ export function fixWorkspaces(
   // uv registration is one fix (member, root dependency, source together): any part off stops it.
   const uvOff = (f: Finding): boolean =>
     f.rule.startsWith("uv-") && UV_RULES.some((rule) => skip({ ...f, rule }));
-  const fixable = checkWorkspaces(root, only).filter(
-    (f) => f.fixable && wanted(f) && !skip(f) && !uvOff(f),
+  const fixable = checkWorkspaces(root, only, { locks: false }).filter(
+    (f) => f.fixable && wanted(f) && select(f) && !skip(f) && !uvOff(f),
   );
   const dirs = new Map(findWorkspaceDirs(root).map((d) => [d.dir, d]));
   const stale: string[] = [];

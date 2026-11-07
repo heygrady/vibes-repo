@@ -25,6 +25,8 @@ export const ROOT_PACKAGE = JSON.stringify({
   name: "demo",
   private: true,
   workspaces: ["packages/*", "tools/*"],
+  // The root tooling every workspace's tests lean on (toolchain dependencies.md).
+  devDependencies: { "vite-plus": "*" },
 });
 
 export const ROOT_PYPROJECT = `[project]
