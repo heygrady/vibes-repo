@@ -64,6 +64,9 @@ writing a summary `.md`.
   in your repo whose track's Now shows nothing in flight is yours to take; don't ask which
   agent owns it. Other sessions may be working in this same tree right now.
 - Add a line to today's log: what you are starting, on which track.
+- **Glance at `.operator/`**, the operator's drop folder: a file there not under `done/` is
+  something they left you. Process the ones your task touches, and clear old `done/` files
+  (toolchain skill, `references/storage.md`, "The operator's folder").
 - **Work that spans repos** (a package from another repo, a change it needs): the owner repo
   holds the ticket and the consumer a pointer; each repo touched gets its own log line, board
   and commit pass (`cross-repo` skill).
