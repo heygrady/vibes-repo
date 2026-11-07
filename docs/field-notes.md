@@ -34,13 +34,16 @@ changed a skill says which.
 - *Rule-heavy tone.* The first drafts led with "never" lists. Owner: skills "should really trust
   the agents, be nice and guide people to the happy path." Rewrote `commit-everything` and
   `board-upkeep` happy-path first, with the reason next to each caution; trimmed `work-loop`.
-  `code-organization` and `toolchain` still to review in that light.
+  `code-organization` and `toolchain` followed the same day: a happy-path section first, a reason
+  beside each rule.
 
 **Still unverified**
 
-- Codex loading the per-skill symlinks is still pending. Claude Code is confirmed: it loaded them
+- Other agents (Codex, agy) are not tested, by choice: Claude is the mainline. `AGENTS.md` asks
+  one to log whether the skills loaded when it next opens a repo.
+- Claude Code is confirmed: it loaded the per-skill symlinks
   from football-scans' `.agents/skills/` mid-session
-  (`.devnotes/tickets/open/261106-adoption-skill-links-load.md`).
+  (`.devnotes/tickets/closed/261106-adoption-skill-links-load.md`).
 
 ## 2026-11-06: second pass, ceremony delegated
 

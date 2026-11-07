@@ -14,7 +14,9 @@ done
 [ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }
 ```
 
-`.agents/skills` is where Codex looks; `.claude/skills` points Claude Code at the same folder.
+`AGENTS.md` and `.agents/skills/` are the shared conventions most coding agents read; `CLAUDE.md`
+(`@AGENTS.md`) and `.claude/skills` point Claude Code at the same files. Claude Code is the
+mainline; other agents (Codex, agy) use these files as they are, with no adapters.
 Repo-only skills sit next to the links as real folders. Commit the links: worktrees and other
 clones get them, and on a machine without vibes-repo they dangle harmlessly. A change to a skill
 in vibes-repo reaches every customer at once (this is the skills version of `yarn link`).
