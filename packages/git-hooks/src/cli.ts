@@ -15,7 +15,7 @@ if (command === "pre-commit") {
   say(lines);
   process.exitCode = exitCode;
 } else if (command === "post-commit") {
-  say(postCommit(root).lines);
+  say((await postCommit(root)).lines);
 } else if (command === "install") {
   say(install(root));
 } else {

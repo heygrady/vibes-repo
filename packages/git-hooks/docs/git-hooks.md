@@ -37,7 +37,14 @@ Formatting for 4a0b07e; formatting is always safe.
 Committed-by: vibes-hooks (post-commit), format pass
 ```
 
-`VIBES_HOOKS_FORMAT_COMMIT` keeps that commit from triggering itself.
+`VIBES_HOOKS_FORMAT_COMMIT` keeps that commit from triggering itself (and
+`VIBES_PUBLISH_COMMIT`, the publish package's own commits).
+
+Then, in a repo with `.changeset/config.json`, the **changeset pass** for the commit just made:
+`changesetPass` from `@heygrady/publish` (an optional peer, loaded only then), which follows a
+bumping commit with `chore(<folder>): update changeset`
+(`packages/publish/docs/hook.md`). Without the package it says it skipped, and nothing else
+changes.
 
 ## Config (`src/config.ts`)
 

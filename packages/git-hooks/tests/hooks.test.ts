@@ -10,7 +10,7 @@ describe("pre-commit and post-commit", () => {
     stage(root, "a.txt", "x  y\n");
     await preCommit(root, config());
     sh(root, "commit", "-q", "-m", "feat: add a");
-    const { lines } = postCommit(root);
+    const { lines } = await postCommit(root);
     expect(lines).toHaveLength(1);
     expect(sh(root, "log", "-1", "--format=%s")).toBe("style(repo): format");
     expect(sh(root, "log", "-1", "--format=%b")).toContain(
@@ -72,5 +72,23 @@ describe("pre-commit and post-commit", () => {
     });
     const { lines } = await preCommit(root, slow);
     expect(lines[0]).toMatch(/^✗ test: over the time budget/);
+  });
+
+  it("runs the changeset pass after the format commits when the repo has .changeset/", async () => {
+    const root = tempRepo();
+    stage(root, ".changeset/config.json", "{}\n");
+    sh(root, "commit", "-q", "-m", "chore: opt in to changesets");
+    stage(root, "packages/web/package.json", '{ "name": "web", "version": "0.0.0" }\n');
+    stage(root, "packages/web/a.txt", "x  y\n");
+    await preCommit(root, config());
+    sh(root, "commit", "-q", "-m", "feat(web): add a");
+    const { lines } = await postCommit(root);
+    expect(lines).toEqual([
+      expect.stringMatching(/style\(web\): format/),
+      expect.stringMatching(/chore\(web\): update changeset/),
+    ]);
+    expect(sh(root, "log", "--format=%s", "-3")).toBe(
+      "chore(web): update changeset\nstyle(web): format\nfeat(web): add a",
+    );
   });
 });

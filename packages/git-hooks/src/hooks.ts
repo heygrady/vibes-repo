@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { HookConfig } from "./config.ts";
 import { formatStaged } from "./format.ts";
 import { runGate } from "./gates.ts";
@@ -58,15 +59,26 @@ function exit(config: HookConfig, ok: boolean): number {
   return config.block && !ok ? 1 : 0;
 }
 
-/** Commit what pre-commit formatted, one `style(<scope>): format` commit per scope. */
-export function postCommit(root: string): HookOutcome {
-  if (process.env.VIBES_HOOKS_FORMAT_COMMIT) return { lines: [], exitCode: 0 };
+/**
+ * Commit what pre-commit formatted, one `style(<scope>): format` commit per scope, then the
+ * changeset pass for the commit just made (`@heygrady/publish`, in repos with `.changeset/`).
+ */
+export async function postCommit(root: string): Promise<HookOutcome> {
+  if (process.env.VIBES_HOOKS_FORMAT_COMMIT || process.env.VIBES_PUBLISH_COMMIT)
+    return { lines: [], exitCode: 0 };
+  const made = git(root, ["rev-parse", "HEAD"]);
+  const lines = formatCommits(root, made.slice(0, 7));
+  if (existsSync(join(root, ".changeset/config.json")))
+    lines.push(...(await changesets(root, made)));
+  return { lines, exitCode: 0 };
+}
+
+function formatCommits(root: string, after: string): string[] {
   const listPath = gitPath(root, "vibes-hooks/formatted");
-  if (!existsSync(listPath)) return { lines: [], exitCode: 0 };
+  if (!existsSync(listPath)) return [];
   const files = readFileSync(listPath, "utf8").split("\n").filter(Boolean);
   rmSync(listPath);
   const changed = changedSinceHead(root, files);
-  const after = git(root, ["rev-parse", "--short", "HEAD"]);
   const lines: string[] = [];
   for (const [scope, group] of groupByScope(changed)) {
     const message = `style(${scope}): format\n\nFormatting for ${after}; formatting is always safe.\n\nCommitted-by: vibes-hooks (post-commit), format pass`;
@@ -74,5 +86,15 @@ export function postCommit(root: string): HookOutcome {
       `${commitOnly(root, group, message)} style(${scope}): format (${group.length} file(s))`,
     );
   }
-  return { lines, exitCode: 0 };
+  return lines;
+}
+
+/** The publish package is optional: a repo opts in with `.changeset/config.json` and the link. */
+async function changesets(root: string, sha: string): Promise<string[]> {
+  try {
+    const publish = await import("@heygrady/publish");
+    return publish.changesetPass(root, sha);
+  } catch (error) {
+    return [`changeset pass skipped: ${(error as Error).message}`];
+  }
 }

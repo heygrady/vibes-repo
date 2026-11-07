@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { HookConfig } from "../src/index.ts";
 
 /** A formatter that collapses double spaces: easy to see, safe to run twice. */
@@ -45,6 +45,7 @@ export function config(overrides: Partial<HookConfig> = {}): HookConfig {
 }
 
 export function stage(root: string, path: string, text: string): void {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), text);
   sh(root, "add", path);
 }
