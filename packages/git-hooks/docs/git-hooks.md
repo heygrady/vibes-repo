@@ -14,7 +14,8 @@ gets formatted and checked, nobody waits minutes, and nobody reads a wall of tes
 3. **Reuse the last result** when the working tree is the same tree the gates last ran on
    (`src/git.ts`, `treeKey`: the tree `git add -A` would write). A commit pass of eight commits
    runs the gates once.
-4. **Run the gates** (`src/gates.ts`) in parallel, each in its own process group with colour off,
+4. **Run the gates** (`src/gates.ts`) in parallel, each in its own process group with colour off
+   and `VIBES_ENV=ci` (the hooks are the `ci` environment class: vibes-config, explicit no-op),
    stopped at `timeoutSeconds` (60). Default gates: the root `check` and `test` scripts (`test` is
    the fast tier by contract). No `lint` or `fmt:check` gate: `check` contains both, so a green
    hook run means CI's checks pass on that tree (toolchain skill, commands, The CI contract).

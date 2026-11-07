@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { postCommit, preCommit } from "../src/index.ts";
+import { runGate } from "../src/gates.ts";
 import { config, sh, stage, tempRepo } from "./fixtures.ts";
 
 describe("pre-commit and post-commit", () => {
@@ -40,6 +41,16 @@ describe("pre-commit and post-commit", () => {
     ]);
     const again = await preCommit(root, config());
     expect(again.lines[0]).toBe("(same tree as the last check)");
+  });
+
+  it("runs the gates in the ci environment class (VIBES_ENV=ci)", async () => {
+    const root = tempRepo();
+    const result = await runGate(
+      root,
+      { name: "env", command: `node -e "console.log(process.env.VIBES_ENV)"` },
+      30,
+    );
+    expect(result.output.trim()).toBe("ci");
   });
 
   it("skips the gates for docs-only commits", async () => {
