@@ -48,6 +48,13 @@ each tool sure of what it owns.
 - Reach tools through Yarn (`yarn <bin>`, `yarn workspace <name> <script>`); `npx` may fetch a
   different version with none of the repo's config.
 
+## CLIs
+
+Command-line tools use **gunshi** (TS) and **cyclopts** (Python): a route table in the entry,
+one module per command, `--help` and `--version` for free, strict flags, exit codes 0/1/2.
+`pkg-doctor new ts-cli|py-cli` scaffolds one. Why these two, and the shape: the `cli-feature`
+skill.
+
 ## Python: uv, ruff, ty, pytest
 
 - One uv workspace at the root, Python pinned by `.python-version`. Members are listed
