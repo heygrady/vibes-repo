@@ -108,3 +108,8 @@ job (GPU, heavy-local, remote):
   worktree is for the rare split that cannot be made in small green passes.
 - **Big burndowns are a series.** One responsibility per job, each job on the ticket's log, spread
   across sessions like any other scheduled work.
+
+## Diagnostics
+
+If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
