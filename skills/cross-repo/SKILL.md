@@ -19,7 +19,7 @@ after, `--no-sync` prints it instead):
 
 | Command | TypeScript | Python |
 | --- | --- | --- |
-| `yarn pkg-doctor link <path to the package>` | a `portal:` in the root `resolutions`, as `yarn link` writes | an editable path source in the root `[tool.uv.sources]` |
+| `yarn pkg-doctor link <path to the package> [--to <workspace>]` | a `portal:` in the root `resolutions`, as `yarn link` writes | an editable path source in the `[tool.uv.sources]` of the member that declares it (`--to` names it when none does yet) |
 | `yarn pkg-doctor pin <name>` (or `unlink`) | the portal dropped; `^<version>` from GitHub Packages | a git source at the host's newest `<folder>@<version>` tag |
 | `yarn pkg-doctor pin <name> --tag <folder>@<version>` | that version | that tag: the bump |
 | `yarn pkg-doctor links` | linked and pinned packages from other repos, both languages | |
@@ -27,6 +27,8 @@ after, `--no-sync` prints it instead):
 
 What each writes and when it refuses: pkg-doctor `docs/links.md`. The config files, auth and
 traps behind it: toolchain skill, [references/sharing.md](../toolchain/references/sharing.md).
+Which manifest a dependency or source belongs in (the member, not the root), the Yarn-to-uv
+table and the lock rule: [references/dependencies.md](../toolchain/references/dependencies.md).
 This skill is the policy and the workflow around them.
 
 ## Pinned by default, linked by choice
