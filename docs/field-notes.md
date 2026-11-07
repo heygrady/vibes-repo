@@ -173,3 +173,5 @@ changed a skill says which.
   makes `changeset version` throw; they live in `.changeset/python/`, which changesets skips.
   The owner's vocabulary (version, release, publish) arrived mid-build and renamed the package
   and commands; settle words before naming code.
+
+- A brief asked board-upkeep to quote the owner's filter in all 13 survey tickets; the delegate rightly called it noise. Quote a decision once, in its record, and link to it.
