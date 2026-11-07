@@ -27,7 +27,9 @@ signs off on anything.
   - credentials and access;
   - outward-facing actions the repo has not opted into (publishing, posting, pushing somewhere new).
 
-  The repo's `AGENTS.md` may add items. Anything else: decide, record, continue. Unsure? Do it as
+  The repo's `AGENTS.md` may add items. A floor it sets (disk free, a memory budget) is not one
+  unless it says so: keep the run under it, small if need be, and record that. Anything else:
+  decide, record, continue. Unsure? Do it as
   a proposal (say so in the ticket) and keep going.
 - A question that is not on the stop list goes in the ticket or the final report, not in a
   blocking prompt. The owner often gives direction first and reads reports later.
@@ -42,9 +44,9 @@ does it better. Hand it off with a short brief and keep going while it runs:
 | Commits                                | Haiku agent | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
 | Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`) |
 
-In a repo with `Diagnostics: on`, end either brief with "then write the diagnostic report":
-low-effort delegates do what the brief asks and reliably skip steps it does not name. Use low
-effort for both. Run board upkeep before the commit pass when both are due, so the notes
+Put in the brief any fact the delegate cannot see in the files (a re-ingest you ran, a count):
+low-effort delegates do what the brief says and work from what they can read. Use low effort for
+both. Run board upkeep before the commit pass when both are due, so the notes
 land in the commits. Trust the delegate: its commits are marked as a commit pass and are good
 enough as they are, so don't re-check them or rewrite them. Read the report for anything it says
 is red or open. Small notes (one log line) you can just write.
@@ -87,6 +89,8 @@ your branch.
 - Commit as you go when a piece stands on its own, or leave it all for step 6. Both are fine.
 - Throwaway output goes in the repo's scratch area, never loose in the tree. A result that matters
   does not live only in scratch.
+- Edit files with the editor tool, not `sed -i`: BSD sed on macOS needs `-i ''`, and a failed
+  `sed` in an `&&` chain silently skips everything after it.
 
 ## 3. Format, check, test
 
@@ -146,6 +150,8 @@ it. Short; link the tickets rather than restating them.
 
 ## 8. Diagnostic turn (when the repo has `Diagnostics: on`)
 
-A short report on how the skills worked for this task, filed in vibes-repo:
-[references/diagnostics.md](references/diagnostics.md). Delegates do the same for theirs; say so
-in their brief only if the skill does not.
+Only when a skill got in your way, sent you wrong or was missing something: a short report in
+vibes-repo ([references/diagnostics.md](references/diagnostics.md)), including anything real your
+ceremony delegates flagged. A smooth task needs none. Delegates handed a skill-driven job (a
+test-doctor pass, a split) do the same for theirs; commit and board passes report back to you
+instead.
