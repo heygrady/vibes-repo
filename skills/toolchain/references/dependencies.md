@@ -34,7 +34,9 @@ mechanics); the scripts a package provides: [commands.md](commands.md), The pack
 - **A virtual root** (no root `[project]`) syncs every member and takes their extras
   (`uv sync --extra <x>`); a root with a `[project]` syncs only its dependencies and refuses
   an extra it does not define. Do not add a root `[project]` to a virtual root to satisfy a
-  check (pkg-doctor no longer asks one for root dependencies).
+  check (pkg-doctor no longer asks one for root dependencies). A member's extra that the dev
+  env needs but its release runtime must not gets a root dependency group
+  (`miner = ["tecmo-span-models[miner]"]`).
 
 ## Yarn and uv, one contract
 
