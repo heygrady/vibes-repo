@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import manifest from "../package.json" with { type: "json" };
 import { main } from "../src/cli.ts";
-import { healthyRepo } from "./fixtures.ts";
+import { healthyRepo, repo } from "./fixtures.ts";
 
 const BIN = join(import.meta.dirname, "../src/cli.ts");
 
@@ -32,7 +32,7 @@ describe("pkg-doctor", () => {
   it("lists its commands with --help", async () => {
     const { code, out } = await run("--help");
     expect(code).toBe(0);
-    for (const name of ["check", "fix", "new"]) expect(out).toContain(name);
+    for (const name of ["check", "fix", "baseline", "new"]) expect(out).toContain(name);
   });
 
   it("prints the package version with --version", async () => {
@@ -52,6 +52,8 @@ describe("pkg-doctor", () => {
       ["new", "rb", "tools/x"],
       ["new", "ts", "a", "b"],
       ["no/such/dir"],
+      ["baseline", "--bogus"],
+      ["--config", "/no/such/pkg-doctor.json"],
     ];
     for (const argv of cases) {
       const { code, out, err } = await run(...argv);
@@ -81,5 +83,20 @@ describe("pkg-doctor", () => {
     expect(code).toBe(0);
     expect(out).toContain("would create tools/report");
     expect(existsSync(join(root, "tools/report"))).toBe(false);
+  });
+
+  it("baseline --init with --config writes beside that config; the check then passes", () => {
+    const root = healthyRepo({ "tools/scripts/run.py": "" });
+    const elsewhere = repo({ "pkg-doctor.json": "{}" });
+    const config = join(elsewhere, "pkg-doctor.json");
+    expect(program(root, "--config", config).code).toBe(1);
+    expect(program(root, "baseline", "--init", "--config", config).code).toBe(0);
+    expect(existsSync(join(elsewhere, "pkg-doctor.baseline.json"))).toBe(true);
+    expect(existsSync(join(root, "pkg-doctor.baseline.json"))).toBe(false);
+    expect(program(root, "--config", config)).toMatchObject({
+      code: 0,
+      out: expect.stringMatching(/^pkg-doctor: ok; legacy: 1 baselined/),
+    });
+    expect(program(root, "baseline", "--init", "--config", config).code).toBe(1);
   });
 });
