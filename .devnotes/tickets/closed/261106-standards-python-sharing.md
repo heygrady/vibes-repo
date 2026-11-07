@@ -1,6 +1,6 @@
 ---
 title: How Python packages are shared across repos
-status: parked
+status: closed
 track: standards
 created: 2026-11-06
 updated: 2026-11-06
@@ -14,8 +14,9 @@ or a private index. Owner (2026-11-06): "We'll cross that bridge when we come to
 
 ## Done when
 
-- [ ] Picked when the first shared Python package exists, and written into the toolchain skill.
+- [x] Written into the toolchain skill (Sharing across repos).
 
 ## Log
 
 - 2026-11-06: parked until needed.
+- 2026-11-06: closed. Owner: "For uv, follow uv conventions." In-repo `{ workspace = true }`, cross-repo local development a path source (`editable = true`), published from an index. No shared Python package yet, so no code.

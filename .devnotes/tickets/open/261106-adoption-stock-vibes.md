@@ -1,6 +1,6 @@
 ---
 title: Rebase stock-vibes on the standard, keeping its GitHub mode
-status: parked
+status: open
 track: adoption
 created: 2026-11-06
 updated: 2026-11-06
@@ -28,3 +28,4 @@ Also carries the code-rules switch: stock-vibes moves to the shared `packages/co
 
 - 2026-11-06: filed.
 - 2026-11-06: parked by the owner (see quote above); not on the board's Now.
+- 2026-11-06: reopened as next after text-geometry. Owner: "Tomorrow (next): stock-vibes."
