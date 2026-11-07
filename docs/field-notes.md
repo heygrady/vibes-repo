@@ -254,3 +254,8 @@ changed a skill says which.
 - *Board rows written from slugs are wrong.* Two reports: board-upkeep delegates summarized new
   tickets from their ids without opening them, and one row was wrong. Changed `board-upkeep`:
   open each ticket you add or reword a row for.
+- *Board-upkeep delegates check by eye what the skill's check does not cover.* One report: the
+  link check named only `board.md`, so a new ticket's links and a label link went unchecked, and
+  the template had no place for "open for the owner". Changed `board-upkeep`: the link check
+  includes tickets (relative to `tickets/open/`); owner questions go in a last log line and
+  under Waiting on the owner.
