@@ -160,7 +160,12 @@ export function tsCli(ctx: TemplateContext): PlannedFile[] {
     fileIn(
       ctx,
       "README.md",
-      readme(ctx, "run.md", `\`\`\`sh\nyarn ${ctx.leaf} --help\n\`\`\`\n\n`),
+      readme(
+        ctx,
+        "run.md",
+        [`\`${ctx.leaf} hello\`: print a greeting`, "`greet(name)`: the greeting for a name"],
+        `\`\`\`sh\nyarn ${ctx.leaf} --help\n\`\`\`\n\n`,
+      ),
     ),
     fileIn(ctx, "docs/run.md", run),
   ];

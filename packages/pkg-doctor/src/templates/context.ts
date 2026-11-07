@@ -25,8 +25,18 @@ export function fileIn(ctx: TemplateContext, path: string, text: string): Planne
   return { path: `${ctx.dir}/${path}`, text };
 }
 
-export function readme(ctx: TemplateContext, doc: string, extra = ""): string {
-  return `# ${ctx.leaf}\n\n${ctx.description}\n\n${extra}How it works: [docs/](docs/${doc}).\n`;
+/**
+ * The README: what it owns, the usage block (`extra`), then "What's here", one line per export or
+ * command other code may use, so an agent checks there before reimplementing one.
+ */
+export function readme(
+  ctx: TemplateContext,
+  doc: string,
+  here: readonly string[],
+  extra = "",
+): string {
+  const list = here.map((line) => `- ${line}\n`).join("");
+  return `# ${ctx.leaf}\n\n${ctx.description}\n\n${extra}## What's here\n\n${list}\nHow it works: [docs/](docs/${doc}).\n`;
 }
 
 export const DOC_NOTE =

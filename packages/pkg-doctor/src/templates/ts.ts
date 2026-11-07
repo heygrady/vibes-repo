@@ -23,7 +23,11 @@ export function tsLibrary(ctx: TemplateContext): PlannedFile[] {
       "tests/describe.test.ts",
       `import { expect, it } from "vite-plus/test";\nimport { describe } from "../src/index.ts";\n\nit("describes itself", () => {\n  expect(describe()).toBeTruthy();\n});\n`,
     ),
-    fileIn(ctx, "README.md", readme(ctx, `${ctx.leaf}.md`)),
+    fileIn(
+      ctx,
+      "README.md",
+      readme(ctx, `${ctx.leaf}.md`, ["`describe()`: what the package owns, in a sentence"]),
+    ),
     fileIn(ctx, `docs/${ctx.leaf}.md`, `# ${ctx.leaf}\n\n${DOC_NOTE}`),
   ];
 }

@@ -18,7 +18,13 @@ export function pyLibrary(ctx: TemplateContext): PlannedFile[] {
       `tests/test_${m}.py`,
       `import ${m}\n\n\ndef test_imports():\n    assert ${m}.__doc__\n`,
     ),
-    fileIn(ctx, "README.md", readme(ctx, `${ctx.leaf}.md`)),
+    fileIn(
+      ctx,
+      "README.md",
+      readme(ctx, `${ctx.leaf}.md`, [
+        `\`${m}\`: nothing exported yet; a line per export as they land`,
+      ]),
+    ),
     fileIn(ctx, `docs/${ctx.leaf}.md`, `# ${ctx.leaf}\n\n${DOC_NOTE}`),
   ];
 }

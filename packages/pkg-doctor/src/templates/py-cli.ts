@@ -116,7 +116,15 @@ export function pyCli(ctx: TemplateContext): PlannedFile[] {
     fileIn(
       ctx,
       "README.md",
-      readme(ctx, "run.md", `\`\`\`sh\nuv run ${ctx.leaf} --help\n\`\`\`\n\n`),
+      readme(
+        ctx,
+        "run.md",
+        [
+          `\`${ctx.leaf} hello\`: print a greeting`,
+          `\`${m}.greet(name)\`: the greeting for a name`,
+        ],
+        `\`\`\`sh\nuv run ${ctx.leaf} --help\n\`\`\`\n\n`,
+      ),
     ),
     fileIn(ctx, "docs/run.md", run),
   ];

@@ -23,6 +23,14 @@ describe("createWorkspace", () => {
     expect(existsSync(join(root, "packages/delta/src/index.ts"))).toBe(true);
     expect(checkWorkspaces(root, ["packages/delta"])).toEqual([]);
   });
+
+  it("writes a README that lists what's here, so agents look before reimplementing", () => {
+    const root = healthyRepo();
+    createWorkspace(root, "ts-cli", "tools/report", "Reports");
+    const text = readFileSync(join(root, "tools/report/README.md"), "utf8");
+    expect(text).toContain("## What's here\n\n- `report hello`: print a greeting\n");
+    expect(text.indexOf("What's here")).toBeLessThan(text.indexOf("How it works"));
+  });
 });
 
 describe("createWorkspace for CLI tools", () => {
