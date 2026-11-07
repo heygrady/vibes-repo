@@ -14,6 +14,7 @@ pkg-doctor new ts packages/y -d "what it owns"
 pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: cyclopts)
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
 pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli) and what each gets
+pkg-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from text-geometry
 ```
 
 | Rule                 | Severity | Fixable | What                                                              |
@@ -55,8 +56,8 @@ build backend and the root's `requires-python`.
 `new` generates its skeleton in code rather than copying template folders: copying a real
 workspace would mean renaming identifiers inside arbitrary code, and a skeleton named like its
 siblings is all a new package needs. Whole new repos start from text-geometry instead
-([adopting](../../docs/adopting.md), "Start a new repo"), whose example workspaces show a
-filled-in package of each kind.
+(`new-repo`, [docs/new-repo.md](docs/new-repo.md); the `repo-create` skill), whose example
+workspaces show a filled-in package of each kind.
 
 ## Layout
 
@@ -64,5 +65,7 @@ filled-in package of each kind.
   `python`, `node`, `deno`); `src/loose.ts`: `off` and the baseline, on code-rules' primitives.
 - `src/fix.ts`, `src/register.ts`: the fixes; `src/create.ts`, `src/names.ts`: `new`, with one
   module per kind in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`; `context.ts` shared).
+- `src/repo/`: `new-repo` (`create.ts` runs it; `copy`, `prune`, `rename`, `reset`; the
+  template's examples in `examples.ts`).
 - `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
 - `src/toml.ts`: just enough TOML; `src/workspaces.ts`: finding workspace folders.

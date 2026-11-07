@@ -11,6 +11,7 @@ version (cli-feature skill).
 | `pkg-doctor baseline [--init [--ticket <id>] [--force]]` | tighten the legacy baseline, or record it ([loose-mode.md](loose-mode.md)) |
 | `pkg-doctor new <kind> <dir> -d "..." [--dry-run]` | a new workspace on policy (`create.ts`, `templates/`) |
 | `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`               |
+| `pkg-doctor new-repo <path> --name <name> [--keep <kinds>] [--remote <url>] [--template <repo>] [--dry-run]` | a new repo from the template ([new-repo.md](new-repo.md)) |
 
 `--config <file>` on `check`, `fix` and `baseline` reads `pkg-doctor.json` from there, with the
 baseline beside it, so a repo can be measured without writing into it.
@@ -33,7 +34,8 @@ is not set").
 - **stdout:** the findings, the fix report, or what `new` made. **stderr:** usage and failure
   messages, `pkg-doctor: <why>`.
 - **Exit codes:** 0 done (check: no errors), 1 check found errors, `new` failed (the folder
-  exists) or `baseline` could not write (one exists without `--force`, or none to tighten), 2 usage: an unknown command, flag or `--rule`, an extra argument, `new` without a kind and a
+  exists), `new-repo` refused (a folder not empty or inside the template, a bad name, no template) or `baseline` could not write (one exists without `--force`, or none to tighten), 2 usage: an unknown command, flag or `--rule`, `new-repo` without a path and `--name` or with an unknown
+  `--keep` kind, an extra argument, `new` without a kind and a
   folder or with an unknown kind, a folder or a `--config` that does not exist (`no such folder`, `no such config`, so a typo is
   not reported as "ok").
 
