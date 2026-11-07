@@ -52,6 +52,7 @@ Linked from vibes-repo into `.agents/skills/`.
 | `test-doctor`       | Tests on policy, each with a design goal in the package's `docs/`       |
 | `cli-feature`       | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes      |
 | `publish`           | Version and release from the changesets                                 |
+| `cross-repo`        | Packages across repos: link while developing, publish, bump, handoffs   |
 | `agents-doctor`     | This file and any nested AGENTS.md on policy                            |
 
 Uncommon tasks have optional skills in `~/projects/vibes-repo/skills/` that are not linked here
@@ -65,6 +66,9 @@ checks, vitest), Python in one uv workspace with ruff, ty and pytest. Every fold
 
 - Node <24> (`.node-version`), Yarn 4 (`packageManager`), Python <3.12> (`.python-version`).
 - <Only what this repo adds or does differently: a build backend (the Python one lives here), an app framework, a Deno-exception package.>
+- <Visibility and registry, one line: "Private: packages other repos use publish to GitHub
+  Packages as `@heygrady/*` (`cross-repo` skill)." or "Public by the owner's decision: its
+  packages publish public." or "No package is used by another repo yet.">
 
 ## Commands
 
