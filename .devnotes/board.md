@@ -12,7 +12,8 @@ None open.
 
 ## standards
 
-None open.
+| Ticket | Summary |
+| --- | --- |
 
 ## adoption
 
