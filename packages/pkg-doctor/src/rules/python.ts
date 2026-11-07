@@ -50,5 +50,7 @@ export function checkPython(root: string, w: WorkspaceDir): Finding[] {
   else if (!hasTestsFolder(root, w.dir)) warn("tests", "no tests/ folder.");
   if (!existsSync(join(root, w.dir, "README.md")))
     warn("readme", "no README.md saying what it owns.");
+  if (!existsSync(join(root, w.dir, "docs")))
+    warn("docs", "no docs/ saying how it works (mirrors src/; test-doctor skill).");
   return out;
 }

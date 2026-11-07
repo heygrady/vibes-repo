@@ -67,5 +67,7 @@ export function checkNode(root: string, w: WorkspaceDir, internal: ReadonlySet<s
   else if (!hasTestsFolder(root, w.dir)) push("tests", "no tests/ folder.", "warning");
   if (!existsSync(join(root, w.dir, "README.md")))
     push("readme", "no README.md saying what it owns.", "warning");
+  if (!existsSync(join(root, w.dir, "docs")))
+    push("docs", "no docs/ saying how it works (mirrors src/; test-doctor skill).", "warning");
   return out;
 }

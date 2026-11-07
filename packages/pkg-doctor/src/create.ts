@@ -39,7 +39,8 @@ export function createWorkspace(
   );
   const rootName =
     (JSON.parse(readText(root, "package.json") || "{}") as { name?: string }).name ?? "repo";
-  const readme = `# ${leaf}\n\n${description}\n`;
+  const readme = `# ${leaf}\n\n${description}\n\nHow it works: [docs/](docs/${leaf}.md).\n`;
+  const doc = `# ${leaf}\n\nWhat it does and how it is supposed to work, in the domain's words. One doc per\nfeature or module that needs words, mirroring src/ (test-doctor skill); the tests check it.\n`;
   if (kind === "ts") {
     const name = `${namePrefix(siblings, `@${rootName.replace(/^@[^/]+\//, "")}/`)}${leaf}`;
     const pkg = {
@@ -63,6 +64,7 @@ export function createWorkspace(
       `import { expect, it } from "vite-plus/test";\nimport { describe } from "../src/index.ts";\n\nit("describes itself", () => {\n  expect(describe()).toBeTruthy();\n});\n`,
     );
     write(root, `${dir}/README.md`, readme);
+    write(root, `${dir}/docs/${leaf}.md`, doc);
     return name;
   }
   const name = `${namePrefix(siblings, "")}${leaf}`;
@@ -78,6 +80,7 @@ export function createWorkspace(
     `import ${module}\n\n\ndef test_imports():\n    assert ${module}.__doc__\n`,
   );
   write(root, `${dir}/README.md`, readme);
+  write(root, `${dir}/docs/${leaf}.md`, doc);
   registerPython(root, dir, name);
   return name;
 }

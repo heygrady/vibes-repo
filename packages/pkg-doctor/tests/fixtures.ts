@@ -60,6 +60,7 @@ export function healthyRepo(extra: Record<string, string> = {}): string {
     "packages/alpha/pyproject.toml": ALPHA_PYPROJECT,
     "packages/alpha/src/alpha/__init__.py": '"""alpha"""\n',
     "packages/alpha/tests/test_alpha.py": "",
+    "packages/alpha/docs/alpha.md": "",
     "packages/alpha/README.md": "# alpha\n",
     ...extra,
   });

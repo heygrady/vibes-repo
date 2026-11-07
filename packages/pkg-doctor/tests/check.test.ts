@@ -26,6 +26,7 @@ describe("checkWorkspaces", () => {
       "packages/beta/src/beta/__init__.py": "",
       "packages/beta/tests/x.py": "",
       "packages/beta/README.md": "",
+      "packages/beta/docs/x.md": "",
     });
     const found = checkWorkspaces(root, ["packages/beta"]);
     expect(found.map((f) => f.rule)).toEqual(["uv-member", "uv-root-dependency", "uv-source"]);
@@ -64,6 +65,7 @@ describe("checkWorkspaces", () => {
       "packages/lib/src/index.ts": "",
       "packages/lib/src/a.test.ts": "",
       "packages/lib/README.md": "",
+      "packages/lib/docs/x.md": "",
     });
     const found = checkWorkspaces(root).filter((f) => f.path === "packages/lib");
     expect(found.map((f) => [f.rule, f.fixable])).toEqual([["tests-layout", true]]);

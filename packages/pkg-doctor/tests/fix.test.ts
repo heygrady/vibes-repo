@@ -11,6 +11,7 @@ describe("fixWorkspaces", () => {
       "packages/beta/src/beta/__init__.py": "",
       "packages/beta/tests/x.py": "",
       "packages/beta/README.md": "",
+      "packages/beta/docs/x.md": "",
     });
     fixWorkspaces(root);
     const toml = readFileSync(join(root, "pyproject.toml"), "utf8");
@@ -40,6 +41,7 @@ describe("fixWorkspaces", () => {
         exports: "./src/index.ts",
       }),
       "packages/lib/README.md": "",
+      "packages/lib/docs/x.md": "",
       "packages/lib/src/index.ts": "",
       "packages/lib/src/foo/bar.ts": "export const x = 1;\n",
       "packages/lib/src/foo/bar.test.ts":
