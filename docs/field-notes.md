@@ -96,3 +96,17 @@ changed a skill says which.
   largest 104, 38 tests before and after, exemption removed. Its feedback went into `split-file`:
   a multi-module test goes with the module whose result it asserts, run the linter's autofix after
   a move, count tests before and after, moved tests need no caller updates.
+
+## 2026-11-06: fifth pass, pkg-doctor and diagnostics
+
+- *pkg-doctor* (manypkg in spirit, for Yarn + uv hybrids): check, fix, new. First run on
+  football-scans found only `tools/rented-gpu` (no manifest) and a missing README; on itself it
+  caught its own missing README. New names and build backends copy the repo's siblings, so the
+  tool follows each repo's conventions instead of imposing one.
+- *The setuptools trap*, found by testing before handing the fix to an agent: a uv member with no
+  `[build-system]` makes uv build it with setuptools once the root depends on it, and `uv sync`
+  fails for everyone. `[tool.uv] package = false` (a virtual member) registers it safely. Now a
+  pkg-doctor error and a migration note. Worth testing destructive-looking fixes in scratch first.
+- *Diagnostics turned on in football-scans:* every agent files a report in `.devnotes/reports/`
+  here after each task. Owner: "Diagnostics is opt in but it's the best way to improve the
+  policy, as it's right now not imagining every real world use case."
