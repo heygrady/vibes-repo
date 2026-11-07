@@ -3,8 +3,8 @@
 How work is tracked: plain files in `.devnotes/`, next to the code, greppable by any agent. Prose,
 not product code; formatters may skip the folder. A repo's own `.devnotes/README.md` holds its
 specifics (its track list, ticket template fields, local protocols) and wins where it differs.
-That includes the layout: a repo with an older system (`.devnotes/agents/tasks/{open,parked,done}`,
-say) keeps it and declares the paths there, and agents use those paths for the ones below.
+The layout is not negotiable: a repo with an older system (`.devnotes/agents/tasks/{open,parked,done}`,
+say) moves onto the one below, as a repo job. Do not declare the old paths.
 
 ```text
 board.md                 open tickets at a glance, grouped by track
@@ -13,7 +13,11 @@ tracks/<track>.md        durable lanes of work: purpose, scope, now, proven-not-
 tickets/open/<id>.md     one file per ticket
 tickets/closed/<id>.md   finished tickets (moved, never deleted)
 tickets/parked/<id>.md   deferred by the owner, or an idea not yet scheduled
-projects/<NN>-<slug>/    research, experiments, reports: longer than a ticket
+projects/<NN>-<slug>/    research and experiments: longer than a ticket
+primers/                 procedures for recurring agent jobs (read before doing that job)
+reports/                 agent reports: reviews, audits, diagnostics; reports/proofs/ holds receipts
+notes/                   reference notes too small for a project
+history/                 retired session files and old records
 log/<YYYY-MM-DD>.md      daily notes
 ```
 
@@ -97,3 +101,10 @@ Research or an experiment longer than a ticket: a survey, a bake-off, a quality 
 in order. `README.md` says the question, method, result and what it means; scripts and small data
 sit next to it. Research code is not production code: it moves into a package, with tests, when it
 earns a place.
+
+## Moving an old layout
+
+Move with `git mv`, then fix the paths that name the old layout. Do not rewrite: hashed or frozen
+records (JSON provenance, sha256'd policies, release manifests), and files code reads by path
+(prompts, guides, fixtures). Leave them as they are and ticket the code that reads them, so a later
+change points it at the new path. Old ticket statuses stay; the folder decides.
