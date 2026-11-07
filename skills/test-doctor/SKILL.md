@@ -32,7 +32,8 @@ its own; its feature's doc mentions it. An entry file that only re-exports (`ind
 contracts first: an id formula, a file format, anything another package or repo depends on,
 stated exactly. Then the rules, the why, and anything surprising (a slow drive, an unfiltered
 read). Write what an agent new to the package would otherwise have to work out from the code.
-While there, check the README against the code; a wrong signature is the usual find.
+While there, check the README against the code: its What's here (package-create skill) lists
+what the entry file exports or the CLI routes, and a wrong signature is the usual find.
 
 **Tools, apps, and packages with a CLI** (under `tools/`, `apps/`, or a package with
 `[project.scripts]` or a `bin`) differ in three ways. Their public surface is the
