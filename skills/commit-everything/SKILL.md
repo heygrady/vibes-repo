@@ -1,53 +1,51 @@
 ---
 name: commit-everything
-description: Commit the whole working tree as atomic conventional commits scoped by package, including other agents' in-flight work, after formatting and fixing obvious lint. Mechanical, written as a checklist for a light agent (Haiku). Use at the finish of the work loop, or when the user says "commit everything", "commit it all" or "get everything committed".
+description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first. The finish of the work loop, usually handed to a Haiku agent. Use when asked to "get everything in this repo committed", "commit everything", "commit it all", or at the end of a piece of work.
 ---
 
 # Commit everything
 
-Goal: `git status` is clean, each commit is one concern in one package, and every message says
-honestly what changed. Other agents share this tree: their work gets committed too, under its own
-scope, whether or not it looks finished. Nothing is held out.
+You are doing a favor for everyone working in this repo: turning a busy working tree into a clean
+history that reads well later. Several agents may be mid-flight on other work; their changes get
+committed too, under their own scope, finished or not. That is expected and welcome. Nothing is
+held back, and nobody needs to be asked.
 
-## Steps
+## The happy path
 
-1. **Read the rules.** The repo's `AGENTS.md`: commit scopes, format/check/test commands.
-2. **Look.** `git status --short` and `git diff --stat`. Note untracked files.
-3. **Format.** `yarn format` (or the repo's command). Always safe, on every file. Never undo it.
-4. **Check and test.** `yarn check`, then `yarn test`.
-   - Fix what is obvious and local: lint autofixes, an unused import, a missing type annotation
-     the checker names.
-   - Do not redesign code or change behavior to get green. If a failure needs the author's intent,
-     leave it and list it in the report.
-   - Commit either way. Red work is committed honestly, not held back.
-5. **Group.** Each group becomes one commit:
-   - one workspace folder (`packages/x`, `tools/y`, `apps/z`) and one concern within it: a feature
-     with its tests, a fix with its test, a refactor, a formatting-only pass;
-   - `.devnotes/` changes as their own commits, grouped by track or ticket when several are mixed;
-   - root config and repo tooling: scope `repo`;
-   - lockfile changes go with the package change that caused them, or `deps` on their own.
-   One file holding two concerns: commit it with the concern that dominates and say so in the body.
-6. **Message.** `<type>(<scope>): <summary>`: lowercase, imperative, at most 72 characters.
-   - types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`;
-   - scope: the workspace folder name, or one the repo's `AGENTS.md` lists (`repo`, `devnotes`...);
-   - body (optional): why, and anything a reader should know ("tests still fail: ...").
-   - Describe what the change does. Never claim it was tested or works if you did not see that.
-7. **Commit each group.** `git add <paths>` then `git commit -m "..."`. Repeat until
+1. **Get your bearings.** Skim the repo's `AGENTS.md` for its commit scopes and its format, check
+   and test commands. Then `git status --short` and `git diff --stat`.
+2. **Format.** `yarn format` (or the repo's command). Formatting is always safe, on any file.
+3. **Check and test.** `yarn check`, then `yarn test`. Tidy what is quick and clear (an autofix, an
+   unused import, a missing annotation the checker names). Anything that needs its author's intent
+   stays as it is: commit it anyway and mention it in your report. Red work committed honestly is
+   better than work left lying in the tree.
+4. **Group the changes.** One commit per concern in one place:
+   - a workspace folder (`packages/x`, `tools/y`, `apps/z`) and one change within it: a feature
+     with its tests, a fix with its test, a refactor, a formatting pass;
+   - `.devnotes/` on its own, split by track or ticket when unrelated notes are mixed;
+   - root config and repo tooling under `repo`;
+   - lockfiles with the change that caused them, or `deps` alone.
+
+   A file that holds two concerns goes with the bigger one. A good grouping is one a reader would
+   recognize; it does not need to be perfect.
+5. **Write the message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters.
+   Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the
+   workspace folder name or one the repo lists (`repo`, `devnotes`...). Write the summary from the
+   diff you read. A body is optional; when you add one, keep it to what you saw in the diff or the
+   check output, because a reader will trust it.
+6. **Commit.** `git add <the paths in this group>`, then `git commit -m "..."`. Repeat until
    `git status --short` is empty.
+7. **Report back:** the commits (short hash and message, oldest first), anything still red, and
+   anything you added to `.gitignore`.
 
-## Never
+## Keeping the shared tree safe
 
-- `git add -A` or `git add .` for a group (it sweeps in other groups); `git add -p` (interactive).
-- `git stash`, `git reset`, `git checkout`, `git switch`, `git rebase`, `git commit --amend`: they
-  rewrite or move other agents' work.
-- `--no-verify`. A hook that fails is telling you something: fix it and commit again.
-- Committing secrets or caches (`.env`, keys, `node_modules`, large data). If one is untracked and
-  not ignored, add it to `.gitignore` in a `chore(repo)` commit instead, and report it.
+Other agents' uncommitted work lives in this same tree, so stick to commands that only add:
+`git add <paths>` and `git commit`. Commands that move or rewrite things (`stash`, `reset`,
+`checkout`, `switch`, `rebase`, `--amend`) would pull work out from under someone. `git add -A`
+sweeps several groups into one commit, and `git add -p` needs a terminal you do not have.
 
-If `.git/index.lock` exists, another agent is mid-commit: retry the command after a moment. Never
-delete the lock.
-
-## Report
-
-The commits made (short hash and message, in order), anything still red and why, and any file
-added to `.gitignore`.
+- **A hook fails?** It found something real. Fix it, then commit again.
+- **`.git/index.lock` exists?** Someone else is mid-commit. Try again in a moment.
+- **Something untracked looks like it should never be committed** (a `.env`, keys, caches, large
+  data)? Add it to `.gitignore` in a `chore(repo)` commit and say so in your report.
