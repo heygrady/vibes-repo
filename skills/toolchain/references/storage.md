@@ -10,6 +10,7 @@ Where data lives in a repo, and the rules that keep what cannot be rebuilt safe.
 | `.operator/`                            | what the operator drops for agents        | processed, then deleted (below)             |
 | `.archive/` (symlink)                   | bulk or cold data on another drive        | code fails when the drive is absent         |
 
+Every large folder needs a designation and retention (`disk-upkeep` skill).
 Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not committed.
 Three rules keep data that cannot be rebuilt safe:
 
