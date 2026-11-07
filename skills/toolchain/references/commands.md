@@ -160,7 +160,7 @@ neat-js, the blog) runs exactly these lines, in this order, and nothing else, so
 (GitHub Actions or another) is these lines plus setting up Node and uv:
 
 ```sh
-yarn install --immutable   # fails if yarn.lock would change
+yarn install --immutable   # fails if yarn.lock would change (locks are never stale: dependencies.md)
 uv sync --locked           # fails if uv.lock is stale; --frozen would skip that check
 yarn fmt:check             # format check, fixes nothing
 yarn lint                  # linters, fixes nothing (vp lint also reports TS type errors)
@@ -381,6 +381,9 @@ What a workspace provides to plug into the root commands:
   a legacy layout to migrate (pkg-doctor's `deno-only` warning).
 - **A uv member** has no scripts: the root runs its checks and tests, `[project.scripts]` names
   its CLI, and a server it hosts is started by the root `dev:py`.
+
+Which dependencies a package declares itself and which the root holds, and the Yarn-to-uv
+translation: [dependencies.md](dependencies.md).
 
 `pkg-doctor` checks the manifest side; `code-rules`' `agents-md` rule fails an `AGENTS.md`
 that names a `yarn` script (or, in a legacy repo, a `deno task`) that does not exist.

@@ -26,6 +26,7 @@ apps/       runnable things: web apps, services, CLIs that compose domains
 packages/   libraries, one domain each (code-organization skill)
 tools/      repo tooling and job CLIs; apps and packages don't import them
 .local/     gitignored: cache/, scratch/, data/ (below)
+.operator/  gitignored but its README: the operator's drop folder, shared with agents (below)
 .archive    gitignored symlink to bulk storage on another drive, when the repo needs one
 ```
 
@@ -76,17 +77,21 @@ skill.
 ## Python: uv, ruff, ty, pytest
 
 - One uv workspace at the root, Python pinned by `.python-version`. Members are listed
-  **explicitly** in `[tool.uv.workspace].members` (globs would catch node folders), and each is
-  also a root dependency with `{ workspace = true }` in `[tool.uv.sources]`, so `uv sync` installs
-  them all. The root itself is `package = false`.
+  **explicitly** in `[tool.uv.workspace].members` (globs would catch node folders), each with
+  `{ workspace = true }` in `[tool.uv.sources]`, and, when the root has a `[project]`, as a root
+  dependency, so `uv sync` installs them all (a virtual root, with no `[project]`, installs every
+  member anyway). The root itself is `package = false`.
+- **Packages own their dependencies**: what a member imports is in its own `pyproject.toml`
+  (and its own sources, cross-repo links included); the root holds the tooling and the members.
+  The rule, the Yarn-to-uv table and "never a stale lock": [references/dependencies.md](references/dependencies.md).
 - **`uv sync` is exact:** it removes whatever the lock's default set does not name, extras
   included, from the shared `.venv`, under every agent using it. A repo whose `.venv` carries
   extras (`pkg[gpu]`) names them every time (`uv sync --extra gpu`, or `--all-extras`), puts them
   in `default-groups`, or syncs with `--inexact`, which only adds; its AGENTS.md says which.
 - Each member: `pyproject.toml`, code in `src/<module>/`, tests in `tests/` (see Tests), build backend
   `uv_build`.
-- Ruff (lint and format), ty (types) and pytest are root dev dependencies
-  (`[dependency-groups].dev`). Shared settings in the root `pyproject.toml`: line length 100,
+- Ruff (lint and format), ty (types), pytest and any test-only package are root dev
+  dependencies (`[dependency-groups].dev`): the root `uv sync` never installs a member's groups. Shared settings in the root `pyproject.toml`: line length 100,
   `--import-mode=importlib` for pytest, `.archive`, `.devnotes`, `.local`, `node_modules` excluded.
 - Run Python through uv (`uv run pytest`, `uv run python -m <module>`) and add dependencies with
   `uv add`: a bare `python` or `pip install` lands outside the workspace's environment.
@@ -98,7 +103,7 @@ One place, every workspace, both languages: a `tests/` folder at the workspace r
 `tests/foo/test_bar.py`. Shared fixtures sit beside the tests (`tests/fixtures.ts`,
 `tests/conftest.py`). Not `test/`, `__tests__/` or next to the code: tests next to the code end
 up on the export path and in builds, and one consistent place is easiest for every agent to find.
-Python tests import the package by name. `pkg-doctor fix` moves stray tests into `tests/`.
+Python tests import the package by name. `pkg-doctor fix --rule tests-layout` moves stray tests into `tests/`.
 An app's browser tests are the one exception: `e2e/*.spec.ts` beside `tests/`, run by Playwright
 through the app's `test:e2e` (`test-tiers` skill). One package's command, from the root:
 `yarn workspace @scope/x run <script>`, `uv run pytest packages/x` (references/commands.md,
@@ -158,10 +163,12 @@ debug it, handing it back after (references/commands.md, Who owns the dev server
 
 ## Local storage
 
-`.local/` (cache, scratch, dev data) and `.archive/` (a link to another drive), nothing loose in
-the repo tree, nothing over 1 MB committed. The layout and the three safety rules (resolve a link
-before writing through it, an unmounted drive is a blocker, verify a copy before deleting its
-source): [references/storage.md](references/storage.md).
+`.local/` (cache, scratch, dev data), `.operator/` (what the operator drops for agents) and
+`.archive/` (a link to another drive), nothing loose in the repo tree, nothing over 1 MB
+committed, no images or data in `.devnotes/`. The layout, where each kind of file goes, the
+operator folder's lifecycle, and the three safety rules (resolve a link before writing through
+it, an unmounted drive is a blocker, verify a copy before deleting its source):
+[references/storage.md](references/storage.md).
 
 ## Repo config: vibes.json
 

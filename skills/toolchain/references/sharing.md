@@ -99,8 +99,10 @@ npmScopes:
 ## Python
 
 uv's conventions. Inside a repo: `[tool.uv.sources] x = { workspace = true }` and
-`dependencies = ["x"]`. Cross-repo sources go in the **root** `pyproject.toml`, where they apply
-to every member: one line per package from another repo.
+`dependencies = ["x"]`. A cross-repo source goes in the `pyproject.toml` of the **member that
+declares it**, beside its dependency, where `uv add --package <m>` puts it; only a source two or
+more members share is one line at the root (members inherit the root's sources). Where each
+thing belongs, and the Yarn-to-uv table: [dependencies.md](dependencies.md).
 
 **Rejected: carrying Python on Yarn.** Giving a Python package a `package.json` so `yarn link`
 and GitHub Packages carry it would point uv sources into `node_modules`, split one dependency
@@ -139,10 +141,11 @@ in the context of a project"), and a `uv pip install -e` is undone by the next `
 `uv run`. The equivalent of `yarn link` is an editable path source, in place of the git line:
 
 ```toml
-rig-core = { path = "../data-labelling-skill/packages/rig-core", editable = true }
+# packages/span-models/pyproject.toml: relative to the member
+rig-core = { path = "../../../vibes-model/packages/rig-core", editable = true }
 ```
 
-then `uv sync`. Undo it by putting the git line back, then `uv lock` and `uv sync`.
+then `uv lock` and `uv sync --inexact`. Undo it by putting the git line back, then the same.
 
 A private index instead of tags (future, not yet set up) is `pin --backend index`: a named
 `[[tool.uv.index]]` with `explicit = true`, `<name> = { index = "<index>" }` and a version
