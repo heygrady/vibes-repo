@@ -175,14 +175,10 @@ debug it, handing it back after (references/commands.md, Who owns the dev server
 
 ## Local storage
 
-| Where                                   | What                                      | Rule                                        |
-| --------------------------------------- | ----------------------------------------- | ------------------------------------------- |
-| `.local/cache/<tool-or-source>/`        | re-downloadable or recomputable           | delete any time                             |
-| `.local/scratch/<track>/<YYMMDD>-<slug>/` | throwaway session output                | expires; never cited as a source            |
-| `.local/data/<dataset>/` + `README.md`  | dev datasets                              | README says how to rebuild it               |
-| `.archive/` (symlink)                   | bulk or cold data on another drive        | code fails when the drive is absent         |
-
-Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not committed.
+`.local/` (cache, scratch, dev data) and `.archive/` (a link to another drive), nothing loose in
+the repo tree, nothing over 1 MB committed. The layout and the three safety rules (resolve a link
+before writing through it, an unmounted drive is a blocker, verify a copy before deleting its
+source): [references/storage.md](references/storage.md).
 
 ## Sharing across repos
 
