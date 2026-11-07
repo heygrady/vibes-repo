@@ -129,3 +129,9 @@ and carry on with the recommended path.
 Self-contained, for someone reading it later in another window: what changed, how it was checked
 (and anything still red), what was decided and on whose word, what is open and which ticket holds
 it. Short; link the tickets rather than restating them.
+
+## 8. Diagnostic turn (when the repo has `Diagnostics: on`)
+
+A short report on how the skills worked for this task, filed in vibes-repo:
+[references/diagnostics.md](references/diagnostics.md). Delegates do the same for theirs; say so
+in their brief only if the skill does not.
