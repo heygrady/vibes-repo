@@ -77,6 +77,9 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 - **Only add and commit.** `stash`, `reset`, `checkout`, `switch`, `rebase` and `--amend` would
   move other agents' work. `git add -A` merges groups; `git add -p` needs a terminal.
+- **Scripting the groups:** macOS runs bash 3.2, which has no `mapfile` or `readarray`; build a
+  group's paths with `while IFS= read -r p; do ...; done` or name them by hand. Check a group is
+  not empty before `git add`: `git add -A --` with no paths after it stages the whole tree.
 - **A hook reports red:** it found something real. Fix it if it is easy, commit the fix, and
   say what is still red in your report. The hooks do not block unless the repo opted in; if one
   does, fix and commit again.
