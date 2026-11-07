@@ -46,7 +46,9 @@ mechanical, so a light agent (Haiku) does it.
 
 The working agent stays on the work. Commits go to a Haiku agent and devnotes upkeep (tickets,
 board, log) to a Sonnet agent, each following its skill: "putting their nose in the docs and the
-charter of that ceremony means they'll do it better and you can stay focused." Skills trust the
+charter of that ceremony means they'll do it better and you can stay focused." A delegate's work
+is trusted as it is: "Haiku low made this commit and no one double checked it", and everyone can
+tell from its trailer. Skills trust the
 agent and guide it to the happy path: "we're managing the friction of the code management
 ceremony."
 

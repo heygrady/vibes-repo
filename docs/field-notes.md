@@ -18,10 +18,12 @@ changed a skill says which.
 
 **Does not work (yet)**
 
-- *A Haiku commit body made a claim it had not checked* (vibes-repo, last bootstrap commit:
-  "tickets are not yet linked to tracks"). It flagged this itself. Fixed by rewording the commit
-  (local-only repo, one agent). Changed `commit-everything`: a body states only what the diff or
-  the checks showed.
+- *The coordinator re-checked and reworded a Haiku commit body* (vibes-repo, last bootstrap
+  commit). Not worth it. Owner (2026-11-06): "Do not alter commit bodies manually ... The contract
+  is 'Haiku low made this commit and no one double checked it' ... we trust that haiku is
+  capable." Changed `commit-everything`: every commit carries a `Committed-by:` trailer naming the
+  model and effort, and good enough is the bar. Changed `work-loop`: delegates run at low effort
+  and their commits are not re-checked.
 - *Over-briefed delegates.* The coordinator wrote long briefs with the grouping spelled out. The
   owner's practice is one line: "get everything in this repo committed using atomic conventional
   commits by package". The skill should carry the guidance and the brief should stay short. Changed
@@ -53,7 +55,8 @@ changed a skill says which.
 
 **Does not work (yet)**
 
-- *Partial link checks.* The Sonnet upkeep agent checked only the links it wrote; the coordinator
-  ran the full check. Fine as a split for now: the coordinator owns verification.
+- *Partial link checks.* The Sonnet upkeep agent checked only the links it wrote, and the
+  coordinator ran the full check anyway. Same lesson as the commit body: trust the delegate, and
+  let a later pass catch a stray broken link.
 - *Push is easy to drop.* Haiku correctly does not push; the coordinator has to remember the
   backup push after the commit pass.
