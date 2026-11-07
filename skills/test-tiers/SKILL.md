@@ -37,8 +37,8 @@ Run the slow tier, for the packages concerned:
 
 Not on every commit and not in the commit pass. Hand it to a delegate so the output stays out of
 your context: "Use the test-tiers skill to run the slow gate for `<package>` and report a summary."
-The delegate runs `yarn test:slow` (or `uv run pytest -m slow <package>/tests`,
-`SLOW_TESTS=1 yarn vp test run <package>`), and reports one line per failure plus the totals and
+The delegate runs `yarn test:slow` for the whole repo; it takes no path, so for one package it runs `uv run pytest -m slow <package>/tests`,
+`SLOW_TESTS=1 yarn vp test run <package>` (or both, in a mixed package), and reports one line per failure plus the totals and
 the time. Put the result in the ticket's log: `slow gate: 12 passed in 3m40s`.
 
 ## When the hooks say "over the time budget"
