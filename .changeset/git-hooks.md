@@ -4,6 +4,7 @@
 
 Commits to packages/git-hooks since the start, kept by vibes-publish:
 
+- fix(git-hooks): point only a linked worktree at its own hooks (04142c0)
 - feat(git-hooks): update the gates and their tests (2f83748)
 - fix(git-hooks): summarize hook output (aa7ff58)
 - fix(git-hooks): drop the test:fast script lookup (bfa6137)
