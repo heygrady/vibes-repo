@@ -24,7 +24,9 @@ money, destroy what cannot be rebuilt, touch what others depend on, or face outw
 
 What cannot be rebuilt is mostly what was paid for or made by hand: labels, reviews, model
 outputs bought by the hour. It goes in append-only ledgers, added to and never rewritten, so a
-bad run adds rows to drop later instead of overwriting the good ones.
+bad run adds rows to drop later instead of overwriting the good ones. Data on disk gets the same
+care: resolve links before writing through them, treat an unmounted archive as a blocker, verify
+a copy before deleting its source (`toolchain` skill, Local storage).
 
 ## Local first; GitHub is opt-in
 
