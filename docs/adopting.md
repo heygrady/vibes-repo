@@ -36,7 +36,7 @@ in vibes-repo reaches every customer at once (this is the skills version of `yar
 ## 1a. Link the packages
 
 ```sh
-for p in code-rules pkg-doctor git-hooks publish; do
+for p in vibes-config code-rules pkg-doctor git-hooks publish; do
   yarn link --private ~/projects/vibes-repo/packages/$p   # then "@heygrady/<p>": "*" in devDependencies
 done
 yarn vibes-hooks install
@@ -46,8 +46,9 @@ Link every package you use **and the ones it depends on**: `git-hooks` depends o
 linking `git-hooks` alone fails with `Workspace not found (@heygrady/publish@workspace:*)`. The
 linked package's own `workspace:*` dependency resolves through your `resolutions` entry for the
 other package, so each needs both its `portal:` resolution (`yarn link` writes it) and a `"*"`
-devDependency. `code-rules` stands alone; `pkg-doctor` needs `code-rules`; `git-hooks` needs
-`publish`. Python
+devDependency. `code-rules` and `vibes-config` stand alone; `pkg-doctor` needs `code-rules` and
+`vibes-config`; `publish` needs `vibes-config`; `git-hooks` needs `publish`. Then write the
+root `vibes.json` (toolchain skill, `references/vibes-config.md`). Python
 packages, when one is shared, use a uv path source (toolchain skill, Sharing across repos).
 These are the standing links; other repos' packages follow the `cross-repo` skill (linked while
 developing, published once stable), and the `.yarnrc.yml` `npmScopes` block for `@heygrady`
