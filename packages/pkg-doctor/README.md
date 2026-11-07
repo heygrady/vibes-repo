@@ -18,6 +18,7 @@ pkg-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from
 pkg-doctor link ~/projects/other/packages/rig-core   # use another repo's package from its folder
 pkg-doctor pin rig-core          # switch to the portable form (unlink is the same command)
 pkg-doctor links                 # what this repo takes from other repos, linked and pinned
+pkg-doctor rename packages/x     # its published name, @heygrady/<repo>-x, on a first cross-repo customer
 ```
 
 Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill).

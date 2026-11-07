@@ -2,3 +2,4 @@ export { findLinks, githubScopes, type Link, STANDARD_ROOT } from "./find.ts";
 export { latestTag, readHost, remoteUrl, type Host } from "./host.ts";
 export { caretRange, indexNames } from "./index-backend.ts";
 export { link, pin, pinDefaults, type LinkResult, type PinOptions } from "./ops.ts";
+export { DEFAULT_SCOPE, publishedName, renameForPublish, type RenameResult } from "./rename.ts";

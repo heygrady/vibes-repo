@@ -14,6 +14,7 @@ version (cli-feature skill).
 | `pkg-doctor link <path> [--no-sync]`     | link a package from another repo: a `portal:` (TS) or an editable uv path source (Python) ([links.md](links.md)) |
 | `pkg-doctor pin <name> [--tag <folder>@<version>] [--backend git\|index] [--index <name>] [--index-url <url>] [--no-sync]` | switch it to the portable form; `unlink` is the same command ([links.md](links.md)) |
 | `pkg-doctor links [--json]`              | the dependencies on other repos' packages, linked and pinned |
+| `pkg-doctor rename <folder> [--to <name>] [--no-sync]` | give a TS workspace its published name, `@<owner>/<repo>-<folder>`, everywhere in the repo ([links.md](links.md)) |
 | `pkg-doctor new-repo <path> --name <name> [--keep <kinds>] [--remote <url>] [--template <repo>] [--dry-run]` | a new repo from the template ([new-repo.md](new-repo.md)) |
 
 `--config <file>` on `check`, `fix` and `baseline` reads `pkg-doctor.json` from there, with the
@@ -36,7 +37,7 @@ is not set").
 
 - **stdout:** the findings, the fix report, or what `new` made. **stderr:** usage and failure
   messages, `pkg-doctor: <why>`.
-- **Exit codes:** 0 done (check: no errors), 1 check found errors, `link` or `pin` refused (nothing changed; why on stderr) or its install failed, `new` failed (the folder
+- **Exit codes:** 0 done (check: no errors), 1 check found errors, `link`, `pin` or `rename` refused (nothing changed; why on stderr) or its install failed, `new` failed (the folder
   exists), `new-repo` refused (a folder not empty or inside the template, a bad name, no template) or `baseline` could not write (one exists without `--force`, or none to tighten), 2 usage: an unknown command, flag or `--rule`, `new-repo` without a path and `--name` or with an unknown
   `--keep` kind, an extra argument, `new` without a kind and a
   folder or with an unknown kind, a folder or a `--config` that does not exist (`no such folder`, `no such config`, so a typo is

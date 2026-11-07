@@ -41,6 +41,11 @@ const commands = {
     name: "links",
     description: "List the dependencies on other repos' packages, linked and pinned",
   }),
+  rename: lazy(async () => (await import("./commands/rename.ts")).default, {
+    name: "rename",
+    description:
+      "Give a TS workspace its published name (@<owner>/<repo>-<folder>) everywhere in the repo",
+  }),
   "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
     name: "new-repo",
     description:
