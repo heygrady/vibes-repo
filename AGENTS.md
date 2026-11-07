@@ -34,7 +34,8 @@ docs/                      principles and adoption, for people and for refining 
 | `test-doctor`       | A package's or file's tests on policy, each with a design goal in `docs/` (Sonnet) |
 | `package-create`    | A new workspace, named, built and registered like its siblings         |
 | `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
-| `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage             |
+| `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage; bump policy |
+| `publish`           | Version and release: apply changesets, version commits and tags, destinations |
 
 ## How we work here
 
@@ -58,6 +59,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`) | —             |
 | `packages/pkg-doctor` | Workspace policy: manifests, registration, layout; `fix` and `new` (`pkg-doctor`) | —   |
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | —   |
+| `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | —   |
 
 Shared packages reach customers through `yarn link` (the `toolchain` skill).
 
