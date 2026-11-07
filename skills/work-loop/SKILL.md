@@ -32,6 +32,20 @@ signs off on anything.
 - A question that is not on the stop list goes in the ticket or the final report, not in a
   blocking prompt. The owner often gives direction first and reads reports later.
 
+## Delegate the ceremony
+
+Stay on the work. The bookkeeping is a context switch, and an agent that reads its skill fresh
+does it better. Hand it off with a short brief and keep going while it runs:
+
+| Ceremony                               | Who         | Brief                                                                |
+| -------------------------------------- | ----------- | -------------------------------------------------------------------- |
+| Commits                                | Haiku agent | "get everything in this repo committed using atomic conventional commits by package" (it follows `commit-everything`) |
+| Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`) |
+
+Run board upkeep before the commit pass when both are due, so the notes land in the commits. Read
+each report when it comes back; if something went sideways, fix it and note it in the field notes
+of the standard (vibes-repo `docs/field-notes.md`). Small notes (one log line) you can just write.
+
 ## 1. Ticket and log
 
 - Start from the ticket you were given, or find the one that fits (`.devnotes/board.md`, the
@@ -48,10 +62,9 @@ Conventions for tickets, tracks, board, log and projects: [references/devnotes.m
 
 Pick one; say which in the log line if it is not trunk.
 
-- **Trunk (default).** Work in the main tree on `main`. The tree is shared, so never run
-  `git switch`, `git checkout <branch>`, `git stash`, `git reset --hard` or
-  `git checkout -- <path>` there: they move or discard everyone's files. Your track and ticket are
-  your branch.
+- **Trunk (default).** Work in the main tree on `main`. Your track and ticket are your branch.
+  Other agents' files live in this tree too, so leave branch switching, stashing and resets to a
+  worktree; in the main tree, `git add` and `git commit` are all you need.
 - **Worktree branch** when the change is long or risky, you may want to throw it away, or it would
   break other agents mid-flight (a big move or rename):
   `git worktree add ../<repo>.<slug> -b <type>/<slug>`, then `yarn && uv sync` there. Merge back in
@@ -71,12 +84,13 @@ Pick one; say which in the log line if it is not trunk.
 
 Run the repo's commands (usually `yarn format`, `yarn check`, `yarn test`).
 
-- Formatting is always safe, on any file, whoever wrote it. Never undo a formatter.
+- Formatting is always safe, on any file, whoever wrote it: run it freely and keep what it does.
 - Failures from your work: fix them.
 - Failures in another agent's in-flight work: fix the obvious ones (format, lint, an unused import,
   a test that needs the new field) and note it in the log. If the fix needs their intent, leave it,
-  note it under their track, and keep going. Never revert another agent's work.
-- Say plainly what is red. Never hide or skip a failure to get to green.
+  note it under their track, and keep going. Their work is theirs to change; yours is to keep
+  the tree moving.
+- Say plainly what is red. A red that is visible gets fixed; a hidden one bites someone later.
 
 ## 4. Rework (optional)
 
@@ -92,20 +106,17 @@ and carry on with the recommended path.
 
 ## 6. Finish
 
-1. **Tickets.** A log line on each ticket touched. Finished ones: tick done-when, set
-   `status: closed`, `git mv` to `tickets/closed/`. Open questions and next steps become tickets.
-   Board and track Now change in the same commit as the ticket.
-2. **Docs.** Fix any doc the change made wrong, now.
-3. **Log.** A line or two in today's log: what was done, what was decided (with the owner's
-   words), what surprised you.
-4. **Commit everything.** The whole tree, everyone's changes, as atomic conventional commits by
-   package. It is mechanical: hand it to a light agent (Haiku) told to follow the
-   `commit-everything` skill, and read its report.
-5. **Worktree branch, if any.** In the main tree: `git merge --no-ff <type>/<slug>` (the merge
+1. **Docs.** Fix any doc the change made wrong, now; you know best what it was.
+2. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
+   board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
+   words), what surprised you, what is open.
+3. **Commit everything** (Haiku): "get everything in this repo committed using atomic
+   conventional commits by package". The whole tree, everyone's changes. Read its report.
+4. **Worktree branch, if any.** In the main tree: `git merge --no-ff <type>/<slug>` (the merge
    commit keeps the atomic commits together), then `git worktree remove ../<repo>.<slug>` and
-   `git branch -d <type>/<slug>`. If the merge refuses because of uncommitted files, commit
-   everything first.
-6. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote.
+   `git branch -d <type>/<slug>`. If the merge refuses because of uncommitted files, run the
+   commit pass first.
+5. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote.
 
 ## 7. Final report
 
