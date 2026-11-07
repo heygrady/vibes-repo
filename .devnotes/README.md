@@ -11,5 +11,8 @@ How work on vibes-repo is tracked. Conventions: [skills/work-loop/references/dev
 Ticket ids are `YYMMDD-<track>-<slug>`; one log file per day in `log/`.
 
 Diagnostic reports from customer repos land in `reports/` (`skills/work-loop/references/diagnostics.md`):
-one file per task, read when a skill is next edited. Reports that led to a change link the commit
-or ticket in a line at their end.
+one file per task. **They are only worth filing if they get used:** any agent starting work in
+vibes-repo first sweeps the reports with no `## Addressed` section (`grep -L "## Addressed"
+.devnotes/reports/*.md`): apply the small fixes to the skills, ticket the bigger ones, and add an
+`## Addressed` line to each report saying what changed (or "no change, because ..."). A theme seen
+in two or more reports goes in `docs/field-notes.md`.
