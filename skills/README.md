@@ -23,4 +23,5 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `cross-repo`        | core     | Packages across repos: link while developing, publish, bump; tickets and handoffs |
 | `cli-feature`       | core     | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes           |
 | `agents-doctor`     | core     | A repo's AGENTS.md files on policy                                           |
+| `agy-jobs`          | optional | agy (Gemini) and codex as headless workers: safe space, audit, quota  |
 | `repo-create`       | optional | A new repo from the text-geometry template (account-level link, too)         |
