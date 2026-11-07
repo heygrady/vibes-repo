@@ -8,6 +8,11 @@ export function git(root: string, args: readonly string[], env: Env = process.en
   return execFileSync("git", args, { cwd: root, env, encoding: "utf8" }).trim();
 }
 
+/** The top of the work tree the command runs in (hooks and yarn run bins from the repo root). */
+export function repoRoot(cwd: string = process.cwd()): string {
+  return git(cwd, ["rev-parse", "--show-toplevel"]);
+}
+
 /** A path inside the git dir (`.git/<name>`), made absolute; its folder exists. */
 export function gitPath(root: string, name: string): string {
   const path = git(root, ["rev-parse", "--git-path", name]);
