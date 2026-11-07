@@ -7,7 +7,7 @@ rule is a **warning**: it shows what is off and never fails `yarn check`.
 | Rule | Module | Finds |
 | --- | --- | --- |
 | `dependency-level` | `level.ts` | uv: a root `[project].dependencies` entry that is not a member, or a root `[tool.uv.sources]` entry that is not `{ workspace = true }`, declared by one member or none. Yarn: a root `dependencies` entry (not the devDependencies, which hold the tooling) declared or imported by one workspace or none. Two or more users: a root source is the shared line, and passes. |
-| `lock-stale` | `locks.ts` | `uv lock --check --offline` fails, or `yarn install --immutable --mode=skip-build` with `YARN_ENABLE_NETWORK=0` fails. Runs only where the lock exists, and only when the whole repo (or `.`) is checked; a tool that is not installed is skipped. About 0.4 s together. |
+| `lock-stale` | `locks.ts` | `uv lock --check --offline` fails, or `yarn install --immutable --mode=skip-build` with `YARN_ENABLE_NETWORK=0` fails. Runs only where the lock exists, and only when the whole repo (or `.`) is checked; a tool that is not installed is skipped. About 0.4 s together. When a stale uv lock sits beside a linked path source whose dependencies the lock does not record, the message starts "lock stale: linked package X changed" (the cause is outside this repo). |
 | `dependency-undeclared` | `orphans.ts` | an import the workspace does not declare |
 | `dependency-unused` | `orphans.ts` | a declaration nothing in the workspace uses |
 

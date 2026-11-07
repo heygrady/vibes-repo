@@ -39,7 +39,7 @@ else the folder; `version = "0.0.0"`; `requires-python` from `.python-version`),
 `[project]` gets the name: uv refuses a `[project]` without one (`uv lock`: "`project.name` field
 is not set").
 
-`new` registers what it makes: a Python workspace with uv (member, root dependency, uv source), a
+`new` registers what it makes: a Python workspace with uv (member and uv source, plus a root dependency when the root has a `[project]`), a
 `ts-cli` tool with the root as a `"<name>": "workspace:*"` devDependency so `yarn <bin>` runs it.
 `--dry-run` lists the files and registrations and writes nothing.
 
