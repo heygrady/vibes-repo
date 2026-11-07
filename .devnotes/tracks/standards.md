@@ -11,6 +11,7 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
 
 ## Now
 
+- 2026-11-07: disk-upkeep skill and tecmo's disk burndown: [261107-standards-tecmo-disk-burndown](../tickets/open/261107-standards-tecmo-disk-burndown.md).
 - Dependency ownership (done 2026-11-07, closed): `toolchain/references/dependencies.md` policy; pkg-doctor `link` writes the source into the declaring member; warnings `dependency-level`, `lock-stale`, `dependency-unused`, `dependency-undeclared` with `pkg-doctor.json` exceptions; bare `fix` applies only shown errors. tecmo has ~100 new warnings to calibrate (open follow-up). See [the ticket](../tickets/closed/261107-standards-dependency-ownership.md).
 - vibes.json and explicit no-op (done 2026-11-07, closed; owner kept the class names): new packages/vibes-config (TS) and packages/vibes-config-py (Python, vibes-repo's first uv member), pkg-doctor vibes-config/vibes-home rules, publish reads publish.push; first customers text-geometry, football-scans, tecmo-super-bowl (drafts, config only). See [the ticket](../tickets/closed/261107-standards-environments-and-vibes-config.md).
 - Cross-repo policy (done 2026-11-07): `cross-repo` skill (core), mechanics in toolchain `references/sharing.md`, pkg-doctor `link`/`pin`/`links` and the `cross-repo-link` warning; per-repo tickets filed in football-scans, tecmo and data-labelling-skill. Owner questions in [the ticket](../tickets/closed/261107-standards-cross-repo.md) and the board. See [the ticket](../tickets/closed/261107-standards-cross-repo.md).

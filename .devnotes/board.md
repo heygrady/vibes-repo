@@ -14,6 +14,7 @@ None open.
 
 | Ticket | Summary |
 | --- | --- |
+| [261107-standards-tecmo-disk-burndown](tickets/open/261107-standards-tecmo-disk-burndown.md) | tecmo disk burndown: `docs/storage.md` designations, about 18 GB expirable scratch and research, leak fixes, duplicate caches (for tecmo's agent) |
 
 ## adoption
 
