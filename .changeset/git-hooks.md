@@ -4,4 +4,5 @@
 
 Commits to packages/git-hooks since the start, kept by vibes-publish:
 
+- feat(git-hooks): keep changesets after commits (c8082b0)
 - feat(git-hooks): add commit hooks that format, check and test quietly (cd61b82)
