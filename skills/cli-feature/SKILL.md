@@ -47,6 +47,8 @@ tools/report/                         Python
   module only when it runs, so startup stays fast as commands grow (`vibes-hooks` got faster
   moving to it). A command module never imports another command; what two share is a domain
   module (or a small shared-args module beside them).
+- **The entry has a main guard** (`import.meta.main`, `if __name__ == "__main__"`), so loading it
+  runs nothing.
 - **Commands are thin.** Parse, call the domain, print. The logic lives in modules the tests
   and other code can use without a command line.
 
