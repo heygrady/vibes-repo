@@ -16,6 +16,11 @@ export function git(root: string, args: readonly string[], env: Env = process.en
   }).trim();
 }
 
+/** The top of the work tree the command runs in. */
+export function repoRoot(cwd: string = process.cwd()): string {
+  return git(cwd, ["rev-parse", "--show-toplevel"]);
+}
+
 /** Like `git`, but undefined instead of a throw when git exits non-zero. */
 export function tryGit(root: string, args: readonly string[]): string | undefined {
   const done = spawnSync("git", args, { cwd: root, encoding: "utf8" });

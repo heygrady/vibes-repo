@@ -1,48 +1,72 @@
 #!/usr/bin/env node
-import { git } from "./git.ts";
-import { findPackages } from "./packages.ts";
-import { syncChangesets } from "./pending.ts";
-import { release } from "./release.ts";
-import { applyVersions, describePlan, planVersions } from "./version.ts";
+import { cli, type CommandContext, define, lazy } from "gunshi";
+import manifest from "../package.json" with { type: "json" };
 
-const USAGE = `usage: vibes-publish <command>
-  status                      what the version step would do (read only)
-  changeset [--check]         bring .changeset/ up to date with the commits (--check: exit 1 if not)
-  version [--dry-run] [--no-commit]
-                              apply the changesets: versions, CHANGELOGs, one commit and tag per package
-  release [--push]            tag untagged versions, run release:destinations, push only with --push`;
+const NAME = "vibes-publish";
 
-const [command, ...rest] = process.argv.slice(2);
-const flags = new Set(rest);
-const root = git(process.cwd(), ["rev-parse", "--show-toplevel"]);
-const say = (lines: readonly string[]): void => {
-  for (const line of lines) console.log(line);
+/** The routes: one module per command, loaded only when it runs (cli-feature skill). */
+const commands = {
+  status: lazy(async () => (await import("./commands/status.ts")).default, {
+    name: "status",
+    description: "What the version step would do (read only)",
+  }),
+  changeset: lazy(async () => (await import("./commands/changeset.ts")).default, {
+    name: "changeset",
+    description: "Bring .changeset/ up to date with the commits",
+  }),
+  version: lazy(async () => (await import("./commands/version.ts")).default, {
+    name: "version",
+    description: "Apply the changesets: versions, CHANGELOGs, one commit and tag per package",
+  }),
+  release: lazy(async () => (await import("./commands/release.ts")).default, {
+    name: "release",
+    description: "Tag untagged versions, run release:destinations, push only with --push",
+  }),
 };
 
-try {
-  if (command === "status" || (command === "version" && flags.has("--dry-run"))) {
-    const plan = planVersions(root);
-    say(plan.length > 0 ? plan.map(describePlan) : ["nothing to version"]);
-  } else if (command === "changeset") {
-    const changed = syncChangesets(root, findPackages(root));
-    if (flags.has("--check") && changed.length > 0) {
-      say([`out of date: ${changed.join(", ")} (now rewritten)`]);
-      process.exitCode = 1;
-    } else say(changed.length > 0 ? changed.map((p) => `updated ${p}`) : ["changesets up to date"]);
-  } else if (command === "version") {
-    const plan = planVersions(root);
-    say(
-      plan.length > 0
-        ? applyVersions(root, plan, { commit: !flags.has("--no-commit") })
-        : ["nothing to version"],
-    );
-  } else if (command === "release") {
-    say(release(root, { push: flags.has("--push") }));
-  } else {
-    console.error(USAGE);
+const entry = define({
+  name: NAME,
+  run: () => {
+    console.error(`${NAME}: name a command; run "${NAME} --help" for the list`);
     process.exitCode = 2;
-  }
-} catch (error) {
-  console.error(`vibes-publish: ${(error as Error).message}`);
-  process.exitCode = 1;
+  },
+});
+
+/** gunshi lets surplus positionals through; a command that takes a fixed number refuses them. */
+function noExtraPositionals(ctx: Readonly<CommandContext>): void {
+  if (ctx.validationError || ctx.values.help) return;
+  const positional = Object.values(ctx.args).filter((a) => a.type === "positional");
+  if (positional.some((a) => a.multiple)) return;
+  const extra = ctx.positionals.slice(ctx.commandPath.length + positional.length);
+  if (extra.length > 0)
+    throw new AggregateError([new Error(`unexpected argument: ${extra.join(" ")}`)]);
 }
+
+/** Run the CLI and return its exit code: 0 ok, 1 failure, 2 usage (cli-feature skill). */
+export async function main(argv: readonly string[]): Promise<number> {
+  const outer = process.exitCode;
+  process.exitCode = undefined;
+  try {
+    await cli([...argv], entry, {
+      name: NAME,
+      version: manifest.version,
+      description: manifest.description,
+      subCommands: commands,
+      strict: true,
+      renderHeader: null,
+      renderValidationErrors: null,
+      onBeforeCommand: noExtraPositionals,
+    });
+    return Number(process.exitCode ?? 0);
+  } catch (error) {
+    const usage = error instanceof AggregateError;
+    for (const e of usage ? error.errors : [error])
+      console.error(`${NAME}: ${(e as Error).message}`);
+    if (usage) console.error(`run "${NAME} --help" for usage`);
+    return usage ? 2 : 1;
+  } finally {
+    process.exitCode = outer;
+  }
+}
+
+if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
