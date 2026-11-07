@@ -1,3 +1,10 @@
+export {
+  NESTED_AGENTS_MAX_LINES,
+  ROOT_AGENTS_MAX_LINES,
+  checkAgentsFiles,
+  findAgentsFiles,
+  type AgentsFile,
+} from "./agents.ts";
 export { checkDependencies } from "./dependencies.ts";
 export { checkEntryFiles, isEntryFile } from "./entry-files.ts";
 export { BUCKET_NAMES, checkBucketNames, checkSingleModuleFolders } from "./folders.ts";

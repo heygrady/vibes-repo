@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { type CodeRulesConfig, loadConfig } from "./config.ts";
 import {
   OWNERSHIP_DOCS,
+  checkAgentsFiles,
   checkBucketNames,
   checkDependencies,
   checkEntryFiles,
@@ -10,9 +11,10 @@ import {
   checkOwnership,
   checkSingleModuleFolders,
   checkSize,
+  findAgentsFiles,
   withImportedDependencies,
 } from "./rules/index.ts";
-import { collectSources, type SourceFile } from "./sources.ts";
+import { collectSources, gitVisible, type SourceFile } from "./sources.ts";
 import type { Violation } from "./violation.ts";
 import { findWorkspaces, type Workspace } from "./workspaces.ts";
 
@@ -42,6 +44,7 @@ export function scanRepo(root: string, config: CodeRulesConfig = loadConfig(root
     ...checkImports(files, workspaces),
     ...checkDependencies(workspaces),
     ...checkOwnership(workspaces, doc, docPath),
+    ...checkAgentsFiles(root, findAgentsFiles(root, gitVisible(root))),
   ];
   return { violations, files, workspaces, ownershipDoc: docPath };
 }

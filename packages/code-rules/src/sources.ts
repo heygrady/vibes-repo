@@ -60,7 +60,7 @@ function walk(root: string, dir: string, out: string[]): void {
  * The files git would track (committed, or new and not ignored), relative to `root`; undefined
  * outside a git work tree. Ignored files are build output, never ours to organize.
  */
-function gitVisible(root: string): Set<string> | undefined {
+export function gitVisible(root: string): Set<string> | undefined {
   try {
     const out = execFileSync("git", ["-C", root, "ls-files", "-co", "--exclude-standard"], {
       encoding: "utf8",
