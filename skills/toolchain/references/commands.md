@@ -177,7 +177,10 @@ slowest step, and each app's Playwright `webServer` builds and serves the app it
 
 `fmt:check` and `lint` run on their own first so a red job names what failed; `check` repeats
 them, which costs seconds. A repo drops the lines it has no tool for (no Python: no `uv sync`;
-no build: no `build`) and adds none.
+no build: no `build`) and adds none. Extra checks a repo has (stock-vibes' `check:workspaces`,
+each workspace's own `check`) go inside its `check`, not as CI lines. The release workflow is
+not CI: it is the publish skill's changesets action, and `release:destinations` is the one root
+script outside this table that the contract allows (the registry step).
 
 **Every root script, in CI:**
 
