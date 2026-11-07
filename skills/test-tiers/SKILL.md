@@ -21,7 +21,9 @@ just not on every commit. So there are two tiers, and the slow one is a gate wit
 - **TypeScript:** name the file `*.slow.test.ts`. The root `vite.config.ts` excludes those unless
   `SLOW_TESTS=1`, which `yarn test:slow` sets.
 - A slow test says why in its docstring or a comment (`# loads the 1.9 GB model`), and skips
-  cleanly when what it needs is absent (data in `.local/data/`, a model, a server).
+  cleanly when what it needs is absent (data in `.local/data/`, a model, a server). A test that
+  reads data that may be absent (an archive drive, collected files) is slow-tier even when it is
+  fast with the data warm: the fast tier must pass on any clone.
 - First try to make it fast: a smaller fixture, a stub at the boundary, one case instead of fifty.
   Slow is for tests that would lose their point if made fast.
 
