@@ -64,11 +64,9 @@ history through your commits too. A fresh agent or one reused from last time wor
 8. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. In vibes-repo, other agents' diagnostic reports are files like any other: commit
    them.
-9. **Diagnostic report**, when the repo's `AGENTS.md` has `Diagnostics: on`: yes, commit passes
-   too. A few lines on what in this skill helped or got in the way
+9. **No diagnostic report of your own.** If this skill got in your way or said something wrong,
+   put it in your report back, in a line; the agent that sent you files it when it is real
    ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
-   **Leave it uncommitted:** it lives in vibes-repo, whose next commit pass commits it. That is by
-   design; you have nothing more to do with it.
 
 ## The edges
 
@@ -90,4 +88,4 @@ history through your commits too. A fresh agent or one reused from last time wor
 
 ## Diagnostics
 
-Step 9 above. Every agent does it in a repo with `Diagnostics: on`, delegates included.
+Step 9 above: a commit pass reports skill surprises back to its caller, not to vibes-repo.
