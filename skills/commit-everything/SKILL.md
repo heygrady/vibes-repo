@@ -92,8 +92,9 @@ history through your commits too. A fresh agent or one reused from last time wor
 - **A hook reports red:** it found something real. Fix it if it is easy, commit the fix, and
   say what is still red in your report. The hooks do not block unless the repo opted in; if one
   does, fix and commit again.
-- **A hook says a gate went over its time budget:** the fast tests got slow. Mark or speed up
-  the slow test (`test-tiers` skill) if it is quick; otherwise report it.
+- **A hook says a gate went over its time budget:** the fast tests got slow. Speed up the slow
+  test (`test-tiers` skill; marking it slow needs a stated real need) if it is quick; otherwise
+  report it.
 - **A commit came out grouped wrong** (two packages in one): leave it, say so in your report, and
   carry on, push included. That is within "good enough"; nobody rewrites it.
 - **`.git/index.lock` exists, or `cannot lock ref 'HEAD'`:** someone is mid-commit. Try again in
