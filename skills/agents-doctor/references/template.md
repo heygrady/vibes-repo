@@ -48,7 +48,7 @@ Linked from vibes-repo into `.agents/skills/`.
 | `split-file`        | Breaking a file over the line into named modules, as a repo job         |
 | `package-create`    | A new workspace on policy (`yarn pkg-doctor new`)                       |
 | `package-doctor`    | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)            |
-| `test-tiers`        | Fast tests on every commit, the slow tier as a gate                     |
+| `test-tiers`        | Fast tests on every commit; slow (a stated need) and e2e as gates       |
 | `test-doctor`       | Tests on policy, each with a design goal in the package's `docs/`       |
 | `cli-feature`       | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes      |
 | `publish`           | Version and release from the changesets                                 |
@@ -76,7 +76,7 @@ Run from the repo root.
 | `yarn fmt`        | fix everything auto-fixable; always safe                      |
 | `yarn lint`       | the linters alone; `yarn fmt:check` the format check alone    |
 | `yarn check`      | the gate: <vp check, ruff, ty, code-rules, pkg-doctor>        |
-| `yarn test`       | the fast tier, both languages; `yarn test:slow` the slow tier |
+| `yarn test`       | the fast tier, both languages; <`yarn test:slow` the slow tier; `yarn test:e2e` the apps' e2e, where the repo has them> |
 | `yarn build`      | <what it builds>                                              |
 | `yarn dev`        | <what it starts>                                              |
 
@@ -86,7 +86,7 @@ you are working on: `yarn test:ts packages/x/tests/a.test.ts -t "name"`,
 `yarn test` is for the finish. Per-package patterns: the `toolchain` skill.
 
 **The operator owns the dev servers.** The person running the session runs `yarn dev`, or one
-app's (`yarn workspace <app> dev`), in their own terminal. Need it started or restarted? Ask.
+app's (`yarn workspace <app> run dev`), in their own terminal. Need it started or restarted? Ask.
 Prove behavior with tests (e2e for apps), not the dev server. To debug the dev server itself,
 take it over with the operator's say and hand it back after (`toolchain` skill, commands).
 
