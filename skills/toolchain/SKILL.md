@@ -15,7 +15,7 @@ not part of the stack: it is a per-package exception (Deno, the exception, below
 - While working: the focused test for what you are editing (`yarn test:ts packages/x`,
   `yarn test:py packages/x/tests/test_a.py::test_b`), `yarn fmt` whenever you like (always
   safe), and `yarn check && yarn test` before you finish.
-- Run tools through the repo: `yarn <bin>` or `yarn workspace <name> <script>` for node, `uv run
+- Run tools through the repo: `yarn <bin>` or `yarn workspace <name> run <script>` for node, `uv run
   <cmd>` for Python. That way you get the repo's pinned versions and config.
 - New package: `yarn new` if the repo has it, otherwise "Adding a workspace" below.
 
@@ -50,7 +50,7 @@ each tool sure of what it owns.
   (`vp pack` to `dist/`, swapped in through `publishConfig.exports`).
 - Each TS workspace lists `vite-plus` and `typescript` as its own devDependencies when it has its
   own scripts (Yarn only exposes a workspace's own bins).
-- Reach tools through Yarn (`yarn <bin>`, `yarn workspace <name> <script>`); `npx` may fetch a
+- Reach tools through Yarn (`yarn <bin>`, `yarn workspace <name> run <script>`); `npx` may fetch a
   different version with none of the repo's config.
 
 ## Deno, the exception
@@ -99,6 +99,10 @@ One place, every workspace, both languages: a `tests/` folder at the workspace r
 `tests/conftest.py`). Not `test/`, `__tests__/` or next to the code: tests next to the code end
 up on the export path and in builds, and one consistent place is easiest for every agent to find.
 Python tests import the package by name. `pkg-doctor fix` moves stray tests into `tests/`.
+An app's browser tests are the one exception: `e2e/*.spec.ts` beside `tests/`, run by Playwright
+through the app's `test:e2e` (`test-tiers` skill). One package's command, from the root:
+`yarn workspace @scope/x run <script>`, `uv run pytest packages/x` (references/commands.md,
+Running a package's command).
 
 ## Docs
 
@@ -128,7 +132,7 @@ focused-test recipes and what a package provides: [references/commands.md](refer
 | `yarn fmt:check` | the format check alone, fixing nothing (`vp fmt --check`, `ruff format --check`) |
 | `yarn lint`      | the linters alone, fixing nothing (`vp lint`, `ruff check`)             |
 | `yarn check`     | the gate: `vp check`, ruff, `ty check`, then code-rules and pkg-doctor  |
-| `yarn test`      | the fast tier, both languages; `yarn test:slow` the slow tier (`test-tiers` skill) |
+| `yarn test`      | the fast tier, both languages; `yarn test:slow` and `yarn test:e2e` fan out to the packages that declare them (`test-tiers` skill) |
 | `yarn build`     | every workspace's `build`, in dependency order                          |
 | `yarn dev`       | the app stack and the watch builds of its packages                      |
 

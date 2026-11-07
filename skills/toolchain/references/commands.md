@@ -392,7 +392,7 @@ command does nor why it exists, and it outlives the work it was made for. The po
 - **A tool's own commands are documented where its code lives**: its README, `docs/run.md`, or
   `docs/<feature>.md` (the repo's `docs/` for a cross-cutting one). The doc says what the command
   does, why it exists, and the exact call, written as the ecosystem's convention, not as a root
-  alias: `yarn workspace <pkg> <script>` or `vp run <pkg>#<script>`,
+  alias: `yarn workspace <pkg> run <script>` or `vp run <pkg>#<script>`,
   `uv run --package <pkg> <cli>`, or the file itself (`node tools/x/src/cli.ts`,
   `uv run python -m x.y`). A workspace may keep its own scripts or tasks for the calls it runs
   often.
