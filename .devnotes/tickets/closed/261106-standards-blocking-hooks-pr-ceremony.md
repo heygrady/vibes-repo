@@ -1,9 +1,9 @@
 ---
 title: Blocking hooks on main and the PR ceremony
-status: parked
+status: closed
 track: standards
 created: 2026-11-06
-updated: 2026-11-06
+updated: 2026-11-07
 ---
 
 Survey contradictions (commit gating hooks, branching). Related: [261106-adoption-stock-vibes](261106-adoption-stock-vibes.md).
@@ -17,8 +17,10 @@ Owner (2026-11-06): "Not a bad idea. A minor distraction for football-scans and 
 
 ## Done when
 
-- [ ] Reopened when: a repo gains a collaborator or a GitHub PR workflow (stock-vibes first).
+- [x] Reopened when: a repo gains a collaborator or a GitHub PR workflow (stock-vibes first).
 
 ## Log
 
 - 2026-11-06: filed from the owner's decisions on [the survey](../../projects/01-repo-survey/README.md).
+- 2026-11-07: reopen condition met: stock-vibes (collaborator, PR workflow) adopted the standard. Decided in `skills/work-loop/references/github-mode.md`, "Hooks surface; CI blocks": hooks surface problems and CI is the merge gate. stock-vibes keeps `block: false`, with its commit-msg check blocking in its own hook.
+- 2026-11-07: Closed (completed).

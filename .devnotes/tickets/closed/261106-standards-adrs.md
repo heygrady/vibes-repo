@@ -1,9 +1,9 @@
 ---
 title: ADRs
-status: parked
+status: closed
 track: standards
 created: 2026-11-06
-updated: 2026-11-06
+updated: 2026-11-07
 ---
 
 Survey idea 12: tone-studio keeps architecture decision records; ours live in ticket logs.
@@ -15,8 +15,10 @@ Tests (owner): "effective documentation -- capture enough that it's useful"; "av
 
 ## Done when
 
-- [ ] Reopened when: a repo grows durable architecture decisions that ticket logs do not hold.
+- [x] Reopened when: a repo grows durable architecture decisions that ticket logs do not hold.
 
 ## Log
 
 - 2026-11-06: filed from the owner's decisions on [the survey](../../projects/01-repo-survey/README.md).
+- 2026-11-07: reopen condition met: stock-vibes has 15 ADRs. The optional `record-decision` skill (decided when written, no proposed/accepted round) serves repos that keep them.
+- 2026-11-07: Closed (completed).
