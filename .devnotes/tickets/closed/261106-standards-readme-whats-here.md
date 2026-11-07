@@ -1,9 +1,9 @@
 ---
 title: Package README "What's here" section
-status: open
+status: closed
 track: standards
 created: 2026-11-06
-updated: 2026-11-06
+updated: 2026-11-07
 ---
 
 Survey idea 9: a short capability preview so agents check before reimplementing. In the README, no per-package agent stub files.
@@ -13,9 +13,10 @@ Tests (owner): "effective documentation -- capture enough that it's useful"; "av
 
 ## Done when
 
-- [ ] package-create sets the section.
-- [ ] test-doctor checks it exists and is current.
+- [x] package-create sets the section.
+- [x] test-doctor checks it exists and is current.
 
 ## Log
 
 - 2026-11-06: filed from the owner's decisions on [the survey](../../projects/01-repo-survey/README.md).
+- 2026-11-07: Closed (completed). `pkg-doctor new` READMEs get a "What's here" section (one line per export or command; `readme()` in `templates/context.ts`, 1 test); package-create step 5 says to keep it real; test-doctor checks it against the entry file. A usage block or rule table counts, so the existing READMEs here needed no change. No pkg-doctor rule: a heading check would be a fragile gate. agents-doctor needs nothing for this.
