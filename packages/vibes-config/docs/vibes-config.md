@@ -10,20 +10,21 @@ TS: no code in repo config.
 | Key            | Required | What it holds                                                                 | Read by |
 | -------------- | -------- | ----------------------------------------------------------------------------- | ------- |
 | `kind`         | yes      | `standards`, `template`, `library`, `app`, `workbench`                        | agents-doctor, repo-create |
-| `visibility`   | yes      | `private` (the default) or `public` (the owner's repo-level decision)         | cross-repo, agents-doctor |
-| `publish`      | yes      | `strategy` (`none`, `tags`, `registry`), `push`, `remote`, `destinations`     | vibes-publish release, publish skill |
+| `visibility`   | yes      | `private` (the default) or `public` (a future, explicit owner decision)       | cross-repo, agents-doctor |
+| `publish`      | yes      | `strategy` (`none`, `tags`, `registry`), `push`, `remote` (`none`: no GitHub), `prs`, `destinations` | vibes-publish release, publish skill |
 | `crossRepo`    | no       | `pin`: the backend (`git`, `index`) and index for `pkg-doctor pin`            | pkg-doctor pin |
-| `apps`         | no       | per `apps/<name>`: `host`, `project`, `environments`, `docs`                  | publish skill (deploys) |
+| `apps`         | no       | per `apps/<name>`: `host`, `project`, `environments`, `docs`                  | vibes-publish release (web host stage) |
 | `environments` | yes      | `<class>` or `<class>:<name>` entries with that class's facts                 | the no-op helper, job skills |
 | `admission`    | no       | the booking `ledger`, `resources` (busy line, environment, sharedWith), docs  | work-loop (shared resources) |
 | `archive`      | no       | `root` (`.archive`), `target`, docs                                           | toolchain storage |
 | `index`        | no       | `models`: the model packages (name, path, docs)                               | model-package skill |
 
 Facts per class (the schema has each): `local` memory, budget, reserve, disk floor,
-accelerator, hosts; `worker` host (required), scheduler, queue, gpu, gpuMemoryGiB, sharedWith;
-`cloud` provider (required), priceCeilingPerHour, `needsGo: true`; `ci` runners, workflows;
+accelerator, hosts; `worker` host (required), scheduler, queue, gpu, gpuMemoryGiB, sharedWith,
+`lease`; `cloud` provider (required), budgetPerWeek (USD; per-job hourly caps stay in the job
+files), `needsGo: true`; `ci` runners, workflows;
 `app` docs only (targets are in `apps`); `agent` providers. Every entry may have `docs` (a
-pointer, repo-relative or `~/`) and `notes`.
+pointer, repo-relative or `~/`), `notes`, and `disabled` (the reason it is off; docs/no-op.md).
 
 ## Rules
 
