@@ -196,9 +196,12 @@ no build: no `build`) and adds none.
 no gate for them: a tree whose hooks are green passes CI's `fmt:check`, `lint`, `check` and
 `test`. CI adds only the installs, `test:slow`, `build` and `test:e2e`, the parts too slow for a commit.
 
-**Shared tools.** Repos that take code-rules, pkg-doctor and vibes-hooks as `portal:` links to a
-local vibes-repo checkout cannot install them on a runner; a repo that runs CI gets them some
-other way first (published versions, or vibes-repo checked out beside it).
+**Shared tools and other repos' packages.** A runner cannot resolve a `portal:` link to a
+local checkout: not vibes-repo's tools, not another repo's package. A repo that runs CI keeps
+`main` free of links (cross-repo skill) and installs `@heygrady/*` from GitHub Packages with
+`YARN_NPM_AUTH_TOKEN` set in the job's `env` (`secrets.GITHUB_TOKEN` for its own packages; a
+`read:packages` token for another repo's private ones; toolchain `references/sharing.md`).
+vibes-repo's tools reach such a repo only once they are published.
 
 A minimal GitHub Actions job, as a reference (no workflow file lives in vibes-repo):
 

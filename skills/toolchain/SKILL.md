@@ -165,9 +165,11 @@ source): [references/storage.md](references/storage.md).
 
 ## Sharing across repos
 
-Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`). TS packages stay
-`yarn pack` and `yarn link` compatible and Python packages follow uv's conventions; the linking
-recipes and their traps: [references/sharing.md](references/sharing.md).
+Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`). Packages cross repos
+linked while you develop (`yarn link`; a uv editable path source) and published once stable
+(GitHub Packages for TS, the `.yarnrc.yml` `npmScopes` block in every repo; a git source pinned
+to the version tag for Python). The recipes, registry setup, auth and traps:
+[references/sharing.md](references/sharing.md); when to link or publish: the `cross-repo` skill.
 
 ## Diagnostics
 

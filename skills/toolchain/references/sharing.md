@@ -1,18 +1,143 @@
 # Sharing across repos
 
-- Skills and standards: symlinks to vibes-repo (its `docs/adopting.md`).
-- **TS packages** follow Yarn's conventions and stay compatible with `yarn pack`/`yarn npm publish`
-  and `yarn link`. Inside the repo, internal dependencies are `"workspace:*"` (pack and publish
-  rewrite it to the real version; pkg-doctor's `node-internal-dep` requires it), so a shared
-  package depends on another shared package normally, not as an optional peer. A customer uses
-  them with `yarn link --private <path>` (a `portal:` resolution in `resolutions` plus a `"*"`
-  devDependency). A linked package's own `workspace:*` descriptor resolves through the
-  customer's `resolutions` entry for the dependency, so **link a package together with
-  everything it depends on** (git-hooks needs publish); linking one alone fails with
-  `Workspace not found`. Verified with a scratch customer (`yarn install`, then importing the
-  linked package).
-- **Python packages** follow uv's conventions. Inside a repo: `[tool.uv.sources] x = { workspace
-  = true }` (and `dependencies = ["x"]`). Across repos for local development: a path source,
-  `x = { path = "../other/packages/x", editable = true }`. Published: from an index, by version.
-  No shared Python package exists yet, so no code is written for this.
+The mechanics. When to link and when to publish, tickets and handoffs: the `cross-repo` skill.
+Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`).
 
+## TypeScript
+
+Inside a repo, internal dependencies are `"workspace:*"` (pack and publish rewrite it to the
+real version; pkg-doctor's `node-internal-dep` requires it), so a shared package depends on
+another normally, not as an optional peer.
+
+### The registry block
+
+Every repo carries this in `.yarnrc.yml` (the template has it), so `@heygrady/*` installs and
+publishes through GitHub Packages:
+
+```yaml
+npmScopes:
+  heygrady:
+    npmAlwaysAuth: true
+    npmPublishRegistry: "https://npm.pkg.github.com"
+    npmRegistryServer: "https://npm.pkg.github.com"
+```
+
+- **The scope is the GitHub account or org that owns the package**: GitHub Packages names npm
+  packages `@<owner>/<name>`. The owner's repos use `@heygrady`; an org's repos use the org
+  (neat-js publishes `@neat-evolution/*`, and a consumer adds a block for each scope it takes).
+  A workspace named for its repo (`@text-geometry/x`, `@football-scans/corpus`) cannot be
+  published as it is: it is renamed `@heygrady/<x>` when it first gets a consumer in another
+  repo, as a move (code-organization skill).
+- **Auth is the owner's, at user level**, never in a repo file. `~/.yarnrc.yml`:
+
+  ```yaml
+  npmRegistries:
+    "https://npm.pkg.github.com/":
+      npmAuthToken: <a classic personal access token>
+  ```
+
+  GitHub Packages takes only classic tokens: `read:packages` to install, `write:packages` to
+  publish, and a token is needed even for public packages. `yarn npm whoami --scope heygrady`
+  says whether it works. CI sets `YARN_NPM_AUTH_TOKEN` instead: `GITHUB_TOKEN` for the repo's
+  own packages; for another repo's private packages, a token with `read:packages` (hexagonoids'
+  `NEAT_EVOLUTION_TOKEN`) or that repo's package settings granting this repo access.
+
+### A published package
+
+```json
+{
+  "name": "@heygrady/rig-core",
+  "version": "0.2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/heygrady/<repo>.git",
+    "directory": "packages/rig-core"
+  },
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "files": ["dist", "src"],
+  "scripts": { "build": "vp pack" },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "exports": { ".": "<what vp pack writes to dist/>" }
+  }
+}
+```
+
+- No `"private": true`: the publish step skips private workspaces. Every workspace it depends on
+  is published too (`workspace:*` becomes that package's version on the registry).
+- **Visibility** is set by GitHub at the first publish: a package that names its repo in
+  `repository` takes the repo's visibility (a private repo, a private package), and one with no
+  linked repo is private. A public package is a public repo by a repo-level decision, with
+  `"access": "public"` beside the registry, as blog and neat-js have.
+- A repo with no remote leaves `repository` out; it still publishes, privately.
+- The release publishes from the root `release:destinations` script (`publish` skill):
+  `"release:destinations": "yarn build && yarn workspaces foreach -A --no-private npm publish --tolerate-republish"`.
+
+### Consuming, linking, unlinking
+
+| You want | Command |
+| --- | --- |
+| the published package | `yarn add @heygrady/rig-core` (a `^` range) |
+| a newer version | `yarn up @heygrady/rig-core` |
+| a link while developing | `yarn link ~/projects/<repo>/packages/rig-core` |
+| the link undone | `yarn unlink @heygrady/rig-core`, then `yarn` |
+
+- `yarn link` writes `"<name>": "portal:<absolute path>"` into the root `resolutions` and leaves
+  the dependency's range alone, so unlinking restores the published version. `-r` writes a
+  relative path; `--private` is needed only for a workspace marked private (the standing
+  vibes-repo tools).
+- **Link a package together with everything it depends on.** A linked package's own
+  `workspace:*` descriptor resolves through the consumer's `resolutions` entry for the
+  dependency, so linking one alone fails with `Workspace not found` (git-hooks needs publish).
+  Each needs its `portal:` resolution and a dependency entry (`"*"` until it is published).
+- Never `yarn unlink --all`: it also removes the standing links to vibes-repo's tools.
+
+## Python
+
+uv's conventions. Inside a repo: `[tool.uv.sources] x = { workspace = true }` and
+`dependencies = ["x"]`. Cross-repo sources go in the **root** `pyproject.toml`, where they apply
+to every member: one line per package from another repo.
+
+### Published: a git source pinned to the tag
+
+```toml
+[project]
+dependencies = ["rig-core"]
+
+[tool.uv.sources]
+rig-core = { git = "ssh://git@github.com/heygrady/<repo>.git", tag = "rig-core@0.2.0", subdirectory = "packages/rig-core" }
+```
+
+- `uv.lock` pins the tag's commit. Members it depends on through `workspace = true` come from
+  the same commit, with nothing more to declare.
+- uv runs git, so the owner's ssh keys are the auth.
+- **Write the table by hand.** `uv add` has no subdirectory flag, and the requirement-URL form
+  (`rig-core @ git+ssh://...@rig-core@0.2.0#subdirectory=...`) fails on the tag's `@`
+  ("multiple `@` characters"; it would need `%40`).
+- **Bump:** change `tag`, then `uv lock --upgrade-package rig-core` and `uv sync`.
+- **No remote:** `git = "file:///Users/heygrady/projects/<repo>"` with the same `tag` (a bare path
+  is refused). It pins, but only on this machine.
+
+Why a tag and not something cleverer: GitHub Packages has no Python registry, so an index is a
+server to run (or pay for); wheels on GitHub releases need a release-upload step, a find-links
+page and a token for private assets. The tag already exists (`vibes-publish version` writes one
+per version), the lock pins its commit, and the release is the push. (Checked with uv 0.13.7.)
+
+### Linking while developing
+
+uv has no link command, and nothing local-only: `uv.toml` refuses `[sources]` ("only applicable
+in the context of a project"), and a `uv pip install -e` is undone by the next `uv sync` or
+`uv run`. The equivalent of `yarn link` is an editable path source, in place of the git line:
+
+```toml
+rig-core = { path = "../data-labelling-skill/packages/rig-core", editable = true }
+```
+
+then `uv sync`. Undo it by putting the git line back, then `uv lock` and `uv sync`.
+
+## Seeing the links
+
+code-rules lists every dependency resolved from outside the repo (a `portal:`, `link:` or
+`file:` specifier, a uv `path` source) as a `cross-repo-link` warning. It never fails the check;
+links into vibes-repo, where the standard's tools come from, are not listed.
