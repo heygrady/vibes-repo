@@ -1,6 +1,8 @@
 # Sharing across repos
 
 The mechanics. When to link and when to publish, tickets and handoffs: the `cross-repo` skill.
+`pkg-doctor link`, `pin` (or `unlink`) and `links` do the edits below for both languages
+(pkg-doctor `docs/links.md`); this page is what they write, and why.
 Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`).
 
 ## TypeScript
@@ -99,6 +101,11 @@ uv's conventions. Inside a repo: `[tool.uv.sources] x = { workspace = true }` an
 `dependencies = ["x"]`. Cross-repo sources go in the **root** `pyproject.toml`, where they apply
 to every member: one line per package from another repo.
 
+**Rejected: carrying Python on Yarn.** Giving a Python package a `package.json` so `yarn link`
+and GitHub Packages carry it would point uv sources into `node_modules`, split one dependency
+across two locks, and break the rule that a workspace is either node or Python. Python crosses
+repos the uv way, below.
+
 ### Published: a git source pinned to the tag
 
 ```toml
@@ -136,8 +143,13 @@ rig-core = { path = "../data-labelling-skill/packages/rig-core", editable = true
 
 then `uv sync`. Undo it by putting the git line back, then `uv lock` and `uv sync`.
 
+A private index instead of tags (future, not yet set up) is `pin --backend index`: a named
+`[[tool.uv.index]]` with `explicit = true`, `<name> = { index = "<index>" }` and a version
+range (pkg-doctor `docs/links.md`); publishing is then `uv publish --index <name>`, the token
+from the environment.
+
 ## Seeing the links
 
-code-rules lists every dependency resolved from outside the repo (a `portal:`, `link:` or
-`file:` specifier, a uv `path` source) as a `cross-repo-link` warning. It never fails the check;
-links into vibes-repo, where the standard's tools come from, are not listed.
+`pkg-doctor links` lists what the repo takes from other repos, linked and pinned, both
+languages; `pkg-doctor` (check) warns `cross-repo-link` once per linked package. It never fails
+the check; links into vibes-repo, where the standard's tools come from, are not listed.

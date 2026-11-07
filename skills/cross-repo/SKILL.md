@@ -1,6 +1,6 @@
 ---
 name: cross-repo
-description: Work that spans vibes-style repos - using one repo's package in another, linking while you develop (yarn link; a uv editable path source), publishing for other repos (TS to GitHub Packages, private by default; Python as a git source pinned to the <folder>@<version> tag), the consumer bump, which repo holds the ticket, each repo's own commit pass, board and log, and handoff messages to another repo's active session. Use when code in one repo needs a package from another, "link X into Y", "use rig-core from data-labelling-skill", a cross-repo-link warning, releasing a package another repo uses, bumping one another repo published, filing work in another repo, or handing something to another repo's session.
+description: Work that spans vibes-style repos - using one repo's package in another, linking while you develop (yarn link; a uv editable path source), publishing for other repos (TS to GitHub Packages, private by default; Python as a git source pinned to the <folder>@<version> tag), the one verb set for both languages (pkg-doctor link, pin or unlink, links), the consumer bump, which repo holds the ticket, each repo's own commit pass, board and log, and handoff messages to another repo's active session. Use when code in one repo needs a package from another, "link X into Y", "pin it", "unlink it", "use rig-core from data-labelling-skill", a cross-repo-link warning, releasing a package another repo uses, bumping one another repo published, filing work in another repo, or handing something to another repo's session.
 ---
 
 # Cross-repo
@@ -12,32 +12,38 @@ then move to unlinked, portable connections with GitHub as the bridge. **Repos m
 paired so that they have to sit side by side long term**: that is the antipattern the registry
 exists to end.
 
-| | TypeScript | Python |
-| --- | --- | --- |
-| Linked (developing) | `yarn link <owner repo>/packages/<x>`: a `portal:` in the root `resolutions` | an editable path source in the root `[tool.uv.sources]` |
-| Published (portable) | `@heygrady/<x>` on GitHub Packages, a `^` range | a git source pinned to the `<x>@<version>` tag |
-| Bump | `yarn up @heygrady/<x>` | change the `tag`, `uv lock --upgrade-package <x>` |
+One verb set covers both languages, from the consumer's root (pkg-doctor; it runs the install
+after, `--no-sync` prints it instead):
 
-The commands, the config files and their traps: toolchain skill,
-[references/sharing.md](../toolchain/references/sharing.md). This skill is the policy and the
-workflow around them.
+| Command | TypeScript | Python |
+| --- | --- | --- |
+| `yarn pkg-doctor link <path to the package>` | a `portal:` in the root `resolutions`, as `yarn link` writes | an editable path source in the root `[tool.uv.sources]` |
+| `yarn pkg-doctor pin <name>` (or `unlink`) | the portal dropped; `^<version>` from GitHub Packages | a git source at the host's newest `<folder>@<version>` tag |
+| `yarn pkg-doctor pin <name> --tag <folder>@<version>` | that version | that tag: the bump |
+| `yarn pkg-doctor links` | linked and pinned packages from other repos, both languages | |
+
+What each writes and when it refuses: pkg-doctor `docs/links.md`. The config files, auth and
+traps behind it: toolchain skill, [references/sharing.md](../toolchain/references/sharing.md).
+This skill is the policy and the workflow around them.
 
 ## Linking while you develop
 
 - **Link freely** during development and bootstrapping: no ticket, no ceremony. uv has no link
-  command: the editable path source is its `yarn link`, and nothing local-only exists
-  (sharing.md, Python).
+  command: the editable path source is its `yarn link` (`pkg-doctor link` writes it), and
+  nothing local-only exists (sharing.md, Python). A Python package never gets a `package.json`
+  to ride on Yarn's links: sharing.md says why that was rejected.
 - **A committed link is fine on a hot branch.** football-scans, tecmo, data-labelling-skill and
-  the other hot-branch repos may keep links on `main`. code-rules lists each one as a
-  `cross-repo-link` warning (never an error), so the plan to unlink stays in view.
+  the other hot-branch repos may keep links on `main`. `pkg-doctor` lists each one as a
+  `cross-repo-link` warning (never an error), so the plan to pin stays in view.
 - **In a repo that collaborates or runs GitHub workflows** (stock-vibes, neat-js, blog), `main`
   never depends on a link: other people and CI cannot resolve it. Needing a link there is the
   signal to cut a branch (work-loop, GitHub mode); the branch merges when the linked packages
   are published and the link is swapped for the published version.
 - **Link a package with what it depends on in its repo** (TS: Yarn's `Workspace not found`
   trap). uv resolves a member's own workspace siblings for you.
-- **Unlinking** is `yarn unlink <name>`, by name: `yarn unlink --all` also drops the standing
-  links to vibes-repo's tools.
+- **Unlinking is pinning**: `pkg-doctor pin <name>` puts the published form in the link's place,
+  and refuses, leaving the link, when there is none yet (no tag, no remote, not set up to
+  publish). Never `yarn unlink --all`: it also drops the standing links to vibes-repo's tools.
 
 ## Publishing for other repos
 
@@ -51,13 +57,21 @@ workflow around them.
   repo-level decision, one line in that repo's `AGENTS.md` (blog and neat-js are public that
   way). GitHub sets visibility from the repo the package links to; unlinked, it is private.
 - **Python packages are a git source pinned to the version tag** (`<folder>@<version>`, which
-  `vibes-publish version` already writes). The release is the push of the tag; no index, no
-  wheels. Why this over an index or release wheels: sharing.md, Python.
+  `vibes-publish version` already writes), with `subdirectory`: our private registry for now.
+  The release is the push of the tag. Honest differences from a registry: no version ranges
+  (you pin a tag); `uv.lock` pins the commit; two pins of different tags of one package (yours
+  and a dependency's) conflict, and uv says so ("conflicting URLs"); auth is git credentials.
+- **A private index may come later** (future, not yet set up): GitLab's free PyPI registry
+  (private and works with uv today, but a second account and token) or Astral's pyx (uv-native,
+  but beta behind a waitlist, and Astral is joining OpenAI). Switching is configuration:
+  `pkg-doctor.json` `{ "pin": { "backend": "index", "index": "<name>" } }`, then `pin` writes a
+  named explicit `[[tool.uv.index]]` and a version range, and publishing becomes
+  `uv publish --index <name>` with the token from the environment.
 - **The token** is the owner's, at user level (`~/.yarnrc.yml` `npmRegistries`, or
   `YARN_NPM_AUTH_TOKEN` in CI), never in a repo. Python's git source uses the machine's git (ssh).
 
 **A change that spans repos lands in the owner first:** commit it there, publish it, then the
-consumer bumps in its own commit. While both are moving fast, link instead and publish when it
+consumer bumps in its own commit (`pkg-doctor pin <name> --tag <new tag>`, or `yarn up`). While both are moving fast, link instead and publish when it
 settles.
 
 ## Repos with no remote
@@ -67,16 +81,15 @@ be fetched from another machine.
 
 - **TS** can still publish: GitHub Packages needs a token, not a remote, and a package with no
   linked repo is private. Leave `repository` out until the repo has a remote.
-- **Python** has no portable form yet. Link (path source), or pin a git source at the local
-  checkout (`git = "file:///Users/heygrady/projects/<repo>"`, `tag = ...`): pinned and
-  reproducible, but bound to this machine. It becomes the ssh URL, one line, once the repo has a
-  remote.
+- **Python** has no portable form yet, and `pkg-doctor pin` says so and keeps the link. A git
+  source at the local checkout (`git = "file:///Users/heygrady/projects/<repo>"`, by hand) pins
+  and reproduces, but only on this machine; it becomes the ssh URL once the repo has a remote.
 - A no-remote repo with cross-repo consumers is a reason to give it a private GitHub remote:
   that is the bridge. Adding a remote is the owner's call (stop list: outward-facing), so it
   goes in the repo's ticket as a question.
 
 vibes-repo's own tools (code-rules, pkg-doctor, git-hooks, publish) are the standing exception:
-linked into every customer (`docs/adopting.md`), not listed by code-rules.
+linked into every customer (`docs/adopting.md`), not listed by `pkg-doctor links`.
 
 ## Tickets: one home per fact
 
