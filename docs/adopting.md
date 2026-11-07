@@ -31,6 +31,13 @@ done
 yarn vibes-hooks install
 ```
 
+Link every package you use **and the ones it depends on**: `git-hooks` depends on `publish`, so
+linking `git-hooks` alone fails with `Workspace not found (@heygrady/publish@workspace:*)`. The
+linked package's own `workspace:*` dependency resolves through your `resolutions` entry for the
+other package, so each needs both its `portal:` resolution (`yarn link` writes it) and a `"*"`
+devDependency. `code-rules` and `pkg-doctor` stand alone; `git-hooks` needs `publish`. Python
+packages, when one is shared, use a uv path source (toolchain skill, Sharing across repos).
+
 Versions (opt in): copy `.changeset/config.json` and `.changeset/README.md` from vibes-repo,
 then `yarn vibes-publish changeset` once to write the changesets for the commits so far. From
 then on post-commit keeps them (toolchain skill, Versions; `publish` skill).
