@@ -159,3 +159,8 @@ changed a skill says which.
   `yarn test:slow` as a gate at the finish, before a release and in test-doctor, run by a delegate.
 - Diagnostics: the reports were used (both addressed), but nothing made anyone read new ones. Any
   agent starting work in vibes-repo now sweeps unaddressed reports first.
+
+- Four Haiku-low commit passes in a row skipped the diagnostic report, even once it was step 8.
+  What a low-effort delegate does is the brief, not the skill's later steps. Fix: in
+  `Diagnostics: on` repos the brief ends with "then write the diagnostic report" (work-loop,
+  Delegate the ceremony; football-scans `AGENTS.md`).
