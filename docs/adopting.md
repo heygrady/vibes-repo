@@ -14,7 +14,8 @@ the standard from their first commit. The `repo-create` skill
 
 ## 1. Link the skills
 
-From the repo root:
+Link the core skills ([skills/README.md](../skills/README.md) is the catalog; optional skills are
+not linked). From the repo root:
 
 ```sh
 mkdir -p .agents/skills
