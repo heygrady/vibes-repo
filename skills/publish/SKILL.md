@@ -37,14 +37,16 @@ finish publishes.
    section, `uv.lock` for a uv member, the used changesets removed, then its own
    `chore(version): <folder>@<version>` commit and annotated tag `<folder>@<version>`: one commit
    and tag per package, not one for the run.
-5. **Release.** `yarn vibes-publish release`, plus `--push` in a repo whose `AGENTS.md` says it
-   pushes (football-scans pushes `main` as a backup; vibes-repo has no remote). It tags anything
-   untagged and runs the root `release:destinations` script if the repo has one. What reaches
+5. **Release.** `yarn vibes-publish release`. It tags anything untagged, runs the root
+   `release:destinations` script if the repo has one, and pushes when `vibes.json` says
+   `publish.push: true` (football-scans pushes `main` as a backup; vibes-repo has no remote;
+   `--push` or `--no-push` overrides it for one run). What reaches
    another repo (the `cross-repo` skill):
    - **TS packages** another repo uses go to GitHub Packages from `release:destinations`
      (`yarn build && yarn workspaces foreach -A --no-private npm publish --tolerate-republish`;
      the package setup: toolchain `references/sharing.md`). The repo opts in by having the
-     script; its `AGENTS.md` says what it publishes and whether it is public.
+     script and naming the destination in `vibes.json` `publish.destinations`; its
+     `visibility` there says whether it is public.
    - **Python packages** need nothing more: the `<folder>@<version>` tag is the release, and
      consumers pin a git source to it. In a repo with a remote, `--push` is what makes the tag
      fetchable; without one, consumers on this machine read it from the local checkout.
@@ -66,6 +68,11 @@ Same commands; the changesets action runs them on `main` after a PR lands
 The action opens a "version packages" PR; merging it is the release.
 
 ## Good to know
+
+- **What the repo publishes is `vibes.json` `publish`**: `strategy` `none` (never versioned),
+  `tags` (version commits and tags only) or `registry` (tags plus `release:destinations`),
+  with `destinations` naming where releases go and `push` the backup (toolchain
+  `references/vibes-config.md`).
 
 - **Going to 1.0.0**, or any bump the commits did not earn: a hand-written changeset
   (`.changeset/<any-name>.md`, `"<package name>": major`, a summary). It is applied as written

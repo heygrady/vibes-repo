@@ -71,8 +71,25 @@ tools/report/                         Python
   progress or "done!". Detail goes behind `--verbose` or into a log file.
 - **Graceful.** A missing file, an absent drive or a down server is a one-line message and exit
   1, not a traceback. A traceback means a bug.
+- **Environment-sensitive commands say what they do everywhere** (explicit no-op, below).
 - **Flags are kebab-case** (`--dry-run`), booleans negate as `--no-<flag>` only when the default
   is on, short aliases only for the common ones (`-d`, `-f`, `-t`).
+
+## Explicit no-op
+
+A command whose effect depends on where it runs (trains, books the GPU, places a cloud pod,
+labels with a hosted model, writes the archive) declares, for each environment class (`local`,
+`worker`, `cloud`, `ci`, `app`, `agent`; toolchain `references/vibes-config.md`), one of `run`,
+`queue:<class>` (hand off), `read` (published outputs only) or `no-op: <reason>`. **A class with
+no entry is a refusal with a message, never a silent skip and never a silent run**: that is how
+an accident in CI or a deployed app is prevented. The command takes `--env <class[:name]>`;
+without it detection is conservative (`VIBES_ENV`, then Slurm, RunPod, CI or app-host
+variables, then a declared host name, else `local`). Use the helper, never a hand-rolled check:
+`guard(command, plan, { env, config })` from `@heygrady/vibes-config`, or
+`guard(command, plan, env=..., config=find_vibes_config())` from the Python `vibes_config`; a
+no-op exits 0 and a refusal exits 1, each with its line on stderr. Detection and the edge cases:
+vibes-repo `packages/vibes-config/docs/no-op.md`. Commands that work the same everywhere (a
+parser, a report) declare nothing.
 
 ## Make a CLI tool package
 

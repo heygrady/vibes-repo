@@ -66,9 +66,8 @@ checks, vitest), Python in one uv workspace with ruff, ty and pytest. Every fold
 
 - Node <24> (`.node-version`), Yarn 4 (`packageManager`), Python <3.12> (`.python-version`).
 - <Only what this repo adds or does differently: a build backend (the Python one lives here), an app framework, a Deno-exception package.>
-- <Visibility and registry, one line: "Private: packages other repos use publish to GitHub
-  Packages as `@heygrady/*` (`cross-repo` skill)." or "Public by the owner's decision: its
-  packages publish public." or "No package is used by another repo yet.">
+- Repo decisions (kind, visibility, publishing, environments): `vibes.json` (toolchain skill,
+  `references/vibes-config.md`). <Plus, if true: "No package is used by another repo yet.">
 
 ## Commands
 

@@ -54,8 +54,8 @@ This skill is the policy and the workflow around them.
   org's scope, as neat-js does `@neat-evolution`). Yarn is set up for it in every repo: the
   `npmScopes` block in `.yarnrc.yml`, from the template.
 - **Private by default.** A package is private unless its repo is public by an explicit
-  repo-level decision, one line in that repo's `AGENTS.md` (blog and neat-js are public that
-  way). GitHub sets visibility from the repo the package links to; unlinked, it is private.
+  repo-level decision: `"visibility": "public"` in that repo's `vibes.json` (toolchain
+  `references/vibes-config.md`; blog and neat-js are public that way). GitHub sets visibility from the repo the package links to; unlinked, it is private.
 - **Python packages are a git source pinned to the version tag** (`<folder>@<version>`, which
   `vibes-publish version` already writes), with `subdirectory`: our private registry for now.
   The release is the push of the tag. Honest differences from a registry: no version ranges
@@ -64,7 +64,7 @@ This skill is the policy and the workflow around them.
 - **A private index may come later** (future, not yet set up): GitLab's free PyPI registry
   (private and works with uv today, but a second account and token) or Astral's pyx (uv-native,
   but beta behind a waitlist, and Astral is joining OpenAI). Switching is configuration:
-  `pkg-doctor.json` `{ "pin": { "backend": "index", "index": "<name>" } }`, then `pin` writes a
+  `vibes.json` `{ "crossRepo": { "pin": { "backend": "index", "index": "<name>" } } }`, then `pin` writes a
   named explicit `[[tool.uv.index]]` and a version range, and publishing becomes
   `uv publish --index <name>` with the token from the environment.
 - **The token** is the owner's, at user level (`~/.yarnrc.yml` `npmRegistries`, or

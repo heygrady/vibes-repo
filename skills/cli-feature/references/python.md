@@ -67,7 +67,7 @@ def measure(
     try:
         found = read_input(text, file)
     except InputError as error:
-        return complain(str(error), 1)     # "example-cli-py: cannot read x: ...", exit 1
+        return complain(str(error), 1)  # "example-cli-py: cannot read x: ...", exit 1
     if found is None:
         return complain("measure needs text or --file", 2)
     ...

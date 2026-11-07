@@ -48,6 +48,9 @@ The report lists the lines that still name a dropped example or a removed script
    - fix the listed lines: commands rows, the focused-test examples, the Toolchain notes for
      dropped apps;
    - name the tracks in `.devnotes/` for the repo's own work.
+   - **`vibes.json`**: set `kind` (it starts as `library`), `visibility` (private unless the
+     owner says public), `publish`, and the environments the repo supports (toolchain
+     `references/vibes-config.md`).
 4. **Green.** `yarn fmt && yarn check && yarn test`. The fmt is expected: renames shift markdown
    table widths.
 5. **First commit**, the whole tree: `chore(repo): start from text-geometry`. A fresh repo has no

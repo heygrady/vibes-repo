@@ -34,7 +34,8 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
    `skills/README.md`).
 4. **Toolchain:** the hybrid monorepo in a few lines (Yarn 4 workspaces and Vite+ for TS; one uv
    workspace with ruff, ty and pytest for Python) and only what this repo adds or pins, plus
-   one line on visibility and the registry (private by default; public only as this line says).
+   one line pointing at `vibes.json` for the repo-level decisions (kind, visibility, publishing,
+   environments): they live there, so AGENTS.md does not restate them.
 5. **Commands:** the root scripts this repo has (the contract: toolchain skill,
    `references/commands.md`), the focused-test forms, one app's dev command, the repo's own
    scripts (the few that earn a root name, one line each; a tool's commands belong in its own
