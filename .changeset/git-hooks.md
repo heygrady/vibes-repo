@@ -1,0 +1,7 @@
+---
+"@heygrady/git-hooks": minor
+---
+
+Commits to packages/git-hooks since the start, kept by vibes-publish:
+
+- feat(git-hooks): add commit hooks that format, check and test quietly (cd61b82)
