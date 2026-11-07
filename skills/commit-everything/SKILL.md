@@ -38,12 +38,13 @@ history through your commits too. A fresh agent or one reused from last time wor
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`) gets its own
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
    formatting pass). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
-   under `repo`. Lockfiles go with the change that caused them. A file that mixes two concerns
+   under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). Lockfiles go with the change that caused them. A file that mixes two concerns
    goes whole into the commit for the bigger one. Small, well-organized files keep this rare.
 5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters. Types:
    `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the
    workspace folder name or one the repo lists. Write it from the diff. Then a blank line and the
-   trailer: `Committed-by: <your model> (<effort>), commit pass`.
+   trailer: `Committed-by: <your model> (<effort>), commit pass`; the effort is the one you were
+   started with, or `default effort` if you were not told.
 6. **Commit.** `git add <paths>`, then `git commit`. Repeat until `git status --short` is empty.
 7. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. Diagnostic reports from other agents are files like any other: commit them.
