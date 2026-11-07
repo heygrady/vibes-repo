@@ -40,6 +40,24 @@ export function install(root: string, runner = runnerCommand("yarn")): string[] 
     writeFileSync(path, hookScript(hook, runner));
     chmodSync(path, 0o755);
   }
+  if (isLinkedWorktree(root)) {
+    // Worktrees share .git/config: a plain `git config` would point the main checkout (and every
+    // other worktree) at this tree's hooks. Per-worktree config keeps the setting here.
+    git(root, ["config", "extensions.worktreeConfig", "true"]);
+    git(root, ["config", "--worktree", "core.hooksPath", ".githooks"]);
+    return [...notes, "hooks installed: .githooks (core.hooksPath, this worktree only)"];
+  }
   git(root, ["config", "core.hooksPath", ".githooks"]);
   return [...notes, "hooks installed: .githooks (core.hooksPath)"];
+}
+
+/** A tree made by `git worktree add`: its git dir is not the shared one. */
+function isLinkedWorktree(root: string): boolean {
+  const [gitDir, common] = git(root, [
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-dir",
+    "--git-common-dir",
+  ]).split("\n");
+  return gitDir !== common;
 }
