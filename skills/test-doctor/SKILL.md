@@ -33,6 +33,14 @@ stated exactly. Then the rules, the why, and anything surprising (a slow drive, 
 read). Write what an agent new to the package would otherwise have to work out from the code.
 While there, check the README against the code; a wrong signature is the usual find.
 
+**Tools, apps, and packages with a CLI** (under `tools/`, `apps/`, or a package with
+`[project.scripts]` or a `bin`) differ in three ways. Their public surface is the
+command: tests drive `main(argv)` (or the CLI) and check exit codes and what it writes. They get a
+run-level doc (`docs/run.md`: the steps of a run, what it writes, exit codes, the env roots) beside
+the per-module docs. And their outside world never runs in a test: network, browser, downloads and
+remote hosts are stubbed at the boundary or pointed at a temp dir through env-var roots, and the
+doc says so.
+
 ## The happy path
 
 1. **Scope.** One test file, or one package (`tests/` and `docs/`). Note the test count before
@@ -58,9 +66,12 @@ While there, check the README against the code; a wrong signature is the usual f
    remove with its owner's say), not a test to write. Leave the rest. Behavior that needs a real model,
    server or big dataset gets a slow-tier test that skips when it is absent (`test-tiers`
    skill); only when even that is impractical does the doc say it is untested, and why.
-5. **Green, then report.** pkg-doctor's `docs` warning going away for the package is the done
-   signal for the docs half. Format, check, test. Same behavior asserted, test count and time before
-   and after, docs written or changed, and anything left for a ticket.
+5. **Green, then report.** Run the tests from the repo root and from the package folder: a test
+   that passes in only one has a working-directory dependency, and a cwd-relative default path
+   in `src/` is a finding (resolve it from the repo or package root). pkg-doctor's `docs` warning
+   going away for the package is the done signal for the docs half. Format, check, test. Report:
+   same behavior asserted, test count and time before and after, docs written or changed, and
+   anything left for a ticket.
 
 ## Policies
 
@@ -70,7 +81,9 @@ While there, check the README against the code; a wrong signature is the usual f
   reaching into private helpers. A test that breaks on every refactor is pinning the wrong thing.
 - **Fixture trees are built in a temp dir** inside the test (files, a git repo, a fake corpus),
   not checked in, so each test shows the shape it needs.
-- **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`;
+- **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`
+  (Python helpers there are fixtures, not functions to import: `from conftest import x` fails
+  under pytest's importlib mode);
   a constant used by one test stays with it. Big data goes in `.local/data/` with a README, and the
   test that needs it is marked slow or skips when it is absent.
 - **No behavior drift to go green.** Changing an expected value is a decision about the spec:
