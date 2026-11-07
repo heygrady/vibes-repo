@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- feat(pkg-doctor): fix --rule and a root [project] for uv registration (81a98c2)
 - feat(pkg-doctor): list what's here in generated READMEs (e224dc6)
 - feat(pkg-doctor): deno-only warning replaces deno-workspace and deno-exports (c018231)
 - feat(pkg-doctor): add baseline, loose mode and deno workspace rules (e1bf2d6)
