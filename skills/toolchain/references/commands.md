@@ -24,11 +24,13 @@ So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that 
 | `yarn lint`  | The linters alone, fixing nothing: `vp lint`, `ruff check`.                          |
 | `yarn check` | The gate: format check, lint, types, then the repo rules (code-rules, pkg-doctor).   |
 | `yarn test`  | The fast tier, every workspace, both languages. What the commit hook runs.           |
-| `yarn test:slow` | The slow tier (test-tiers skill).                                                |
+| `yarn test:slow` | The slow tier: fans out to the packages that declare it (test-tiers skill).     |
+| `yarn test:e2e` | The e2e tests: fans out to the apps that declare `test:e2e` (test-tiers skill).    |
 | `yarn build` | Build every workspace that has a `build` script, in dependency order.                |
 | `yarn dev`   | Start the app stack, plus the watch build of any buildable package (`dev` scripts).  |
 
-A repo with no apps has no `dev`; a repo with nothing to build has no `build`. Nothing else is
+A repo with no apps has no `dev`; a repo with nothing to build has no `build`; a repo with no
+slow tests has no `test:slow`, and one with no e2e tests no `test:e2e`. Nothing else is
 promised at the root: a repo-specific script (`check:workspaces`, `ocr:batch`) is named
 `<standard name>:<part>` when it is part of a standard one, and anything else by its domain.
 
@@ -54,13 +56,36 @@ the TS, and no root `deno.json` exists.
 "test": "yarn test:ts && yarn test:py",
 "test:ts": "vp test",
 "test:py": "uv run pytest",
-"test:slow": "SLOW_TESTS=1 vp test run --passWithNoTests && (uv run pytest -m slow || test $? -eq 5)",
+"test:slow": "yarn test:slow:ts && yarn test:slow:py",
+"test:slow:ts": "yarn workspaces foreach -A --exclude . run test:slow",
+"test:slow:py": "uv run pytest -m slow || test $? -eq 5",
+"test:e2e": "yarn workspaces foreach -A --exclude . run test:e2e",
 "build": "yarn workspaces foreach -Apt --exclude . run build",
 "dev": "yarn workspaces foreach -Api --exclude . run dev"
 ```
 
 A one-language repo drops the parts (`"test": "vp test"`). `--exclude .` keeps the root's own
-script out of the loop. A Python app's server has no package script to call, so the root names
+script out of the loop.
+
+**Every tier: the root runner, then the packages' promises.** `test` runs the root runners over
+every workspace's `tests/` (libraries need no script), plus `test:workspaces` where a package has
+a runner the root cannot run (the Deno exception, below). The slow and e2e tiers have no root
+runner: a package that has such tests declares the script itself (`test:slow`, `test:e2e`;
+test-tiers skill), and the root fans out to exactly those with `yarn workspaces foreach -A
+--exclude . run <script>`, which skips a workspace without the script. Python members have no
+scripts, so their promise is `@pytest.mark.slow`, and `test:slow:py` runs only marked tests
+(`test $? -eq 5` turns pytest's "no tests collected" into a pass). Each part exists only where
+something declares it: a repo with slow tests only in Python has
+`"test:slow": "uv run pytest -m slow || test $? -eq 5"` and no `:ts` part.
+
+**The colon trap, and why a fan-out needs a declarer.** Yarn runs a script whose name has a colon
+from whichever workspace declares it, when exactly one does (`yarn run`'s cross-workspace
+fallback), and `foreach` then skips nobody. So a root `test:e2e` fan-out with no app declaring
+`test:e2e` has the root as the one declarer: every workspace runs the root's fan-out again, and
+it never ends. With one declaring package there are two declarers and the fallback is off. Drop
+the root part when the last package that declares it goes; code-rules fails a root fan-out that
+no workspace declares (`root-fanout`), and warns a root `test:slow` or `test:e2e` that runs a test
+runner itself instead of fanning out. A Python app's server has no package script to call, so the root names
 it: `"dev": "concurrently -n ts,py \"yarn dev:ts\" \"yarn dev:py\""`, with `dev:py` running
 `uv run uvicorn <module>:app --reload`.
 
@@ -143,7 +168,12 @@ yarn check                 # the gate: adds types (ty) and the repo rules
 yarn test                  # the fast tier
 yarn test:slow             # the slow tier; its tests skip what the runner lacks (test-tiers skill)
 yarn build                 # only where the repo has a build
+yarn test:e2e              # only where an app has e2e tests; after the browser install
 ```
+
+A repo with e2e tests installs the browsers after the installs, one line per app:
+`yarn workspace <app> exec playwright install --with-deps chromium`. E2E runs last: it is the
+slowest step, and each app's Playwright `webServer` builds and serves the app itself.
 
 `fmt:check` and `lint` run on their own first so a red job names what failed; `check` repeats
 them, which costs seconds. A repo drops the lines it has no tool for (no Python: no `uv sync`;
@@ -151,11 +181,12 @@ no build: no `build`) and adds none.
 
 **Every root script, in CI:**
 
-- exits non-zero on any failure, and zero otherwise (`test:slow`'s `test $? -eq 5` turns
+- exits non-zero on any failure, and zero otherwise (`test:slow:py`'s `test $? -eq 5` turns
   pytest's "no tests collected" into a pass);
 - asks nothing: no prompts, no confirmations, no `--interactive`;
-- starts no watcher or server: `vp test` runs once when `CI` is set or there is no terminal;
-  `dev` is never part of CI;
+- starts no watcher or long-lived server: `vp test` runs once when `CI` is set or there is no
+  terminal; `test:e2e`'s server is started and stopped by Playwright on its own port; `dev` is
+  never part of CI;
 - writes nothing outside the repo or `.local/`, apart from the package managers' own caches
   (Yarn's, uv's), and changes no tracked file: no lockfile, no formatting.
 
@@ -163,7 +194,7 @@ no build: no `build`) and adds none.
 `check` and `test` in parallel within their time budget, and surface rather than block
 (toolchain skill, Git hooks). `check` already contains `fmt:check` and `lint`, so the hooks add
 no gate for them: a tree whose hooks are green passes CI's `fmt:check`, `lint`, `check` and
-`test`. CI adds only the installs, `test:slow` and `build`, the parts too slow for a commit.
+`test`. CI adds only the installs, `test:slow`, `build` and `test:e2e`, the parts too slow for a commit.
 
 **Shared tools.** Repos that take code-rules, pkg-doctor and vibes-hooks as `portal:` links to a
 local vibes-repo checkout cannot install them on a runner; a repo that runs CI gets them some
@@ -191,6 +222,8 @@ jobs:
       - run: yarn test
       - run: yarn test:slow
       - run: yarn build
+      - run: yarn workspace @scope/site exec playwright install --with-deps chromium
+      - run: yarn test:e2e
 ```
 
 A repo with a Deno-exception package (WebGPU) adds `- uses: denoland/setup-deno@v2` after the
