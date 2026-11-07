@@ -28,6 +28,10 @@ tecmo Deno exit pass 1: vibes-hooks `--runner node`, then the Yarn root beside D
   `uv sync --locked --inexact --extra identity-nlp` (needed the network: the spaCy wheel was no
   longer cached). The toolchain skill could warn: in a repo whose `.venv` holds extras, use
   `--inexact` or name the extras.
+- **commit-everything (from the Haiku pass):** its grouping script used bash `mapfile`
+  (missing in macOS bash 3.2), so a group's path list came out empty and `git add -A -- <empty>`
+  staged the whole tree: tecmo `d8d46513` holds the 92 `package.json` plus 97 unrelated files.
+  The skill could say: guard empty groups, and no `mapfile` on macOS.
 
 ## Wrong or out of date
 
