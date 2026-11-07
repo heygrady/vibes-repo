@@ -30,7 +30,10 @@ history through your commits too. A fresh agent or one reused from last time wor
 ## The happy path
 
 Run every command here as is, with no `timeout` wrapper: macOS has none, and the hooks keep their
-own time budget.
+own time budget. A long check or test run (a fast tier of about a minute is normal in a big repo)
+is part of the pass: wait for it (run it in the background if the harness's foreground limit
+bites, and read the result from the run's own output, never a piped exit status), never skip it
+or cut it short.
 
 1. **Look.** Skim the repo's `AGENTS.md` for commit scopes and anything unusual about its commands,
    then `git status --short` and `git diff --stat`.
