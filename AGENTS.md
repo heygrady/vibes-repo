@@ -36,6 +36,7 @@ docs/                      principles and adoption, for people and for refining 
 | `package-create`    | A new workspace, named, built and registered like its siblings         |
 | `code-organization` | Domains owned by packages, file size, entry files, imports, moves    |
 | `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; layout; local storage; bump policy |
+| `cli-feature`       | CLI tools and commands: gunshi (TS), cyclopts (Python), help, version, exit codes |
 | `publish`           | Version and release: apply changesets, version commits and tags, destinations |
 
 ## How we work here
