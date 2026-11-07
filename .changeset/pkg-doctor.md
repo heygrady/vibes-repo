@@ -4,6 +4,7 @@
 
 Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 
+- feat(pkg-doctor): list what's here in generated READMEs (e224dc6)
 - feat(pkg-doctor): deno-only warning replaces deno-workspace and deno-exports (c018231)
 - feat(pkg-doctor): add baseline, loose mode and deno workspace rules (e1bf2d6)
 - feat(pkg-doctor): move folder checks into their own command (50cbc68)
