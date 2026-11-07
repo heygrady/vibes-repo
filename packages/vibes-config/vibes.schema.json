@@ -7,39 +7,67 @@
   "required": ["kind", "visibility", "publish", "environments"],
   "additionalProperties": false,
   "properties": {
-    "$schema": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
     "kind": {
       "description": "What the repo is: the standards repo, the repo template, a library, an app, or a data workbench.",
       "enum": ["standards", "template", "library", "app", "workbench"]
     },
     "visibility": {
-      "description": "Private by default; public only by the owner's repo-level decision. Its packages take this visibility.",
+      "description": "Private by default: a private repo's packages are private. Public is a future, explicit decision by the owner, worked out when it comes (cross-repo skill).",
       "enum": ["private", "public"]
     },
-    "publish": { "$ref": "#/$defs/publish" },
-    "crossRepo": { "$ref": "#/$defs/crossRepo" },
+    "publish": {
+      "$ref": "#/$defs/publish"
+    },
+    "crossRepo": {
+      "$ref": "#/$defs/crossRepo"
+    },
     "apps": {
-      "description": "Deployment targets per app, keyed by the app's folder (apps/<name>). Runs in the app class.",
+      "description": "Deployment targets per app, keyed by the app's folder (apps/<name>): the publish skill's web host stage (CI deploys; needs GitHub). None listed, or host none: that stage is a no-op.",
       "type": "object",
-      "patternProperties": { "^apps/[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/app" } },
+      "patternProperties": {
+        "^apps/[a-z0-9][a-z0-9-]*$": {
+          "$ref": "#/$defs/app"
+        }
+      },
       "additionalProperties": false
     },
     "environments": {
       "description": "The environment classes this repo supports, keyed <class> or <class>:<name> (worker:5090). A class not listed here is refused by the no-op helper.",
       "type": "object",
       "patternProperties": {
-        "^local(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/local" },
-        "^worker(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/worker" },
-        "^cloud(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/cloud" },
-        "^ci(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/ci" },
-        "^app(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/appClass" },
-        "^agent(:[a-z0-9][a-z0-9-]*)?$": { "$ref": "#/$defs/agent" }
+        "^local(:[a-z0-9][a-z0-9-]*)?$": {
+          "$ref": "#/$defs/local"
+        },
+        "^worker(:[a-z0-9][a-z0-9-]*)?$": {
+          "$ref": "#/$defs/worker"
+        },
+        "^cloud(:[a-z0-9][a-z0-9-]*)?$": {
+          "$ref": "#/$defs/cloud"
+        },
+        "^ci(:[a-z0-9][a-z0-9-]*)?$": {
+          "$ref": "#/$defs/ci"
+        },
+        "^app(:[a-z0-9][a-z0-9-]*)?$": {
+          "$ref": "#/$defs/appClass"
+        },
+        "^agent(:[a-z0-9][a-z0-9-]*)?$": {
+          "$ref": "#/$defs/agent"
+        }
       },
       "additionalProperties": false
     },
-    "admission": { "$ref": "#/$defs/admission" },
-    "archive": { "$ref": "#/$defs/archive" },
-    "index": { "$ref": "#/$defs/index" }
+    "admission": {
+      "$ref": "#/$defs/admission"
+    },
+    "archive": {
+      "$ref": "#/$defs/archive"
+    },
+    "index": {
+      "$ref": "#/$defs/index"
+    }
   },
   "$defs": {
     "docs": {
@@ -47,11 +75,17 @@
       "type": "string",
       "minLength": 1
     },
-    "notes": { "description": "One line for people.", "type": "string" },
+    "notes": {
+      "description": "One line for people.",
+      "type": "string"
+    },
     "hosts": {
       "description": "Hostnames (short or tailnet) of the machines in this environment, used by detection.",
       "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     },
     "publish": {
       "description": "The publishing strategy the publish skill reads.",
@@ -64,14 +98,24 @@
           "enum": ["none", "tags", "registry"]
         },
         "push": {
-          "description": "vibes-publish release pushes HEAD and tags (the backup) without --push.",
+          "description": "The GitHub stage pushes the branch and tags (the backup). Default true when the repo has an upstream; false makes the stage a no-op. --push or --no-push overrides it for one run.",
           "type": "boolean"
         },
-        "remote": { "description": "The remote to push; default origin.", "type": "string" },
+        "remote": {
+          "description": "The upstream the GitHub stage uses; default origin. none opts the repo out of GitHub fully: push, PR, CI wait, registry and web host are no-ops even if a remote exists.",
+          "type": "string",
+          "minLength": 1
+        },
         "destinations": {
           "description": "Where releases go. The commands live in package.json's release:destinations script; this names them.",
           "type": "array",
-          "items": { "enum": ["tags", "github-packages", "git-tag", "py-index", "app-hosts"] }
+          "items": {
+            "enum": ["tags", "github-packages", "git-tag", "py-index", "app-hosts"]
+          }
+        },
+        "prs": {
+          "description": "The repo merges through PRs (work-loop GitHub mode): from a branch, the GitHub stage pushes it, opens or reuses its PR, waits for CI, merges, resyncs main and finishes the branch. Default false.",
+          "type": "boolean"
         }
       }
     },
@@ -92,7 +136,10 @@
               "description": "The [[tool.uv.index]] name for the index backend.",
               "type": "string"
             },
-            "indexUrl": { "description": "Its URL, for the first pin.", "type": "string" }
+            "indexUrl": {
+              "description": "Its URL, for the first pin.",
+              "type": "string"
+            }
           }
         }
       }
@@ -102,15 +149,26 @@
       "required": ["host"],
       "additionalProperties": false,
       "properties": {
-        "host": { "enum": ["cloudflare", "vercel", "firebase", "github-pages", "none"] },
-        "project": { "description": "The project name at the host.", "type": "string" },
+        "host": {
+          "enum": ["cloudflare", "vercel", "firebase", "github-pages", "none"]
+        },
+        "project": {
+          "description": "The project name at the host.",
+          "type": "string"
+        },
         "environments": {
           "description": "The host's deploy environments (preview, production).",
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "docs": { "$ref": "#/$defs/docs" },
-        "notes": { "$ref": "#/$defs/notes" }
+        "docs": {
+          "$ref": "#/$defs/docs"
+        },
+        "notes": {
+          "$ref": "#/$defs/notes"
+        }
       }
     },
     "local": {
@@ -118,7 +176,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "memoryGiB": { "description": "The machine's memory.", "type": "number", "minimum": 0 },
+        "memoryGiB": {
+          "description": "The machine's memory.",
+          "type": "number",
+          "minimum": 0
+        },
         "memoryBudgetGiB": {
           "description": "What one heavy job may take.",
           "type": "number",
@@ -134,10 +196,21 @@
           "type": "number",
           "minimum": 0
         },
-        "accelerator": { "enum": ["mps", "cuda", "cpu"] },
-        "hosts": { "$ref": "#/$defs/hosts" },
-        "docs": { "$ref": "#/$defs/docs" },
-        "notes": { "$ref": "#/$defs/notes" }
+        "accelerator": {
+          "enum": ["mps", "cuda", "cpu"]
+        },
+        "hosts": {
+          "$ref": "#/$defs/hosts"
+        },
+        "disabled": {
+          "$ref": "#/$defs/disabled"
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
+        },
+        "notes": {
+          "$ref": "#/$defs/notes"
+        }
       }
     },
     "worker": {
@@ -146,22 +219,47 @@
       "required": ["host"],
       "additionalProperties": false,
       "properties": {
-        "host": { "description": "Its name on the tailnet.", "type": "string" },
-        "scheduler": { "enum": ["slurm", "none"] },
+        "host": {
+          "description": "Its name on the tailnet.",
+          "type": "string"
+        },
+        "scheduler": {
+          "enum": ["slurm", "none"]
+        },
         "queue": {
           "description": "The queue or partition jobs go to (the Slurm config itself stays in Slurm).",
           "type": "string"
         },
-        "gpu": { "type": "string" },
-        "gpuMemoryGiB": { "type": "number", "minimum": 0 },
+        "gpu": {
+          "type": "string"
+        },
+        "gpuMemoryGiB": {
+          "type": "number",
+          "minimum": 0
+        },
         "sharedWith": {
           "description": "Other repos that book it.",
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "hosts": { "$ref": "#/$defs/hosts" },
-        "docs": { "$ref": "#/$defs/docs" },
-        "notes": { "$ref": "#/$defs/notes" }
+        "lease": {
+          "description": "The machine is on lease and may go away: a job that needs it says so (the no-op helper prints a notice), and its notes say what replaces it.",
+          "type": "boolean"
+        },
+        "hosts": {
+          "$ref": "#/$defs/hosts"
+        },
+        "disabled": {
+          "$ref": "#/$defs/disabled"
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
+        },
+        "notes": {
+          "$ref": "#/$defs/notes"
+        }
       }
     },
     "cloud": {
@@ -170,9 +268,11 @@
       "required": ["provider"],
       "additionalProperties": false,
       "properties": {
-        "provider": { "enum": ["runpod"] },
-        "priceCeilingPerHour": {
-          "description": "USD per hour above which a placement needs a fresh go.",
+        "provider": {
+          "enum": ["runpod"]
+        },
+        "budgetPerWeek": {
+          "description": "USD per week the repo may spend here; a run that would pass it needs a fresh go. Per-job hourly caps stay in the job files.",
           "type": "number",
           "minimum": 0
         },
@@ -180,8 +280,15 @@
           "description": "Every run needs the owner's go (stop list: money). Always true.",
           "const": true
         },
-        "docs": { "$ref": "#/$defs/docs" },
-        "notes": { "$ref": "#/$defs/notes" }
+        "disabled": {
+          "$ref": "#/$defs/disabled"
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
+        },
+        "notes": {
+          "$ref": "#/$defs/notes"
+        }
       }
     },
     "ci": {
@@ -191,15 +298,26 @@
       "properties": {
         "runners": {
           "type": "array",
-          "items": { "enum": ["hooks", "github-actions"] }
+          "items": {
+            "enum": ["hooks", "github-actions"]
+          }
         },
         "workflows": {
           "description": "Pointers to the workflow files.",
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "docs": { "$ref": "#/$defs/docs" },
-        "notes": { "$ref": "#/$defs/notes" }
+        "disabled": {
+          "$ref": "#/$defs/disabled"
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
+        },
+        "notes": {
+          "$ref": "#/$defs/notes"
+        }
       }
     },
     "appClass": {
@@ -207,8 +325,15 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "docs": { "$ref": "#/$defs/docs" },
-        "notes": { "$ref": "#/$defs/notes" }
+        "disabled": {
+          "$ref": "#/$defs/disabled"
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
+        },
+        "notes": {
+          "$ref": "#/$defs/notes"
+        }
       }
     },
     "agent": {
@@ -219,10 +344,19 @@
         "providers": {
           "description": "codex, agy, claude-sdk...",
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "docs": { "$ref": "#/$defs/docs" },
-        "notes": { "$ref": "#/$defs/notes" }
+        "disabled": {
+          "$ref": "#/$defs/disabled"
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
+        },
+        "notes": {
+          "$ref": "#/$defs/notes"
+        }
       }
     },
     "admission": {
@@ -248,12 +382,21 @@
                 "description": "The environments key it guards (worker:5090).",
                 "type": "string"
               },
-              "sharedWith": { "type": "array", "items": { "type": "string" } },
-              "docs": { "$ref": "#/$defs/docs" }
+              "sharedWith": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "docs": {
+                "$ref": "#/$defs/docs"
+              }
             }
           }
         },
-        "docs": { "$ref": "#/$defs/docs" }
+        "docs": {
+          "$ref": "#/$defs/docs"
+        }
       }
     },
     "archive": {
@@ -262,9 +405,17 @@
       "required": ["root"],
       "additionalProperties": false,
       "properties": {
-        "root": { "description": "The repo-relative link (.archive).", "type": "string" },
-        "target": { "description": "Where the link points.", "type": "string" },
-        "docs": { "$ref": "#/$defs/docs" }
+        "root": {
+          "description": "The repo-relative link (.archive).",
+          "type": "string"
+        },
+        "target": {
+          "description": "Where the link points.",
+          "type": "string"
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
+        }
       }
     },
     "index": {
@@ -280,14 +431,28 @@
             "required": ["name", "path"],
             "additionalProperties": false,
             "properties": {
-              "name": { "type": "string" },
-              "path": { "description": "The workspace folder.", "type": "string" },
-              "docs": { "$ref": "#/$defs/docs" },
-              "notes": { "$ref": "#/$defs/notes" }
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "description": "The workspace folder.",
+                "type": "string"
+              },
+              "docs": {
+                "$ref": "#/$defs/docs"
+              },
+              "notes": {
+                "$ref": "#/$defs/notes"
+              }
             }
           }
         }
       }
+    },
+    "disabled": {
+      "description": "This environment is declared but switched off, with the reason: the no-op helper refuses it and says why.",
+      "type": "string",
+      "minLength": 1
     }
   }
 }
