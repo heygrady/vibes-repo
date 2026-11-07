@@ -15,8 +15,8 @@ gets formatted and checked, nobody waits minutes, and nobody reads a wall of tes
    (`src/git.ts`, `treeKey`: the tree `git add -A` would write). A commit pass of eight commits
    runs the gates once.
 4. **Run the gates** (`src/gates.ts`) in parallel, each in its own process group with colour off,
-   stopped at `timeoutSeconds` (60). Default gates: the root `check` script, and `test:fast` if
-   the repo has one, else `test`. Full output goes to `.git/vibes-hooks/<gate>.log`.
+   stopped at `timeoutSeconds` (60). Default gates: the root `check` and `test` scripts (`test` is
+   the fast tier by contract). Full output goes to `.git/vibes-hooks/<gate>.log`.
 5. **Summarize** (`src/summary.ts`): `✓ check 4.2s` plus any "N warning(s)" lines; on failure
    `✗ check failed`, up to 20 error lines and the log path; on timeout, a pointer to the slow tier
    (test-tiers skill).

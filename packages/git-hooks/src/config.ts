@@ -51,8 +51,8 @@ export function loadConfig(root: string): HookConfig {
     });
   const gates: Gate[] = [];
   if (s.check) gates.push({ name: "check", command: "yarn check" });
-  const test = s["test:fast"] ? "test:fast" : s.test ? "test" : undefined;
-  if (test) gates.push({ name: "test", command: `yarn ${test}` });
+  // `test` is the fast tier by contract (toolchain skill, commands); the slow tier is `test:slow`.
+  if (s.test) gates.push({ name: "test", command: "yarn test" });
   const defaults: HookConfig = {
     format,
     gates,
