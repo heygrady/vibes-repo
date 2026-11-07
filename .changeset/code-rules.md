@@ -4,6 +4,7 @@
 
 Commits to packages/code-rules since the start, kept by vibes-publish:
 
+- fix(code-rules): allow imports and name lists in entry files (a3ab4dd)
 - feat(code-rules): check root scripts against the contract (4977d04)
 - feat(code-rules): add the agents-md rule (bbdce06)
 - feat(code-rules): add loose-mode baseline, off entries and changed-file runs (beafbe5)
