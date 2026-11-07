@@ -241,3 +241,16 @@ changed a skill says which.
   compared by object identity (article-corpus "imported itself" 87 times), git-ignored build
   output counted as source, `fix` registering a uv member whose rule was off, a `--config` typo
   silently meaning strict mode, and a bucket-named module of my own (`commands/shared.ts`).
+
+## 2026-11-07: moving tickets, and summaries from slugs
+
+- *Closing or parking a ticket is where delegates break the board.* Three football-scans reports
+  in one day: agents wrote throwaway mover scripts, and two bulk `sed` link fixes over `.devnotes`
+  rewrote `board.md` (a `grep -v '^./board.md'` exclusion missed because `grep -rl` prints no
+  `./`). Changed `board-upkeep`: list hits with `grep -rln`, edit each with the editor, check
+  `git diff --stat`, and loop over the board's ticket links afterwards. A `devnotes move` tool
+  was weighed and left out (patterns over wrappers); more mover scripts after this would argue
+  for it.
+- *Board rows written from slugs are wrong.* Two reports: board-upkeep delegates summarized new
+  tickets from their ids without opening them, and one row was wrong. Changed `board-upkeep`:
+  open each ticket you add or reword a row for.
