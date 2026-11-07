@@ -1,6 +1,6 @@
 ---
 title: Loose mode for legacy repos - police new work, baseline the debt
-status: open
+status: closed
 track: standards
 created: 2026-11-06
 updated: 2026-11-07
@@ -51,17 +51,18 @@ agent is rewriting the CLIs; no edits to `packages/*/src` before then).
 
 ## Done when
 
-- [ ] code-rules and pkg-doctor read Deno workspaces; tecmo's counts match a plain line scan.
-- [ ] Baseline (`--init`, tighten, ceiling) in code-rules, with tests; pkg-doctor the same.
-- [ ] `off` with reason and ticket in both, with tests.
-- [ ] `--changed` and `--staged` in code-rules.
-- [ ] Debt-on-one-line output in both.
-- [ ] `vibes-hooks install --runner node`.
-- [ ] `docs/adopting.md` "Legacy repos"; work-loop devnotes reference on declared layouts.
-- [ ] Running against tecmo read-only shows 0 errors with its baseline (from a scratch copy of
+- [x] code-rules and pkg-doctor read Deno workspaces; tecmo's counts match a plain line scan.
+- [x] Baseline (`--init`, tighten, ceiling) in code-rules, with tests; pkg-doctor the same.
+- [x] `off` with reason and ticket in both, with tests.
+- [x] `--changed` and `--staged` in code-rules.
+- [x] Debt-on-one-line output in both.
+- [x] `vibes-hooks install --runner node`.
+- [x] `docs/adopting.md` "Legacy repos"; work-loop devnotes reference on declared layouts.
+- [x] Running against tecmo read-only shows 0 errors with its baseline (from a scratch copy of
       the config, nothing written into tecmo).
 
 ## Log
 
 - 2026-11-07: filed with the plan; tecmo surveyed read-only (code-rules 505/277 over 10 of 103
   folders, pkg-doctor 112/14, 562 files over 500 by line scan).
+- 2026-11-07: built and closed. code-rules and pkg-doctor read Deno workspaces (deno.json alone is a member; `exports` is the public surface); code-rules checks manifest-less folders and skips git-ignored files; `baseline --init`/`baseline` in both (counted not failed, files may shrink not grow, ceiling only down, checks never write); `off` entries need reason and ticket (closed ticket warns); `--changed <ref>`, `--staged`, `--config <file>`; debt on one summary line; `vibes-hooks install --runner node`; docs written; tests 105 -> 142, check and test green. tecmo (read-only, scratch config): code-rules strict 1,438 errors / 671 warnings (was 505/277), loose baseline 2,109 entries in 1,373 paths, check exits 0; pkg-doctor strict 49/151 (was 112/14), 4 `off` entries (64 findings), baseline 136 in 94 workspaces, check exits 0. Count check: 564 over-500 files seen vs 561 tracked under apps/packages/tools plus 3 untracked new ones; the other 10 of the line scan are outside workspaces.

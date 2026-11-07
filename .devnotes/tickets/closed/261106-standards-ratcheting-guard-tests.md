@@ -1,9 +1,9 @@
 ---
 title: Ratcheting guard tests as guidance in code-organization
-status: open
+status: closed
 track: standards
 created: 2026-11-06
-updated: 2026-11-06
+updated: 2026-11-07
 ---
 
 Survey idea 6: when a rule matters for one domain, add a guard test whose allowlist only shrinks. Guidance only; no tool.
@@ -13,8 +13,9 @@ Tests (owner): "effective documentation -- capture enough that it's useful"; "av
 
 ## Done when
 
-- [ ] code-organization has a short paragraph with the pattern.
+- [x] code-organization has a short paragraph with the pattern.
 
 ## Log
 
 - 2026-11-06: filed from the owner's decisions on [the survey](../../projects/01-repo-survey/README.md).
+- 2026-11-07: met by the "Legacy debt only shrinks" paragraph in skills/code-organization/SKILL.md (Scope and enforcement); closed.

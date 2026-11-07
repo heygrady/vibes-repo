@@ -47,3 +47,4 @@ domain rules; they move into AGENTS.md word for word.
 
 - 2026-11-07: filed with the plan. Schedule stays "future" (after stock-vibes and blog); steps 1-3
   can run earlier, they need no tool work.
+- 2026-11-07: tools unblock steps 4 and 5: step 4 (loose-mode config, baselines, `check:rules`/`check:packages` by Node path) and step 5 (`vibes-hooks install --runner node`, gates in vibes-hooks.json including `code-rules --staged`) no longer wait on tool work. Still waiting on the owner's answers (plan section 7, renumbered from 6) and on steps 1-3. A permanent exemption's `off` entry still needs a ticket (the embedding runtime points at this onboarding ticket).

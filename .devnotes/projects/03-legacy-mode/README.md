@@ -95,7 +95,7 @@ under uv, and 29 guard tests whose allowlist only shrinks (`readers_guard_test.t
 | no ownership map, no skills linked                                    | ownership map, `.agents/skills` links                   |
 
 The nested AGENTS.md and the domain MUSTs are real and stay. The commit rule, the hook and the
-devnotes layout are owner questions (section 6).
+devnotes layout are owner questions (section 7).
 
 ## 2. Loose mode, designed
 
@@ -174,7 +174,7 @@ Ticket ids are tecmo's (`2611DD-slug`), on a new tecmo track `standard`.
 | Area                                                                                                  | Mode                                             | Rules off (reason)                                                                                               | Ticket (status)                                                                                                 |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | ~60 small Deno packages and tools (`source-*`, `ratings`, `edition`, `rom-*`, `nes-*`, `player-data`, `lru-cache`, `code-quality`, `web-fetch`, ...); Python `local-paths`, `position-groups`, `player-appearance` | on policy: 0-3 baselined files each              | Deno-wide only (below)                                                                                           | none                                                                                                            |
-| Deno workspaces, repo-wide                                                                            | loose                                            | `tests-layout`, `node-entry` (`mod.ts`, `*_test.ts` are Deno convention)                                         | "tecmo onto Yarn + Vite+ (Deno off)" (parked; reopen: owner calls the Deno move, or Deno breaks a check)        |
+| Deno workspaces, repo-wide                                                                            | loose                                            | `tests-layout` (`*_test.ts` is Deno convention; `mod.ts` needs nothing: it is a Deno member's entry)              | "tecmo onto Yarn + Vite+ (Deno off)" (parked; reopen: owner calls the Deno move, or Deno breaks a check)        |
 | `article-corpus`, `local-paths`, `position-groups`                                                    | loose                                            | `manifest` both (dual-language mirrors AGENTS.md requires)                                                       | "Split the dual-language packages" (parked; reopen: the package is next restructured)                           |
 | `tools/embedding-gemma2-runtime`                                                                      | loose                                            | `uv-member` (own lock, transformers >= 5.19)                                                                     | none: a permanent exemption, reason in config                                                                   |
 | uv registration, repo-wide                                                                            | fix, not off                                     | -                                                                                                                | step 4: `pkg-doctor fix` adds root deps and sources (17 findings)                                               |
@@ -227,7 +227,53 @@ edits in the files touched.
 
 After step 3, tecmo runs the normal work loop. After step 5 it is policed. Nothing waits on a split.
 
-## 6. Open questions for the owner
+## 6. Built: tecmo's numbers with the tools (2026-11-07)
+
+Loose mode landed in code-rules, pkg-doctor and vibes-hooks
+([261106-standards-legacy-mode](../../tickets/open/261106-standards-legacy-mode.md)). Run from
+vibes-repo against tecmo at `7ba60229` (plus 107 uncommitted paths in its tree), read-only:
+configs and baselines in a scratch folder through `--config`; tecmo's `git status` was the same
+before and after.
+
+**code-rules, strict** (Deno members and manifest-less folders now seen): **1,438 errors, 671
+warnings**, up from 505/277. 1.8 s for the whole repo.
+
+| Rule                   | Errors | Warnings | Note                                                                                           |
+| ---------------------- | -----: | -------: | ---------------------------------------------------------------------------------------------- |
+| `file-size`            |    564 |      473 | every tracked file over 500 under `apps/ packages/ tools/` (561) plus 3 untracked new ones; the line scan's other 10 sit outside workspaces (`archive/` 8, `.devnotes/` 1, a loose `tools/*.ts` 1) |
+| `import-boundary`      |    870 |          | 553 relative imports out of a workspace (`../../packages/...`), 290 deep, 27 undeclared (Python) |
+| `dependency-direction` |      4 |          | `scouting-ml-api` and `article-corpus` on the tool `scouting-report-mining`; two cycles (`player-identity` <-> `roster-sources`, `scouting-report-mining` <-> `article-corpus`) |
+| `ownership-map`        |        |      103 | no map yet (step 3 adds it)                                                                     |
+| `re-exports`           |        |       93 | mostly `mod.ts` with code in it                                                                 |
+| `single-module-folder` |        |        2 |                                                                                                |
+
+**code-rules, loose:** `baseline --init` records **2,109 entries in 1,373 paths** (`ceiling`
+2109; 1,037 line counts, 564 of them over 500; 1,072 findings), 188 KB. With it the check is
+`code rules: ok; legacy: 2,109 baselined in 1,373 files`, exit 0. Taken after step 3, the 103
+ownership-map entries are gone (about 2,006). No code-rules `off` entries are needed: `mod.ts`
+counts as an entry, Deno `exports` subpaths are public. `--changed HEAD~20` (209 files) and
+`--staged` take the same 1.5-1.8 s (the scan is whole-repo; only the output narrows), inside the
+hook's 60 s budget.
+
+**pkg-doctor, strict:** **49 errors, 151 warnings** (was 112/14: the 66 Deno members are now
+workspaces, so their `manifest` errors became ordinary docs/tests warnings). Errors: `manifest`
+31 (28 folders with no manifest, 3 dual-language), `uv-root-dependency` 9, `uv-source` 8,
+`uv-member` 1. Warnings: `docs` 73, `tests-layout` 53, `tests` 15, `readme` 9, `python-layout` 1.
+No `deno-workspace` or `deno-exports` findings: every member is covered and exports. 0.13 s.
+
+**pkg-doctor, loose:** with the section-3 `off` entries (4: `tests-layout` for `kind: deno`;
+`manifest` for the three dual-language packages; `manifest` for `tools/project-*` and
+`corpus-build-snapshot`; `uv-member` for `embedding-gemma2-runtime`) 64 findings are off, and
+`baseline --init` records **136 findings in 94 workspaces**: `pkg-doctor: ok; legacy: 136
+baselined in 94 workspaces; 4 rule(s) off (64 finding(s))`. After step 4's `pkg-doctor fix` the
+17 uv findings leave it (about 119).
+
+What the build changed from section 2: the `off` ticket is required even for a permanent
+exemption (the embedding runtime points at the onboarding ticket, where the decision is
+recorded); `node-entry` does not apply to Deno members (they get `deno-exports`); git-ignored
+files are skipped (tecmo's built `public/client.js`); a renamed file is new to the baseline.
+
+## 7. Open questions for the owner
 
 1. **Commits.** tecmo: "Do not commit unless the owner asks"; the standard commits at every finish
    (commit-everything, Haiku). *Recommend:* switch to commit-everything; the owner's commit session

@@ -18,20 +18,18 @@ None open.
 | [261106-standards-ticket-lifecycle](tickets/open/261106-standards-ticket-lifecycle.md) | Parked reopen condition, completed/cancelled/superseded, reuse a ticket first |
 | [261106-standards-side-quest-rule](tickets/open/261106-standards-side-quest-rule.md) | work-loop: file discoveries as linked tickets, keep going |
 | [261106-standards-storage-safety](tickets/open/261106-standards-storage-safety.md) | Symlink preflight, unmounted archive is a blocker, verify before delete |
-| [261106-standards-ratcheting-guard-tests](tickets/open/261106-standards-ratcheting-guard-tests.md) | Guard tests whose allowlist only shrinks (guidance) |
 | [261106-standards-fragile-gates-ledgers](tickets/open/261106-standards-fragile-gates-ledgers.md) | Principles: no fragile gates, append-only ledgers |
 | [261106-standards-ticket-template-additions](tickets/open/261106-standards-ticket-template-additions.md) | "Not doing" section and a spike template |
 | [261106-standards-readme-whats-here](tickets/open/261106-standards-readme-whats-here.md) | Package README "What's here" section |
 | [261106-standards-code-rules-init-message](tickets/open/261106-standards-code-rules-init-message.md) | code-rules: clearer Python `re-exports` message (after the CLI work) |
 | [261106-standards-tree-identity-report](tickets/open/261106-standards-tree-identity-report.md) | Commit pass report names the tree id checked |
-| [261106-standards-legacy-mode](tickets/open/261106-standards-legacy-mode.md) | Loose mode: Deno manifests, a baseline that only shrinks, rules off with reason and ticket, changed files (after the CLI work) |
 
 ## adoption
 
 | Ticket                                                                 | Summary                                                    |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
 | [261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md) | Rebase stock-vibes on the standard, keeping its GitHub mode (next) |
-| [261106-adoption-tecmo](tickets/open/261106-adoption-tecmo.md) | Onboard tecmo in loose mode, the legacy canary (planned; owner questions open) |
+| [261106-adoption-tecmo](tickets/open/261106-adoption-tecmo.md) | tools ready (steps 4-5 unblocked); owner questions open |
 
 ## Parked
 
