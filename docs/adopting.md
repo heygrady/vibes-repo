@@ -20,8 +20,9 @@ not linked). From the repo root:
 ```sh
 mkdir -p .agents/skills
 for s in work-loop commit-everything board-upkeep code-organization split-file toolchain \
-  package-doctor package-create test-doctor test-tiers publish cross-repo cli-feature agents-doctor; do
-  ln -s ~/projects/vibes-repo/skills/$s .agents/skills/$s
+  package-doctor package-create test-doctor test-tiers publish cross-repo cli-feature agents-doctor \
+  disk-upkeep; do
+  ln -s ../../../vibes-repo/skills/$s .agents/skills/$s
 done
 [ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }
 ```
@@ -30,14 +31,17 @@ done
 (`@AGENTS.md`) and `.claude/skills` point Claude Code at the same files. Claude Code is the
 mainline; other agents (Codex, agy) use these files as they are, with no adapters.
 Repo-only skills sit next to the links as real folders. Commit the links: worktrees and other
-clones get them, and on a machine without vibes-repo they dangle harmlessly. A change to a skill
+clones get them, and on a machine without vibes-repo they dangle harmlessly. They are
+**relative** (`../../../vibes-repo/...`), so they resolve for any repo or worktree that sits
+next to vibes-repo, on any machine and for any collaborator, not only under `/Users/heygrady`.
+A repo that keeps ADRs also links the optional `record-decision`. A change to a skill
 in vibes-repo reaches every customer at once (this is the skills version of `yarn link`).
 
 ## 1a. Link the packages
 
 ```sh
 for p in vibes-config code-rules pkg-doctor git-hooks publish; do
-  yarn link --private ~/projects/vibes-repo/packages/$p   # then "@heygrady/<p>": "*" in devDependencies
+  yarn link -r --private ../vibes-repo/packages/$p   # then "@heygrady/<p>": "*" in devDependencies
 done
 yarn vibes-hooks install
 ```
@@ -47,7 +51,17 @@ linking `git-hooks` alone fails with `Workspace not found (@heygrady/publish@wor
 linked package's own `workspace:*` dependency resolves through your `resolutions` entry for the
 other package, so each needs both its `portal:` resolution (`yarn link` writes it) and a `"*"`
 devDependency. `code-rules` and `vibes-config` stand alone; `pkg-doctor` needs `code-rules` and
-`vibes-config`; `publish` needs `vibes-config`; `git-hooks` needs `publish`. Then write the
+`vibes-config`; `publish` needs `vibes-config`; `git-hooks` needs `publish`. `-r` writes a
+relative `portal:../vibes-repo/...`, for the same reason the skill links are relative.
+`yarn vibes-hooks install` in a worktree sets the hooks for that worktree only. A repo that
+had other hooks (`vp config --hooks`, husky) drops their install script first, or the next
+`yarn` points `core.hooksPath` back at them.
+
+**A repo in GitHub mode** (collaborators, CI) cannot keep these links on `main`: a runner and a
+collaborator without the clone cannot resolve them (cross-repo skill). It adopts on a branch,
+and the branch merges once vibes-repo's tools are published to GitHub Packages and pinned
+(`yarn pkg-doctor pin <name>`); each collaborator needs read access to vibes-repo and a
+`read:packages` token (work-loop `references/github-mode.md`, Access for collaborators). Then write the
 root `vibes.json` (toolchain skill, `references/vibes-config.md`). Python
 packages, when one is shared, use a uv path source (toolchain skill, Sharing across repos).
 These are the standing links; other repos' packages follow the `cross-repo` skill (linked while
@@ -166,4 +180,4 @@ for the pre-commit gate; with a baseline they fail exactly what a full check wou
 | ----------------------------------- | ---------- | -------------------------------- | ------------------------------------------- |
 | `~/projects/_fun/football-scans`    | 2026-11-06 | hot branch `main`, many agents; push backup | first customer                              |
 | `~/projects/_fun/text-geometry`    | 2026-11-06 | hot branch `main`; no remote     | the repo template; first practice publish   |
-| `~/projects/stock-vibes`            | —          | GitHub mode (two humans)         | its docs seeded the standard; rebase later  |
+| `~/projects/stock-vibes`            | 2026-11-07 | GitHub mode (two humans); branch `chore/vibes-adoption` | first collaborator repo; merges when the tools are published |
