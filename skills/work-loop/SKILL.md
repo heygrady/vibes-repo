@@ -39,7 +39,7 @@ does it better. Hand it off with a short brief and keep going while it runs:
 
 | Ceremony                               | Who         | Brief                                                                |
 | -------------------------------------- | ----------- | -------------------------------------------------------------------- |
-| Commits                                | Haiku agent | "get everything in this repo committed using atomic conventional commits by package" (it follows `commit-everything`) |
+| Commits                                | Haiku agent | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
 | Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`) |
 
 Use low effort for both. Run board upkeep before the commit pass when both are due, so the notes
@@ -111,8 +111,8 @@ and carry on with the recommended path.
 2. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
    board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
    words), what surprised you, what is open.
-3. **Commit everything** (Haiku): "get everything in this repo committed using atomic
-   conventional commits by package". The whole tree, everyone's changes. Read its report.
+3. **Commit everything** (Haiku): "Use the commit-everything skill to get everything committed
+   using atomic conventional commits by package". The whole tree, everyone's changes.
 4. **Worktree branch, if any.** In the main tree: `git merge --no-ff <type>/<slug>` (the merge
    commit keeps the atomic commits together), then `git worktree remove ../<repo>.<slug>` and
    `git branch -d <type>/<slug>`. If the merge refuses because of uncommitted files, run the
