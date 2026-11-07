@@ -42,6 +42,14 @@ agents may be mid-feature or may have left lint errors before reaching their own
 it and commit it honestly and keep going. We're all in this together." The commit pass is
 mechanical, so a light agent (Haiku) does it.
 
+## Offload the ceremony
+
+The working agent stays on the work. Commits go to a Haiku agent and devnotes upkeep (tickets,
+board, log) to a Sonnet agent, each following its skill: "putting their nose in the docs and the
+charter of that ceremony means they'll do it better and you can stay focused." Skills trust the
+agent and guide it to the happy path: "we're managing the friction of the code management
+ceremony."
+
 ## Domains own code
 
 Package-driven development pairs with domain-driven design: each domain is owned by one package,
