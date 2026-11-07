@@ -5,6 +5,7 @@ import {
   OWNERSHIP_DOCS,
   checkAgentsFiles,
   checkBucketNames,
+  checkCrossRepoLinks,
   checkDependencies,
   checkEntryFiles,
   checkImports,
@@ -52,6 +53,11 @@ export function scanRepo(root: string, config: CodeRulesConfig = loadConfig(root
       root,
       found.map((w) => w.dir),
     ),
+    ...checkCrossRepoLinks(root, [
+      "package.json",
+      "pyproject.toml",
+      ...found.flatMap((w) => [`${w.dir}/package.json`, `${w.dir}/pyproject.toml`]),
+    ]),
   ];
   return { violations, files, workspaces, ownershipDoc: docPath };
 }

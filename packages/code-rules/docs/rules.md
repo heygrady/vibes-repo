@@ -47,3 +47,10 @@ The [README](../README.md) lists what errors and what warns. The config details:
   colon-named script the root declares and no workspace does is an error: Yarn's cross-workspace
   fallback runs the root's script in every workspace and it never ends. A root tier that runs
   `vp test`, `vitest` or `playwright test` itself warns (`pytest -m slow` is Python's fan-out).
+- **Cross-repo links** (`cross-repo-link`, `src/rules/links.ts`): a warning, never an error, for
+  each dependency resolved from a folder outside the repo: a `portal:`, `link:` or `file:`
+  specifier in the root `resolutions` or any workspace's dependencies (what `yarn link` writes),
+  or a `path` source in a `[tool.uv.sources]` table. Links are fine while developing; the list
+  keeps the plan to publish and unlink in view (the cross-repo skill). Links into the vibes-repo
+  checkout code-rules runs from (the standard's own tools) are not listed. `baseline --init`
+  never records them: a link is a plan, not debt.
