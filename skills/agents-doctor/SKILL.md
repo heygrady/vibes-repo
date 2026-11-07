@@ -34,7 +34,7 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
    workspace with ruff, ty and pytest for Python) and only what this repo adds or pins.
 5. **Commands:** the root scripts this repo has (the contract: toolchain skill,
    `references/commands.md`), the focused-test forms, one app's dev command, the repo's own
-   scripts, and that the operator owns the dev servers (agents use them or ask).
+   scripts, and that the operator owns the dev servers (agents ask, test, and borrow one only to debug it).
 6. **Packages:** the ownership map (code-organization skill), or a link to where it lives.
 7. **Layout:** the folders, storage links (`.archive`), nested `AGENTS.md` files.
 8. **Rules:** this repo's own stop-list additions and domain rules, one or two lines each;

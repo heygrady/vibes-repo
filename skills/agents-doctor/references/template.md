@@ -79,10 +79,10 @@ you are working on: `yarn test:ts packages/x/tests/a.test.ts -t "name"`,
 `yarn test:py packages/x/tests/test_a.py::test_b`, or one package (`yarn test:ts packages/x`);
 `yarn test` is for the finish. Per-package patterns: the `toolchain` skill.
 
-**The operator owns the dev servers.** The person running the session starts `yarn dev`, or one
-app's (`yarn workspace <app> dev`), in their own terminal. Agents use what is running or ask;
-they do not start, keep or kill servers. A build, test run or preview that starts and stops
-within one command is fine.
+**The operator owns the dev servers.** The person running the session runs `yarn dev`, or one
+app's (`yarn workspace <app> dev`), in their own terminal. Need it started or restarted? Ask.
+Prove behavior with tests (e2e for apps), not the dev server. To debug the dev server itself,
+take it over with the operator's say and hand it back after (`toolchain` skill, commands).
 
 <The repo's own scripts, one row each, if any.>
 
