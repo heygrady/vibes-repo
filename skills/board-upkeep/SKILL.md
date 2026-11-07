@@ -43,3 +43,8 @@ happened. The files are the source of truth for where things stand.
   Keep both facts and note it in the log rather than guessing.
 - If the brief leaves something unclear, write it down as an open question in the ticket. That is
   more useful than leaving it out.
+
+## Diagnostics
+
+If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
