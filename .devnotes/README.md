@@ -16,4 +16,6 @@ only open reports.** An agent about to change a skill reads the reports that nam
 the folder passes about ten files, the next session here triages it. Each report is fixed (the
 skill changed), ticketed (the ticket states the finding), folded into `docs/field-notes.md` (a
 theme seen twice or more) or closed with no change, and then deleted in the same pass, with the
-log line saying which. Git history keeps it; there is no archive.
+log line saying which. Git history keeps it; there is no archive. A session triaging the folder
+claims it first with a line in today's log (`- SWEEP: reports, HH:MM.`), as for a repo job, so
+two sessions do not sweep at once.
