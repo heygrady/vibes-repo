@@ -141,3 +141,7 @@ changed a skill says which.
   mirroring `src/` (`docs/foo.md`, `docs/foo/bar.md`). New `test-doctor` skill sorts tests into
   keep, document, merge or drop, fix; no chasing coverage. It is step 2 of the finish now.
 - pkg-doctor warns on a workspace with no `docs/` (not fixable; the content is the point).
+
+- Low-effort commit passes skipped `yarn check`/`yarn test` when the diff looked like docs (once
+  with another agent's block-store code in it), and skipped the diagnostic report. Both are now
+  stated as required in commit-everything; the checks were green when run afterwards.
