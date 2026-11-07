@@ -16,6 +16,7 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
   `[tool.uv] package = false` breaks `uv sync` once the root depends on it. Skills `package-doctor`
   (with `references/migrations.md`) and `package-create` use it.
 - CLI framework (done 2026-11-07): the four CLIs run on gunshi (TS, lazy route table, one module per command) and exit 2 on usage errors; cyclopts for Python; `cli-feature` skill; `pkg-doctor new ts-cli|py-cli`. See [the ticket](../tickets/closed/261106-standards-cli-framework.md).
+- Command contract and AGENTS.md policy (done 2026-11-07): `agents-doctor` skill, `toolchain/references/commands.md`, code-rules `agents-md` rule. See [the ticket](../tickets/closed/261107-standards-command-contract.md).
 - code-rules ported to `packages/code-rules`; football-scans runs it via yarn link. Ticket closed;
   the stock-vibes switch moved to the parked rebase ticket. Python sharing stays parked.
 - Skills drafted 2026-11-06 from stock-vibes' `docs/code-organization.md` and `docs/development.md`

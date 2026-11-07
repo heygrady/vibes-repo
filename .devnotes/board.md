@@ -29,7 +29,7 @@ None open.
 | Ticket                                                                 | Summary                                                    |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
 | [261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md) | Rebase stock-vibes on the standard, keeping its GitHub mode (next) |
-| [261106-adoption-tecmo](tickets/open/261106-adoption-tecmo.md) | tools ready (steps 4-5 unblocked); owner questions open |
+| [261106-adoption-tecmo](tickets/open/261106-adoption-tecmo.md) | tools ready (steps 4-5 unblocked); owner questions open; step 8: deno task rename onto the command contract |
 
 ## Parked
 

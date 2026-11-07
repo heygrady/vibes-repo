@@ -41,6 +41,7 @@ domain rules; they move into AGENTS.md word for word.
       Repo job (~10 min).
 - [ ] 6. Boundary tickets filed in tecmo (plan section 3): Python public surfaces and
       `lifecycle.ts` open; the broad ones parked with reopen conditions.
+- [ ] 8. Command contract rename (repo job, own pass; see the 2026-11-07 log line below).
 - [ ] 7. One week of normal work in tecmo under loose mode; friction fed back to
       261106-standards-legacy-mode or new tickets; Customers row in `docs/adopting.md`.
 
@@ -69,3 +70,4 @@ domain rules; they move into AGENTS.md word for word.
   tecmo `docs/code-organization.md`. football-scans' ledger path updated (`ocr_paddle/locks.py`
   default, README, tecmo-resources). Pre-existing reds ticketed in tecmo: local-paths guards
   (`261107-local-paths-guards-red`), region-cards test (`261107-region-cards-test-red`).
+- 2026-11-07: command contract ([261107-standards-command-contract](../closed/261107-standards-command-contract.md)) dogfooded on tecmo: agents-doctor run, root AGENTS.md 288 to 149, agents-md findings 8 to 0. Open, as its own repo job (step 8): rename tecmo's deno tasks onto the contract. `check` becomes the gate (fmt check + lint + types + rules); today's types-only `check` becomes `check:ts`; `lint`, `fmt:check` and `lint:py` fold into `check`/`check:py`; `fmt` gains `fmt:ts`/`fmt:py` (ruff); `test` gains `test:ts`; add `check:rules` (code-rules) and `check:packages` (pkg-doctor); update `.githooks/pre-commit`.
