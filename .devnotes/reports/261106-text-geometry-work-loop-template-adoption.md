@@ -45,3 +45,7 @@ Adopt the standard in text-geometry, make it the repo template (docs/adopting.md
 - publish skill: say that `status` counts commits "since the start" for a package with no tag,
   including bootstrap commits that touched its folder (`feat(repo)` landed in example-ts's
   CHANGELOG); expected, but surprising the first time.
+
+## Addressed
+
+- 2026-11-06: commit-everything step 6 now commits with `-- <paths>`, so another agent's staged files stay out (the 08e826f mix). The skipped report sweep was fine for a scoped task. `astro check` on TS 7 noted, no change.
