@@ -46,6 +46,8 @@ package in front of the tools.
 
 ## Good to know
 
+- Prove a migrated module still loads with type checks and the import graph, never by running
+  it (`code-organization`, "Moving code").
 - `pkg-doctor` reads the repo's own conventions (naming prefix, build backend) from its other
   workspaces; when the package is the odd one out, it is the package that moves.
 - Where the package runs matters as much as where it lives: commands in docs and scripts
