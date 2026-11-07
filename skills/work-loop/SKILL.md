@@ -1,6 +1,6 @@
 ---
 name: work-loop
-description: How a piece of work moves in a vibes-style repo, from ticket to final report - ticket and log, trunk or worktree, work, format/check/test, optional rework and check-in, commit everything by package, report. Use at the start of any task bigger than a quick answer, when unsure whether to stop and ask the owner, and when the user says "wrap up", "finish", "commit", "hand off" or "ship it".
+description: How a piece of work moves in a vibes-style repo, from ticket to final report - ticket and log, the hot branch and repo jobs, work, format/check/test, optional rework and check-in, commit everything by package, report. Use at the start of any task bigger than a quick answer, when unsure whether to stop and ask the owner, and when the user says "wrap up", "finish", "commit", "hand off" or "ship it".
 ---
 
 # Work loop
@@ -59,16 +59,21 @@ is red or open. Small notes (one log line) you can just write.
 
 Conventions for tickets, tracks, board, log and projects: [references/devnotes.md](references/devnotes.md).
 
-## 1a. Trunk or worktree
+## 1a. The hot branch
 
-Pick one; say which in the log line if it is not trunk.
+Everyone works on the **hot branch**: the one branch checked out in the main tree, shared by every
+agent. It is `main` unless the repo's `AGENTS.md` names another. When it is cut, merged to `main`
+and pushed is agreed and scheduled like any job, and noted in the log. Your track and ticket are
+your branch.
 
-- **Trunk (default).** Work in the main tree on `main`. Your track and ticket are your branch.
-  Other agents' files live in this tree too, so leave branch switching, stashing and resets to a
-  worktree; in the main tree, `git add` and `git commit` are all you need.
-- **Worktree branch** when the change is long or risky, you may want to throw it away, or it would
-  break other agents mid-flight (a big move or rename):
-  `git worktree add ../<repo>.<slug> -b <type>/<slug>`, then `yarn && uv sync` there. Merge back in
+- Other agents' files live in this tree too, so `git add` and `git commit` are all you need here.
+  Branch switching, stashes and resets would move everyone's files.
+- **Big changes are jobs.** Anything that touches a lot at once (a large split or move, a sweeping
+  rename) is a repo job, scheduled like GPU, heavy-local and remote jobs: wait for the owning
+  track to be quiet, announce it in today's log (`- REPO JOB: <what>, HH:MM, about N min.`), land
+  it in small green passes, log it done. Small files and clear ownership keep this rare.
+- **Worktree** only for the exceptional change that cannot land in small green passes:
+  `git worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in
   step 6.
 - **GitHub mode** (push, PR, CI, merge on green) only in repos whose `AGENTS.md` opts in:
   [references/github-mode.md](references/github-mode.md).
