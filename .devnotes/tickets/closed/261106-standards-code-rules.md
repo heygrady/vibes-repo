@@ -1,6 +1,6 @@
 ---
 title: Port stock-vibes' code-rules as the first shared package
-status: open
+status: closed
 track: standards
 created: 2026-11-06
 updated: 2026-11-06
@@ -22,7 +22,7 @@ come to it."
 - [x] Ownership map read from a place every customer can have (AGENTS.md table or
       `docs/code-organization.md`), not stock-vibes' doc path.
 - [x] football-scans runs it through `yarn link` in `yarn check`.
-- [ ] stock-vibes switches to the shared copy (with its rebase ticket).
+- [x] stock-vibes switches to the shared copy: moved to the parked [261106-adoption-stock-vibes](../parked/261106-adoption-stock-vibes.md).
 
 ## Log
 
@@ -34,4 +34,5 @@ come to it."
   runs it via `yarn link --private` plus a `"*"` devDependency in its `yarn check`: green (0 errors,
   13 warnings) after fixing 4 deep imports and recording one size exemption. Three items ticked.
   Only the stock-vibes switch is open; kept here, it lands with
-  [261106-adoption-stock-vibes](261106-adoption-stock-vibes.md).
+  [261106-adoption-stock-vibes](../parked/261106-adoption-stock-vibes.md).
+- 2026-11-06: closed. The stock-vibes switch moved with the parked rebase ticket (owner parked it: stock-vibes is out of scope except for inspiration).
