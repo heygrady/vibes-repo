@@ -148,6 +148,9 @@ version (tag `<folder>@<version>`, else the commit that set it), as a
 - Use the repo's scaffold if it has one (`yarn new <template> <dir>/<name>`).
 - TS: folder with `package.json` (name `@<scope>/<name>`, `"type": "module"`,
   `exports: "./src/index.ts"`), `src/index.ts`, `tests/*.test.ts`, `docs/`. Then `yarn`.
+  A tool with a `bin` also goes in the root's devDependencies as `"<name>": "workspace:*"`:
+  Yarn runs only the bins of the root's own dependencies, so that is what makes `yarn <bin>`
+  work (`pkg-doctor new ts-cli` does it).
 - Python: folder with `pyproject.toml` (`uv_build`), `src/<module>/__init__.py`, `tests/`, `docs/`. Add it to
   the root's `members`, `dependencies` and `[tool.uv.sources]`, then `uv sync`.
 - Add its row to the ownership map (code-organization skill).
