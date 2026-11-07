@@ -71,6 +71,13 @@ One place, every workspace, both languages: a `tests/` folder at the workspace r
 up on the export path and in builds, and one consistent place is easiest for every agent to find.
 Python tests import the package by name. `pkg-doctor fix` moves stray tests into `tests/`.
 
+## Docs
+
+Each workspace has a `docs/` folder that mirrors `src/` the same way, where there is something to
+say: `src/foo/index.ts` is described in `docs/foo.md`, `src/foo/bar.ts` in `docs/foo/bar.md`. It
+says what the code does and how it is supposed to work, in the domain's words; the tests check it
+(`test-doctor` skill). The workspace `README.md` says what it owns and links into `docs/`.
+
 ## Root commands
 
 | Command       | What it does                                                    |
@@ -88,8 +95,8 @@ Python tests import the package by name. `pkg-doctor fix` moves stray tests into
 
 - Use the repo's scaffold if it has one (`yarn new <template> <dir>/<name>`).
 - TS: folder with `package.json` (name `@<scope>/<name>`, `"type": "module"`,
-  `exports: "./src/index.ts"`), `src/index.ts`, `tests/*.test.ts`. Then `yarn`.
-- Python: folder with `pyproject.toml` (`uv_build`), `src/<module>/__init__.py`, `tests/`. Add it to
+  `exports: "./src/index.ts"`), `src/index.ts`, `tests/*.test.ts`, `docs/`. Then `yarn`.
+- Python: folder with `pyproject.toml` (`uv_build`), `src/<module>/__init__.py`, `tests/`, `docs/`. Add it to
   the root's `members`, `dependencies` and `[tool.uv.sources]`, then `uv sync`.
 - Add its row to the ownership map (code-organization skill).
 

@@ -10,9 +10,23 @@ whether that was the wrong call.
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | A goof: lint, format, a long line, an unused import, a stale test        | **Fix it now**, whoever wrote it. One log line if it was someone else's.                                                                   |
 | Hot: the files are in active use (a live job loads them, a track's Now has them in flight) and the fix can wait | **Ticket it and move on.** File it on, or point it at, the track that holds the files, in that track's Now, so its agent picks it up at its own board ceremony. |
-| Broken for real: a regression, data at risk, a failure that blocks others | **Raise the alarm.** A ticket that says plainly what is broken, a note in the owning track's Now written as a message to whoever works it, and a line in your final report. |
+| Broken for real: a regression, data at risk, a failure that blocks others | **Raise the alarm: stop and tell the operator** (the person running your session). File the ticket first, then hand them a message to pass on (below). |
 
 Then report: fixed, ticketed (which ticket, which track), or what the owner should do.
+
+## Raising the alarm
+
+Stop, file the ticket on the owning track, and tell the operator in one short message they can
+forward as is:
+
+```text
+Please pass this message to the <track> track agent:
+
+> For the <track> track, <ticket link> explains an issue that needs attention: <a brief
+> explanation of what is broken>. <A broad description of the ticketed solution.>
+```
+
+Then wait for the operator, or carry on with work the breakage does not touch.
 
 ## How to behave
 
@@ -31,11 +45,6 @@ Then report: fixed, ticketed (which ticket, which track), or what the owner shou
 
 ## Your own tests
 
-When the red is in tests for your own ticket, fix them, then run a short audit before you finish:
-
-- **On policy**: one test file per module or behavior, next to the code's package, using shared
-  fixtures rather than copies.
-- **Up to date**: they assert today's behavior, and no expected value changed just to go green.
-- **Worth keeping**: drop or merge tests that assert nothing new; mark or speed up slow ones (a
-  test over a second or two needs a reason, such as a real model or a big fixture). Note the
-  before and after test counts and timings in the ticket.
+When the red is in tests for your own ticket, fix them. A test that fails because the spec changed
+is not a goof: update the package's `docs/` with it. The finish runs the `test-doctor` skill over
+the tests you changed.

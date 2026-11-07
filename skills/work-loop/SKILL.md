@@ -95,9 +95,9 @@ Run the repo's commands (usually `yarn format`, `yarn check`, `yarn test`).
   and make things nice; one log line if it was someone else's.
 - **Hot or not yours to finish** (a live job loads it, another track has it in flight): ticket it
   on that track's Now so its agent picks it up at its board ceremony, and move on. No watchers.
-- **Broken for real**: raise the alarm in a ticket and the owning track's Now, and in your report.
-- Fixed your own tests? Run the short test audit (on policy, up to date, worth keeping, not slow).
-- Details and the test audit: [references/triage.md](references/triage.md). Say plainly what is
+- **Broken for real**: raise the alarm. File a ticket on the owning track, then stop and tell the
+  operator, with a message they can pass to that track's agent.
+- Details and the message template: [references/triage.md](references/triage.md). Say plainly what is
   red; a visible red gets fixed, a hidden one bites someone later.
 
 ## 4. Rework (optional)
@@ -114,17 +114,21 @@ and carry on with the recommended path.
 
 ## 6. Finish
 
-1. **Docs.** Fix any doc the change made wrong, now; you know best what it was.
-2. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
+1. **Docs.** Fix any doc the change made wrong, now; you know best what it was. Behavior you
+   added or changed gets its words in the package's `docs/` (the spec the tests check).
+2. **Test doctor** for the tests you added or changed: the `test-doctor` skill, yourself for a
+   file or two, or a Sonnet agent ("Use the test-doctor skill on `<package>`"). Every test has a
+   design goal the docs state; nothing slow, redundant or asserting nothing.
+3. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
    board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
    words), what surprised you, what is open.
-3. **Commit everything** (Haiku): "Use the commit-everything skill to get everything committed
+4. **Commit everything** (Haiku): "Use the commit-everything skill to get everything committed
    using atomic conventional commits by package". The whole tree, everyone's changes.
-4. **Worktree branch, if any.** In the main tree: `git merge --no-ff <type>/<slug>` (the merge
+5. **Worktree branch, if any.** In the main tree: `git merge --no-ff <type>/<slug>` (the merge
    commit keeps the atomic commits together), then `git worktree remove ../<repo>.<slug>` and
    `git branch -d <type>/<slug>`. If the merge refuses because of uncommitted files, run the
    commit pass first.
-5. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote.
+6. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote.
 
 ## 7. Final report
 
