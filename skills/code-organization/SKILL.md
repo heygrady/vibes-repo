@@ -1,0 +1,117 @@
+---
+name: code-organization
+description: Domain-driven, package-driven code organization for vibes-style monorepos - which package owns a piece of code, when to start a new package, file size and split signals, entry files, imports across and inside workspaces, and moving code without shims. Use when adding a package or module, moving or renaming code, a file passes 300 lines, deciding where something belongs, or reviewing a diff for structure.
+---
+
+# Code organization
+
+**Organize by domain, keep files small, import from the owner, leave nothing behind when code
+moves.** Production code is everything in `apps/`, `packages/` and `tools/`.
+
+Why: the shortcuts come early, while everything is small and nothing seems to matter. A re-export
+left behind after a move, a `utils.ts`, one more function in an already long file. Each is cheap;
+together they make multi-thousand-line files and imports nobody can follow. Agents read large
+files in pieces and lose the shape. These are conventions, not clamps: only what is always wrong
+should fail a build; the rest is a warning that makes drift visible.
+
+## Domains and packages
+
+A domain is a part of the problem with its own language. Package-driven development: **each
+domain is owned by one package**, and the folder tree inside it is the domain's own breakdown.
+
+- **Packages own domains**: rules, parsing, models, scoring, queries over the domain's tables.
+- **Apps compose.** They wire domains together and present them (routes, pages, CLIs that span
+  domains). When an app file starts making domain decisions, move the code to the owning package.
+- **Tools serve the repo** (checks, scaffolds, job runners). Apps and packages never import tools.
+- **Dependencies point one way**: apps and tools on packages, packages on packages, never back. No
+  cycles between workspaces; if two need each other, the shared part is its own domain.
+- **Use the domain's words.** Names come from the problem (`block`, `unit`, `vertical`, `feed
+  item`), not technical buckets.
+- **A new domain gets a new package** when its first code lands. It does not grow inside a
+  neighbour or an app "for now".
+
+### Ownership map
+
+Every repo keeps a table of its workspaces: what each owns and what it may depend on. It lives in
+the repo's `AGENTS.md` (small repos) or `docs/code-organization.md`. Add the row with the package.
+
+```markdown
+| Workspace        | Owns                                 | May depend on |
+| ---------------- | ------------------------------------ | ------------- |
+| `packages/feeds` | News feed items and ticker extraction | —             |
+```
+
+## Files and folders
+
+**Aim well under 300 lines; past 300 is a warning, past 500 a failure** unless an exemption
+records why (one algorithm, a generated table). Tests count too: one test file per module or
+behavior.
+
+Split by **responsibility**, not line count: `p2g.ts`, `grid-update.ts`, `g2p.ts` show the domain;
+`helpers.ts`, `utils.ts`, `common.ts`, `constants.ts`, `misc.py` hide it. Split signals, to act on
+before the size limit forces you:
+
+- several groups of exports that callers use independently;
+- a table of cases, constants, fixtures or handlers that has become a dictionary;
+- section comments explaining which region of the file you are in;
+- tests that naturally describe separate behaviors;
+- the next feature would mean scrolling past unrelated code.
+
+Weak signals: several small functions serving one algorithm; a split that would only produce vague
+files. A dictionary of sources, presets or fixtures is fine while small; when entries need their
+own setup or imports it has become a domain: a folder with one module per entry.
+
+**Flat file, then folder, then flat again.** Start with a flat file named for the concrete thing
+(`sentiment/lexicon.ts`). Promote it to a folder when distinct subdomains appear
+(`scoring/lexicon.ts`, `scoring/model.ts`, `scoring/index.ts`). Demote back to a flat file, keeping
+the concrete name, when a folder shrinks to one module. A folder that wraps one module in an index
+is noise.
+
+**Entry files gather; they do not implement.** `src/index.ts` and a package's `__init__.py` are its
+public surface: explicit, named re-exports of what other workspaces may use. No code in them, no
+`export * from`, and no re-exports anywhere else (including `import { x }; export { x }`).
+
+**Runtime and adapter splits need real differences.** Two adapters with the same behavior share one
+module. A file that only renames another module is a re-export.
+
+## Imports
+
+- **From another workspace:** its package name and nothing deeper
+  (`import { VERTICALS } from "@scope/verticals"`, `from block_store import open_store`). The entry
+  file is the contract; the folders are its business. Declare the dependency in the importer's
+  `package.json` or `pyproject.toml`.
+- **Inside a workspace:** relative imports in TS (`./scoring/model.ts`), absolute own-package
+  imports in Python (`from block_store.units import cut`). Import the module that owns the thing,
+  not a sibling that happens to pass it along.
+- **No runtime import cycles** inside a package (type-only cycles are fine).
+
+## Moving code
+
+Reorganizing as the domain becomes clear is the point.
+
+- Move it, then **update every caller in the same commit.** No shim modules, no re-export at the
+  old path, no "temporary" alias. Type checks and tests find the callers you missed.
+- Internal moves only change the entry file's `from` paths.
+- Renaming a public name of a **published** package is a breaking change (major version), not an
+  alias.
+- In a tree other agents share, a move that touches many callers is a good reason for a worktree
+  branch (`work-loop`, step 1a).
+
+## Scope and enforcement
+
+- Applies to `apps/`, `packages/`, `tools/`, tests included. Research code (`.devnotes/projects/`)
+  and scratch are exempt; research code meets the rules when it is promoted into a package.
+  Production code never reads from scratch or `.devnotes/`.
+- Root config files are not checked; keep them short anyway.
+- Where the repo has a rules check (stock-vibes' `tools/code-rules`: file size, import boundaries,
+  dependency direction, re-exports, bucket names, ownership map), it runs in `yarn check`. Without
+  one, these are review questions. A new warning on a file you touched: fix it or say why.
+
+## Review checklist
+
+- Is each new file named for one concrete responsibility, in the domain's words?
+- Does the code live in the package that owns the domain, or did it land in an app for convenience?
+- Would the next feature here mean scrolling past unrelated code? Split now.
+- Is a file becoming a dictionary of cases, fixtures or handlers?
+- When code moved, were the callers updated rather than bridged?
+- Does each entry file expose a deliberate surface, or everything?
