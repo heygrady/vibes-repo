@@ -1,0 +1,51 @@
+import type { Commit } from "./commits.ts";
+
+export type Bump = "major" | "minor" | "patch";
+
+/**
+ * The bump policy (docs/policy.md). Types not listed (docs, refactor, test, chore, style, build,
+ * ci, and anything else) do not bump: nothing a consumer runs changed.
+ */
+export const BUMP_BY_TYPE: Readonly<Record<string, Bump>> = {
+  feat: "minor",
+  fix: "patch",
+  perf: "patch",
+  revert: "patch",
+};
+
+const ORDER: readonly Bump[] = ["patch", "minor", "major"];
+
+/** What one commit asks for: major when breaking, else by type; undefined for no bump. */
+export function bumpOf(commit: Commit): Bump | undefined {
+  return commit.breaking ? "major" : BUMP_BY_TYPE[commit.type];
+}
+
+export function highest(bumps: readonly (Bump | undefined)[]): Bump | undefined {
+  let best: Bump | undefined;
+  for (const b of bumps) if (b && (!best || ORDER.indexOf(b) > ORDER.indexOf(best))) best = b;
+  return best;
+}
+
+/**
+ * The bump the commits earn at this version, lerna's way: at 0.x a breaking change is a minor
+ * (1.0.0 is a choice, never automatic), and the first release from 0.0.0 is at least 0.1.0.
+ */
+export function effectiveBump(version: string, bump: Bump): Bump {
+  const [major, minor, patch] = parse(version);
+  if (major === 0 && bump === "major") return "minor";
+  if (major === 0 && minor === 0 && patch === 0 && bump === "patch") return "minor";
+  return bump;
+}
+
+export function nextVersion(version: string, bump: Bump): string {
+  const [major, minor, patch] = parse(version);
+  if (bump === "major") return `${major + 1}.0.0`;
+  if (bump === "minor") return `${major}.${minor + 1}.0`;
+  return `${major}.${minor}.${patch + 1}`;
+}
+
+function parse(version: string): [number, number, number] {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (!match) throw new Error(`not a plain x.y.z version: ${version}`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}

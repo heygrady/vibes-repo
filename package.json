@@ -18,6 +18,7 @@
     "@heygrady/code-rules": "workspace:*",
     "@heygrady/git-hooks": "workspace:*",
     "@heygrady/pkg-doctor": "workspace:*",
+    "@heygrady/publish": "workspace:*",
     "@types/node": "^24",
     "typescript": "~7.0.2",
     "vite-plus": "~1.1.0"

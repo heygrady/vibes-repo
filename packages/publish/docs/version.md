@@ -1,0 +1,45 @@
+# The version step (`src/version.ts`, `src/changelog.ts`, `src/packages.ts`)
+
+`vibes-publish version` updates every package's version from its changesets. Run it from the
+`publish` skill, as part of branch finishing; `vibes-publish status` (or `version --dry-run`)
+shows the plan and writes nothing.
+
+## What it reads
+
+- Each package's kept changeset, **recomputed from git** (not read from the file), so a skipped
+  hook changes nothing.
+- Every hand-written changeset in `.changeset/` and `.changeset/python/`, applied as written (its
+  bump is not adjusted for 0.x: writing `major` is how a package goes to 1.0.0). A name no
+  workspace has is an error, as in changesets.
+
+Per package the highest bump wins; next version by plain semver.
+
+## What it writes, per package
+
+1. the version in `package.json` or `pyproject.toml` (`[project] version`; only that line);
+2. a section at the top of `<folder>/CHANGELOG.md`: `## 0.2.0 (2026-11-06)`, then Breaking
+   changes, Features, Fixes, Performance, Reverts (one line per commit, `- feat(x): ... (sha)`),
+   then Notes (the hand-written summaries);
+3. `uv.lock` for a uv member (`uv lock --offline`, then online; if both fail it says so and the
+   lock is left to the commit pass);
+4. removes the changeset files it used (a hand-written one naming several packages goes with the
+   last of them);
+5. commits exactly those paths, `chore(version): <folder>@<version>`, and tags it
+   `<folder>@<version>` (annotated, local).
+
+One commit and one tag per package, so commits stay atomic by package and each tag names one
+package. Yarn's lockfile does not record workspace versions, so it does not change.
+
+## Safe on the hot branch
+
+- It refuses to start when any file it would write (manifests, CHANGELOGs, hand-written changesets,
+  `uv.lock`) has uncommitted changes: run the commit pass first. Kept changesets are derived, so
+  they may be dirty.
+- It refuses when a tag it would make already exists.
+- It commits with `--only` and its own paths, so others' staged work is untouched, and with
+  `--no-verify` (nothing to format or check in a version bump).
+- A concurrent commit simply lands in the next version: everything comes from commits.
+- It never pushes; `vibes-publish release --push` does, in repos that push.
+
+`--no-commit` writes the same files without committing or tagging: for CI, where the changesets
+action makes the commit (`docs/release.md`).

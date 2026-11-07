@@ -1,0 +1,132 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { changelogSection, prependChangelog } from "./changelog.ts";
+import { keptPath, readChangesets, type Changeset } from "./changesets.ts";
+import { commitOnly, dirty, git, tracked, tryGit } from "./git.ts";
+import { tagName } from "./history.ts";
+import { findPackages, writeVersion, type Versioned } from "./packages.ts";
+import { pendingFor, type Pending } from "./pending.ts";
+import { highest, nextVersion, type Bump } from "./policy.ts";
+
+/** One package's next version and what it comes from. */
+export interface PlannedVersion {
+  readonly pkg: Versioned;
+  readonly to: string;
+  readonly bump: Bump;
+  /** Its commits since the last bump (the kept changeset, fresh from git). */
+  readonly pending?: Pending;
+  /** Hand-written changesets that name it (`changeset add`, or by hand). */
+  readonly changesets: readonly Changeset[];
+}
+
+/**
+ * What the version step would do. Kept changesets are recomputed from git (so a skipped hook
+ * changes nothing); hand-written ones are read from `.changeset/` and applied as written.
+ */
+export function planVersions(root: string): PlannedVersion[] {
+  const packages = findPackages(root);
+  const names = new Set(packages.map((p) => p.name));
+  const kept = new Set(packages.map(keptPath));
+  const written = readChangesets(root).filter((c) => !kept.has(c.path));
+  for (const c of written)
+    for (const name of c.releases.keys())
+      if (!names.has(name)) throw new Error(`${c.path}: no workspace is named ${name}`);
+  return packages.flatMap((pkg) => {
+    const pending = pendingFor(root, pkg);
+    const changesets = written.filter((c) => c.releases.has(pkg.name));
+    const bump = highest([pending?.bump, ...changesets.map((c) => c.releases.get(pkg.name))]);
+    return bump ? [{ pkg, to: nextVersion(pkg.version, bump), bump, pending, changesets }] : [];
+  });
+}
+
+export function describePlan(v: PlannedVersion): string {
+  const commits = v.pending
+    ? `${v.pending.commits.length} commit(s) since ${v.pending.base.label}`
+    : "";
+  const files = v.changesets.length > 0 ? `${v.changesets.length} changeset file(s)` : "";
+  const from = [commits, files].filter(Boolean).join(", ");
+  return `${v.pkg.folder} ${v.pkg.version} -> ${v.to} (${v.bump}) from ${from}`;
+}
+
+export interface VersionOptions {
+  /** Commit and tag each package (default). CI passes false: the changesets action commits. */
+  readonly commit?: boolean;
+  readonly date?: string;
+}
+
+/**
+ * Apply the plan: per package the manifest version, CHANGELOG.md, uv.lock for a uv member, the
+ * changeset files used up, then one `chore(version): <folder>@<version>` commit and its tag.
+ */
+export function applyVersions(
+  root: string,
+  plan: readonly PlannedVersion[],
+  options: VersionOptions = {},
+): string[] {
+  const commit = options.commit ?? true;
+  const date = options.date ?? new Date().toISOString().slice(0, 10);
+  const lock = plan.some((v) => v.pkg.kind === "python") && existsSync(join(root, "uv.lock"));
+  if (commit) refuseUnsafe(root, plan, lock);
+  const uses = new Map<string, number>();
+  for (const v of plan) for (const c of v.changesets) uses.set(c.path, (uses.get(c.path) ?? 0) + 1);
+  const lines: string[] = [];
+  for (const v of plan) {
+    writeVersion(root, v.pkg, v.to);
+    const notes = v.changesets.map((c) => c.summary).filter(Boolean);
+    const section = changelogSection(v.to, date, v.pending?.commits ?? [], notes);
+    const paths = [v.pkg.manifest, prependChangelog(root, v.pkg, section)];
+    if (v.pkg.kind === "python" && lock) {
+      if (uvLock(root)) paths.push("uv.lock");
+      else lines.push("uv.lock not updated (uv lock failed): run `uv lock` and commit it");
+    }
+    const used = [keptPath(v.pkg)];
+    for (const c of v.changesets) {
+      const left = (uses.get(c.path) ?? 1) - 1;
+      uses.set(c.path, left);
+      if (left === 0) used.push(c.path);
+    }
+    const known = new Set(tracked(root, used));
+    for (const path of used) {
+      if (existsSync(join(root, path))) rmSync(join(root, path));
+      if (known.has(path)) paths.push(path);
+    }
+    if (!commit) {
+      lines.push(`${describePlan(v)} (written, not committed)`);
+      continue;
+    }
+    const tag = tagName(v.pkg, v.to);
+    const sha = commitOnly(root, paths, message(v, tag));
+    git(root, ["tag", "-a", tag, "-m", tag]);
+    lines.push(`${sha} chore(version): ${tag}, tagged`);
+  }
+  return lines;
+}
+
+function message(v: PlannedVersion, tag: string): string {
+  return `chore(version): ${tag}\n\n${describePlan(v)}.\n\nCommitted-by: vibes-publish (version step)`;
+}
+
+/** Stop before writing anything another agent has uncommitted, or a tag that already exists. */
+function refuseUnsafe(root: string, plan: readonly PlannedVersion[], lock: boolean): void {
+  const paths = plan.flatMap((v) => [
+    v.pkg.manifest,
+    `${v.pkg.dir}/CHANGELOG.md`,
+    ...v.changesets.map((c) => c.path),
+  ]);
+  const busy = dirty(root, lock ? [...paths, "uv.lock"] : paths);
+  if (busy.length > 0)
+    throw new Error(`uncommitted changes in ${busy.join(", ")}: run the commit pass first`);
+  for (const v of plan) {
+    const tag = tagName(v.pkg, v.to);
+    if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`]))
+      throw new Error(`tag ${tag} already exists`);
+  }
+}
+
+function uvLock(root: string): boolean {
+  for (const args of [["lock", "--offline"], ["lock"]]) {
+    if (spawnSync("uv", args, { cwd: root, stdio: "ignore" }).status === 0) return true;
+  }
+  return false;
+}

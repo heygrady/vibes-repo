@@ -1,0 +1,82 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vite-plus/test";
+import {
+  applyVersions,
+  describePlan,
+  findPackages,
+  planVersions,
+  syncChangesets,
+} from "../src/index.ts";
+import { commit, read, sh, tempRepo, write } from "./fixtures.ts";
+
+const DATE = { date: "2026-11-06" };
+
+describe("the version step", () => {
+  it("plans each package's next version from its commits and changeset files", () => {
+    const root = tempRepo();
+    commit(root, "packages/web/a.ts", "a", "fix(web): a");
+    commit(
+      root,
+      ".changeset/python/brave.md",
+      "---\nstore: patch\n---\n\nHand note.\n",
+      "docs: add a changeset",
+    );
+    expect(planVersions(root).map(describePlan)).toEqual([
+      "store 0.0.0 -> 0.0.1 (patch) from 1 changeset file(s)",
+      "web 0.0.0 -> 0.1.0 (minor) from 1 commit(s) since the start",
+    ]);
+  });
+
+  it("refuses a changeset for a package that does not exist", () => {
+    const root = tempRepo();
+    write(root, ".changeset/odd.md", '---\n"@demo/nope": patch\n---\n\nx\n');
+    expect(() => planVersions(root)).toThrow(/no workspace is named @demo\/nope/);
+  });
+
+  it("bumps, writes the CHANGELOG, uses up the changesets, commits and tags each package", () => {
+    const root = tempRepo();
+    const a = commit(root, "packages/web/a.ts", "a", "feat(web): add a");
+    syncChangesets(root, findPackages(root));
+    sh(root, "add", "-A");
+    sh(root, "commit", "-q", "-m", "chore(web): update changeset");
+    commit(root, "packages/store/s.py", "s", "fix(store): s");
+    const lines = applyVersions(root, planVersions(root), DATE);
+    expect(lines.map((l) => l.replace(/^\w+ /, ""))).toEqual([
+      "chore(version): store@0.1.0, tagged",
+      "chore(version): web@0.1.0, tagged",
+    ]);
+    expect(read(root, "packages/web/package.json")).toContain('"version": "0.1.0"');
+    expect(read(root, "packages/store/pyproject.toml")).toContain(
+      'version = "0.1.0"\n\n[tool.x]\nversion = "9"',
+    );
+    expect(read(root, "packages/web/CHANGELOG.md")).toBe(
+      `# @demo/web\n\n## 0.1.0 (2026-11-06)\n\n### Features\n\n- feat(web): add a (${a.slice(0, 7)})\n`,
+    );
+    expect(existsSync(join(root, ".changeset/web.md"))).toBe(false);
+    expect(sh(root, "tag", "--list")).toBe("store@0.1.0\nweb@0.1.0");
+    expect(sh(root, "show", "--name-only", "--format=%s", "web@0.1.0^{commit}")).toBe(
+      "chore(version): web@0.1.0\n\n.changeset/web.md\npackages/web/CHANGELOG.md\npackages/web/package.json",
+    );
+    expect(sh(root, "status", "--porcelain")).toBe("");
+    expect(planVersions(root)).toEqual([]);
+  });
+
+  it("refuses to write over uncommitted work", () => {
+    const root = tempRepo();
+    commit(root, "packages/web/a.ts", "a", "feat(web): a");
+    write(root, "packages/web/package.json", read(root, "packages/web/package.json") + "\n");
+    expect(() => applyVersions(root, planVersions(root), DATE)).toThrow(
+      /run the commit pass first/,
+    );
+  });
+
+  it("writes without committing or tagging for CI", () => {
+    const root = tempRepo();
+    commit(root, "packages/web/a.ts", "a", "fix(web): a");
+    applyVersions(root, planVersions(root), { ...DATE, commit: false });
+    expect(read(root, "packages/web/package.json")).toContain('"version": "0.1.0"');
+    expect(sh(root, "tag", "--list")).toBe("");
+    expect(sh(root, "log", "-1", "--format=%s")).toBe("fix(web): a");
+  });
+});
