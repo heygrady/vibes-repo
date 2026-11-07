@@ -1,0 +1,55 @@
+# Principles
+
+What this standard is for. The skills say how; this says why, so they can be refined without
+losing the point. Owner direction, 2026-11-06, quoted where it matters.
+
+## Comfortable, disciplined vibe coding
+
+The goal is "alignment with known good practices for scalable software development" without the
+ceremony that slows a solo builder and a handful of agents. Keep the discipline (tickets, tracks,
+domain-owned packages, small files, green checks, atomic commits); drop the theater (approval
+rounds, PRs nobody reviews, CI waits for a repo with no collaborators).
+
+## Intent is the record, not the gate
+
+- "Don't wait for the owner on every little thing and consider things approved; the important
+  thing is the documentation of intent."
+- "Soft, directional approval is the hardest approval possible. We are not making laws, we're
+  making improvements."
+- "Auto approved, respect the intent, fix the bugs, continuous optimization."
+
+So: work is approved by default; the owner's word, however soft, is a decision; decisions are
+written down where they are made and revised the same way. The only stops are things that cost
+money, destroy what cannot be rebuilt, touch what others depend on, or face outward.
+
+## Local first; GitHub is opt-in
+
+"Default should be no GitHub at all." The branch-develop-check-commit loop runs on the machine.
+A repo with collaborators or CI that matters opts into GitHub mode (PR, CI, merge on green); a
+repo that wants an offsite copy pushes `main` as a backup. Neither is the default.
+
+## Many agents, one tree
+
+Several agents often work in one checkout at once, each on its own track. Branch juggling in a
+shared tree breaks the others, so the default is trunk: "the purpose of tracks is to keep track of
+exactly this tension." A track is loosely one agent session's lane; a long session may straddle
+several. Worktrees are for work that needs isolation.
+
+## Commit everything, honestly
+
+"Get *everything* in this repo committed using atomic conventional commits by package." Other
+agents may be mid-feature or may have left lint errors before reaching their own check step: "Fix
+it and commit it honestly and keep going. We're all in this together." The commit pass is
+mechanical, so a light agent (Haiku) does it.
+
+## Domains own code
+
+Package-driven development pairs with domain-driven design: each domain is owned by one package,
+apps compose, tools serve the repo. Files stay small and named for what they do, entry files only
+gather, imports go to the owner, and moved code leaves nothing behind. Checks fail only on what
+is always wrong and warn on drift.
+
+## Build the tracks while running the train
+
+The standard is refined by using it. vibes-repo follows its own rules, football-scans is the first
+customer, and each rough edge found in a customer becomes a ticket here.

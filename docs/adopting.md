@@ -1,0 +1,50 @@
+# Adopting vibes-repo
+
+How a repo becomes a customer. vibes-repo lives at `~/projects/vibes-repo`.
+
+## 1. Link the skills
+
+From the repo root:
+
+```sh
+mkdir -p .agents/skills
+for s in work-loop commit-everything code-organization toolchain; do
+  ln -s ~/projects/vibes-repo/skills/$s .agents/skills/$s
+done
+[ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }
+```
+
+`.agents/skills` is where Codex looks; `.claude/skills` points Claude Code at the same folder.
+Repo-only skills sit next to the links as real folders. Commit the links: worktrees and other
+clones get them, and on a machine without vibes-repo they dangle harmlessly. A change to a skill
+in vibes-repo reaches every customer at once (this is the skills version of `yarn link`).
+
+## 2. Shape AGENTS.md
+
+`CLAUDE.md` is one line, `@AGENTS.md`. `AGENTS.md` is an index plus what is specific to this repo,
+not a copy of the skills:
+
+- **What the repo is**, in two lines.
+- **Start here:** the `work-loop` skill, `.devnotes/board.md`, anything the repo must read first.
+- **How we work here:** mode (trunk by default; GitHub mode if opted in), backup (`git push` after
+  committing, or none), commit scopes beyond workspace folders, stop-list additions (a shared GPU
+  protocol, read-only data, cost limits).
+- **Packages:** the ownership map (code-organization skill), or a link to `docs/code-organization.md`.
+- **Layout and toolchain:** only where the repo differs from the toolchain skill.
+- **Commands** and **Rules** that are this repo's own.
+
+## 3. Devnotes
+
+`.devnotes/` per `skills/work-loop/references/devnotes.md`. An existing system can stay as it is;
+its `README.md` wins where it differs.
+
+## 4. Register
+
+Add a row below and a log line in vibes-repo.
+
+## Customers
+
+| Repo                                | Since      | Mode                             | Notes                                       |
+| ----------------------------------- | ---------- | -------------------------------- | ------------------------------------------- |
+| `~/projects/_fun/football-scans`    | 2026-11-06 | trunk, many agents; push backup  | first customer                              |
+| `~/projects/stock-vibes`            | —          | GitHub mode (two humans)         | its docs seeded the standard; rebase later  |
