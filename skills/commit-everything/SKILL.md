@@ -38,7 +38,8 @@ history through your commits too. A fresh agent or one reused from last time wor
    intent and mention it in your report. Red means errors and failing tests; warnings are not red.
    Red work gets committed as it is. Warnings an open
    ticket already covers (file sizes, missing `docs/`) are known: leave them and do not list them.
-4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`) gets its own
+4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`), and any other
+   folder the repo's `AGENTS.md` names as a scope (`skills/<name>` in vibes-repo), gets its own
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
    formatting pass; a package's new `docs/` and its new tests are two commits, `docs` and `test`). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
    under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). Kept changesets
