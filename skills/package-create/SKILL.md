@@ -24,7 +24,10 @@ is only one part of an existing domain, a module or feature folder there is the 
    `ts-cli` or `py-cli`: the `cli-feature` skill has its shape and contract.
 3. **Install.** `uv sync` (Python) or `yarn` (TS).
 4. **Ownership map.** Add the row: what it owns (the README's first line), what it may depend on.
-5. **Move the first code in**, replacing the placeholder module, test and docstring. Declare the
+5. **Move the first code in**, replacing the placeholder module, test and docstring, and the
+   README's **What's here**: one line per export or command other code may use, so an agent
+   looks there before reimplementing one (a usage block or a table of rules does the same job).
+   Declare the
    workspaces it imports as dependencies: TS as `"workspace:*"` (also between packages shared by
    `yarn link`; the customer links them together, see toolchain, Sharing across repos), Python as
    `dependencies = ["block-store"]` plus `[tool.uv.sources] block-store = { workspace = true }`.
