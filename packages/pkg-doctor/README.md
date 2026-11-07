@@ -7,6 +7,7 @@ looks, laid out the same way. The `package-doctor` and `package-create` skills s
 ```sh
 pkg-doctor [check] [<dir>...]   # findings for the repo, or only those folders; exit 1 on errors
 pkg-doctor fix [<dir>...]       # apply the fixable ones, list what is left
+pkg-doctor baseline --init      # a legacy repo: record today's debt once; then only new work fails
 pkg-doctor new py tools/x -d "what it owns"   # a new workspace, named and built like its siblings
 pkg-doctor new ts packages/y -d "what it owns"
 pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: cyclopts)
@@ -16,8 +17,9 @@ pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli)
 
 | Rule                 | Severity | Fixable | What                                                              |
 | -------------------- | -------- | ------- | ----------------------------------------------------------------- |
-| `manifest`           | error    | no      | no manifest, or both `package.json` and `pyproject.toml`          |
+| `manifest`           | error    | no      | no manifest, or `pyproject.toml` beside `package.json` or `deno.json` |
 | `yarn-workspace`     | error    | no      | not covered by the root `workspaces` globs                        |
+| `deno-workspace`     | error    | no      | a Deno member not covered by the root `deno.json` `workspace`     |
 | `uv-member`          | error    | yes     | missing from (or stale in) `[tool.uv.workspace].members`          |
 | `uv-root-dependency` | error    | yes     | not a root dependency, so `uv sync` skips it                      |
 | `uv-source`          | error    | yes     | no `{ workspace = true }` in `[tool.uv.sources]`                  |
@@ -29,9 +31,19 @@ pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli)
 | `python-requires`    | warning  | no      | no `requires-python`                                              |
 | `node-exports`       | warning  | no      | `exports "."` is not `./src/index.ts` (packages and tools)        |
 | `node-entry`         | warning  | no      | no `src/index.ts` (packages and tools)                            |
+| `deno-exports`       | warning  | no      | a Deno member with no `exports` (packages and tools)              |
 | `tests-layout`       | warning  | yes     | test files outside `tests/` (in `test/`, `__tests__/` or `src/`); fix moves them, mirroring `src/`, and rewrites relative TS imports |
 | `tests`, `readme`    | warning  | no      | no `tests/`, no `README.md`                                       |
 | `docs`               | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
+
+A workspace is TS or Python: `package.json` (a `deno.json` beside it is Deno config),
+`deno.json` alone (a Deno member: its `exports` is the public surface, the entry may be `mod.ts`,
+tests may sit beside the code as `*_test.ts`, which `fix` leaves), or `pyproject.toml`.
+
+**Legacy repos:** `pkg-doctor.json` takes `off` entries (rule, `paths` or `kind`, `reason`,
+`ticket`; `fix` leaves a rule that is off alone) and a baseline that only shrinks
+(`pkg-doctor.baseline.json`), the same shape as code-rules ([docs/loose-mode.md](docs/loose-mode.md)).
+Without either it is strict mode.
 
 Ownership-map rows and import boundaries are code-rules' job. New names copy the prefix the
 repo's other workspaces put before their folder name; a new Python package copies a sibling's
@@ -46,7 +58,7 @@ filled-in package of each kind.
 ## Layout
 
 - `src/check.ts`, `src/rules/`: one file per family of rules (`manifest`, `registration`,
-  `python`, `node`).
+  `python`, `node`, `deno`); `src/loose.ts`: `off` and the baseline, on code-rules' primitives.
 - `src/fix.ts`, `src/register.ts`: the fixes; `src/create.ts`, `src/names.ts`: `new`, with one
   module per kind in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`; `context.ts` shared).
 - `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
