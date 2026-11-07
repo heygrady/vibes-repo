@@ -31,7 +31,8 @@ repo that wants an offsite copy pushes `main` as a backup. Neither is the defaul
 ## Many agents, one tree
 
 Several agents often work in one checkout at once, each on its own track. Branch juggling in a
-shared tree breaks the others, so the default is trunk: "the purpose of tracks is to keep track of
+shared tree breaks the others, so everyone works on one hot branch whose lifecycle is scheduled
+like any job: "the purpose of tracks is to keep track of
 exactly this tension." A track is loosely one agent session's lane; a long session may straddle
 several. Worktrees are for work that needs isolation.
 

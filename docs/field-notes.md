@@ -79,3 +79,20 @@ changed a skill says which.
   `keyed_sources`, one 601-line test file), 13 warnings. Imports fixed by widening the two entry
   files; the test file exempted with a reason until block-store is quiet. Gap: `tools/rented-gpu`
   is scripts without a manifest, so the check does not see its two largest files.
+
+## 2026-11-06: fourth pass, split-file and the hot branch
+
+- *`split-file` skill* written from the owner's earlier notes in aps-mls-mpm
+  (`docs/domain-organization.md`; the risks-and-pitfalls notes of projects 128 and 130: split-file
+  trap, barrel trap, mixed-file rewrite creep, cycles, fake autonomy), plus size tiers (550 vs
+  6,000 lines are different jobs), the feature-folder vs package test, and Python-specific traps
+  seen in football-scans (module state assigned from outside, files shipped to a host).
+- *Hot branch, not trunk.* Owner: "we're all working on a hot branch and we all agree on how to
+  schedule the branch lifecycle." Big changes are repo jobs, scheduled like RunPod, heavy-local
+  and Tailscale jobs, with REPO JOB lines in the log. Worktrees are for the rare exception.
+- *First scheduling call:* the block-store test split ran at once (track quiet); the two
+  rented-gpu files waited, because two live `gpu_host.py` runs had `rented_gpu.py` loaded.
+- *First split by a Sonnet agent* (football-scans `test_block_store.py`, 601 lines): 15 test files,
+  largest 104, 38 tests before and after, exemption removed. Its feedback went into `split-file`:
+  a multi-module test goes with the module whose result it asserts, run the linter's autofix after
+  a move, count tests before and after, moved tests need no caller updates.

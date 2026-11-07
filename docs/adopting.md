@@ -8,7 +8,7 @@ From the repo root:
 
 ```sh
 mkdir -p .agents/skills
-for s in work-loop commit-everything board-upkeep code-organization toolchain; do
+for s in work-loop commit-everything board-upkeep code-organization split-file toolchain; do
   ln -s ~/projects/vibes-repo/skills/$s .agents/skills/$s
 done
 [ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }
@@ -28,7 +28,7 @@ not a copy of the skills:
 
 - **What the repo is**, in two lines.
 - **Start here:** the `work-loop` skill, `.devnotes/board.md`, anything the repo must read first.
-- **How we work here:** mode (trunk by default; GitHub mode if opted in), backup (`git push` after
+- **How we work here:** mode (the hot branch, `main` by default; GitHub mode if opted in), backup (`git push` after
   committing, or none), commit scopes beyond workspace folders, stop-list additions (a shared GPU
   protocol, read-only data, cost limits).
 - **Packages:** the ownership map (code-organization skill), or a link to `docs/code-organization.md`.
@@ -48,5 +48,5 @@ Add a row below and a log line in vibes-repo.
 
 | Repo                                | Since      | Mode                             | Notes                                       |
 | ----------------------------------- | ---------- | -------------------------------- | ------------------------------------------- |
-| `~/projects/_fun/football-scans`    | 2026-11-06 | trunk, many agents; push backup  | first customer                              |
+| `~/projects/_fun/football-scans`    | 2026-11-06 | hot branch `main`, many agents; push backup | first customer                              |
 | `~/projects/stock-vibes`            | —          | GitHub mode (two humans)         | its docs seeded the standard; rebase later  |
