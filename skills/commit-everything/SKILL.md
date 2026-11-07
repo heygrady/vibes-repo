@@ -79,7 +79,8 @@ history through your commits too. A fresh agent or one reused from last time wor
   the slow test (`test-tiers` skill) if it is quick; otherwise report it.
 - **A commit came out grouped wrong** (two packages in one): leave it, say so in your report, and
   carry on, push included. That is within "good enough"; nobody rewrites it.
-- **`.git/index.lock` exists:** someone is mid-commit. Try again in a moment.
+- **`.git/index.lock` exists, or `cannot lock ref 'HEAD'`:** someone is mid-commit. Try again in
+  a moment. If their commit swept up files you had staged, that is fine; say so in your report.
 - **Files change while you work:** another agent is still going. Commit what is there; the next
   pass gets the rest.
 - **Something untracked should never be committed** (`.env`, keys, caches, large data): add it to
