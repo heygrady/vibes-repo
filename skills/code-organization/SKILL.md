@@ -128,11 +128,21 @@ Reorganizing as the domain becomes clear is the point.
   Production code reads only from its own inputs, not from scratch or `.devnotes/`, so it works
   in a fresh clone.
 - Root config files are not checked; keep them short anyway.
-- Where the repo has a rules check (stock-vibes' `tools/code-rules`: file size, import boundaries,
-  dependency direction, re-exports, bucket names, ownership map), it runs in `yarn check`. Without
-  one, these are review questions. A new warning on a file you touched: fix it or say why.
+- Where the repo has a rules check (`code-rules`, linked from vibes-repo: file size, import
+  boundaries, dependency direction, re-exports, bucket names, ownership map), it runs in
+  `yarn check`. Without one, these are review questions. A new warning on a file you touched: fix
+  it or say why.
 - A long file with a reason gets an exemption in `code-rules.json`, with a `max` above its current
   size: `{ "sizeExemptions": { "tools/x/run.py": { "max": 1000, "reason": "split scheduled: <ticket>" } } }`.
+- **Legacy debt only shrinks.** A repo onboarded with a baseline (`code-rules.baseline.json`)
+  counts its old findings and fails new ones: a baselined file may shrink but not grow, a new
+  file or a new deep import is on policy. Burn it down by touch: when you work in a baselined
+  file, leave it smaller (pull out the piece you came for, `split-file`), and when the summary
+  says the baseline can tighten, run `code-rules baseline` at the finish and commit it. Never
+  re-init to make room; a renamed file is new, so split it rather than move it whole. A rule a
+  repo keeps off on purpose has an `off` entry with a reason and a ticket: a boundary, not debt,
+  back on when the ticket closes. The same ratchet works for one domain's own rule: a guard test
+  whose allowlist only shrinks (a `MAX_ENTRIES` that is never raised).
 
 ## Review checklist
 
