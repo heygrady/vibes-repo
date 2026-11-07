@@ -141,9 +141,9 @@ focused-test recipes and what a package provides: [references/commands.md](refer
 | `yarn dev`       | the app stack and the watch builds of its packages                      |
 
 `yarn check` and `yarn test` are the work loop's step 3. Names follow the ecosystem (Vite+,
-then Deno, Cargo, then Yarn, uv, ty, ruff, tsc). **The operator owns dev servers**: agents use
-the running one or ask, and never start, keep or kill one (references/commands.md, Who owns
-the dev server).
+then Deno, Cargo, then Yarn, uv, ty, ruff, tsc). **The operator owns dev servers**: ask when you
+need one started or restarted, prove behavior with tests and e2e, and take one over only to
+debug it, handing it back after (references/commands.md, Who owns the dev server).
 
 ## Adding a workspace
 

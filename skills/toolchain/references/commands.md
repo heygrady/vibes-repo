@@ -120,14 +120,24 @@ framework's own commands onto the repo names in its `package.json` and changes n
 
 ## Who owns the dev server
 
-**The operator owns server processes.** The person running the session starts `yarn dev`, or
-one app's dev command, in their own terminal and manages it: start, restart, stop. An agent
-does not start, keep running or kill a dev server on its own. It uses the one already running
-(ask for the URL or port), or asks the operator to start or restart it, and says why.
+This is a policy for a shared resource, not a hard block.
 
-The one exception is a command that starts and stops within itself: `yarn build`, a test run, or
-a preview an agent starts, checks and stops in the same command. Anything left running after the
-command returns is the operator's to start.
+**The operator owns the dev server.** The person running the session starts `yarn dev`, or one
+app's dev command, in their own terminal, and starts, restarts and stops it. They are glad to:
+if you need it running, restarted, or on another port, ask, and say why. If you are blocked on
+it (it is down, stale, or wedged), tell the operator rather than working around it.
+
+**Prove things with tests, not by driving the dev server.** Unit and integration tests first;
+for an app, an e2e test (Playwright for Astro) shows the page works. A small e2e smoke test is
+the usual way to show the dev stack is healthy without running it yourself. The Vite+ and Astro
+rigs are solid: in normal work the dev server needs no fiddling, so trust it.
+
+**Debugging the dev server itself** is the allowed exception. Ask the operator to stop theirs,
+or offer to stop it for them, then run it yourself for as long as the debugging takes. When it
+is fixed and you are moving on, stop yours and hand it back: tell the operator to start it again.
+
+Commands that start and stop within themselves are always fine: `yarn build`, a test run, a
+preview started, checked and stopped in one command.
 
 ## The package contract
 
