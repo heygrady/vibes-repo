@@ -1,6 +1,7 @@
 export { checkWorkspaces } from "./check.ts";
 export {
   createWorkspace,
+  isPackageKind,
   type PackageKind,
   planWorkspace,
   type PlannedFile,

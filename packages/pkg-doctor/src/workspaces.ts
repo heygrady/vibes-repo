@@ -39,6 +39,11 @@ export function findWorkspaceDirs(root: string): WorkspaceDir[] {
   return found;
 }
 
+/** The folders named on the command line that do not exist (a typo, usually). */
+export function missingFolders(root: string, paths: readonly string[]): string[] {
+  return paths.filter((p) => !existsSync(join(root, p)));
+}
+
 /** The import name of a Python distribution: `block-store` -> `block_store`. */
 export function moduleName(distribution: string): string {
   return distribution.replaceAll("-", "_").replaceAll(".", "_");
