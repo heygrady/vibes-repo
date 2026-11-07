@@ -26,7 +26,10 @@ calmly, without changing what the code does.
    `docs/code-organization.md`): what it owns, what it may depend on.
 5. **Up to date** means it also matches what its siblings do now: the same build backend, the same
    `requires-python`, devDependencies the root provides not duplicated, scripts named like the
-   others'. Compare with a sibling that is on policy.
+   others'. Compare with a sibling that is on policy. Its commands are documented in its README
+   or `docs/run.md` (what, why, the direct call) rather than as root tasks; move any root task
+   that runs it there and delete the task (toolchain skill, commands, "Scripts and tasks: what
+   earns a name").
 6. **Green.** `yarn check` and `yarn test`. `pkg-doctor <dir>` shows no errors; any warnings left
    are ones the ticket's next step will clear (a pending layout move, say).
 
