@@ -12,4 +12,5 @@ export { BUCKET_NAMES, checkBucketNames, checkSingleModuleFolders } from "./fold
 export { checkImports, withImportedDependencies } from "./imports.ts";
 export { OWNERSHIP_DOCS, checkOwnership } from "./ownership.ts";
 export { HARD_MAX_LINES, SIZE_KEY, SOFT_MAX_LINES, checkSize, type SizeExemption } from "./size.ts";
+export { checkRootFanout } from "./fanout.ts";
 export { CONTRACT_SCRIPTS, checkRootScripts, isContractScript } from "./scripts.ts";
