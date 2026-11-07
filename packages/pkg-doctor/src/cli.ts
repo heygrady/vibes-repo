@@ -23,6 +23,11 @@ const commands = {
     name: "new",
     description: "A new workspace on policy, named and built like its siblings",
   }),
+  "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
+    name: "new-repo",
+    description:
+      "A new repo from the text-geometry template, renamed and reset (repo-create skill)",
+  }),
 };
 
 /** No command, or folders in its place, means check: `pkg-doctor`, `pkg-doctor tools/x`. */

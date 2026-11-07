@@ -105,3 +105,32 @@ export function registerBin(root: string, name: string): void {
   );
   writeFileSync(join(root, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
 }
+
+/** Undo `registerPython`: drop the member, the root dependency and the uv source. */
+export function unregisterPython(root: string, dir: string, name: string): void {
+  let toml = readText(root, "pyproject.toml");
+  const members = stringArray(toml, "tool.uv.workspace", "members")?.items ?? [];
+  if (members.includes(dir))
+    toml = replaceArray(
+      toml,
+      "tool.uv.workspace",
+      "members",
+      members.filter((m) => m !== dir),
+    );
+  const deps = stringArray(toml, "project", "dependencies")?.items ?? [];
+  if (deps.map(requirementName).includes(name))
+    toml = replaceArray(
+      toml,
+      "project",
+      "dependencies",
+      deps.filter((d) => requirementName(d) !== name),
+    );
+  const source = new RegExp(`^${name.replaceAll(".", "\\.")}\\s*=.*\\n`, "m");
+  const sec = section(toml, "tool.uv.sources");
+  if (sec)
+    toml =
+      toml.slice(0, sec.start) +
+      toml.slice(sec.start, sec.end).replace(source, "") +
+      toml.slice(sec.end);
+  writeFileSync(join(root, "pyproject.toml"), toml);
+}
