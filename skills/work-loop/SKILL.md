@@ -89,6 +89,8 @@ your branch.
 
 - Adding, moving or splitting code: the `code-organization` skill. Toolchain, new workspaces,
   commands: the `toolchain` skill.
+- **Side quests:** a discovery that does not block the work (a bug elsewhere, an idea, a cleanup)
+  is fixed now if it is quick; otherwise it becomes a ticket linked from yours, and you keep going.
 - Commit as you go when a piece stands on its own, or leave it all for step 6. Both are fine.
 - Throwaway output goes in the repo's scratch area, never loose in the tree. A result that matters
   does not live only in scratch.
