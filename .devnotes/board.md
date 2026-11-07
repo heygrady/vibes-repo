@@ -4,7 +4,7 @@ Open work, one row per ticket. Tracks in [README.md](README.md).
 
 **Now:** football-scans is the focus. Next there: the rented-gpu manifest (in progress), then the rented-gpu splits after the live GPU runs. Here: the repo-survey standards tickets are all closed (2026-11-07); text-geometry is done and is the repo template; next is stock-vibes.
 
-**Waiting on the owner:** nothing.
+**Waiting on the owner:** cross-repo questions ([261107-standards-cross-repo](tickets/closed/261107-standards-cross-repo.md), final report): remotes for no-remote hosts, publishing vibes-repo's tools, scope renames.
 
 ## workflow
 
