@@ -14,7 +14,7 @@ public `__init__` of imports plus `__all__`. `code-organization` now says the tw
 message should too.
 
 Waits for the CLI-framework work in `packages/*/src` to land
-([261106-standards-cli-framework](261106-standards-cli-framework.md)).
+([261106-standards-cli-framework](../closed/261106-standards-cli-framework.md)).
 
 ## Done when
 

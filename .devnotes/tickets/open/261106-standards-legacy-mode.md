@@ -46,7 +46,7 @@ strict, as today):
   here; work-loop's devnotes reference: a repo may declare its devnotes layout in
   `.devnotes/README.md`.
 
-Order: after [261106-standards-cli-framework](261106-standards-cli-framework.md) lands (another
+Order: after [261106-standards-cli-framework](../closed/261106-standards-cli-framework.md) lands (another
 agent is rewriting the CLIs; no edits to `packages/*/src` before then).
 
 ## Done when
