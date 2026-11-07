@@ -36,7 +36,7 @@ describe("vibes-hooks", () => {
   it("exits 2 with a message on stderr for usage errors", async () => {
     for (const argv of [[], ["nope"], ["pre-commit", "--bogus"], ["install", "extra"]]) {
       const { code, out, err } = await run(...argv);
-      expect(code, argv.join(" ")).toBe(2);
+      expect({ argv, code }).toEqual({ argv, code: 2 });
       expect(err).toMatch(/^vibes-hooks: /);
       expect(out).toBe("");
     }
