@@ -5,8 +5,9 @@ description: The portable monorepo rigging used across vibes-style repos - Vite+
 
 # Toolchain
 
-One layout and one set of commands for TypeScript and Python in the same repo. A repo's
-`AGENTS.md` lists where it differs (versions, extra checkers like Deno).
+One layout and one set of commands for TypeScript and Python in the same repo: **Vite+, then
+Yarn, then uv**. A repo's `AGENTS.md` lists where it differs (versions, a build backend). Deno is
+not part of the stack: it is a per-package exception (Deno, the exception, below).
 
 ## The happy path
 
@@ -41,13 +42,22 @@ each tool sure of what it owns.
   packs libraries. Config lives in the root `vite.config.ts`. Tests import from `vite-plus/test`.
 - Workspaces: `"workspaces": ["apps/*", "packages/*", "tools/*"]` in the root `package.json`.
 - **Packages are used from source:** `exports` points at `./src/index.ts`; use `.ts` import
-  extensions and erasable syntax only (no enums, namespaces or parameter properties), so Node,
-  Deno and Vite run the same files with no build. Only a package published to a registry builds
+  extensions and erasable syntax only (no enums, namespaces or parameter properties), so Node and
+  Vite run the same files with no build. Only a package published to a registry builds
   (`vp pack` to `dist/`, swapped in through `publishConfig.exports`).
 - Each TS workspace lists `vite-plus` and `typescript` as its own devDependencies when it has its
   own scripts (Yarn only exposes a workspace's own bins).
 - Reach tools through Yarn (`yarn <bin>`, `yarn workspace <name> <script>`); `npx` may fetch a
   different version with none of the repo's config.
+
+## Deno, the exception
+
+No root `deno.json`, no `deno task`s, no `check:deno` or `lint:deno`: `vp check` type-checks and
+lints the TS. Deno is kept only by a package that needs a web API Node lacks (WebGPU first: Deno
+runs WebGPU code under plain tests). That package keeps its own `deno.json` beside its
+`package.json`, and its `package.json` `test` script calls Deno (`"test": "deno test -A"`), so it
+still plugs into `yarn test` and `yarn workspaces foreach`. Its README says why. A `deno.json`
+with no `package.json` is legacy (pkg-doctor warns `deno-only`): migrate it to a `package.json`.
 
 ## CLIs
 
@@ -145,8 +155,9 @@ focused-test recipes and what a package provides: [references/commands.md](refer
 
 `yarn check` and `yarn test` are the work loop's step 3; `check` contains `fmt:check` and
 `lint`. A repo that runs CI runs the CI contract, a fixed list of these commands
-(references/commands.md, The CI contract). Names follow the ecosystem (Vite+,
-then Deno, Cargo, then Yarn, uv, ty, ruff, tsc). **The operator owns dev servers**: ask when you
+(references/commands.md, The CI contract). Names follow the ecosystem conventions (Vite+,
+Deno, Cargo, then Yarn, uv, ty, ruff, tsc); following Deno's names does not put Deno in the stack.
+**The operator owns dev servers**: ask when you
 need one started or restarted, prove behavior with tests and e2e, and take one over only to
 debug it, handing it back after (references/commands.md, Who owns the dev server).
 

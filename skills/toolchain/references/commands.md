@@ -6,10 +6,11 @@ of them. Below the root there are no wrappers: Yarn, Vite+, uv, vitest and pytes
 good patterns for one package, one file and one test, and those are what we teach.
 
 **The goal: names follow the ecosystem.** When a word needs a meaning (`check`, `lint`, `fmt`,
-`build`, `test`, `dev`), take it from the tools, in this order: **Vite+**, then **Deno**, then
-**Cargo**, then **Yarn, uv, ty, ruff and tsc**. They already broadly agree; the order settles the
-rest. So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that fixes
-nothing (`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as the gate
+`build`, `test`, `dev`), take it from the tools' conventions, in this order: **Vite+**, then
+**Deno**, then **Cargo**, then **Yarn, uv, ty, ruff and tsc**. They already broadly agree; the
+order settles the rest. These are naming conventions only: the stack is Vite+, then Yarn, then uv,
+and Deno is a per-package exception (The package contract, below), not a root tool.
+So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that fixes nothing (`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as the gate
 (`vp check` runs format, lint and types; `deno check` and `cargo check` and `ty check` and
 `tsc --noEmit` are the type half), `lint` for the linter alone (`vp lint`, `deno lint`, clippy,
 `ruff check`), `test` run once (`vp test`), `build` and `dev` as Vite+ means them.
@@ -20,7 +21,7 @@ nothing (`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as 
 | ------------ | ------------------------------------------------------------------------------------ |
 | `yarn fmt`   | Fix everything auto-fixable: format and lint fixes, both languages. Always safe.      |
 | `yarn fmt:check` | The format check: fails on unformatted files, fixes nothing.                     |
-| `yarn lint`  | The linters alone, fixing nothing: `vp lint`, `ruff check` (and `deno lint`).        |
+| `yarn lint`  | The linters alone, fixing nothing: `vp lint`, `ruff check`.                          |
 | `yarn check` | The gate: format check, lint, types, then the repo rules (code-rules, pkg-doctor).   |
 | `yarn test`  | The fast tier, every workspace, both languages. What the commit hook runs.           |
 | `yarn test:slow` | The slow tier (test-tiers skill).                                                |
@@ -28,13 +29,14 @@ nothing (`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as 
 | `yarn dev`   | Start the app stack, plus the watch build of any buildable package (`dev` scripts).  |
 
 A repo with no apps has no `dev`; a repo with nothing to build has no `build`. Nothing else is
-promised at the root: a repo-specific script (`check:deno`, `ocr:batch`) is named
+promised at the root: a repo-specific script (`check:workspaces`, `ocr:batch`) is named
 `<standard name>:<part>` when it is part of a standard one, and anything else by its domain.
 
 **Language parts.** Each standard script is the sum of `:ts` and `:py` parts where the repo has
 both languages, so you can choose: `yarn test:py`, `yarn check:ts`, `yarn build:ts`. Other parts
-follow the same shape: `check:deno`, `lint:deno`, `check:rules`, `check:packages`,
-`check:workspaces`.
+follow the same shape: `check:rules`, `check:packages`, `check:workspaces`,
+`test:workspaces`. There is no `check:deno` or `lint:deno`: `vp check` type-checks and lints all
+the TS, and no root `deno.json` exists.
 
 ```json
 "fmt": "yarn fmt:ts && yarn fmt:py",
@@ -66,8 +68,7 @@ it: `"dev": "concurrently -n ts,py \"yarn dev:ts\" \"yarn dev:py\""`, with `dev:
 `vp check` contains `vp fmt --check` and `vp lint`: the hooks and the finish run `check`, and
 `fmt:check` and `lint` are two of its parts, for when you want just that answer (and for CI,
 below). `lint` is what Vite+ means by it, so with `typeCheck` on, `vp lint` also reports
-TypeScript type errors; Python types stay in `check` (`ty check`). A Deno repo adds
-`"lint:deno": "deno lint"`. `fmt:check` is `fmt` plus the ecosystem's `--check` flag, a script
+TypeScript type errors; Python types stay in `check` (`ty check`). `fmt:check` is `fmt` plus the ecosystem's `--check` flag, a script
 rather than `yarn fmt --check` because `fmt` chains two tools and also applies lint fixes, so a
 flag cannot pass through; it is one line with no `:ts`/`:py` parts. Do not add aliases
 (`format`, `format:check`, `typecheck`, `test:fast`) beside the standard names; one name per
@@ -77,14 +78,14 @@ meaning is what makes the promise worth having.
 
 Most of the owner's repos run no CI: they push for backup only. A repo that does (stock-vibes,
 neat-js, the blog) runs exactly these lines, in this order, and nothing else, so any CI script
-(GitHub Actions or another) is these lines plus setting up Node, uv and Deno:
+(GitHub Actions or another) is these lines plus setting up Node and uv:
 
 ```sh
 yarn install --immutable   # fails if yarn.lock would change
 uv sync --locked           # fails if uv.lock is stale; --frozen would skip that check
 yarn fmt:check             # format check, fixes nothing
 yarn lint                  # linters, fixes nothing (vp lint also reports TS type errors)
-yarn check                 # the gate: adds types (ty, deno check) and the repo rules
+yarn check                 # the gate: adds types (ty) and the repo rules
 yarn test                  # the fast tier
 yarn test:slow             # the slow tier; its tests skip what the runner lacks (test-tiers skill)
 yarn build                 # only where the repo has a build
@@ -138,7 +139,8 @@ jobs:
       - run: yarn build
 ```
 
-A repo with Deno adds `- uses: denoland/setup-deno@v2` before the installs.
+A repo with a Deno-exception package (WebGPU) adds `- uses: denoland/setup-deno@v2` after the
+installs, for that package's `test` script; nothing else in CI calls Deno.
 
 ## One package, one file, one test
 
@@ -174,7 +176,7 @@ package's tests run in seconds, and pytest's `--lf` covers the edit loop.
 | build a wheel or tarball       | `yarn workspace @scope/x pack` (or `vp pack`)             | `uv build --package x`                    |
 | run its CLI                    | `yarn <bin>` (a root devDependency)                       | `uv run <script>` (`[project.scripts]`)   |
 | lint or check one package      | `yarn lint:ts packages/x`, `yarn vp check packages/x`     | `yarn lint:py packages/x`, `uv run ty check packages/x` |
-| Deno member                    | `deno check packages/x`, `deno lint packages/x`           | —                                         |
+| a Deno-exception package's tests | `yarn workspace @scope/x test` (its script runs `deno test`) | —                                     |
 
 `yarn vp ...` and a global `vp` both use the repo's pinned Vite+.
 
@@ -234,11 +236,18 @@ What a workspace provides to plug into the root commands:
   watch build (`vp pack --watch`), so `yarn dev` keeps its dependents current.
 - **`check`**, only for a checker the root cannot run (an app's `astro check`); the root runs
   every workspace `check` through `"check:workspaces": "yarn workspaces foreach -A --exclude . run check"`.
+- **`test`**, only for a runner the root cannot run: the **Deno exception**. A package that needs
+  WebGPU, or another web API Deno has and Node lacks, keeps its own `deno.json` beside its
+  `package.json` and runs its tests with `"test": "deno test -A"`. The root adds
+  `"test:workspaces": "yarn workspaces foreach -A --exclude . run test"` to `test`, and excludes
+  that package from `vp test` in the root `vite.config.ts` (`test.exclude`). Its README says
+  which API it needs. Nothing else in the repo uses Deno; a `deno.json` with no `package.json` is
+  a legacy layout to migrate (pkg-doctor's `deno-only` warning).
 - **A uv member** has no scripts: the root runs its checks and tests, `[project.scripts]` names
   its CLI, and a server it hosts is started by the root `dev:py`.
 
 `pkg-doctor` checks the manifest side; `code-rules`' `agents-md` rule fails an `AGENTS.md`
-that names a `yarn` script or `deno task` that does not exist.
+that names a `yarn` script (or, in a legacy repo, a `deno task`) that does not exist.
 
 ## Scripts and tasks: what earns a name
 
@@ -253,8 +262,8 @@ command does nor why it exists, and it outlives the work it was made for. The po
 - **A tool's own commands are documented where its code lives**: its README, `docs/run.md`, or
   `docs/<feature>.md` (the repo's `docs/` for a cross-cutting one). The doc says what the command
   does, why it exists, and the exact call, written as the ecosystem's convention, not as a root
-  alias: `yarn workspace <pkg> <script>` or `vp run <pkg>#<script>`, `deno task --cwd <member>
-  <task>`, `uv run --package <pkg> <cli>`, or the file itself (`deno run -A tools/x/main.ts`,
+  alias: `yarn workspace <pkg> <script>` or `vp run <pkg>#<script>`,
+  `uv run --package <pkg> <cli>`, or the file itself (`node tools/x/src/cli.ts`,
   `uv run python -m x.y`). A workspace may keep its own scripts or tasks for the calls it runs
   often.
 - **A one-off or an experiment** runs by direct call and gets no task. Its call goes in the
@@ -267,9 +276,10 @@ command does nor why it exists, and it outlives the work it was made for. The po
   who owns it), deletes the dead ones and duplicates, records the rest in the code-rules
   baseline, and burns them down by workspace, each owning track confirming what stays.
 
-## A repo without Yarn
+## A legacy Deno-first repo
 
-A Deno-first repo keeps the same names as `deno task`s: `fmt`, `fmt:check`, `lint`, `check`,
-`test`, `test:slow`, `build`, `dev`, with `:py` parts through uv
-(`"check:py": "uv run ruff check && uv run ty check"`). Its CI installs with
-`deno install --frozen` and runs the same sequence as `deno task`s.
+There is no supported Yarn-less layout. A legacy Deno-first repo (a root `deno.json` with
+`deno task`s) migrates: a root `package.json` with the contract above, Vite+ for format, lint,
+types and tests, its members on `package.json`, and Deno kept only in the packages that need a
+web API Node lacks. Until then loose mode (code-rules and pkg-doctor) reads its `deno.json`
+files, and `vibes-hooks install --runner node` runs its hooks.
