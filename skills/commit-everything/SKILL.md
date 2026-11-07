@@ -39,8 +39,11 @@ history through your commits too. A fresh agent or one reused from last time wor
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`) gets its own
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
    formatting pass). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
-   under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). Lockfiles go with the change that caused them. A file that mixes two concerns
-   goes whole into the commit for the bigger one. Small, well-organized files keep this rare.
+   under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). Kept changesets
+   (`.changeset/<folder>.md`, `.changeset/python/<folder>.md`) are `chore(<folder>)`; the hook
+   usually commits them itself. Lockfiles go with the change that caused them. A file that mixes
+   two concerns goes whole into the commit for the bigger one. Small, well-organized files keep
+   this rare.
 5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters. Types:
    `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the
    workspace folder name or one the repo lists. Write it from the diff. Then a blank line and the
