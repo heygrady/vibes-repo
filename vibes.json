@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@heygrady/vibes-config/vibes.schema.json",
   "kind": "standards",
   "visibility": "private",
-  "publish": { "strategy": "tags", "push": false, "destinations": ["tags"] },
+  "publish": { "strategy": "tags", "push": true, "remote": "origin", "destinations": ["tags"] },
   "environments": {
     "local": { "memoryGiB": 24, "accelerator": "mps", "notes": "The Mac; no heavy jobs here." },
     "ci": { "runners": ["hooks"] }
