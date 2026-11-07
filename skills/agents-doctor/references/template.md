@@ -69,6 +69,7 @@ Run from the repo root.
 | ----------------- | ------------------------------------------------------------- |
 | `yarn && uv sync` | install node and Python deps                                  |
 | `yarn fmt`        | fix everything auto-fixable; always safe                      |
+| `yarn lint`       | the linters alone; `yarn fmt:check` the format check alone    |
 | `yarn check`      | the gate: <vp check, ruff, ty, code-rules, pkg-doctor>        |
 | `yarn test`       | the fast tier, both languages; `yarn test:slow` the slow tier |
 | `yarn build`      | <what it builds>                                              |
@@ -83,6 +84,9 @@ you are working on: `yarn test:ts packages/x/tests/a.test.ts -t "name"`,
 app's (`yarn workspace <app> dev`), in their own terminal. Need it started or restarted? Ask.
 Prove behavior with tests (e2e for apps), not the dev server. To debug the dev server itself,
 take it over with the operator's say and hand it back after (`toolchain` skill, commands).
+
+<Only where the repo runs CI: "CI runs the CI contract (`toolchain` skill, commands), nothing
+more.">
 
 <The repo's own scripts, one row each, if any.>
 
@@ -130,6 +134,7 @@ names (toolchain skill, `references/commands.md`, "A repo without Yarn"):
 | Command                | What it does                                              |
 | ---------------------- | --------------------------------------------------------- |
 | `deno task fmt`        | fix everything auto-fixable; always safe                  |
+| `deno task lint`       | the linters alone; `deno task fmt:check` the format check |
 | `deno task check`      | the gate: fmt check, lint, types, ruff, ty, code-rules    |
 | `deno task test`       | the fast tier, both languages                             |
 
