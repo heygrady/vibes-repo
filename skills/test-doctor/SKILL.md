@@ -40,7 +40,8 @@ command: tests drive `main(argv)` (or the CLI) and check exit codes and what it 
 run-level doc (`docs/run.md`: the steps of a run, what it writes, exit codes, the env roots) beside
 the per-module docs. And their outside world never runs in a test: network, browser, downloads and
 remote hosts are stubbed at the boundary or pointed at a temp dir through env-var roots, and the
-doc says so.
+doc says so. The `cli-feature` skill has the contract those tests check (help, version, streams,
+exit codes) and how to drive a command in-process.
 
 ## The happy path
 
