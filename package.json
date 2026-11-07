@@ -13,8 +13,7 @@
     "check": "vp check && yarn check:rules && yarn check:packages",
     "check:rules": "code-rules",
     "check:packages": "pkg-doctor",
-    "test": "vp test run",
-    "test:slow": "SLOW_TESTS=1 vp test run --passWithNoTests"
+    "test": "vp test run"
   },
   "devDependencies": {
     "@heygrady/code-rules": "workspace:*",
