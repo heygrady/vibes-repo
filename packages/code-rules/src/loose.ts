@@ -32,7 +32,6 @@ export const RULES: readonly string[] = [
   "agents-md",
   "root-scripts",
   "root-fanout",
-  "cross-repo-link",
 ];
 
 const ENTRIES_KEY = "files";
@@ -180,9 +179,7 @@ export function initBaseline(root: string, options: BaselineOptions = {}): Basel
       ok: false,
       message: `${path} exists (ceiling ${old.ceiling}); "code-rules baseline" tightens it, --init --force starts over.`,
     };
-  // A link is a plan to publish and unlink, not debt: it stays listed.
-  const debt = p.kept.filter((v) => v.rule !== "cross-repo-link");
-  const entries = buildEntries(debt, p.sizing);
+  const entries = buildEntries(p.kept, p.sizing);
   const ceiling = entryTotal(entries);
   const ticket = options.ticket ?? old?.ticket;
   writeBaseline(path, ENTRIES_KEY, {
