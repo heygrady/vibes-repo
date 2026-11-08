@@ -1,14 +1,36 @@
-import { realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sectionText } from "../toml.ts";
 import { findWorkspaceDirs, readText } from "../workspaces.ts";
 
 /**
- * The checkout pkg-doctor runs from (vibes-repo). Links into it are the standing links to the
- * standard's own tools (`docs/adopting.md`), not links to list.
+ * The vibes-repo checkout: the folder above this module whose `package.json` is vibes-repo's
+ * root, or, when pkg-doctor runs from a published install in `node_modules`, the usual
+ * `~/projects/vibes-repo`. Links into it are the standing links to the standard's own tools
+ * (`docs/adopting.md`), not links to list.
  */
-export const STANDARD_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+export const STANDARD_ROOT = findStandardRoot(dirname(fileURLToPath(import.meta.url)));
+
+/** The standard's own tools: pinned from GitHub Packages in a GitHub-mode repo, never listed. */
+export const STANDARD_PACKAGES: readonly string[] = [
+  "@heygrady/code-rules",
+  "@heygrady/git-hooks",
+  "@heygrady/pkg-doctor",
+  "@heygrady/publish",
+  "@heygrady/vibes-config",
+];
+
+export function findStandardRoot(from: string): string {
+  for (let dir = from; dir !== dirname(dir); dir = dirname(dir)) {
+    const manifest = join(dir, "package.json");
+    if (!existsSync(manifest)) continue;
+    const { name } = JSON.parse(readFileSync(manifest, "utf8")) as { name?: string };
+    if (name === "@heygrady/vibes-repo") return dir;
+  }
+  return join(homedir(), "projects/vibes-repo");
+}
 
 /** A dependency on another repo's package, linked (a local folder) or pinned (portable). */
 export interface Link {
@@ -100,6 +122,7 @@ function nodeLinks(root: string, path: string, scopes: string[], standard: strin
       if (
         key !== "resolutions" &&
         scope &&
+        !STANDARD_PACKAGES.includes(name) &&
         scopes.includes(scope) &&
         !spec.startsWith("workspace:")
       )

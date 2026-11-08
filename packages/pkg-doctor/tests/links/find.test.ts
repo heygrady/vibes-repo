@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { findLinks, githubScopes } from "../../src/links/index.ts";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { findLinks, findStandardRoot, githubScopes } from "../../src/links/index.ts";
 import { repo } from "../fixtures.ts";
 
 const YARNRC = `nodeLinker: node-modules
@@ -43,5 +45,24 @@ describe("findLinks", () => {
       }),
     });
     expect(findLinks(root, "/std")).toEqual([]);
+  });
+
+  it("never lists the standard's own tools pinned from GitHub Packages", () => {
+    const root = repo({
+      ".yarnrc.yml": YARNRC,
+      "package.json": JSON.stringify({ devDependencies: { "@heygrady/code-rules": "^0.1.0" } }),
+    });
+    expect(findLinks(root, "/std")).toEqual([]);
+  });
+});
+
+describe("findStandardRoot", () => {
+  it("finds the vibes-repo checkout above a module, or falls back to ~/projects/vibes-repo", () => {
+    const std = repo({ "package.json": JSON.stringify({ name: "@heygrady/vibes-repo" }) });
+    expect(findStandardRoot(join(std, "packages/pkg-doctor/dist"))).toBe(std);
+    const elsewhere = repo({ "package.json": JSON.stringify({ name: "consumer" }) });
+    expect(findStandardRoot(join(elsewhere, "node_modules/@heygrady/pkg-doctor/dist"))).toBe(
+      join(homedir(), "projects/vibes-repo"),
+    );
   });
 });
