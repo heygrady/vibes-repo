@@ -21,7 +21,9 @@
     "check:packages": "pkg-doctor",
     "test": "yarn test:ts && yarn test:py",
     "test:ts": "vp test run",
-    "test:py": "uv run pytest"
+    "test:py": "uv run pytest",
+    "build": "yarn workspaces foreach -Apt --exclude . run build",
+    "release:destinations": "yarn workspaces foreach -A --no-private npm publish --tolerate-republish"
   },
   "devDependencies": {
     "@heygrady/code-rules": "workspace:*",
