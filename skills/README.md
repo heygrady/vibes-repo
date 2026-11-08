@@ -4,6 +4,13 @@ Every skill in this folder, one line each. **Core** skills are linked into every
 (`docs/adopting.md` step 1). **Optional** skills are uncommon: they are advertised here and in
 each repo's AGENTS.md, not linked; read the `SKILL.md` directly when the task comes up.
 
+**Package policy is moving to `~/projects/vibes-package`** (owner, 2026-11-08): `package-create`,
+`package-doctor`, `code-organization`, `split-file`, `test-doctor`, `test-tiers`, `cli-feature` and
+`pkg-doctor` will be handed over; until each move lands they stay here
+([261108-standards-package-policy-handover](../.devnotes/tickets/open/261108-standards-package-policy-handover.md)).
+The entry skills `vibes-package` and `domain-doctor` already live there: a package task is
+delegated to a Sonnet sub-agent running the vibes-package loop.
+
 An optional skill gets an account-level link (`~/.claude/skills/<name>`) only when it is needed
 outside a repo. `repo-create` has one because a new repo is started from outside any repo.
 

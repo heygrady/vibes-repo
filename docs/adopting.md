@@ -174,6 +174,13 @@ debt. A whole-tree reformat also re-records the size baselines: toolchain skill,
 `--changed <ref>` and `--staged` report only the files a change touches, for short output and
 for the pre-commit gate; with a baseline they fail exactly what a full check would.
 
+## Package policy
+
+Package policy (what a package is, features, templates, `pkg-doctor`) is moving to
+`~/projects/vibes-package` (owner, 2026-11-08); see `skills/README.md` and
+[261108-standards-package-policy-handover](../.devnotes/tickets/open/261108-standards-package-policy-handover.md).
+Link its skills `vibes-package` and `domain-doctor` as well when adopting.
+
 ## Customers
 
 | Repo                                | Since      | Mode                             | Notes                                       |
@@ -181,3 +188,4 @@ for the pre-commit gate; with a baseline they fail exactly what a full check wou
 | `~/projects/_fun/football-scans`    | 2026-11-06 | hot branch `main`, many agents; push backup | first customer                              |
 | `~/projects/_fun/text-geometry`    | 2026-11-06 | hot branch `main`; no remote     | the repo template; first practice publish   |
 | `~/projects/stock-vibes`            | 2026-11-07 | GitHub mode (two humans); branch `chore/vibes-adoption` | first collaborator repo; merges when the tools are published |
+| `~/projects/vibes-package`          | 2026-11-08 | hot branch `main`; no remote     | package policy and tools; takes over pkg-doctor and the package skills |
