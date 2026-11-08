@@ -14,10 +14,14 @@ Recommendation on names: keep the current `@heygrady/<name>` names (code-rules, 
 
 ## Done when
 
-- [ ] Owner decides: go-ahead to publish, and the names (keep `@heygrady/<name>` or follow `@heygrady/<repo>-<package>`).
-- [ ] `publishConfig`, real versions and a changeset per package; first publish through `vibes-publish release`.
-- [ ] Each package grants `heygrady/stock-vibes` Actions access (Read).
-- [ ] stock-vibes pins the published versions (`pkg-doctor pin`) and its branch merges.
+- [x] Owner decides: go-ahead to publish ("go ahead"); names kept as `@heygrady/<name>`.
+- [x] `publishConfig`, built `dist`, 0.1.0 and a `<folder>@0.1.0` tag per package; first publish by `.github/workflows/publish.yml` with `GITHUB_TOKEN`.
+- [x] ~~Each package grants `heygrady/stock-vibes` Actions access~~: replaced by the consumer's `HEYGRADY_TOKEN` repo secret (gh-repo skill), set by the owner.
+- [ ] stock-vibes pins the published versions (done on its branch, CI green on draft PR #77) and its branch merges (when the owner says it is ready).
+
+## Log
+
+- 2026-11-07: published 0.1.0 of all five from Actions (the owner's Mac token is read-only); stock-vibes pinned them and its CI went green.
 
 ## Log
 
