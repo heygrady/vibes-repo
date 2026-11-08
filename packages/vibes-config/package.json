@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/vibes-config",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The vibes.json contract: its JSON Schema, the reader, the environment classes and the explicit no-op helper",
   "license": "UNLICENSED",
   "repository": {
