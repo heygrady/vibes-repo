@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.2.1 (2026-11-07)
+
+### Fixes
+
+- fix(pkg-doctor): gh expects no PR rule on main (2017803)
+
 ## 0.2.0 (2026-11-07)
 
 ### Features
