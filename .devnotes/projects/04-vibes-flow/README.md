@@ -127,7 +127,7 @@ same pass.
    - Dry run first on a scratch clone of football-scans; the git edge-case tests from the survey.
 6. [x] **`commit --plan/--apply`:** (done 2026-11-08) grouping by package (the code-rules workspace map), the fast gate,
    and push. commit-everything changes to "plan, write messages, apply".
-7. **Skills and rollout.**
+7. [x] **Skills and rollout.** (done 2026-11-08, `feat/flow-rollout`)
    - github-mode.md and work-loop step 1a/6 say "run `vibes-flow ...`"; the hand steps stay as
      the fallback description.
    - commit-everything uses `--plan/--apply`.
@@ -142,8 +142,8 @@ same pass.
 
 - [ ] A release ceremony in football-scans is one `vibes-flow ceremony --next <branch>` run, and the
       owner approves no step of it one at a time.
-- [ ] A merged branch never survives a ceremony (verified on origin).
-- [ ] The work-loop skill's GitHub mode names the commands, and the policies are in code with tests.
+- [x] A merged branch never survives a ceremony (verified on origin, PR #12's ceremony, 2026-11-08).
+- [x] The work-loop skill's GitHub mode names the commands, and the policies are in code with tests (2026-11-08).
 
 ## Decided
 
