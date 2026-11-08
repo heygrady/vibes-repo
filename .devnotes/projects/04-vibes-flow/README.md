@@ -111,9 +111,9 @@ same pass.
    - The log-line parser and writer (`log.ts`), with tests.
 2. [x] **`status`.** (done 2026-11-08, `feat/flow`) Read only: git, `gh pr view` through a small `gh` adapter, the log parser,
    `pkg-doctor` links through its library. The PR state machine and the typed refusals land here.
-3. **`branch`:** open or join, BRANCH OPEN, a `<type>/<slug>` validator, push `-u`. Tests on temp
+3. [x] **`branch`:** (done 2026-11-08) open or join, BRANCH OPEN, a `<type>/<slug>` validator, push `-u`. Tests on temp
    repos with a bare remote.
-4. **The merge gate and the clean-up.**
+4. [x] **The merge gate and the clean-up.** (done 2026-11-08, as `vibes-flow finish`)
    - Pull the merge, delete and resync steps out of publish's `release.ts` into its library
      (publish keeps the stage).
    - flow's gate: green, no hold, no links, never `--admin`.
@@ -159,3 +159,18 @@ same pass.
 4. The release agent says release with `vibes-flow ceremony --next <branch>`, and the script takes
    it to a fresh `main` and the next branch.
 5. The model is called back only for a red check, a warning or a hold.
+
+## Findings: the publish boundary (pass 4)
+
+`vibes-publish release`'s GitHub stage had the merge, resync and branch delete inline in
+`prPath`. The seam was clean: `mergePullRequest(root, pr)` (gh merge `--merge`, switch to main, pull
+`--ff-only`) and `deleteMergedBranch(root, branch)` (`branch -d`, `push --delete`, `ls-remote`
+verification, `fetch --prune`) now live in publish's `src/merge.ts`, exported, and both
+`release` and `vibes-flow finish` call them. Release now also deletes the branch on origin, which
+it never did (the "left behind" bug). What stays in publish: version, tags, destinations and the
+CI wait. What flow owns: the gate, holds and log lines. So the boundary question
+looks like this: publish owns "how a PR merges and a branch is cleaned up" as a library
+function; flow owns "whether it may". Flow depends on publish, not the reverse. `release`
+still waits for CI itself and flow's `finish` expects a green PR, so a ceremony (pass 5) runs
+flow's gate and `finish`, then publish's tag and destination stages; whether `release` should
+drop its own PR path afterwards is still the owner's call.
