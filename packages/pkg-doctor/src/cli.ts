@@ -46,6 +46,11 @@ const commands = {
     description:
       "Give a TS workspace its published name (@<owner>/<repo>-<folder>) everywhere in the repo",
   }),
+  gh: lazy(async () => (await import("./commands/gh.ts")).default, {
+    name: "gh",
+    description:
+      "Read-only check of the repo's GitHub side (auth, settings, rulesets, Actions, secrets); exit 1 when off",
+  }),
   "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
     name: "new-repo",
     description:

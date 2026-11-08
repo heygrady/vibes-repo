@@ -14,8 +14,17 @@ it on the owner's word.
 
 ## The gh doctor
 
-Read-only. Run it when anything GitHub-side fails, and when a repo is set up or adopted.
-`R=heygrady/<repo>`.
+Read-only. Run it when anything GitHub-side fails, and when a repo is set up or adopted:
+
+```sh
+yarn pkg-doctor gh          # a table: each row ok, or what is off and the fix to propose
+yarn pkg-doctor gh --json   # for programs; --repo owner/name from outside a clone
+```
+
+It checks gh auth and scopes, the registry token, merge settings, the `main` rulesets (a required
+status check is off policy; GitHub mode wants a PR rule), Actions permissions, every secret the
+workflows and `dependabot.yml` read, collaborators and packages; exit 1 when anything is off. The
+raw commands below are the fallback, and what each row runs. `R=heygrady/<repo>`.
 
 ```sh
 gh auth status                                           # who, and the OAuth token's scopes
@@ -31,7 +40,7 @@ gh api repos/$R/collaborators --jq '.[]|.login+" "+.role_name'
 gh api 'user/packages?package_type=npm' --jq '.[]|.name+" "+.visibility+" "+(.repository.full_name//"-")'
 ```
 
-Report it as a short table: each line ok, or what is off and the change you propose.
+Report it (the command's table, or by hand) as a short table: each line ok, or what is off and the change you propose.
 
 ## Which token does what
 
