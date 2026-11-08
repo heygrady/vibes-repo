@@ -46,3 +46,20 @@ owner (a classic token with `write:packages` was missing in the first publish; s
 - 2026-11-07: filed from the owner's direction. First trial of the ceremony: the disk-upkeep
   skill revision landed as a PR from a worktree (branch `docs/disk-upkeep-first-use`); notes
   below.
+- 2026-11-07, trial PR notes (what was awkward):
+  - The worktree needed `yarn` and `uv sync` before the commit hooks could run: `core.hooksPath`
+    is the relative `.githooks`, so each worktree runs its own hooks against its own
+    `node_modules`. `yarn vibes-hooks install` there was not needed.
+  - Nothing gates the PR: vibes-repo has no CI on PRs (only `publish.yml`) and no PR template,
+    and github-mode's "agents merge their own PRs once CI is green" conflicts with this trial's
+    "the owner reviews". A review round is a choice github-mode says it does not make.
+  - Devnotes on the branch are invisible to sessions on `main` until merge: the new ticket, the
+    board row, the log line, and the deletion of the two folded diagnostics reports. Another
+    session following "fold the reports that name the skill" would fold them again. Notes that
+    only record (tickets, log) may belong straight on `main`, as github-mode allows.
+  - Today's log and the board are append-hot on `main`; a branch that edits them risks merge
+    conflicts if the PR sits (none at push time).
+  - Customers still hotlink the main checkout, so the PR protects them only until it merges;
+    pinning is the half that matters.
+  - The worktree is removed after the push, so review fixes need it re-created
+    (`git worktree add ../vibes-repo.disk-upkeep docs/disk-upkeep-first-use`).
