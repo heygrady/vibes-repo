@@ -14,11 +14,23 @@ The closed `artifact-retention` track left tecmo's open ticket `261025-disk-grow
 
 ## Done when
 
-- [ ] A tracked `docs/storage.md` designation table for `.local/{cache,scratch,research,data,models,runtime,database}`.
-- [ ] README designations for `.local/scratch/*` and `.local/research/*` (about 18 GB expirable), then expired.
+- [x] A tracked `docs/storage.md` designation table for `.local/{cache,scratch,research,data,models,runtime,database}`.
+- [ ] README designations for `.local/scratch/*` and `.local/research/*` (about 18 GB expirable), then expired. (Designations done 2026-11-07; expiry and archive actions wait for the owner's go.)
 - [ ] The leak fixes in `261025-disk-growth-leaks-and-local-prune`.
-- [ ] Duplicate HF and uv caches collapsed.
+- [ ] Duplicate HF and uv caches collapsed. (tecmo's three uv caches pruned 2026-11-07; the two HF roots hold different models, not duplicates: collapse is a config choice, listed for the owner.)
 
 ## Log
 
 - 2026-11-07: filed from the disk survey for tecmo's agent.
+- 2026-11-07 tecmo agent: first pass done, read-only except uv's own prunes. tecmo now has
+  `docs/storage.md` (designation table incl. home caches and `~/.codex`), README designations in
+  the big `.local/scratch/*` and all `.local/research/*`, and the ranked list
+  `tecmo/.devnotes/reports/261107-disk-burndown.tsv`. `uv cache prune` on tecmo's `.local/cache/
+  {uv,marker-uv,paddle-uv}`: 6.0 GiB logical, `df` unchanged (Time Machine local snapshots of
+  15:23 and 16:24 hold the blocks). Free 15.1 GiB before, 14.6 after (other writers). Survey
+  corrections: `research/project-50/parking-link-probe-v1` and the `unified-player-data-prev-*`
+  stamps are hard links (0 unique bytes); the two HF caches hold different models. Codex growth:
+  the SQLite thread stores (6.3 GiB) are the unbounded part; policy proposed in tecmo
+  `261025-disk-growth-leaks-and-local-prune`. Diagnostics:
+  `reports/261107-disk-upkeep-first-use-diagnostics.md`.
+
