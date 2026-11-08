@@ -67,6 +67,7 @@ describe("the version step", () => {
       shell: passing,
       now,
       wait: fast,
+      version: false,
       say: (l) => said.push(l),
     });
     expect(said.find((l) => l.startsWith("version:"))).toBe(
