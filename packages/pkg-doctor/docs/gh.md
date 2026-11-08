@@ -30,7 +30,7 @@ approve. Secrets are listed by name; no token or value is read or printed.
 | `classic protection` | none (rulesets replace it) | both |
 | `actions` | default token `read`; Actions may create PRs when a workflow runs `changesets/action` | repos with workflows |
 | `actions secrets`, `dependabot secrets` | every `secrets.NAME` in `.github/workflows` (Actions) or `.github/dependabot.yml` (Dependabot) is in its store; `GITHUB_TOKEN` is the runner's and skipped; a secret nothing reads is noted | both |
-| `collaborators` | listed; in GitHub mode, at least two | both |
+| `collaborators` | listed, never judged: one human with CI is a fine GitHub-mode repo | both |
 | `packages` | the repo's npm packages are as private as the repo | `registry` |
 
 The organization-level secrets and per-package Actions grants are not read (the gh-repo skill

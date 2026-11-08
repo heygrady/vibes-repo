@@ -216,14 +216,14 @@ describe("ghDoctor", () => {
     expect(byCheck(found, "actions secrets")[0]?.detail).toContain("nothing reads OLD_KEY");
   });
 
-  it("flags a lone collaborator in GitHub mode and a package more public than its repo", () => {
+  it("lists a lone collaborator without a warning, and flags a package more public than its repo", () => {
     const found = rows(demo(), {
       "gh api repos/heygrady/demo/collaborators": json([{ login: "heygrady", role_name: "admin" }]),
       "gh api user/packages?package_type=npm&per_page=100": json([
         { name: "demo-x", visibility: "public", repository: { full_name: "heygrady/demo" } },
       ]),
     });
-    expect(byCheck(found, "collaborators")[0]?.status).toBe("warn");
+    expect(byCheck(found, "collaborators")[0]?.status).toBe("ok");
     expect(byCheck(found, "packages")[0]?.detail).toContain("demo-x is public");
   });
 

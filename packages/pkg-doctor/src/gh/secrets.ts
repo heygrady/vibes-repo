@@ -50,7 +50,8 @@ export function checkSecrets(run: Runner, ctx: Context): Row[] {
   });
 }
 
-/** Who can push; a repo in GitHub mode has its second human here. */
+/** Who can push, listed for the record. A head count is not a policy: one human with CI is a
+ * fine GitHub-mode repo. */
 export function checkCollaborators(run: Runner, ctx: Context): Row {
   const people = ghJson<{ login: string; role_name?: string }[]>(run, [
     "api",
@@ -59,11 +60,5 @@ export function checkCollaborators(run: Runner, ctx: Context): Row {
   if (people === undefined)
     return warn("collaborators", "cannot list them (the token needs repo admin)");
   const list = people.map((p) => `${p.login} ${p.role_name ?? "?"}`).join(", ");
-  if (ctx.prs && people.length < 2)
-    return warn(
-      "collaborators",
-      `${list || "none"}: GitHub mode is for collaborating`,
-      `gh api -X PUT repos/${ctx.repo}/collaborators/<login> -f permission=write`,
-    );
   return ok("collaborators", list);
 }
