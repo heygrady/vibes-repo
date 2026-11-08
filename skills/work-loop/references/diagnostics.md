@@ -38,7 +38,9 @@ What the task was, in a line.
 
 ## Friction
 
-Where you hesitated, backtracked or guessed, and why.
+Where you hesitated, backtracked or guessed, and why. Name each workaround (off policy), fallback
+(missing policy) and false guard (bad policy) you used or hit, and any mixed, hidden or shadow
+domain behind it (owner, 2026-11-08).
 
 ## Wrong or out of date
 

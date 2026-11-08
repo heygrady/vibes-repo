@@ -172,9 +172,15 @@ and carry on with the recommended path.
 
 ## 7. Final report
 
-Self-contained, for someone reading it later in another window: what changed, how it was checked
-(and anything still red), what was decided and on whose word, what is open and which ticket holds
-it. Short; link the tickets rather than restating them.
+Self-contained, for someone reading it later in another window. **Lead with red and surprises**;
+green gets a line. Owner, 2026-11-08: "I trust you to know it's green; I want to learn when you
+feel it's red." Then what changed, what was decided and on whose word, what is open and which
+ticket holds it. Short; link the tickets rather than restating them.
+
+Name the friction, each with where it is now documented or ticketed: "Workarounds are off policy,
+fallbacks are missing policy, false guards are bad policy. We just need to surface these and
+document them." A rocky path, or code in a mixed, hidden or shadow domain, is where to escalate:
+"These are always where the friction is in the workflow."
 
 ## 8. Diagnostic turn (when the repo has `Diagnostics: on`)
 
