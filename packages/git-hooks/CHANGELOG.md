@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.2.0 (2026-11-08)
+
+### Features
+
+- feat(git-hooks): add a pre-push guard for protected branches (e5a000e)
+
 ## 0.1.0 (2026-11-07)
 
 ### Features
