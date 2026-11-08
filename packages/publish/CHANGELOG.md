@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.2.0 (2026-11-08)
+
+### Features
+
+- feat(publish): guard links and tag merged versions in the PR release path (ca5277c)
+
 ## 0.1.0 (2026-11-07)
 
 ### Features
