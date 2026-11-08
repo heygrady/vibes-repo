@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkWorkspaces, createWorkspace, namePrefix, planWorkspace } from "../src/index.ts";
@@ -59,6 +59,45 @@ describe("createWorkspace for CLI tools", () => {
       'app.command("report.commands.hello:hello", name="hello"',
     );
     expect(checkWorkspaces(root)).toEqual([]);
+  });
+});
+
+describe("createWorkspace for a published library", () => {
+  const registry = JSON.stringify({
+    kind: "library",
+    visibility: "private",
+    publish: { strategy: "registry" },
+    environments: { local: {}, ci: {} },
+  });
+
+  it.each(["ts", "ts-cli"] as const)("makes a %s that is public, built and on policy", (kind) => {
+    const root = healthyRepo({ "vibes.json": registry });
+    createWorkspace(root, kind, "tools/report", "Reports");
+    const pkg = JSON.parse(readFileSync(join(root, "tools/report/package.json"), "utf8"));
+    expect(pkg.private).toBeUndefined();
+    expect(pkg.scripts.build).toBe("vp pack");
+    expect(pkg.publishConfig).toMatchObject({
+      access: "restricted",
+      registry: "https://npm.pkg.github.com",
+    });
+    expect(existsSync(join(root, "tools/report/vite.config.ts"))).toBe(true);
+    expect(checkWorkspaces(root, ["tools/report"])).toEqual([]);
+  });
+
+  it("builds a CLI's bin into dist and names the repo when the root does", () => {
+    const root = healthyRepo({ "vibes.json": registry });
+    const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    rootPkg.repository = { type: "git", url: "git+https://github.com/o/demo.git" };
+    writeFileSync(join(root, "package.json"), JSON.stringify(rootPkg));
+    createWorkspace(root, "ts-cli", "tools/report", "Reports");
+    const pkg = JSON.parse(readFileSync(join(root, "tools/report/package.json"), "utf8"));
+    expect(pkg.publishConfig.bin).toBe("./dist/cli.js");
+    expect(pkg.repository).toEqual({
+      type: "git",
+      url: "git+https://github.com/o/demo.git",
+      directory: "tools/report",
+    });
+    expect(readFileSync(join(root, "tools/report/vite.config.ts"), "utf8")).toContain("src/cli.ts");
   });
 });
 

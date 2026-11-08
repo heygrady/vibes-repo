@@ -1,4 +1,11 @@
-import { fileIn, type PlannedFile, readme, type TemplateContext } from "./context.ts";
+import {
+  fileIn,
+  libraryFields,
+  packConfig,
+  type PlannedFile,
+  readme,
+  type TemplateContext,
+} from "./context.ts";
 
 /** The gunshi range the CLI templates start from (cli-feature skill). */
 export const GUNSHI = "^0.37.3";
@@ -135,19 +142,24 @@ describe("the command line", () => {
 
 /** A TS CLI tool: a bin at `src/cli.ts`, one command module, gunshi, tests that drive `main`. */
 export function tsCli(ctx: TemplateContext): PlannedFile[] {
+  const lib = libraryFields(ctx, true);
   const pkg = {
     name: ctx.name,
     version: "0.0.0",
-    private: true,
     description: ctx.description,
-    type: "module",
+    ...(lib.repository ? { repository: lib.repository } : {}),
     bin: { [ctx.leaf]: "./src/cli.ts" },
+    files: lib.files,
+    type: "module",
     exports: { ".": "./src/index.ts" },
+    publishConfig: lib.publishConfig,
+    scripts: lib.scripts,
     dependencies: { gunshi: GUNSHI },
   };
   const run = `# Running ${ctx.leaf}\n\n\`${ctx.leaf} <command> [options]\` (\`yarn ${ctx.leaf}\` in the repo). \`--help\` lists the\ncommands, \`<command> --help\` the options, \`--version\` prints the package version.\n\n- \`hello [name] [--json]\`: prints a greeting on stdout; \`--json\` prints \`{ "greeting": ... }\`.\n\nResults go to stdout, messages to stderr. Exit codes: 0 ok, 1 failure, 2 usage (an unknown\ncommand or flag, a missing or extra argument).\n`;
   return [
     fileIn(ctx, "package.json", `${JSON.stringify(pkg, null, 2)}\n`),
+    fileIn(ctx, "vite.config.ts", packConfig(true)),
     fileIn(ctx, "src/cli.ts", cliEntry(ctx.leaf, route("hello", "Print a greeting"))),
     fileIn(ctx, "src/commands/hello.ts", COMMAND),
     fileIn(

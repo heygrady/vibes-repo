@@ -81,12 +81,16 @@ export function planWorkspace(
     ? `${namePrefix(siblings, "")}${leaf}`
     : `${namePrefix(siblings, `@${rootName.replace(/^@[^/]+\//, "")}/`)}${leaf}`;
   const module = moduleName(name);
+  const repositoryUrl = (
+    JSON.parse(readText(root, "package.json") || "{}") as { repository?: { url?: string } }
+  ).repository?.url;
   const ctx: TemplateContext = {
     dir,
     leaf,
     name,
     module,
     description,
+    repositoryUrl,
     buildSystem: python ? buildSystem(root, module) : "",
     requiresPython:
       stringValue(readText(root, "pyproject.toml"), "project", "requires-python") ?? ">=3.12",

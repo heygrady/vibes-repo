@@ -5,10 +5,12 @@ import {
   checkLinks,
   checkManifests,
   checkNode,
+  checkPublish,
   checkPython,
   checkRegistration,
   checkVibesConfig,
 } from "./rules/index.ts";
+import { readVibesConfig } from "@heygrady/vibes-config";
 import { findWorkspaceDirs } from "./workspaces.ts";
 
 /** Every finding for the repo at `root`, optionally narrowed to some workspace folders. */
@@ -19,6 +21,8 @@ export function checkWorkspaces(
 ): Finding[] {
   const dirs = findWorkspaceDirs(root);
   const internal = new Set(dirs.filter((d) => d.hasPackageJson && d.name).map((d) => d.name ?? ""));
+  const vibes = readVibesConfig(root);
+  const strategy = vibes.ok ? vibes.config.publish.strategy : undefined;
   const findings = [
     ...checkManifests(dirs),
     ...checkRegistration(root, dirs),
@@ -26,6 +30,7 @@ export function checkWorkspaces(
       ...checkPython(root, w),
       ...checkNode(root, w, internal),
       ...checkDeno(root, w),
+      ...checkPublish(root, w, strategy),
     ]),
     ...checkLinks(root),
     ...checkVibesConfig(root),

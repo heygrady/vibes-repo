@@ -9,6 +9,10 @@ The table in the [README](../README.md) lists every rule. Two need the reasoning
   name. Fine for a folder of scripts; a package gets `src/` and a backend
   ([migrations](../../../skills/package-doctor/references/migrations.md)).
 
+- **`publish`** (warning): in a repo that publishes to a registry, every TS workspace outside
+  `apps/` is a library (`src/rules/publish.ts`): not `"private": true`, a `publishConfig`, a
+  `build` script; every app is `"private": true`. `templates/` is not a workspace root, so
+  template folders are never looked at; Python members are released by tag and not checked.
 - **Deno is a per-package exception** (`src/rules/deno.ts`): a `deno.json` beside a
   `package.json` is that package's Deno config and draws no finding. A legacy Deno member
   (`deno.json` alone) warns `deno-only` (migrate to `package.json`; a warning, so a legacy repo's

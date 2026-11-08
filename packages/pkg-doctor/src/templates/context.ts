@@ -17,6 +17,8 @@ export interface TemplateContext {
   readonly description: string;
   /** The `[build-system]` (and hatch) text the siblings use; Python only. */
   readonly buildSystem: string;
+  /** The root manifest's `repository.url`, so a library's package names its repo; TS only. */
+  readonly repositoryUrl?: string;
   /** The root's `requires-python`; Python only. */
   readonly requiresPython: string;
 }
@@ -45,4 +47,33 @@ export const DOC_NOTE =
 export function pyproject(ctx: TemplateContext, dependencies: string[], scripts = ""): string {
   const deps = dependencies.length > 0 ? `[${dependencies.map((d) => `"${d}"`).join(", ")}]` : "[]";
   return `[project]\nname = "${ctx.name}"\nversion = "0.0.0"\ndescription = "${ctx.description}"\nreadme = "README.md"\nrequires-python = "${ctx.requiresPython}"\ndependencies = ${deps}\n${scripts}\n${ctx.buildSystem}`;
+}
+
+/** The registry a TS library publishes to (publish skill, references/contract.md). */
+export const REGISTRY = "https://npm.pkg.github.com";
+
+/** The `package.json` fields that make a TS workspace a published library, in key order. */
+export function libraryFields(
+  ctx: TemplateContext,
+  bin: boolean,
+): { repository?: object; files: string[]; publishConfig: object; scripts: object } {
+  return {
+    ...(ctx.repositoryUrl
+      ? { repository: { type: "git", url: ctx.repositoryUrl, directory: ctx.dir } }
+      : {}),
+    files: ["dist", "src"],
+    publishConfig: {
+      ...(bin ? { bin: `./dist/cli.js` } : {}),
+      exports: { ".": { types: "./dist/index.d.ts", default: "./dist/index.js" } },
+      access: "restricted",
+      registry: REGISTRY,
+    },
+    scripts: { build: "vp pack" },
+  };
+}
+
+/** `vite.config.ts` for a library: built only to publish, the source runs in the workspace. */
+export function packConfig(bin: boolean): string {
+  const entry = bin ? '["src/index.ts", "src/cli.ts"]' : '["src/index.ts"]';
+  return `import { defineConfig } from "vite-plus";\n\n// Built only to publish (GitHub Packages); in the workspace the source runs.\nexport default defineConfig({\n  pack: {\n    entry: ${entry},\n    platform: "node",\n    format: ["esm"],\n    fixedExtension: false,\n    dts: true,\n  },\n});\n`;
 }

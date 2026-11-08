@@ -43,6 +43,7 @@ export const RULES: readonly string[] = [
   "tests",
   "readme",
   "docs",
+  "publish",
   "cross-repo-link",
   "dependency-level",
   "dependency-unused",

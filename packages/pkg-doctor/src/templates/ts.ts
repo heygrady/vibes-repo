@@ -1,17 +1,30 @@
-import { DOC_NOTE, fileIn, type PlannedFile, readme, type TemplateContext } from "./context.ts";
+import {
+  DOC_NOTE,
+  fileIn,
+  libraryFields,
+  packConfig,
+  type PlannedFile,
+  readme,
+  type TemplateContext,
+} from "./context.ts";
 
-/** A TS library: `exports` at `./src/index.ts`, one module, a vitest test. */
+/** A TS library: `exports` at `./src/index.ts`, one module, a vitest test; published, built with `vp pack`. */
 export function tsLibrary(ctx: TemplateContext): PlannedFile[] {
+  const lib = libraryFields(ctx, false);
   const pkg = {
     name: ctx.name,
     version: "0.0.0",
-    private: true,
     description: ctx.description,
+    ...(lib.repository ? { repository: lib.repository } : {}),
     type: "module",
+    files: lib.files,
     exports: { ".": "./src/index.ts" },
+    publishConfig: lib.publishConfig,
+    scripts: lib.scripts,
   };
   return [
     fileIn(ctx, "package.json", `${JSON.stringify(pkg, null, 2)}\n`),
+    fileIn(ctx, "vite.config.ts", packConfig(false)),
     fileIn(ctx, "src/index.ts", `export { describe } from "./describe.ts";\n`),
     fileIn(
       ctx,
