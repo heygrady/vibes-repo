@@ -11,6 +11,7 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
 
 ## Now
 
+- 2026-11-08: package policy and tools are moving to `~/projects/vibes-package` (new repo): [261108-standards-package-policy-handover](../tickets/open/261108-standards-package-policy-handover.md), [261108-standards-domain-doctrine](../tickets/open/261108-standards-domain-doctrine.md). Nothing moved yet.
 - 2026-11-07: stock-vibes adoption surfaced two tickets: [261107-standards-publish-tools](../tickets/open/261107-standards-publish-tools.md) (owner go-ahead and names) and [261107-standards-code-rules-file-bytes](../tickets/open/261107-standards-code-rules-file-bytes.md). Parked ADRs, blocking hooks and publish-branches tickets closed (reopen conditions met by stock-vibes).
 - 2026-11-07: GitHub mode for vibes-repo and vibes-model: [261107-standards-github-mode-for-vibes-repos](../tickets/open/261107-standards-github-mode-for-vibes-repos.md); disk-upkeep's first-use revision is its trial PR (branch `docs/disk-upkeep-first-use`).
 - 2026-11-07: disk-upkeep skill and tecmo's disk burndown: [261107-standards-tecmo-disk-burndown](../tickets/open/261107-standards-tecmo-disk-burndown.md).
