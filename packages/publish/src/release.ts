@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { git, tryGit } from "./git.ts";
 import { tagName, versionCommit } from "./history.ts";
+import { deleteMergedBranch, mergePullRequest } from "./merge.ts";
 import { linksToOtherRepos } from "./links-guard.ts";
 import { findPackages } from "./packages.ts";
 import { MAIN, type ReleaseFacts, releaseFacts } from "./release-facts.ts";
@@ -145,12 +146,10 @@ function prPath(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say): voi
     exec(root, o, "gh", ["pr", "checks", f.branch, "--watch", "--interval", "15"], true);
     say("  ci: run (checks green)");
   } else say("  ci: no-op: no .github/workflows");
-  exec(root, o, "gh", ["pr", "merge", f.branch, "--merge"]);
+  mergePullRequest(root, f.branch, { vars: o.vars, remote: f.remote });
   say("  merge: run (merge commit)");
-  git(root, ["switch", "-q", MAIN]);
-  git(root, ["pull", "-q", "--ff-only", f.remote, MAIN]);
   say(`  resync: run (${MAIN} pulled from ${f.remote})`);
-  git(root, ["branch", "-q", "-D", f.branch]); // merged on GitHub: git may not see it as merged
+  deleteMergedBranch(root, f.branch, { vars: o.vars, remote: f.remote });
   say(`  finish: run (deleted ${f.branch})`);
   releaseMerged(root, f, o, say);
 }
