@@ -175,6 +175,23 @@ describe("pin", () => {
     expect(findLinks(root).filter((l) => l.state === "linked")).toEqual([]);
   });
 
+  it("links every member that holds its own pinned source, with no --to", () => {
+    const from = host({ remote: "https://github.com/heygrady/rig.git" });
+    const beta = "packages/beta/pyproject.toml";
+    const root = consumer({
+      files: { [beta]: '[project]\nname = "beta"\ndependencies = ["rig-core"]\n' },
+    });
+    link(root, join(from, "packages/rig-core"), "packages/alpha");
+    link(root, join(from, "packages/rig-core"), "packages/beta");
+    pin(root, "rig-core");
+    link(root, join(from, "packages/rig-core"));
+    for (const manifest of [ALPHA, beta]) {
+      expect(read(root, manifest)).toContain("path =");
+      expect(read(root, manifest)).not.toContain("git =");
+    }
+    expect(read(root, "pyproject.toml")).not.toContain("rig-core =");
+  });
+
   it("moves a pinned Python package to another tag (a bump)", () => {
     const from = host({ remote: "https://github.com/heygrady/rig.git" });
     const root = consumer();
@@ -192,6 +209,16 @@ describe("pin", () => {
     const before = read(root, ALPHA);
     expect(pin(root, "rig-core")).toMatch(/has no remote/);
     expect(read(root, ALPHA)).toBe(before);
+  });
+
+  it("adds the GitHub Packages scope block to .yarnrc.yml when pinning a TS tool", () => {
+    const from = host();
+    const root = consumer();
+    link(root, join(from, "packages/rig-ts"));
+    pin(root, "@heygrady/rig-ts");
+    expect(read(root, ".yarnrc.yml")).toMatch(/npmScopes:\n {2}heygrady:[\s\S]*npm\.pkg\.github\.com/);
+    pin(root, "@heygrady/rig-ts");
+    expect(read(root, ".yarnrc.yml").match(/heygrady:/g)).toHaveLength(1);
   });
 
   it("pins a linked TS package to a ^ range and drops the portal", () => {

@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { findWorkspaceDirs, readText } from "../workspaces.ts";
+import { githubScopes } from "./find.ts";
 import { latestTag, tagVersion, type Host } from "./host.ts";
 
 type Manifest = Record<string, unknown> & {
@@ -105,5 +106,23 @@ export function pinTs(
     }
     write(root, path, pkg as Manifest);
   }
+  const scope = /^@([^/]+)\//.exec(name)?.[1];
+  if (scope && !githubScopes(root).includes(scope)) lines.push(addScope(root, scope));
   return lines;
+}
+
+/** The GitHub Packages block for `scope` in `.yarnrc.yml`, which a pinned range needs to install. */
+function addScope(root: string, scope: string): string {
+  const block = `  ${scope}:
+    npmAlwaysAuth: true
+    npmPublishRegistry: "https://npm.pkg.github.com"
+    npmRegistryServer: "https://npm.pkg.github.com"
+`;
+  const yml = readText(root, ".yarnrc.yml");
+  const has = /^npmScopes:[ \t]*\n/m.test(yml);
+  const next = has
+    ? yml.replace(/^npmScopes:[ \t]*\n/m, (m) => m + block)
+    : `${yml.trimEnd()}${yml.trim() ? "\n\n" : ""}npmScopes:\n${block}`;
+  writeFileSync(join(root, ".yarnrc.yml"), next);
+  return `.yarnrc.yml: npmScopes ${scope} (GitHub Packages)`;
 }

@@ -93,12 +93,20 @@ function dropFromRoot(root: string, name: string): string[] {
  * puts it: an editable path source in the pyproject of the member that declares the package
  * (relative to that member), and nothing at the root. `to` names the member when none declares
  * it yet, and adds the dependency there. Declared by two or more members, the source is the
- * shared line in the root's `[tool.uv.sources]`. Returns why not when no member is known.
+ * shared line in the root's `[tool.uv.sources]`; members that already hold their own source (a pin) all take the link, since a member's source wins. Returns why not when no member is known.
  */
 export function linkPy(root: string, host: Host, to?: string): string[] | string {
   const users = pyUsers(root, host.name);
+  // Members holding their own source win in uv, so with no `to` each of them takes the link (as pin does).
+  const holders = to
+    ? []
+    : sourceManifests(root, host.name)
+        .filter((m) => m !== ROOT)
+        .map((m) => dirname(m));
+  if (holders.length > 1) return holders.flatMap((m) => linkPy(root, host, m) as string[]);
   const target =
-    to?.replace(/\/+$/, "") ?? (users.length === 1 ? users[0] : users.length > 1 ? "." : undefined);
+    to?.replace(/\/+$/, "") ??
+    (holders[0] ?? (users.length === 1 ? users[0] : users.length > 1 ? "." : undefined));
   if (target === undefined)
     return `no uv member declares ${host.name}: pass --to <member folder> (the member that imports it), and link adds it there. Nothing changed.`;
   if (target !== "." && !existsSync(join(root, target, "pyproject.toml")))
