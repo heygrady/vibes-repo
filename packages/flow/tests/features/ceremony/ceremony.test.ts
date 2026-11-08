@@ -59,7 +59,7 @@ function withPending() {
 }
 
 describe("the version step", () => {
-  it("skips by default and says which packages are pending", () => {
+  it("skips with version: false (--no-version) and says which packages are pending", () => {
     const { root, bare } = withPending();
     const said: string[] = [];
     ceremony(root, {
@@ -70,12 +70,12 @@ describe("the version step", () => {
       say: (l) => said.push(l),
     });
     expect(said.find((l) => l.startsWith("version:"))).toBe(
-      "version: skipped (pending: @d/a minor; pass --version when the owner says release)",
+      "version: skipped (pending: @d/a minor; drop --no-version to version them)",
     );
     expect(sh(root, "log", "--format=%s", "main").includes("chore(version)")).toBe(false);
   });
 
-  it("versions with version: true", () => {
+  it("versions by default", () => {
     const { root, bare } = withPending();
     const said: string[] = [];
     ceremony(root, {

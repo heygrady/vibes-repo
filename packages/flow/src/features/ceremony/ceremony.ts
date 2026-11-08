@@ -22,7 +22,7 @@ export interface CeremonyOptions {
   /** Runs `yarn check`, `yarn test` and the pin installs; tests inject a stub. */
   readonly shell?: Shell;
   readonly wait?: WaitOptions;
-  /** Version the packages with pending changesets (`--version`). Off by default: versions iterate only when the owner says release. */
+  /** Version what the changesets compute (default true); false is `--no-version`. */
   readonly version?: boolean;
 }
 
@@ -112,9 +112,9 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   if (todo("version")) {
     const plan = planVersions(root);
     if (plan.length === 0) say("version: nothing pending");
-    else if (!o.version)
+    else if (o.version === false)
       say(
-        `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; pass --version when the owner says release)`,
+        `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --no-version to version them)`,
       );
     else for (const line of applyVersions(root, plan)) say(`version: ${line}`);
     save({}, "version");

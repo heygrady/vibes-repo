@@ -47,7 +47,7 @@ exits 1.
 
 ## The ceremony, step by step
 
-`vibes-flow ceremony [--version] [--next <type>/<slug> "<what>"]` runs these in order and records each one
+`vibes-flow ceremony [--no-version] [--next <type>/<slug> "<what>"]` runs these in order and records each one
 that succeeds in `.git/vibes-flow-ceremony.json` (never committed). A refusal stops it with the
 record in place; fix the cause and run the same command again: it resumes at the step that
 stopped. A record for another branch is refused (`ceremony-state`), never overwritten.
@@ -57,7 +57,7 @@ stopped. A record for another branch is refused (`ceremony-state`), never overwr
 3. **pin:** every hot link is pinned through pkg-doctor and committed as `chore(repo): pin ...`.
    The same-tag rule: a Python package that another hot link's package depends on (in the same
    host) is pinned at the depending package's tag, so both resolve to one version.
-4. **version:** opt-in. Without `--version` it skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; pass --version when the owner says release)`). With `--version`, `vibes-publish version` runs for them. Versions iterate only when the owner says release; a ceremony that hands a tool to a waiting customer is such a case.
+4. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--no-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --no-version to version them)`).
 5. **gate:** `yarn check`, then `yarn test`; either failing is `gate-failed` with the output's tail.
 6. **pr:** push the branch with tags; reuse the open PR or open one. The body is
    `.github/pull_request_template.md` with Summary (the BRANCH OPEN text), Changes (the
