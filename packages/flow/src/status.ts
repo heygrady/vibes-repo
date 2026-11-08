@@ -3,6 +3,7 @@ import { openState } from "./features/ceremony/state.ts";
 import { readEvents, type LogEvent } from "./features/ceremony/log.ts";
 import { blockers, type FlowFacts, nextStep } from "./features/finish/next-step.ts";
 import { readPr, type PrFacts } from "./features/finish/pr.ts";
+import { staleBranches, type StaleBranch } from "./features/finish/stale.ts";
 import type { Refusal } from "./features/finish/refusals.ts";
 import { aheadOfMain, currentBranch, dirtyCount, hasUpstream, unpushedCount } from "./git.ts";
 
@@ -14,6 +15,8 @@ export interface StatusReport {
   readonly openBranches: readonly LogEvent[];
   readonly openCeremonies: readonly LogEvent[];
   readonly holds: readonly LogEvent[];
+  /** BRANCH OPEN lines whose branch merged without a done line. */
+  readonly stale: readonly StaleBranch[];
   readonly pr: PrFacts;
   readonly reusedBranch: boolean;
   readonly links: { readonly linked: readonly Link[]; readonly pinned: number };
@@ -55,6 +58,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     openBranches: log.branches,
     openCeremonies: log.ceremonies,
     holds: log.holds,
+    stale: staleBranches(root, log.branches, branch, options.env),
     pr,
     reusedBranch,
     links: { linked, pinned: all.length - linked.length },
@@ -76,6 +80,10 @@ export function formatStatus(r: StatusReport): string[] {
     ...r.openCeremonies.map((e) => `RELEASE CEREMONY ${e.text} (${where(e)})`),
   ];
   lines.push(`log: ${open.length ? open.join("; ") : "no branch or ceremony open"}`);
+  for (const s of r.stale)
+    lines.push(
+      `stale: ${s.branch} merged as PR #${s.pr} but its BRANCH OPEN is still open: ${s.fix}`,
+    );
   lines.push(`holds: ${r.holds.length ? r.holds.map((h) => h.text).join("; ") : "none"}`);
   const pr = r.pr;
   lines.push(

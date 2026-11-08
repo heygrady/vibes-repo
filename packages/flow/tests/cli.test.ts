@@ -64,4 +64,23 @@ describe("the command line", () => {
       process.chdir(here);
     }
   });
+
+  it("exits 2 for a bad branch name or a missing snag, and 1 with a rule for a refusal", async () => {
+    const here = process.cwd();
+    process.chdir(tempRepo().root);
+    try {
+      expect((await run("branch", "wip/x", "what")).code).toBe(2);
+      expect((await run("branch", "feat/ok")).code).toBe(2);
+      expect((await run("hold")).code).toBe(2);
+      expect((await run("log", "open", "feat/x")).code).toBe(2);
+      const refused = await run("finish");
+      expect(refused.code).toBe(1);
+      expect(refused.err).toContain("vibes-flow: refused (on-main)");
+      expect((await run("unhold", "nothing")).err).toContain("refused (no-hold)");
+      expect(await run("hold", "a snag")).toMatchObject({ code: 0 });
+      expect((await run("unhold", "a snag")).out).toBe("- HOLD cleared: a snag");
+    } finally {
+      process.chdir(here);
+    }
+  });
 });

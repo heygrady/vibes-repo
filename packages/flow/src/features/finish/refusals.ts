@@ -21,7 +21,9 @@ export type RefusalId =
   | "links"
   | "dirty-tree"
   | "unpushed"
-  | "admin";
+  | "admin"
+  | "branch-exists"
+  | "no-hold";
 
 export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   "on-main": {
@@ -68,6 +70,16 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     id: "unpushed",
     message: "commits on this branch are not on origin",
     fix: "git push origin HEAD --follow-tags",
+  },
+  "branch-exists": {
+    id: "branch-exists",
+    message: "a branch with that name already exists locally",
+    fix: "pick another <type>/<slug>, or switch to the existing branch by hand if it is yours",
+  },
+  "no-hold": {
+    id: "no-hold",
+    message: "no open hold has that snag text",
+    fix: "run vibes-flow status to see the open holds, and pass the snag text exactly",
   },
   admin: {
     id: "admin",

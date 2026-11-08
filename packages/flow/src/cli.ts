@@ -11,6 +11,27 @@ const commands = {
     description:
       "Where the work stands: branch, log lines, holds, PR, links, next step (read only)",
   }),
+  branch: lazy(async () => (await import("./commands/branch.ts")).default, {
+    name: "branch",
+    description: 'Open or join the feature branch: <type>/<slug> "<what>"',
+  }),
+  finish: lazy(async () => (await import("./commands/finish.ts")).default, {
+    name: "finish",
+    description:
+      "Merge the green PR, resync main, delete the branch everywhere (verified), log done",
+  }),
+  hold: lazy(async () => (await import("./commands/hold.ts")).default, {
+    name: "hold",
+    description: "Write a HOLD line for a known snag; it blocks the merge",
+  }),
+  unhold: lazy(async () => (await import("./commands/unhold.ts")).default, {
+    name: "unhold",
+    description: "Clear an open hold",
+  }),
+  log: lazy(async () => (await import("./commands/log.ts")).default, {
+    name: "log",
+    description: "Log upkeep: `log close <branch>` writes the late done line",
+  }),
 };
 
 const entry = define({

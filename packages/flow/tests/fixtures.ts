@@ -38,11 +38,21 @@ export function commit(root: string, path: string, text: string, message: string
   sh(root, "commit", "-q", "-m", message);
 }
 
+export interface GhStub {
+  /** `gh pr list --state merged` prints these (JSON); default none. */
+  readonly merged?: readonly object[];
+  /** `gh pr merge` merges this branch into main on this bare remote, as GitHub would. */
+  readonly merge?: { readonly branch: string; readonly bare: string };
+}
+
 /**
  * A stub `gh` on PATH. `pr view` prints `pr` (JSON) and exits 0, or, when `pr` is undefined,
- * says "no pull requests found" and exits 1. It logs its arguments.
+ * says "no pull requests found" and exits 1. `pr list` prints `merged`. It logs its arguments.
  */
-export function stubGh(pr: object | undefined): { env: NodeJS.ProcessEnv; calls: () => string[] } {
+export function stubGh(
+  pr: object | undefined,
+  more: GhStub = {},
+): { env: NodeJS.ProcessEnv; calls: () => string[] } {
   const bin = mkdtempSync(join(tmpdir(), "vibes-flow-gh-"));
   const log = join(bin, "gh.log");
   writeFileSync(log, "");
@@ -50,9 +60,12 @@ export function stubGh(pr: object | undefined): { env: NodeJS.ProcessEnv; calls:
     pr === undefined
       ? `echo 'no pull requests found for branch "x"' >&2; exit 1`
       : `echo '${JSON.stringify(pr)}'; exit 0`;
+  const merge = more.merge
+    ? `d=$(mktemp -d); git clone -q "${more.merge.bare}" "$d" && cd "$d" && git -c user.email=t@e -c user.name=T merge -q --no-ff "origin/${more.merge.branch}" -m "Merge pull request" && git push -q origin HEAD:main; exit 0`
+    : "exit 1";
   writeFileSync(
     join(bin, "gh"),
-    `#!/bin/sh\necho "$*" >> "${log}"\ncase "$1 $2" in\n  "pr view") ${view};;\nesac\nexit 1\n`,
+    `#!/bin/sh\necho "$*" >> "${log}"\ncase "$1 $2" in\n  "pr view") ${view};;\n  "pr list") echo '${JSON.stringify(more.merged ?? [])}'; exit 0;;\n  "pr merge") ${merge};;\nesac\nexit 1\n`,
   );
   chmodSync(join(bin, "gh"), 0o755);
   return {

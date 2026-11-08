@@ -15,7 +15,9 @@ yarn vibes-flow status --json
   unpushed commits, dirty files, the PR as a state machine, cross-repo links and the next step.
 - `src/features/ceremony/`: the log lines (parse, write, "what is open") and holds.
 - `src/features/finish/`: the PR state machine, the typed refusals and the next step.
-- The rest of the spec (`branch`, `commit`, `hold`, `ceremony`) is in [docs/run.md](docs/run.md)
+- `branch`, `finish`, `hold`, `unhold`, `log close`: open or join, the scripted merge tail, holds, the late done line.
+- `src/features/branch/`: the name validator and open or join.
+- The rest of the spec (`commit`, `ceremony`) is in [docs/run.md](docs/run.md)
   and lands pass by pass.
 
 How it works: [docs/run.md](docs/run.md).

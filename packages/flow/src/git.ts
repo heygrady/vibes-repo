@@ -6,6 +6,14 @@ export function tryGit(root: string, args: readonly string[]): string | undefine
   return done.status === 0 ? done.stdout.trim() : undefined;
 }
 
+/** Run git in `root` and return its output; throw with git's message when it fails. */
+export function git(root: string, args: readonly string[]): string {
+  const done = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+  if (done.status !== 0)
+    throw new Error(`git ${args.join(" ")} failed: ${(done.stderr || done.stdout).trim()}`);
+  return done.stdout.trim();
+}
+
 /** The top of the work tree containing `cwd`, or undefined outside a repo. */
 export function repoRoot(cwd: string): string | undefined {
   return tryGit(cwd, ["rev-parse", "--show-toplevel"]);

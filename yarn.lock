@@ -52,6 +52,7 @@ __metadata:
   resolution: "@heygrady/flow@workspace:packages/flow"
   dependencies:
     "@heygrady/pkg-doctor": "workspace:*"
+    "@heygrady/publish": "workspace:*"
     gunshi: "npm:^0.37.3"
   bin:
     vibes-flow: ./src/cli.ts

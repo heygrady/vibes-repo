@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@heygrady/pkg-doctor": "workspace:*",
+    "@heygrady/publish": "workspace:*",
     "gunshi": "^0.37.3"
   },
   "engines": {

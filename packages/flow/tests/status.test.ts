@@ -102,4 +102,24 @@ describe("status", () => {
       pr: { state: "none" },
     });
   });
+
+  it("reports a BRANCH OPEN whose branch is gone from origin with a merged PR as stale", () => {
+    const { root, bare } = onBranch(
+      "- BRANCH OPEN: feat/x, a thing, 09:00; agents commit here.\n- BRANCH OPEN: feat/gone, old, 09:00; agents commit here.\n- BRANCH OPEN: feat/local-only, never pushed, 09:00; agents commit here.\n",
+    );
+    void bare;
+    sh(root, "branch", "feat/gone");
+    sh(root, "push", "-q", "origin", "feat/gone");
+    sh(root, "push", "-q", "origin", "--delete", "feat/gone");
+    sh(root, "fetch", "-q", "--prune", "origin");
+    const gh = stubGh(undefined, { merged: [{ number: 8 }] });
+    const r = status(root, { env: gh.env });
+    expect(r.stale.map((s) => [s.branch, s.pr, s.fix])).toEqual([
+      ["feat/gone", 8, "vibes-flow log close feat/gone"],
+      ["feat/local-only", 8, "vibes-flow log close feat/local-only"],
+    ]);
+    expect(formatStatus(r).join("\n")).toContain("stale: feat/gone merged as PR #8");
+    // The current branch is never stale, and no merged PR means not stale.
+    expect(status(root, { env: stubGh(undefined).env }).stale).toEqual([]);
+  });
 });

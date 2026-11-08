@@ -1,0 +1,44 @@
+import { RefusalError, usage } from "../../errors.ts";
+import { currentBranch, git, tryGit } from "../../git.ts";
+import { appendLine, branchOpenLine, clockOf } from "../ceremony/log.ts";
+import { branchNameProblem } from "./name.ts";
+
+export interface BranchResult {
+  readonly action: "joined" | "opened";
+  readonly branch: string;
+  /** Modified tracked files that came along from main (opened only). */
+  readonly carried: number;
+}
+
+/** Tracked files with changes; untracked files are not counted (they never block a switch). */
+function modifiedTracked(root: string): number {
+  const out = tryGit(root, ["status", "--porcelain", "--untracked-files=no"]);
+  return out ? out.split("\n").filter(Boolean).length : 0;
+}
+
+/**
+ * Open or join (work-loop, GitHub mode). On a feature branch: join it and change nothing, never
+ * switching. On `main`: fetch, cut the branch from `origin/main`, push `-u`, write BRANCH OPEN.
+ */
+export function openBranch(
+  root: string,
+  name: string,
+  what: string,
+  now = new Date(),
+): BranchResult {
+  const problem = branchNameProblem(name);
+  if (problem) throw usage(problem);
+  if (!what.trim())
+    throw usage('say what the branch is for: vibes-flow branch <type>/<slug> "<what>"');
+  const here = currentBranch(root);
+  if (here === undefined) throw new RefusalError(["on-main"], "HEAD is detached");
+  if (here !== "main") return { action: "joined", branch: here, carried: 0 };
+  if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/heads/${name}`]))
+    throw new RefusalError(["branch-exists"], name);
+  git(root, ["fetch", "-q", "origin"]);
+  const carried = modifiedTracked(root);
+  git(root, ["switch", "-q", "-c", name, "--no-track", "origin/main"]);
+  git(root, ["push", "-q", "-u", "origin", name]);
+  appendLine(root, branchOpenLine(name, what.trim(), clockOf(now)), now);
+  return { action: "opened", branch: name, carried };
+}

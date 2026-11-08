@@ -11,13 +11,15 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 
 | Command                                       | Pass | Does                                                                                          |
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
-| `status [--json]`                             | 2    | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty, PR state, links, next step |
-| `branch <type>/<slug> "<what>"`               | 3    | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN |
+| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty, PR state, links, next step |
+| `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN |
 | `commit --plan` / `commit --apply <plan>`     | 6    | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages, then push HEAD `--follow-tags` |
-| `hold "<snag>"` / `unhold "<snag>"`           | 4    | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge                  |
+| `finish [--json]`                             | 4 (done) | The scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`) |
+| `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
+| `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge                  |
 | `ceremony [--next <type>/<slug>]`             | 5    | Writes RELEASE CEREMONY, pins every link, check and tests, opens the PR from the template, waits for CI, merges when green with no hold, deletes the branch locally and on origin and verifies it, switches to `main` and pulls, runs publish's release, cuts the next branch and relinks, writes the done and BRANCH OPEN lines. Resumable from the step it stopped at |
 
-Only `status` exists today; the rest is the spec the later passes build to. Every step prints what
+Built: `status`, `branch`, `finish`, `hold`, `unhold`, `log close`. `commit` and `ceremony` are the spec the later passes build to. Every step prints what
 it did and the next step.
 
 ## The rules, in code
@@ -87,7 +89,11 @@ From `gh pr view <branch> --json state,mergeable,statusCheckRollup,number,url`:
 
 `src/cli.ts` is the stable entry (routes only); `src/commands/` are thin; the sub-domains are
 features: `ceremony` (log lines, holds, what is open), `finish` (PR state, refusals, next step).
-`branch` and `commit` get their folders in the passes that build them.
+`branch` (the name validator and open or join) is its own feature; `commit` gets its folder in the pass that builds it.
+
+`branch`: on a feature branch it prints `joined <branch>` and changes nothing (exit 0), even for another name. On `main` it fetches, cuts from `origin/main`, pushes `-u` and writes BRANCH OPEN; modified tracked files carry over and are reported, untracked files are left alone. Names are `<type>/<slug>` with a conventional type; a bad name or missing text is a usage error (2).
+
+`stale`: an open BRANCH OPEN line whose branch has no `origin/<branch>` tracking ref and has a merged PR (`gh pr list --head <b> --state merged`). It reads local tracking refs, so run `git fetch --prune` first for a fresh answer. The current branch is never stale.
 
 Tests drive the code against temp repos with a bare remote and a stub `gh` first on `PATH`
 (`tests/fixtures.ts`), no network. Design goals, one per file:
@@ -97,6 +103,8 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
   and keep lines apart.
 - `tests/features/finish/pr.test.ts`: the state machine maps gh's JSON to six states; every
   refusal applies for its condition; the next step follows urgency; gh failures never throw.
+- `tests/features/branch/open.test.ts`: names are validated; open cuts from `origin/main` and pushes; join never switches; carried files are counted.
+- `tests/features/finish/finish.test.ts`: finish merges with `--merge` only and deletes the branch locally and on origin; each gate rule refuses with nothing merged; hold, unhold and log close write their lines.
 - `tests/status.test.ts`: the report is right against a real git history and a bare remote, and
   only reads.
 - `tests/cli.test.ts`: help, version, exit codes 0, 1 and 2, `--json` is one document.
