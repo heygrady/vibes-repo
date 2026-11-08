@@ -15,6 +15,16 @@ const commands = {
     name: "branch",
     description: 'Open or join the feature branch: <type>/<slug> "<what>"',
   }),
+  commit: lazy(async () => (await import("./commands/commit.ts")).default, {
+    name: "commit",
+    description:
+      "--plan: fmt, check, test and the changes grouped by package; --apply <plan>: commit each group, push",
+  }),
+  ceremony: lazy(async () => (await import("./commands/ceremony.ts")).default, {
+    name: "ceremony",
+    description:
+      "The whole release ceremony, resumable: pin, version, check, PR, CI, merge, clean up, next branch",
+  }),
   finish: lazy(async () => (await import("./commands/finish.ts")).default, {
     name: "finish",
     description:

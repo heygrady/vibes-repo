@@ -1,5 +1,12 @@
 # @heygrady/publish
 
+## 0.3.0 (2026-11-08)
+
+### Features
+
+- feat(publish): export releaseAfterMerge, the tag and registry tail of a merged PR (7a926f2)
+- feat(publish): export mergePullRequest and deleteMergedBranch; release deletes the branch on origin too (b526012)
+
 ## 0.2.1 (2026-11-08)
 
 ### Fixes

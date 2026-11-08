@@ -27,6 +27,29 @@ history through your commits too. A fresh agent or one reused from last time wor
 - **Nothing is lost or moved.** You only add and commit; other agents' files stay exactly where
   they left them.
 
+## With `vibes-flow` (plan, write messages, apply)
+
+In a repo with the `vibes-flow` tool linked (`yarn vibes-flow --help` works), the mechanical
+steps of the happy path below are one command each, and only the messages are yours:
+
+1. `yarn vibes-flow commit --plan > /tmp/plan.json` (any scratch path): runs `yarn fmt`,
+   `yarn check` and `yarn test`, then prints the changed paths grouped by package, `.devnotes`,
+   kept changesets, skills and the root, with a starting `type` for each. Red gates are listed
+   in `gates` and do not stop it (red work is committed as it is; name it in your report).
+   A merge, rebase or cherry-pick in progress is refused.
+2. Read the diff of each group and add a `message` to it in the plan file:
+   `<type>(<scope>): <summary>` and the trailer below (step 5 of the happy path says how to
+   write one). You may split a group by editing the JSON into two groups with their own paths,
+   or change a `type`. Do not add paths the plan lacks.
+3. `yarn vibes-flow commit --apply /tmp/plan.json`: one `git commit -- <paths>` per group
+   (hooks run on each), then pushes HEAD with tags. `--no-push` keeps the commits local.
+   A group with no message, or a header that is not conventional, is refused before anything is
+   committed. Paths that already got committed meanwhile are dropped; paths the plan did not
+   know are reported as left for the next pass.
+
+Without the tool, or where it refuses, the happy path below is the same job by hand and stays
+the description of what the tool does.
+
 ## The happy path
 
 Run every command here as is, with no `timeout` wrapper: macOS has none, and the hooks keep their

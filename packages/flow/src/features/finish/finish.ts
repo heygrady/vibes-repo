@@ -7,6 +7,8 @@ export interface FinishResult {
   readonly branch: string;
   readonly pr: number;
   readonly mergeCommit: string;
+  /** The log file the done line went into; it is uncommitted on main. */
+  readonly logFile: string;
 }
 
 export interface FinishOptions {
@@ -33,11 +35,13 @@ export function finish(root: string, options: FinishOptions = {}): FinishResult 
   say(`merge: PR #${pr} merged; main pulled at ${mergeCommit.slice(0, 7)}`);
   deleteMergedBranch(root, branch, { vars: options.env });
   say(`clean-up: ${branch} deleted locally and on origin (verified), remotes pruned`);
-  appendLine(
+  const logFile = appendLine(
     root,
     ceremonyDoneLine(branch, `PR #${pr}, merge commit ${mergeCommit.slice(0, 7)}`),
     options.now,
   );
-  say("log: RELEASE CEREMONY done written");
-  return { branch, pr, mergeCommit };
+  say(
+    "log: RELEASE CEREMONY done written to today's log on main, uncommitted (main takes PRs only); the next `vibes-flow branch` carries it",
+  );
+  return { branch, pr, mergeCommit, logFile };
 }

@@ -6,6 +6,12 @@ export function tryGit(root: string, args: readonly string[]): string | undefine
   return done.status === 0 ? done.stdout.trim() : undefined;
 }
 
+/** Run git in `root` and return stdout exactly as printed (no trimming), or undefined on failure. */
+export function rawGit(root: string, args: readonly string[]): string | undefined {
+  const done = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+  return done.status === 0 ? done.stdout : undefined;
+}
+
 /** Run git in `root` and return its output; throw with git's message when it fails. */
 export function git(root: string, args: readonly string[]): string {
   const done = spawnSync("git", args, { cwd: root, encoding: "utf8" });

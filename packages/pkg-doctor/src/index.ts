@@ -20,7 +20,16 @@ export {
   RULES,
   summaryLine,
 } from "./loose.ts";
-export { findLinks, link, type Link, type LinkResult, pin, readHost } from "./links/index.ts";
+export {
+  findLinks,
+  latestTag,
+  link,
+  type Link,
+  type LinkResult,
+  pin,
+  type PinOptions,
+  readHost,
+} from "./links/index.ts";
 export { namePrefix } from "./names.ts";
 export { dropMembers, registerBin, registerPython } from "./register.ts";
 export {

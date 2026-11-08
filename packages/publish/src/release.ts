@@ -198,6 +198,23 @@ function releaseMerged(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Sa
   }
 }
 
+/**
+ * The tail of a PR ceremony, run on `main` after `vibes-flow finish` merged the PR: tag the
+ * version commits that rode in, push those tags and run the registry step (or leave it to a tags
+ * workflow). Pushes no branch. With no upstream every step is a no-op, said as such.
+ */
+export function releaseAfterMerge(root: string, options: ReleaseOptions = {}): string[] {
+  const lines: string[] = [];
+  const say: Say = (line) => {
+    lines.push(line);
+    options.say?.(line);
+  };
+  const facts = releaseFacts(root, options.push, options.vars);
+  if (!facts.github.run) say(`github: no-op: ${facts.github.reason}`);
+  else releaseMerged(root, facts, { ...options, say }, say);
+  return lines;
+}
+
 /** The GitHub stage: runs only with an upstream (`facts.github`). */
 function githubStage(root: string, f: ReleaseFacts, o: ReleaseOptions, merged?: string): void {
   const say = o.say ?? (() => {});

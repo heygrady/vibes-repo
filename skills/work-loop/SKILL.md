@@ -164,7 +164,9 @@ and carry on with the recommended path.
 6. **Publish, when the owner says something is ready to release** (a model, a corpus version,
    a package another repo pins): the `publish` skill, after the commit pass. It versions the
    packages from their changesets (one `chore(version)` commit and tag per package) and
-   releases them. Most finishes skip this; versions iterate only here.
+   releases them. Most finishes skip this; versions iterate only here and at a release ceremony,
+   which versions whatever its changesets compute (owner, 2026-11-08: "Not a problem", about a
+   ceremony versioning six packages).
 7. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote; with
    `--follow-tags` once the repo has version tags. A hot-branch repo may push links to other
    repos (`cross-repo-link` warnings); a repo with collaborators or GitHub workflows keeps them

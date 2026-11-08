@@ -1,9 +1,0 @@
----
-"@heygrady/flow": minor
----
-
-Commits to packages/flow since the start, kept by vibes-publish:
-
-- feat(flow): branch, finish, hold, unhold and log close; stale branches in status (83f847d)
-- feat(flow): list a hot link once in status (187595f)
-- feat(flow): vibes-flow package with the log parser and a read-only status (a5c4f88)

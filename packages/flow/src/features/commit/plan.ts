@@ -1,0 +1,140 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { RefusalError } from "../../errors.ts";
+import { git, tryGit } from "../../git.ts";
+import { realShell, type Shell, tail } from "../ceremony/shell.ts";
+import { changedFiles, refuseMidOperation } from "./changes.ts";
+import { type Group, groupChanges } from "./groups.ts";
+
+export interface GateResult {
+  readonly command: string;
+  readonly ok: boolean;
+  /** The end of the output of a failing gate; red is reported, not blocking (commit-everything). */
+  readonly output?: string;
+}
+
+/** What `commit --plan` prints and `--apply` reads back (with a `message` on every group). */
+export interface CommitPlan {
+  readonly version: 1;
+  readonly head: string;
+  readonly gates: readonly GateResult[];
+  readonly groups: readonly Group[];
+}
+
+export interface PlanOptions {
+  readonly shell?: Shell;
+  /** Skip fmt, check and the tests (for a quick plan). */
+  readonly gates?: boolean;
+  readonly env?: NodeJS.ProcessEnv;
+}
+
+const GATES: readonly (readonly string[])[] = [["fmt"], ["check"], ["test"]];
+
+/**
+ * Format (always safe), check and test, then the changed paths grouped for the commit agent.
+ * Red is reported in `gates` and does not stop the plan: red work is committed as it is.
+ */
+export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
+  refuseMidOperation(root);
+  const shell = o.shell ?? realShell(o.env);
+  const gates: GateResult[] = [];
+  if (o.gates ?? true)
+    for (const args of GATES) {
+      const done = shell(root, "yarn", args);
+      gates.push({
+        command: `yarn ${args.join(" ")}`,
+        ok: done.status === 0,
+        ...(done.status === 0 ? {} : { output: tail(done.output) }),
+      });
+    }
+  const head = tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "";
+  return { version: 1, head, gates, groups: groupChanges(root, changedFiles(root)) };
+}
+
+/**
+ * `git commit -- <paths>`. On a case-insensitive checkout git refuses a pathspec commit of a
+ * case-only rename ("will not add file alias"); then a plain commit is right, but only when
+ * nothing outside the group is staged.
+ */
+function commitPaths(root: string, message: string, paths: readonly string[]): void {
+  try {
+    git(root, ["commit", "-q", "-m", message, "--", ...paths]);
+  } catch (error) {
+    if (!/will not add file alias/.test((error as Error).message)) throw error;
+    const mine = new Set(paths.map((p) => p.toLowerCase()));
+    const staged = (tryGit(root, ["diff", "--cached", "--name-only"]) ?? "")
+      .split("\n")
+      .filter(Boolean);
+    if (staged.some((p) => !mine.has(p.toLowerCase()))) throw error;
+    git(root, ["commit", "-q", "-m", message]);
+  }
+}
+
+const HEADER =
+  /^(feat|fix|refactor|perf|test|docs|style|build|chore|ci|revert)(\([^)\s]+\))?!?: \S.{0,70}$/;
+
+/** What is wrong with the plan's messages, one line each; empty means it can be applied. */
+export function messageProblems(plan: CommitPlan): string[] {
+  return plan.groups.flatMap((g) => {
+    if (!g.message?.trim()) return [`${g.id}: no message`];
+    const header = g.message.split("\n")[0]!;
+    return HEADER.test(header)
+      ? []
+      : [`${g.id}: "${header}" is not a conventional header of at most 72 characters`];
+  });
+}
+
+export interface ApplyOptions {
+  /** Push HEAD with tags after the commits (default). */
+  readonly push?: boolean;
+}
+
+export interface ApplyResult {
+  readonly committed: readonly { group: string; commit: string }[];
+  /** Groups whose paths had no changes left (a hook or another agent committed them). */
+  readonly skipped: readonly string[];
+  /** Changed paths that were not in the plan: left for the next pass. */
+  readonly leftover: readonly string[];
+  readonly pushed: boolean;
+}
+
+/**
+ * One `git commit -m <message> -- <paths>` per group, then push HEAD `--follow-tags`. Hook
+ * commits that follow are fine. A path that no longer has changes is dropped from its group, and
+ * a changed path the plan does not know is left alone.
+ */
+export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}): ApplyResult {
+  refuseMidOperation(root);
+  const problems = messageProblems(plan);
+  if (problems.length > 0) throw new RefusalError(["plan-invalid"], problems.join("; "));
+  const committed: { group: string; commit: string }[] = [];
+  const skipped: string[] = [];
+  for (const g of plan.groups) {
+    const live = new Set(changedFiles(root).flatMap((c) => (c.from ? [c.path, c.from] : [c.path])));
+    const paths = g.paths.filter((p) => live.has(p));
+    if (paths.length === 0) {
+      skipped.push(g.id);
+      continue;
+    }
+    // -A so deletions and the old side of a rename are staged; a bare `git add` fails on them.
+    // The old side of a staged rename is in neither the index nor the tree: `add` would fail on it.
+    const addable = paths.filter(
+      (p) => existsSync(join(root, p)) || tryGit(root, ["ls-files", "--", p]),
+    );
+    git(root, ["add", "-A", "--", ...addable]);
+    commitPaths(root, g.message!, paths);
+    committed.push({ group: g.id, commit: tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "" });
+  }
+  const known = new Set(plan.groups.flatMap((g) => g.paths));
+  const leftover = changedFiles(root)
+    .map((c) => c.path)
+    .filter((p) => !known.has(p));
+  let pushed = false;
+  if (o.push ?? true) {
+    if (tryGit(root, ["remote", "get-url", "origin"]) === undefined)
+      throw new Error("no remote named origin to push to (the commits are made)");
+    git(root, ["push", "-q", "origin", "HEAD", "--follow-tags"]);
+    pushed = true;
+  }
+  return { committed, skipped, leftover, pushed };
+}

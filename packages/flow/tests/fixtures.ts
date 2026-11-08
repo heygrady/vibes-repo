@@ -43,6 +43,8 @@ export interface GhStub {
   readonly merged?: readonly object[];
   /** `gh pr merge` merges this branch into main on this bare remote, as GitHub would. */
   readonly merge?: { readonly branch: string; readonly bare: string };
+  /** There is no PR until `gh pr create` runs; then `pr view` prints this. `body()` is what create was given. */
+  readonly created?: object;
 }
 
 /**
@@ -52,7 +54,7 @@ export interface GhStub {
 export function stubGh(
   pr: object | undefined,
   more: GhStub = {},
-): { env: NodeJS.ProcessEnv; calls: () => string[] } {
+): { env: NodeJS.ProcessEnv; calls: () => string[]; body: () => string } {
   const bin = mkdtempSync(join(tmpdir(), "vibes-flow-gh-"));
   const log = join(bin, "gh.log");
   writeFileSync(log, "");
@@ -63,13 +65,18 @@ export function stubGh(
   const merge = more.merge
     ? `d=$(mktemp -d); git clone -q "${more.merge.bare}" "$d" && cd "$d" && git -c user.email=t@e -c user.name=T merge -q --no-ff "origin/${more.merge.branch}" -m "Merge pull request" && git push -q origin HEAD:main; exit 0`
     : "exit 1";
+  if (more.created) writeFileSync(join(bin, "created.json"), JSON.stringify(more.created));
+  const create = more.created
+    ? `prev=""; for a in "$@"; do [ "$prev" = "--body-file" ] && cp "$a" "${bin}/body.md"; prev="$a"; done; cp "${bin}/created.json" "${bin}/state.json"; echo "https://github.com/o/r/pull/${(more.created as { number?: number }).number ?? 1}"; exit 0`
+    : "exit 1";
   writeFileSync(
     join(bin, "gh"),
-    `#!/bin/sh\necho "$*" >> "${log}"\ncase "$1 $2" in\n  "pr view") ${view};;\n  "pr list") echo '${JSON.stringify(more.merged ?? [])}'; exit 0;;\n  "pr merge") ${merge};;\nesac\nexit 1\n`,
+    `#!/bin/sh\necho "$*" >> "${log}"\ncase "$1 $2" in\n  "pr view") if [ -f "${bin}/state.json" ]; then cat "${bin}/state.json"; exit 0; fi; ${view};;\n  "pr create") ${create};;\n  "pr list") echo '${JSON.stringify(more.merged ?? [])}'; exit 0;;\n  "pr merge") ${merge};;\nesac\nexit 1\n`,
   );
   chmodSync(join(bin, "gh"), 0o755);
   return {
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, VIBES_HOOKS: "off" },
     calls: () => readFileSync(log, "utf8").trim().split("\n").filter(Boolean),
+    body: () => readFileSync(join(bin, "body.md"), "utf8"),
   };
 }

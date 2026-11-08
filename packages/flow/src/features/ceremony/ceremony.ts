@@ -1,0 +1,200 @@
+import { applyVersions, planVersions, releaseAfterMerge } from "@heygrady/publish";
+import { RefusalError } from "../../errors.ts";
+import { currentBranch, dirtyCount, git, tryGit } from "../../git.ts";
+import { openBranch } from "../branch/open.ts";
+import { finish } from "../finish/finish.ts";
+import { createPr } from "../finish/create-pr.ts";
+import { readPr } from "../finish/pr.ts";
+import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
+import { appendLine, ceremonyLine, clockOf, LOG_DIR, dayOf, readEvents } from "./log.ts";
+import { hotLinks, pinAll, relinkAll } from "./pin.ts";
+import { prBody } from "./pr-body.ts";
+import { type CeremonyRecord, clearRecord, readRecord, writeRecord } from "./resume.ts";
+import { realShell, type Shell, tail } from "./shell.ts";
+import { ceremonyOpen, openState } from "./state.ts";
+
+export interface CeremonyOptions {
+  readonly env?: NodeJS.ProcessEnv;
+  readonly say?: (line: string) => void;
+  readonly now?: Date;
+  /** Cut this branch after the merge (with `what` for its BRANCH OPEN line). */
+  readonly next?: { readonly name: string; readonly what: string };
+  /** Runs `yarn check`, `yarn test` and the pin installs; tests inject a stub. */
+  readonly shell?: Shell;
+  readonly wait?: WaitOptions;
+  /** Version what the changesets compute (default true); false is `--no-version`. */
+  readonly version?: boolean;
+}
+
+export interface CeremonyResult {
+  readonly branch: string;
+  readonly pr: number;
+  readonly mergeCommit: string;
+  /** The steps this run did, in order (a resumed run lists only the rest). */
+  readonly steps: readonly string[];
+  readonly next?: string;
+}
+
+const STEPS = [
+  "announce",
+  "clean",
+  "pin",
+  "version",
+  "gate",
+  "pr",
+  "wait",
+  "finish",
+  "release",
+  "next",
+] as const;
+
+/**
+ * The release ceremony, whole (docs/run.md). Each step is recorded in `.git/vibes-flow-ceremony.json`
+ * when it succeeds; a refusal or failure stops with the record in place and a rerun resumes at the
+ * step that stopped. A record from another branch is refused, never overwritten.
+ */
+export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult {
+  const say = o.say ?? (() => {});
+  const shell = o.shell ?? realShell(o.env);
+  const now = o.now ?? new Date();
+  const here = currentBranch(root);
+  let record = readRecord(root);
+  if (!record) {
+    if (here === undefined || here === "main") throw new RefusalError(["on-main"]);
+    record = { branch: here, done: [], pinned: [], next: o.next };
+  } else if (here !== undefined && here !== "main" && here !== record.branch) {
+    throw new RefusalError(["ceremony-state"], `${record.branch}, but the tree is on ${here}`);
+  }
+  if (o.next && !record.next) record = { ...record, next: o.next };
+  const branch = record.branch;
+  const steps: string[] = [];
+  const save = (patch: Partial<CeremonyRecord>, step?: string) => {
+    record = { ...record!, ...patch, done: step ? [...record!.done, step] : record!.done };
+    writeRecord(root, record);
+    if (step) steps.push(step);
+  };
+  const todo = (step: string) => !record!.done.includes(step);
+
+  if (todo("announce")) {
+    if (!ceremonyOpen(openState(readEvents(root)), branch)) {
+      appendLine(root, ceremonyLine(branch, clockOf(now), 15), now);
+      const rel = `${LOG_DIR}/${dayOf(now)}.md`;
+      git(root, ["add", "--", rel]);
+      git(root, [
+        "commit",
+        "-q",
+        "-m",
+        `docs(devnotes): announce the ${branch} release ceremony`,
+        "--",
+        rel,
+      ]);
+      say(`announce: RELEASE CEREMONY ${branch} written and committed`);
+    } else say("announce: a RELEASE CEREMONY line is already open");
+    save({}, "announce");
+  }
+
+  if (todo("clean")) {
+    if (dirtyCount(root) > 0)
+      throw new RefusalError(["dirty-tree"], "commit with `vibes-flow commit --plan`, then rerun");
+    save({}, "clean");
+  }
+
+  if (todo("pin")) {
+    const hot = hotLinks(root);
+    if (hot.length === 0) say("pin: no hot cross-repo links");
+    else {
+      for (const line of pinAll(root, hot, shell)) say(`pin: ${line}`);
+      save({ pinned: hot });
+    }
+    save({}, "pin");
+  }
+
+  if (todo("version")) {
+    const plan = planVersions(root);
+    if (plan.length === 0) say("version: nothing pending");
+    else if (o.version === false)
+      say(
+        `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --no-version to version them)`,
+      );
+    else for (const line of applyVersions(root, plan)) say(`version: ${line}`);
+    save({}, "version");
+  }
+
+  if (todo("gate")) {
+    for (const args of [["check"], ["test"]]) {
+      const done = shell(root, "yarn", args);
+      if (done.status !== 0)
+        throw new RefusalError(["gate-failed"], `yarn ${args.join(" ")}:\n${tail(done.output)}`);
+      say(`gate: yarn ${args.join(" ")} passed`);
+    }
+    save({}, "gate");
+  }
+
+  if (todo("pr")) {
+    git(root, ["push", "-q", "-u", "origin", "HEAD", "--follow-tags"]);
+    const existing = readPr(root, branch, o.env);
+    if (existing.state.startsWith("open")) say(`pr: reusing #${existing.number}`);
+    else {
+      const what = openState(readEvents(root)).branches.find((b) => b.text === branch)?.what;
+      const subjects = (
+        tryGit(root, ["log", "--format=%s", "--reverse", "origin/main..HEAD"]) ?? ""
+      )
+        .split("\n")
+        .filter(Boolean);
+      const body = prBody(root, {
+        summary: what ?? branch,
+        changes: subjects.slice(0, 40),
+        validation: ["[x] `yarn check` and `yarn test` passed (run by `vibes-flow ceremony`)"],
+        artifacts: record.pinned.length
+          ? `Links pinned before the merge: ${record.pinned.map((p) => p.name).join(", ")}.`
+          : "None.",
+      });
+      const url = createPr(root, branch, what ?? subjects[0] ?? branch, body, o.env);
+      say(`pr: opened ${url}`);
+    }
+    save({}, "pr");
+  }
+
+  if (todo("wait")) {
+    const pr = waitForChecks(root, branch, { env: o.env, ...o.wait });
+    say(`wait: checks green on #${pr.number}`);
+    save({ pr: pr.number }, "wait");
+  }
+
+  if (todo("finish")) {
+    const r = finish(root, { env: o.env, now, say: (l) => say(`finish: ${l}`) });
+    save({ pr: r.pr, mergeCommit: r.mergeCommit }, "finish");
+  }
+
+  if (todo("release")) {
+    for (const line of releaseAfterMerge(root, { vars: o.env, say: () => {} }))
+      say(`release:${line}`);
+    save({}, "release");
+  }
+
+  let next: string | undefined;
+  if (todo("next")) {
+    if (record.next) {
+      const opened = openBranch(root, record.next.name, record.next.what, now);
+      next = opened.branch;
+      // The done line (carried from main) and the new BRANCH OPEN are the first commit.
+      const rel = `${LOG_DIR}/${dayOf(now)}.md`;
+      git(root, ["add", "--", rel]);
+      git(root, ["commit", "-q", "-m", `docs(devnotes): close ${branch}, open ${next}`, "--", rel]);
+      if (record.pinned.length)
+        for (const line of relinkAll(root, record.pinned, shell)) say(`relink: ${line}`);
+      git(root, ["push", "-q", "origin", "HEAD", "--follow-tags"]);
+      say(`next: ${next} opened; the done line and relinks are its first commits, pushed`);
+    } else
+      say(
+        "next: no --next; the done line is uncommitted on main, and the next `vibes-flow branch` carries it",
+      );
+    save({}, "next");
+  }
+
+  const result = { branch, pr: record.pr!, mergeCommit: record.mergeCommit!, steps, next };
+  clearRecord(root);
+  return result;
+}
+
+export { STEPS };

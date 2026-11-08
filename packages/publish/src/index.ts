@@ -22,7 +22,7 @@ export { BUMP_BY_TYPE, bumpOf, effectiveBump, highest, nextVersion } from "./pol
 export type { Bump } from "./policy.ts";
 export { deleteMergedBranch, mergePullRequest, onRemote } from "./merge.ts";
 export type { MergeOptions } from "./merge.ts";
-export { release } from "./release.ts";
+export { release, releaseAfterMerge } from "./release.ts";
 export { MAIN, releaseFacts } from "./release-facts.ts";
 export type { Gate, ReleaseFacts } from "./release-facts.ts";
 export type { ReleaseOptions } from "./release.ts";
