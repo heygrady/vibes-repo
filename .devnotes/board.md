@@ -16,6 +16,7 @@ None open.
 | --- | --- |
 | [261107-standards-publish-tools](tickets/open/261107-standards-publish-tools.md) | Publish code-rules, pkg-doctor, vibes-hooks, vibes-publish, vibes-config to GitHub Packages (private); owner go-ahead and names; blocks the stock-vibes merge |
 | [261107-standards-code-rules-file-bytes](tickets/open/261107-standards-code-rules-file-bytes.md) | code-rules rule for files over a byte limit (stock-vibes' 1 MB gate), lockfiles and `.yarn/releases` exempt |
+| [261107-standards-github-mode-for-vibes-repos](tickets/open/261107-standards-github-mode-for-vibes-repos.md) | Move vibes-repo and vibes-model to GitHub mode: PRs to `main`, customers pin versions instead of hotlinking; first trial PR from disk-upkeep |
 | [261107-standards-tecmo-disk-burndown](tickets/open/261107-standards-tecmo-disk-burndown.md) | tecmo disk burndown: `docs/storage.md` designations, about 18 GB expirable scratch and research, leak fixes, duplicate caches (for tecmo's agent) |
 
 ## adoption
