@@ -90,8 +90,11 @@ upload). Merge the version PR when a human is around to watch the run.
 
 **The version PR's own CI.** GitHub does not start workflows for a PR opened with the
 workflow's `GITHUB_TOKEN`, so the changesets action's "version packages" PR shows no checks.
-**Merge it with the ruleset bypass** (`gh pr merge <n> --merge --admin`; the `main` ruleset lets
-the Write and Admin roles bypass). It only changes versions and changelogs, and `main` already
+**Merge it with the ruleset bypass**: the "bypass rules" checkbox on the merge button, or
+`gh pr merge <n> --merge --admin` (the `main` ruleset lets the Write and Admin roles bypass).
+This only arises where `main` requires CI (stock-vibes); blog and hexagonoids require no checks,
+so their version PRs merge with the plain button, and neat-js (beachball) has no version PR.
+It only changes versions and changelogs, and `main` already
 passed CI. That is the one exception, and it saves a token (owner, 2026-11-07: "barely
 different than granting a token to do it"). A repo that wants checks on it anyway gives the
 action a GitHub App token instead.
