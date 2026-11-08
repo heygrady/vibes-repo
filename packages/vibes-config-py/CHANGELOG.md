@@ -1,8 +1,8 @@
----
-"vibes-config": minor
----
+# vibes-config
 
-Commits to packages/vibes-config-py since the start, kept by vibes-publish:
+## 0.1.0 (2026-11-07)
+
+### Features
 
 - feat(vibes-config-py): mirror the leased and disabled environments (e18f00b)
 - feat(vibes-config-py): add the Python vibes config package (60f1144)
