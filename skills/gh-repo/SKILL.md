@@ -55,10 +55,17 @@ Report it as a short table: each line ok, or what is off and the change you prop
   owner's classic token with `write:packages` (publish skill, the github stage).
 - **Visibility** follows the repo the package names in `repository`; a private repo gives a
   private package. Toolchain `references/sharing.md` has the manifest.
-- **Another repo's CI installing it:** either the package grants that repo Actions access
-  (package settings, Manage Actions access: web UI only, there is no API), so the consumer's
-  `GITHUB_TOKEN` works; or the consumer keeps a repo secret with a `read:packages` classic
-  token. Prefer the grant: no personal token to rotate.
+- **Another repo's CI installing it:** the consumer keeps a repo secret `HEYGRADY_TOKEN`, a
+  classic token with `read:packages` only, and its workflow sets
+  `YARN_NPM_AUTH_TOKEN: ${{ secrets.HEYGRADY_TOKEN }}` for installs (tone-studio, stock-vibes).
+  One secret covers every package; it expires, so the consumer's docs say how to renew it. The
+  alternative, a per-package Actions grant (package settings, web UI only), is not used.
+- **A repo that both installs another repo's packages and publishes its own** sets the secret
+  for the job and overrides `YARN_NPM_AUTH_TOKEN` with `GITHUB_TOKEN` on the publish step
+  (stock-vibes' `release.yml`).
+- **Publishing a hot-branch repo's packages** (vibes-repo): `.github/workflows/publish.yml` on
+  pushed `<folder>@<version>` tags or `gh workflow run publish.yml`, with `GITHUB_TOKEN`. The
+  owner's Mac token stays read-only.
 - **A collaborator installing it:** read access to the owner repo, and their own classic
   `read:packages` token in their `~/.yarnrc.yml`.
 
