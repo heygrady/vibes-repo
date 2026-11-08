@@ -63,7 +63,7 @@ export function libraryFields(
       : {}),
     files: ["dist", "src"],
     publishConfig: {
-      ...(bin ? { bin: `./dist/cli.js` } : {}),
+      ...(bin ? { bin: { [ctx.leaf]: "./dist/cli.js" } } : {}),
       exports: { ".": { types: "./dist/index.d.ts", default: "./dist/index.js" } },
       access: "restricted",
       registry: REGISTRY,

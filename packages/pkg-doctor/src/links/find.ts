@@ -16,6 +16,7 @@ export const STANDARD_ROOT = findStandardRoot(dirname(fileURLToPath(import.meta.
 /** The standard's own tools: pinned from GitHub Packages in a GitHub-mode repo, never listed. */
 export const STANDARD_PACKAGES: readonly string[] = [
   "@heygrady/code-rules",
+  "@heygrady/flow",
   "@heygrady/git-hooks",
   "@heygrady/pkg-doctor",
   "@heygrady/publish",

@@ -47,6 +47,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@heygrady/flow@workspace:*, @heygrady/flow@workspace:packages/flow":
+  version: 0.0.0-use.local
+  resolution: "@heygrady/flow@workspace:packages/flow"
+  dependencies:
+    "@heygrady/pkg-doctor": "workspace:*"
+    "@heygrady/publish": "workspace:*"
+    gunshi: "npm:^0.37.3"
+  bin:
+    vibes-flow: ./src/cli.ts
+  languageName: unknown
+  linkType: soft
+
 "@heygrady/git-hooks@workspace:*, @heygrady/git-hooks@workspace:packages/git-hooks":
   version: 0.0.0-use.local
   resolution: "@heygrady/git-hooks@workspace:packages/git-hooks"
@@ -92,6 +104,7 @@ __metadata:
   resolution: "@heygrady/vibes-repo@workspace:."
   dependencies:
     "@heygrady/code-rules": "workspace:*"
+    "@heygrady/flow": "workspace:*"
     "@heygrady/git-hooks": "workspace:*"
     "@heygrady/pkg-doctor": "workspace:*"
     "@heygrady/publish": "workspace:*"

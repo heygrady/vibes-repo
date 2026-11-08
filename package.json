@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@heygrady/code-rules": "workspace:*",
+    "@heygrady/flow": "workspace:*",
     "@heygrady/git-hooks": "workspace:*",
     "@heygrady/pkg-doctor": "workspace:*",
     "@heygrady/publish": "workspace:*",

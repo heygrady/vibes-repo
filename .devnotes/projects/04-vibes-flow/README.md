@@ -17,6 +17,40 @@ context. With the policy in one tool, the owner allows one command once (a
 `Bash(yarn vibes-flow:*)` rule), and the tool carries the rules: never `--admin`, red CI or a known
 snag holds the merge, merged branches are deleted, links never land on `main`.
 
+## The principle: script the ceremony, keep the model for judgment
+
+Owner, 2026-11-08 (on approving the name): "We need to be aware where our skills are chaining
+together tools that could be fully scripted without any interference. Once the haiku commit agent
+has it ready to commit, the rest of the process can happen automatically. And the skill documents
+the rest of the policy for how to handle the edge cases and pitfalls we know about." And: "the
+release agent only needs to say they want to release a fully green pr. That should happen 100% on
+script with no need for anything, through to being dumped off on a fresh main with all of the
+branch retention taken care of. Then the whole thing starts again."
+
+The old `quick` tools tried to keep the model out of the loop or clamp it down. Here, skills
+string the tools together, and the model works only where judgment is needed:
+- writing commit messages and grouping changes;
+- PR text beyond the template;
+- snags: a red check, a release warning, an edge case the skill describes.
+
+Everything between those points is one command. A step that an agent drives by hand, with no
+judgment in it, is a bug in this tool.
+
+## Incubate, then promote
+
+Owner: "we're after incubating in place and promoting when we understand the domain better ...
+we might find that flow's suite of commands is a rolled up promise that's delivered by several
+sub-domains. Like the publish commands." So flow is one package with a stable CLI and its
+sub-domains as features (the features doctrine, `code-organization`):
+- `features/branch`: open, join, BRANCH OPEN;
+- `features/commit`: the plan and apply around commit-everything;
+- `features/finish`: the PR finish, meaning the gate, merge, branch retention and resync;
+- `features/ceremony`: ordering, log lines, holds, resume.
+
+A feature is promoted to its own package once another package needs it or its boundary is clear.
+Whether finish should take over `vibes-publish release`'s GitHub stage is the open boundary
+question. It waits until pass 4 shows the seam; the dependency graph decides, not a guess now.
+
 ## What we rescue
 
 [survey.md](survey.md) covers the owner's earlier `quick` tools (Rust, abandoned mid-refactor
@@ -71,15 +105,15 @@ small parser is the "is a ceremony open" query.
 Each pass is a PR to vibes-repo, merged when green (the merge rule), with docs and tests in the
 same pass.
 
-1. **The spec and the package.**
+1. [x] **The spec and the package.** (done 2026-11-08, `feat/flow`)
    - `yarn pkg-doctor new ts-cli packages/flow`.
    - `docs/run.md`, with the commands and policies above as the spec.
    - The log-line parser and writer (`log.ts`), with tests.
-2. **`status`.** Read only: git, `gh pr view` through a small `gh` adapter, the log parser,
+2. [x] **`status`.** (done 2026-11-08, `feat/flow`) Read only: git, `gh pr view` through a small `gh` adapter, the log parser,
    `pkg-doctor` links through its library. The PR state machine and the typed refusals land here.
-3. **`branch`:** open or join, BRANCH OPEN, a `<type>/<slug>` validator, push `-u`. Tests on temp
+3. [x] **`branch`:** (done 2026-11-08) open or join, BRANCH OPEN, a `<type>/<slug>` validator, push `-u`. Tests on temp
    repos with a bare remote.
-4. **The merge gate and the clean-up.**
+4. [x] **The merge gate and the clean-up.** (done 2026-11-08, as `vibes-flow finish`)
    - Pull the merge, delete and resync steps out of publish's `release.ts` into its library
      (publish keeps the stage).
    - flow's gate: green, no hold, no links, never `--admin`.
@@ -111,9 +145,32 @@ same pass.
 - [ ] A merged branch never survives a ceremony (verified on origin).
 - [ ] The work-loop skill's GitHub mode names the commands, and the policies are in code with tests.
 
-## Open (the owner's call; the plan proceeds on the recommendations)
+## Decided
 
-- **The name:** `vibes-flow` (recommended: one verb per flow, named like `vibes-publish` and
-  `vibes-hooks`), or `quick` for continuity with the earlier tool.
-- **Whether flow should eventually absorb `vibes-publish release`'s GitHub stage** (flow owns PRs,
-  publish owns versions and destinations). The recommendation is yes, after pass 4 shows the seam.
+- **The name**, 2026-11-08: "Flow approved". `@heygrady/flow`, bin `vibes-flow`, in vibes-repo for
+  now (incubating).
+- **The publish boundary:** delayed on purpose (above, "Incubate, then promote").
+
+## The target loop
+
+1. The coding agent runs `vibes-flow branch` (open or join).
+2. Work.
+3. The commit agent writes messages over `vibes-flow commit --plan` and runs `--apply`.
+4. The release agent says release with `vibes-flow ceremony --next <branch>`, and the script takes
+   it to a fresh `main` and the next branch.
+5. The model is called back only for a red check, a warning or a hold.
+
+## Findings: the publish boundary (pass 4)
+
+`vibes-publish release`'s GitHub stage had the merge, resync and branch delete inline in
+`prPath`. The seam was clean: `mergePullRequest(root, pr)` (gh merge `--merge`, switch to main, pull
+`--ff-only`) and `deleteMergedBranch(root, branch)` (`branch -d`, `push --delete`, `ls-remote`
+verification, `fetch --prune`) now live in publish's `src/merge.ts`, exported, and both
+`release` and `vibes-flow finish` call them. Release now also deletes the branch on origin, which
+it never did (the "left behind" bug). What stays in publish: version, tags, destinations and the
+CI wait. What flow owns: the gate, holds and log lines. So the boundary question
+looks like this: publish owns "how a PR merges and a branch is cleaned up" as a library
+function; flow owns "whether it may". Flow depends on publish, not the reverse. `release`
+still waits for CI itself and flow's `finish` expects a green PR, so a ceremony (pass 5) runs
+flow's gate and `finish`, then publish's tag and destination stages; whether `release` should
+drop its own PR path afterwards is still the owner's call.

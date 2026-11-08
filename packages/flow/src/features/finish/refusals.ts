@@ -1,0 +1,93 @@
+/**
+ * The typed refusals of the finish flow, as data. A command that refuses prints
+ * `vibes-flow: refused (<id>): <message>. Fix: <fix>` and exits 1; `status` lists the ones
+ * that would apply. Later passes raise them; this is their one home.
+ */
+export interface Refusal {
+  readonly id: RefusalId;
+  /** What is wrong. */
+  readonly message: string;
+  /** What to do about it. */
+  readonly fix: string;
+}
+
+export type RefusalId =
+  | "on-main"
+  | "no-pr"
+  | "not-mergeable"
+  | "red-ci"
+  | "pending-ci"
+  | "hold"
+  | "links"
+  | "dirty-tree"
+  | "unpushed"
+  | "admin"
+  | "branch-exists"
+  | "no-hold";
+
+export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
+  "on-main": {
+    id: "on-main",
+    message: "the tree is on main (or a detached HEAD); main only moves by a merged PR",
+    fix: 'open a feature branch: vibes-flow branch <type>/<slug> "<what>"',
+  },
+  "no-pr": {
+    id: "no-pr",
+    message: "this branch has no open pull request",
+    fix: "run vibes-flow ceremony, which pushes the branch and opens the PR",
+  },
+  "not-mergeable": {
+    id: "not-mergeable",
+    message: "GitHub says the PR cannot merge cleanly (conflicts with main)",
+    fix: "merge origin/main into the branch, resolve, commit and push; never force-push",
+  },
+  "red-ci": {
+    id: "red-ci",
+    message: "a required check is red; red CI blocks the merge",
+    fix: "fix the cause on the branch and push; the merge goes ahead when the checks are green",
+  },
+  "pending-ci": {
+    id: "pending-ci",
+    message: "checks are still running",
+    fix: "wait for CI; rerun when the checks finish",
+  },
+  hold: {
+    id: "hold",
+    message: "a HOLD line in today's log is open; a known snag blocks the merge",
+    fix: 'fix the snag, then vibes-flow unhold "<snag>" (or add a HOLD cleared line)',
+  },
+  links: {
+    id: "links",
+    message: "a cross-repo link is still hot; links never land on main",
+    fix: "pin it: yarn pkg-doctor links, then yarn pkg-doctor pin <name>",
+  },
+  "dirty-tree": {
+    id: "dirty-tree",
+    message: "the tree has uncommitted changes",
+    fix: "commit them (the commit-everything skill) and run again",
+  },
+  unpushed: {
+    id: "unpushed",
+    message: "commits on this branch are not on origin",
+    fix: "git push origin HEAD --follow-tags",
+  },
+  "branch-exists": {
+    id: "branch-exists",
+    message: "a branch with that name already exists locally",
+    fix: "pick another <type>/<slug>, or switch to the existing branch by hand if it is yours",
+  },
+  "no-hold": {
+    id: "no-hold",
+    message: "no open hold has that snag text",
+    fix: "run vibes-flow status to see the open holds, and pass the snag text exactly",
+  },
+  admin: {
+    id: "admin",
+    message: "a merge was asked to bypass the rules (--admin); flow never does",
+    fix: "make the PR green and unheld; there is no override",
+  },
+};
+
+export function formatRefusal(r: Refusal): string {
+  return `refused (${r.id}): ${r.message}. Fix: ${r.fix}`;
+}
