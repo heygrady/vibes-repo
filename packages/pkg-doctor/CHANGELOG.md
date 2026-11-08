@@ -1,19 +1,15 @@
----
-"@heygrady/pkg-doctor": minor
----
+# @heygrady/pkg-doctor
 
-Commits to packages/pkg-doctor since the start, kept by vibes-publish:
+## 0.1.0 (2026-11-07)
 
-- fix(pkg-doctor): find vibes-repo by name and never list the pinned standard tools (c6eb2de)
-- fix(pkg-doctor): keep lock checks to the workspace's own deps (08fa9dc)
+### Features
+
 - feat(pkg-doctor): check package dependency ownership (dcb1e57)
 - feat(pkg-doctor): make a missing vibes.json an error in adopted repos (732a69e)
 - feat(pkg-doctor): add a rename command for cross-repo links (9547b18)
 - feat(pkg-doctor): add vibes config rules and docs (4acd495)
 - feat(pkg-doctor): add cross-repo link, pin and links commands (94d8c13)
-- fix(pkg-doctor): prune and node rule updates (eacd5b8)
 - feat(pkg-doctor): add new-repo command (f9442ff)
-- fix(pkg-doctor): tests layout, deno and node rules, and their docs (18f4557)
 - feat(pkg-doctor): fix --rule and a root [project] for uv registration (81a98c2)
 - feat(pkg-doctor): list what's here in generated READMEs (e224dc6)
 - feat(pkg-doctor): deno-only warning replaces deno-workspace and deno-exports (c018231)
@@ -25,3 +21,10 @@ Commits to packages/pkg-doctor since the start, kept by vibes-publish:
 - feat(pkg-doctor): add new --dry-run and --list; fix CLI flag parsing (2e0a470)
 - feat(pkg-doctor): warn on missing docs/ and scaffold docs in new workspaces (4a23847)
 - feat(pkg-doctor): add workspace policy checker with check, fix and new (ece0ba2)
+
+### Fixes
+
+- fix(pkg-doctor): find vibes-repo by name and never list the pinned standard tools (c6eb2de)
+- fix(pkg-doctor): keep lock checks to the workspace's own deps (08fa9dc)
+- fix(pkg-doctor): prune and node rule updates (eacd5b8)
+- fix(pkg-doctor): tests layout, deno and node rules, and their docs (18f4557)
