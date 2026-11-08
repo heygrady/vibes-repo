@@ -63,7 +63,7 @@ from `vibes.json` `publish` and `apps` (toolchain `references/vibes-config.md`) 
 | Stage | Runs when | Steps (each `run` or `no-op: <reason>`) |
 | --- | --- | --- |
 | **local** | always | fully committed (else it refuses); build (the root `build` script, if any); branch (a non-main branch is merged into `main`, unless it goes through a PR); tags (untagged versions); finish (the merged branch deleted) when there is no GitHub stage |
-| **github** | an upstream: `publish.remote` (default `origin`) is not `none` and exists in git, and `publish.push` is not false (default true; `--push`/`--no-push` for one run) | on `main`: push HEAD and tags; wait for CI (`gh run watch` on the pushed commit's runs, only with `.github/workflows`); registry (`release:destinations`, with `strategy: "registry"`); resync `main` (`pull --ff-only`); finish the merged branch. From a branch with `publish.prs: true`: push it, open or reuse its PR, wait for its checks, merge with a merge commit, resync `main`, delete the branch |
+| **github** | an upstream: `publish.remote` (default `origin`) is not `none` and exists in git, and `publish.push` is not false (default true; `--push`/`--no-push` for one run) | on `main`: push HEAD and tags; wait for CI (`gh run watch` on the pushed commit's runs, only with `.github/workflows`); registry (`release:destinations`, with `strategy: "registry"`); resync `main` (`pull --ff-only`); finish the merged branch. From a branch with `publish.prs: true`: refuse if it holds a link to another repo (pin first), push it, open or reuse its PR, wait for its checks, merge with a merge commit, resync `main`, delete the branch, then tag the version commits that rode in the PR (`vibes-publish version` on the branch), push those tags and run the registry step unless a workflow on pushed tags does |
 | **web host** | an app in `vibes.json` `apps` with a host, the github stage ran, and the repo has workflows | nothing locally: CI deploys (the blog deploys www.heygrady.com to Firebase this way), and the github stage's CI wait covers it |
 
 So: **no upstream** is a local build, branch finishing and tags. **An upstream** adds push,
@@ -71,6 +71,8 @@ wait for CI, resync and finish. **A web host** is deployed by CI. `publish.remot
 opts a repo out of GitHub fully, even with a remote (by default repos use GitHub for backup and
 orchestration). In CI (the changesets action) the waits and the resync are no-ops: it does not
 wait on itself. A red CI run stops the release after the push, with `gh`'s message.
+
+**Shared hot PR branch** (work-loop `references/github-mode.md`): the ceremony runs `version` on the branch, then `release`; the changesets action below is optional there.
 
 **GitHub mode** (PR repos) keeps the changesets action on `main`; the workflow is in vibes-repo
 `packages/publish/docs/release.md`: `vibes-publish changeset`, then `changesets/action` with

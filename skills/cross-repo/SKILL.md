@@ -36,6 +36,11 @@ This skill is the policy and the workflow around them.
 - **Pin** (`pkg-doctor pin <name>`) is the default way to take another repo's package, on
   local as everywhere: you get the published tag, and the owner's branch can move without
   moving you. Bump with `--tag` when you want the new version.
+- **Because GitHub is the registry for both languages** (GitHub Packages for TS, git tags for
+  Python; all private), a fresh clone or worktree resolves to the pinned published versions by
+  default and only gets live code from another checkout when it chooses to hot-link
+  (`pkg-doctor link`). Pinned is the default; linking is a choice (owner, 2026-11-08: "worktrees
+  naturally get pinned externals unless they hot link").
 - **Link** (`pkg-doctor link <path>`) is an opt-in for active development: a hot local
   integration while both sides are moving. No ticket or ceremony to opt in, and no hard guard:
   `pkg-doctor` lists each link as a `cross-repo-link` warning, so the way back to the pin

@@ -20,7 +20,7 @@ not a request for permission.
 - **Notes may skip the PR.** A ticket filed, a log line, nothing else: push it straight to
   `main` if the repo allows it, or let it ride with the next PR. Never open a PR only to update
   a ticket.
-- **A worktree when the main checkout is someone else's branch:**
+- **A worktree when the main checkout is someone else's branch (or see the shared hot PR branch below):**
   `git worktree add ../<repo>.<slug> -b <type>/<slug>`, then `yarn`, `uv sync` and
   `yarn vibes-hooks install` there (it sets the hooks for that worktree only). Inside the
   branch the hot-branch rules hold: several agents may share it, so `git add` and `git commit`,
@@ -30,6 +30,78 @@ not a request for permission.
 - **`main` never depends on a link to another repo**: CI and the other humans cannot resolve
   it. Needing a link is a reason for a branch; it merges once the linked package is published
   and pinned (`cross-repo` skill).
+
+## The shared hot PR branch (the variant for repos where several agents share one tree)
+
+Owner, 2026-11-08: "We should feel comfortable releasing ... follow normal PR process in those
+repos. We will have multiple agents active ... Does its work, with proper tickets, commits if it
+pleases, and moves on. The agent working on the feature reaches a milestone and starts the
+release ceremony. Other agents see that and respect it. It's all fine and we never worry about
+blending commits in this way." And: "a fat-PR, hot branch strategy where both are working along
+and commits are happening like a hot local branch. Then one agent has a milestone. We pause and
+coordinate. Then we do the release ceremony, which recycles the branch and updates main, then
+we launch the next PR branch."
+
+The default above (one branch per session, a worktree when the tree is someone else's) is for
+repos where sessions rarely overlap. In a repo where several agents share the main tree, use
+this instead; the hot-branch rules of the work loop (step 1a) hold on the PR branch.
+
+**Opting in:** `vibes.json` `publish.prs: true` and one line in `AGENTS.md`: "GitHub mode,
+shared hot PR branch: `main` only by merged PR (work-loop `references/github-mode.md`)." Without
+both, the repo keeps the plain hot branch on `main`.
+
+### While the branch is open
+
+- **One shared feature branch**, `<type>/<slug>` named for the feature that opened it
+  (`feat/github-release-workflow`), is checked out **in the main tree**. Its PR is opened at the
+  ceremony (or earlier as a draft, if another human wants to watch).
+- **Look before you branch.** `git branch --show-current` and `git branch --list '*/*'`. If the
+  tree is on a feature branch, you are on it: your edits are welcome there, with your own ticket,
+  log line and commits (`git add`, `git commit`). You never switch, stash, reset or open a
+  worktree, and you do not open a second branch for your edit. The branch name is the feature's,
+  not a claim on the tree; the ticket says what your work is.
+- **Tickets and notes ride on the branch.** `main` lagging is fine.
+- **Cross-repo links stay in use** while developing (`pkg-doctor link`, cross-repo skill); a
+  `cross-repo-link` warning is only the reminder to pin before the merge. Since GitHub is the
+  registry for both languages (GitHub Packages for TS, `<folder>@<version>` git tags for
+  Python), a fresh clone or worktree resolves to the pinned published versions by default and
+  only gets another checkout's live code when it chooses to hot-link (owner, 2026-11-08: "worktrees
+  naturally get pinned externals unless they hot link").
+
+### The release ceremony
+
+The agent whose work reaches a milestone (a version to hand to a consumer, or the feature done)
+starts it. It is a repo job:
+
+1. **Announce** in today's log: `- RELEASE CEREMONY: <branch>, HH:MM, about N min.` Any agent
+   that sees an open ceremony line (no done line) reaches a green commit and **holds**: no new
+   edits on the branch until the done line. A quick fix to something the ceremony itself needs
+   goes to the ceremony's agent as a ticket line.
+2. **Board upkeep**, then a **commit pass** (the whole tree, everyone's changes).
+3. **Pin** every cross-repo link: `yarn pkg-doctor links`, then `yarn pkg-doctor pin <name>` for
+   each, commit as `chore(repo): pin <name>`. `main` never holds a link; `vibes-publish release`
+   refuses a PR branch that does. football-scans' ticket `261108-release-branch-ci-publishing`,
+   "Links to other repos", is the worked example.
+4. **Version**, when something is ready to hand out: `yarn vibes-publish version` on the branch
+   (the `chore(version)` commits ride in the PR; the tags are made after the merge).
+5. **PR description** from the template, `yarn check` and `yarn test` green locally.
+6. **`yarn vibes-publish release`**: push, open or reuse the PR, wait for its checks, merge with a
+   merge commit, switch the tree to the new `main` and pull, delete the branch, tag the merged
+   version commits, push the tags and run the registry step (or leave it to a workflow on pushed
+   tags). Red CI: fix the cause on the branch and run it again. By hand, the commands under
+   Finish below do the same.
+7. **Recycle.** The tree is on the new `main`. The ceremony agent logs
+   `- RELEASE CEREMONY done: <branch> -> main (<tags>)`, and the next feature branch is opened
+   from `main` (`git switch -c <type>/<slug>`) by whoever has the next change; **re-link** what
+   is hot (`pkg-doctor link`). Agents holding resume on it.
+
+CI that fails because of something outside the repo (a missing secret) is documented in the PR
+and the ticket and does not block holding agents longer than the ceremony.
+
+Why the version commits ride in the PR rather than a separate changesets "version packages" PR:
+the ceremony already has every other agent holding at a green commit, and one PR is one CI run.
+A repo with several humans on `main` may still run the changesets action (`release.md` in
+`publish`'s docs); both work.
 
 ## Issues and live coordination
 
