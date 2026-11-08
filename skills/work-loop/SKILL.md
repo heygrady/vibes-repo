@@ -76,7 +76,11 @@ Conventions for tickets, tracks, board, log and projects: [references/devnotes.m
 ## 1a. The hot branch
 
 Everyone works on the **hot branch**: the one branch checked out in the main tree, shared by every
-agent. It is `main` unless the repo's `AGENTS.md` names another. When it is cut, merged to `main`
+agent. **The baseline in every repo, GitHub or local-only, is a feature-branch hot branch
+(`<type>/<slug>`, `vibes-flow branch`), with `main` moving only by merge**: a merged PR in GitHub
+mode, a local `--no-ff` merge at the release ceremony in a local-only repo. The pre-push guard
+(`vibes-hooks`) refuses a push to `main` by default. A repo that still works on `main` adopts this
+at its next ceremony. When it is cut, merged to `main`
 and pushed is agreed and scheduled like any job, and noted in the log. Your track and ticket are
 your branch.
 
@@ -96,7 +100,7 @@ your branch.
 - **Worktree** only for the exceptional change that cannot land in small green passes:
   `git worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in
   step 6.
-- **GitHub mode** (branches, PR, CI, merge on green) only in repos that opt in (`vibes.json`
+- **GitHub mode** (PR, CI, merge on green) in repos that opt in (`vibes.json`
   `publish.prs` and a line in `AGENTS.md`): [references/github-mode.md](references/github-mode.md).
   Where `vibes-flow` is linked (`yarn vibes-flow status`), it carries the branch and ceremony
   steps: `vibes-flow status` to look, `vibes-flow branch <type>/<slug> "<what>"` to open or join

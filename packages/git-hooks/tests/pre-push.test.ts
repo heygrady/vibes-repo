@@ -26,8 +26,12 @@ describe("prePush", () => {
     expect(prePush(line("refs/tags/main"), ["main"]).exitCode).toBe(0);
   });
 
-  it("does nothing without protectedBranches", () => {
-    expect(prePush(line("refs/heads/main"), [])).toEqual({ lines: [], exitCode: 0 });
+  it("an explicit empty list opts out and says so once, only for a push to main", () => {
+    const out = prePush(line("refs/heads/main") + line("refs/heads/main"), []);
+    expect(out.exitCode).toBe(0);
+    expect(out.lines).toHaveLength(1);
+    expect(out.lines[0]).toContain("opted out");
+    expect(prePush(line("refs/heads/feat/x"), [])).toEqual({ lines: [], exitCode: 0 });
   });
 });
 
@@ -41,7 +45,11 @@ describe("pre-push as a program", () => {
         input,
         encoding: "utf8",
       }).status;
-    expect(run(line("refs/heads/main"))).toBe(0); // no config: free
+    expect(run(line("refs/heads/main"))).toBe(1); // no config: main is protected by default
+    writeFileSync(join(root, "vibes-hooks.json"), '{"protectedBranches":["main","release"]}');
+    expect(run(line("refs/heads/release"))).toBe(1);
+    writeFileSync(join(root, "vibes-hooks.json"), '{"protectedBranches":[]}');
+    expect(run(line("refs/heads/main"))).toBe(0); // explicit opt-out
     writeFileSync(join(root, "vibes-hooks.json"), '{"protectedBranches":["main"]}');
     expect(run(line("refs/heads/main"))).toBe(1);
     expect(run(line("refs/heads/feat/x"))).toBe(0);

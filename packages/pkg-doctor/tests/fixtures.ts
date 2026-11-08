@@ -10,10 +10,17 @@ export const VIBES_JSON = JSON.stringify({
   environments: { local: {}, ci: {} },
 });
 
+/** The pre-push hook `vibes-hooks install` writes; every fixture repo has it unless it says otherwise. */
+const PRE_PUSH = "#!/bin/sh\n# vibes-hooks\nexec yarn vibes-hooks pre-push\n";
+
 /** A throwaway repo with the given files (path -> contents; `null` leaves a default file out). */
 export function repo(files: Record<string, string | null>): string {
   const root = mkdtempSync(join(tmpdir(), "pkg-doctor-"));
-  for (const [path, text] of Object.entries({ "vibes.json": VIBES_JSON, ...files })) {
+  for (const [path, text] of Object.entries({
+    "vibes.json": VIBES_JSON,
+    ".githooks/pre-push": PRE_PUSH,
+    ...files,
+  })) {
     if (text === null) continue;
     mkdirSync(join(root, path, ".."), { recursive: true });
     writeFileSync(join(root, path), text);

@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.7.0 (2026-11-08)
+
+### Features
+
+- feat(pkg-doctor): gh protect, pre-push hook rule (5099adf)
+
 ## 0.6.0 (2026-11-08)
 
 ### Features

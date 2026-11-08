@@ -54,18 +54,18 @@ describe("finish", () => {
     ];
   };
 
-  it("refuses red CI, pending CI, a conflict and no PR, merging nothing", () => {
-    const { root } = ready();
-    refuse(
-      root,
+  it.each([
+    [
+      "red CI",
       { ...green, statusCheckRollup: [{ status: "COMPLETED", conclusion: "FAILURE" }] },
       /red-ci/,
-    );
-    expect(
-      refuse(root, { ...green, statusCheckRollup: [{ status: "QUEUED" }] }, /pending-ci/),
-    ).toEqual([]);
-    expect(refuse(root, { ...green, mergeable: "CONFLICTING" }, /not-mergeable/)).toEqual([]);
-    expect(refuse(root, undefined, /no-pr/)).toEqual([]);
+    ],
+    ["pending CI", { ...green, statusCheckRollup: [{ status: "QUEUED" }] }, /pending-ci/],
+    ["a conflict", { ...green, mergeable: "CONFLICTING" }, /not-mergeable/],
+    ["no PR", undefined, /no-pr/],
+  ] as const)("refuses %s, merging nothing", (_what, pr, rule) => {
+    const { root } = ready();
+    expect(refuse(root, pr, rule)).toEqual([]);
   });
 
   it("refuses an open hold, a dirty tree, unpushed commits and a hot link", () => {

@@ -22,9 +22,15 @@ export interface HookConfig {
   readonly block: boolean;
   /** Regexes for staged paths that do not need the gates (docs). */
   readonly skip: readonly string[];
-  /** Branches that change only by merged PR: `pre-push` refuses a push to any of them. Off by default. */
+  /**
+   * Branches that change only by merged PR: `pre-push` refuses a push to any of them. `["main"]` by
+   * default in every repo; an explicit `[]` in `vibes-hooks.json` opts out.
+   */
   readonly protectedBranches: readonly string[];
 }
+
+/** The default branch is protected in every repo, `prs` or not (feature-branch ceremony is the baseline). */
+export const DEFAULT_PROTECTED: readonly string[] = ["main"];
 
 const JS_LIKE = String.raw`\.(c|m)?[jt]sx?$|\.jsonc?$|\.css$`;
 
@@ -61,7 +67,7 @@ export function loadConfig(root: string): HookConfig {
     timeoutSeconds: 60,
     block: false,
     skip: [String.raw`\.md$`, String.raw`^\.devnotes/`],
-    protectedBranches: [],
+    protectedBranches: DEFAULT_PROTECTED,
   };
   const path = join(root, "vibes-hooks.json");
   if (!existsSync(path)) return defaults;

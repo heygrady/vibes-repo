@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.3.0 (2026-11-08)
+
+### Features
+
+- feat(git-hooks): protect main by default in every repo (650b92f)
+
 ## 0.2.0 (2026-11-08)
 
 ### Features

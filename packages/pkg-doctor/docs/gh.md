@@ -25,7 +25,7 @@ approve. Secrets are listed by name; no token or value is read or printed.
 | `gh auth` | logged in; the token has `repo`, and `workflow` if the repo has workflows | both |
 | `registry token` | `yarn npm whoami --scope <owner>` works (Yarn's classic token, not gh's) | `publish.strategy` is `registry` |
 | `repo settings` | visibility matches `vibes.json`; merge commits only and delete-on-merge | the merge rules in GitHub mode |
-| `main ruleset` | active rulesets on `main` forbid deletion and force push (no PR rule: everyone who can push bypasses it) | both |
+| `main ruleset` | active rulesets on `main` forbid deletion and force push (the PR rule comes from `gh protect`) | both |
 | `required checks` | no `required_status_checks` rule on `main` (off policy: it blocks the version PR, whose CI never runs) | both |
 | `classic protection` | none (rulesets replace it) | both |
 | `actions` | default token `read`; Actions may create PRs when a workflow runs `changesets/action` | repos with workflows |
@@ -64,3 +64,20 @@ go-ahead. Dependabot's store and a list in `vibes.json` are not read yet (no suc
 Design goals (`tests/gh/secrets-bin.test.ts`): `security` and `gh` are stubs on PATH; the dry
 run never asks for a value; `--apply` sets only Keychain names and refuses the rest; the value
 appears in no captured stdout or stderr and in no `gh` argv.
+
+## The main ruleset (`pkg-doctor gh protect [<owner/repo>] [--apply]`, `src/gh/protect.ts`)
+
+Standard for every GitHub repo (owner, 2026-11-08: feature-branch ceremony is the baseline). The
+ruleset "main by PR only": target `branch`, include `~DEFAULT_BRANCH`, rules `deletion`,
+`non_fast_forward` and `pull_request` (0 approvals), **no bypass actors**, active. Never bypass it,
+never merge with `--admin`.
+
+- **Dry run (default):** reads `repos/<r>/rulesets` and says `in place`, `missing`, or `differs`
+  with what differs (bypass actors, rules, enforcement, coverage). Exit 1 when not in place.
+- **`--apply`:** `gh api -X POST repos/<r>/rulesets --input -` when absent; `-X PUT
+  repos/<r>/rulesets/<id>` when the same-named ruleset differs; nothing when it matches. The body
+  goes on stdin. Exit 1 if the API is unreadable or a write fails.
+
+Design goals (`tests/gh/protect.test.ts`, a stub `gh` on PATH): a dry run writes nothing; apply
+creates once with the exact body; a second apply is a no-op; a differing ruleset is updated, never
+duplicated; an unreadable API is a reported failure.

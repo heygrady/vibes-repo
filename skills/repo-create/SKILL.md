@@ -58,6 +58,10 @@ The report lists the lines that still name a dropped example or a removed script
 6. **Secrets.** A repo with CI finishes with `yarn pkg-doctor gh secrets` (dry run) then `--apply`
    once the repo is on GitHub: the Keychain secrets bin, the standard. Never paste secrets in the
    GitHub UI (`gh-repo` skill).
+6a. **Protect `main`.** On GitHub, `yarn pkg-doctor gh protect` (dry run) then `--apply`: the "main by
+   PR only" ruleset, standard for every GitHub repo. The repo works on a feature-branch hot branch
+   from the first commit on (`vibes-flow branch`), even if local-only; `main` moves only by merge
+   (the pre-push guard refuses a push to it).
 7. **Register it:** a Customers row in `~/projects/vibes-repo/docs/adopting.md` (repo, mode,
    date), committed in vibes-repo.
 

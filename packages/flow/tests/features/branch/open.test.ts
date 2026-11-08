@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
@@ -12,11 +13,26 @@ describe("branch names", () => {
   it("accepts <type>/<slug> with a conventional type and rejects the rest", () => {
     expect(branchNameProblem("feat/my-feature")).toBeUndefined();
     expect(branchNameProblem("chore/release-pkg-doctor")).toBeUndefined();
+    expect(branchNameProblem("chore/pkg-doctor-0.6")).toBeUndefined();
+    expect(branchNameProblem("chore/a..b")).toContain("slug");
+    expect(branchNameProblem("chore/a.")).toContain("slug");
     expect(branchNameProblem("feat")).toContain("not <type>/<slug>");
     expect(branchNameProblem("feat/a/b")).toContain("not <type>/<slug>");
     expect(branchNameProblem("wip/thing")).toContain("not a conventional type");
     expect(branchNameProblem("feat/My_Thing")).toContain("slug");
     expect(branchNameProblem("feat/")).toContain("slug");
+  });
+});
+
+describe("a bad slug at the command", () => {
+  it("exits 2 and names the rule, not bare usage", () => {
+    const out = spawnSync(
+      process.execPath,
+      [join(import.meta.dirname, "../../../src/cli.ts"), "branch", "feat/My_Thing", "x"],
+      { encoding: "utf8" },
+    );
+    expect(out.status).toBe(2);
+    expect(out.stderr).toContain('rule "slug:');
   });
 });
 

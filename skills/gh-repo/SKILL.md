@@ -20,10 +20,11 @@ Read-only. Run it when anything GitHub-side fails, and when a repo is set up or 
 yarn pkg-doctor gh          # a table: each row ok, or what is off and the fix to propose
 yarn pkg-doctor gh --json   # for programs; --repo owner/name from outside a clone
 yarn pkg-doctor gh secrets [owner/repo] [--apply]   # the Keychain secrets bin (below)
+yarn pkg-doctor gh protect [owner/repo] [--apply]   # the "main by PR only" ruleset (below)
 ```
 
 It checks gh auth and scopes, the registry token, merge settings, the `main` rulesets (a required
-status check is off policy, and no PR rule is expected), Actions permissions, every secret the
+status check is off policy), Actions permissions, every secret the
 workflows and `dependabot.yml` read, collaborators and packages; exit 1 when anything is off. The
 raw commands below are the fallback, and what each row runs. `R=heygrady/<repo>`.
 
@@ -90,7 +91,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 | Setting | GitHub mode (stock-vibes) | Backup only (vibes-repo, football-scans) |
 | --- | --- | --- |
 | Merge methods | merge commits only; delete branch on merge | defaults are fine |
-| `main` ruleset | no deletion, no force push; **no PR rule and no required status checks**: PRs and CI green are the work loop's policy. A PR rule binds no one (everyone who can push bypasses it, or notes could not go straight to `main`), and a required check blocks the version PR, whose CI never runs | no deletion, no force push (cheap insurance) |
+| `main` ruleset | **"main by PR only" in every repo, standard** (`pkg-doctor gh protect --apply`): target the default branch (`~DEFAULT_BRANCH`), no deletion, no force push, a PR with 0 approvals, **no bypass actors**, no required status checks (a required check blocks the version PR, whose CI never runs). Never bypass it, never `--admin` | same: backup-only repos on GitHub get it too |
 | Actions | default token `read`; allow Actions to create PRs (the changesets action opens one) | only if the repo has workflows |
 | Secrets | only what CI needs, named for their use | none |
 
@@ -127,3 +128,10 @@ lists what the repo needs (the `secrets.NAME` in its workflows) against the Keyc
 repo; `--apply` pipes each into `gh secret set` on stdin. Never paste a secret in the GitHub UI
 and never put a value in a command line. The first `--apply` per repo is the owner's go-ahead.
 See `packages/pkg-doctor/docs/gh.md`.
+
+## Protecting `main` (`pkg-doctor gh protect`)
+
+Owner, 2026-11-08: feature-branch ceremony is the baseline for every repo. `yarn pkg-doctor gh
+protect [owner/repo]` is a dry run that says whether the "main by PR only" ruleset exists or
+differs; `--apply` creates it (POST), or updates a same-named one (PUT), never a duplicate. Run it
+for every new GitHub repo, and once per existing one. Details: `packages/pkg-doctor/docs/gh.md`.

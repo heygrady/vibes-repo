@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
@@ -10,6 +10,13 @@ describe("install", () => {
     const root = tempRepo();
     expect(install(root).at(-1)).toBe("hooks installed: .githooks (core.hooksPath)");
     expect(sh(root, "config", "--get", "core.hooksPath")).toBe(".githooks");
+  });
+
+  it("writes every hook it runs, pre-push included", () => {
+    const root = tempRepo();
+    install(root);
+    for (const hook of ["pre-commit", "post-commit", "pre-push"])
+      expect(readFileSync(join(root, ".githooks", hook), "utf8")).toContain(`vibes-hooks ${hook}`);
   });
 
   it("sets the hooks for a linked worktree only, leaving the main checkout's alone", () => {
