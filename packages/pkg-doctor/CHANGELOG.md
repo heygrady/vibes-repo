@@ -1,5 +1,16 @@
 # @heygrady/pkg-doctor
 
+## 0.4.0 (2026-11-08)
+
+### Features
+
+- feat(pkg-doctor): show drift for pinned Python links in links (30fc977)
+
+### Fixes
+
+- fix(pkg-doctor): pin every member that links a Python package (b922359)
+- fix(pkg-doctor): new-repo scrubs prose naming scripts it removed from AGENTS.md (67c366a)
+
 ## 0.3.0 (2026-11-08)
 
 ### Notes
