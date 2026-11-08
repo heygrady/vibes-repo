@@ -105,11 +105,11 @@ small parser is the "is a ceremony open" query.
 Each pass is a PR to vibes-repo, merged when green (the merge rule), with docs and tests in the
 same pass.
 
-1. **The spec and the package.**
+1. [x] **The spec and the package.** (done 2026-11-08, `feat/flow`)
    - `yarn pkg-doctor new ts-cli packages/flow`.
    - `docs/run.md`, with the commands and policies above as the spec.
    - The log-line parser and writer (`log.ts`), with tests.
-2. **`status`.** Read only: git, `gh pr view` through a small `gh` adapter, the log parser,
+2. [x] **`status`.** (done 2026-11-08, `feat/flow`) Read only: git, `gh pr view` through a small `gh` adapter, the log parser,
    `pkg-doctor` links through its library. The PR state machine and the typed refusals land here.
 3. **`branch`:** open or join, BRANCH OPEN, a `<type>/<slug>` validator, push `-u`. Tests on temp
    repos with a bare remote.
