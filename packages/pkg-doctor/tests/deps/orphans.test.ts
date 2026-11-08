@@ -84,6 +84,12 @@ describe("pyOrphans", () => {
     ).toEqual(["undeclared numpy", "undeclared pyyaml", "unused requests"]);
   });
 
+  it("knows the modules Python 3.14 added to the standard library", () => {
+    const src =
+      "from compression import zstd\nimport annotationlib\nfrom string.templatelib import Template\n";
+    expect(py({ "src/alpha/a.py": src }, "[]")).toEqual([]);
+  });
+
   it("lets tests lean on the root's dev group, and skips their sibling helpers", () => {
     expect(
       py(
