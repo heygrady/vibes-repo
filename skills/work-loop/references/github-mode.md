@@ -98,6 +98,14 @@ starts it. It is a repo job:
    from `main` (`git switch -c <type>/<slug>`) by whoever has the next change; **re-link** what
    is hot (`pkg-doctor link`). Agents holding resume on it.
 
+**Merge without asking.** Owner, 2026-11-08: "do not pause merges like that. Trust the system.
+Merging is ok. If you are expecting a review or have some snags and red flags to report, then you
+know those hold the merge anyway. Don't propose a merge you don't stand behind. And don't hold a
+merge that is ready to go with no known issues." So a green PR with no known issues is merged at
+once, never offered to the owner as a question. Red CI or a known snag holds it: document it in
+the PR and fix it. If the merge step itself is blocked by a permission prompt, say so in one line
+with the command and stop.
+
 CI that fails because of something outside the repo (a missing secret) is documented in the PR
 and the ticket and does not block holding agents longer than the ceremony.
 
