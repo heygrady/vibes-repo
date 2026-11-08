@@ -54,6 +54,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | --------------------- | ----------------------------------------------------------------- | ------------- |
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`), and loose mode's baseline and `off` primitives | —             |
 | `packages/pkg-doctor` | Workspace policy: manifests, registration, layout, `vibes.json`; `fix`, `new`, `new-repo`; cross-repo `link`, `pin`, `links` (`pkg-doctor`) | code-rules, vibes-config |
+| `packages/flow`      | The workflow ceremonies: branch, commit, finish and release steps with the policy in code, state in the log's BRANCH OPEN / RELEASE CEREMONY / HOLD lines (`vibes-flow`) | pkg-doctor |
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | publish |
 | `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | vibes-config |
 | `packages/vibes-config` | The `vibes.json` contract: schema, reader, natural-homes check, environment classes, the explicit no-op helper | — |

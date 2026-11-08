@@ -1,0 +1,89 @@
+import { findLinks, type Link } from "@heygrady/pkg-doctor";
+import { openState } from "./features/ceremony/state.ts";
+import { readEvents, type LogEvent } from "./features/ceremony/log.ts";
+import { blockers, type FlowFacts, nextStep } from "./features/finish/next-step.ts";
+import { readPr, type PrFacts } from "./features/finish/pr.ts";
+import type { Refusal } from "./features/finish/refusals.ts";
+import { aheadOfMain, currentBranch, dirtyCount, hasUpstream, unpushedCount } from "./git.ts";
+
+export interface StatusReport {
+  readonly branch: string | null;
+  readonly upstream: boolean;
+  readonly dirty: number;
+  readonly unpushed: number;
+  readonly openBranches: readonly LogEvent[];
+  readonly openCeremonies: readonly LogEvent[];
+  readonly holds: readonly LogEvent[];
+  readonly pr: PrFacts;
+  readonly reusedBranch: boolean;
+  readonly links: { readonly linked: readonly Link[]; readonly pinned: number };
+  /** What a merge would be refused for right now; empty means it could go. */
+  readonly blockers: readonly Refusal[];
+  readonly next: string;
+}
+
+export interface StatusOptions {
+  /** The environment gh runs in; tests put a stub first on PATH. */
+  readonly env?: NodeJS.ProcessEnv;
+}
+
+/** Read the state of the work in `root`. Touches nothing. */
+export function status(root: string, options: StatusOptions = {}): StatusReport {
+  const branch = currentBranch(root);
+  const log = openState(readEvents(root));
+  const onFeature = branch !== undefined && branch !== "main";
+  const pr: PrFacts = onFeature ? readPr(root, branch, options.env) : { state: "none" };
+  const ahead = aheadOfMain(root);
+  const reusedBranch = pr.state === "merged" && (ahead ?? 0) > 0;
+  const all = findLinks(root);
+  const linked = all.filter((l) => l.state === "linked");
+  const facts: FlowFacts = {
+    branch,
+    dirty: dirtyCount(root),
+    unpushed: unpushedCount(root),
+    pr,
+    reusedBranch,
+    holds: log.holds.length,
+    ceremonies: log.ceremonies.length,
+    linked: linked.length,
+  };
+  return {
+    branch: branch ?? null,
+    upstream: hasUpstream(root),
+    dirty: facts.dirty,
+    unpushed: facts.unpushed,
+    openBranches: log.branches,
+    openCeremonies: log.ceremonies,
+    holds: log.holds,
+    pr,
+    reusedBranch,
+    links: { linked, pinned: all.length - linked.length },
+    blockers: blockers(facts),
+    next: nextStep(facts),
+  };
+}
+
+const where = (e: LogEvent): string => `${e.date}${e.time ? ` ${e.time}` : ""}`;
+
+/** The report as lines for a person or an agent. */
+export function formatStatus(r: StatusReport): string[] {
+  const lines = [
+    `branch: ${r.branch ?? "(detached)"}${r.branch && !r.upstream ? " (no upstream)" : ""}`,
+    `tree: ${r.dirty} dirty, ${r.unpushed} unpushed`,
+  ];
+  const open = [
+    ...r.openBranches.map((e) => `BRANCH OPEN ${e.text} (${where(e)})`),
+    ...r.openCeremonies.map((e) => `RELEASE CEREMONY ${e.text} (${where(e)})`),
+  ];
+  lines.push(`log: ${open.length ? open.join("; ") : "no branch or ceremony open"}`);
+  lines.push(`holds: ${r.holds.length ? r.holds.map((h) => h.text).join("; ") : "none"}`);
+  const pr = r.pr;
+  lines.push(
+    `pr: ${pr.state}${pr.number ? ` #${pr.number}` : ""}${pr.url ? ` ${pr.url}` : ""}${r.reusedBranch ? " (a previous PR on this branch name; new commits since)" : ""}${pr.error ? ` [${pr.error}]` : ""}`,
+  );
+  lines.push(
+    `links: ${r.links.linked.length} hot${r.links.linked.length ? ` (${r.links.linked.map((l) => l.name).join(", ")})` : ""}, ${r.links.pinned} pinned`,
+  );
+  lines.push(`next: ${r.next}`);
+  return lines;
+}
