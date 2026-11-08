@@ -21,7 +21,8 @@ is only one part of an existing domain, a module or feature folder there is the 
    naming prefix, build backend and `requires-python` from the existing workspaces, writes the
    manifest, `src/` entry, a first test and a README, and registers a Python package with uv.
    Add `--dry-run` to see the files first; `new --list` shows the kinds. A command-line tool is
-   `ts-cli` or `py-cli`: the `cli-feature` skill has its shape and contract.
+   `ts-cli` or `py-cli`: the `cli-feature` skill has its shape and contract. A trained or rule model
+   is `py-model-package` (a stable interface, `features/`, a registry; `model-package` skill).
 3. **Install.** `uv sync` (Python) or `yarn` (TS).
 4. **Ownership map.** Add the row: what it owns (the README's first line), what it may depend on.
 5. **Move the first code in**, replacing the placeholder module, test and docstring, and the
