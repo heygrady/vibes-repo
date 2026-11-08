@@ -4,7 +4,7 @@ Where data lives in a repo, and the rules that keep what cannot be rebuilt safe.
 
 | Where                                   | What                                      | Rule                                        |
 | --------------------------------------- | ----------------------------------------- | ------------------------------------------- |
-| `.local/cache/<tool-or-source>/`        | re-downloadable or recomputable           | delete any time                             |
+| `.local/cache/<tool-or-source>/`        | re-downloadable or recomputable           | deleted by its rebuild cost (`disk-upkeep`) |
 | `.local/scratch/<track>/<YYMMDD>-<slug>/` | throwaway session output                | expires; never cited as a source            |
 | `.local/data/<dataset>/` + `README.md`  | dev datasets                              | README says how to rebuild it               |
 | `.operator/`                            | what the operator drops for agents        | processed, then deleted (below)             |
