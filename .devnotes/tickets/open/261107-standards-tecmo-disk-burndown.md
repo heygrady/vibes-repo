@@ -17,7 +17,7 @@ The closed `artifact-retention` track left tecmo's open ticket `261025-disk-grow
 - [x] A tracked `docs/storage.md` designation table for `.local/{cache,scratch,research,data,models,runtime,database}`.
 - [ ] README designations for `.local/scratch/*` and `.local/research/*` (about 18 GB expirable), then expired. (Designations done 2026-11-07; expiry and archive actions wait for the owner's go.)
 - [ ] The leak fixes in `261025-disk-growth-leaks-and-local-prune`.
-- [ ] Duplicate HF and uv caches collapsed. (tecmo's three uv caches pruned 2026-11-07; the two HF roots hold different models, not duplicates: collapse is a config choice, listed for the owner.)
+- [x] Duplicate HF and uv caches collapsed. (Owner 2026-11-07: not the issue; HF documented per model in tecmo `docs/storage.md` as keep-and-ignore; `~/.cache/uv` pruned with `--force`, 10 to 1.6 GiB.)
 
 ## Log
 
@@ -33,4 +33,9 @@ The closed `artifact-retention` track left tecmo's open ticket `261025-disk-grow
   the SQLite thread stores (6.3 GiB) are the unbounded part; policy proposed in tecmo
   `261025-disk-growth-leaks-and-local-prune`. Diagnostics:
   `reports/261107-disk-upkeep-first-use-diagnostics.md`.
+- 2026-11-07 tecmo agent, pass 2 on the owner's rulings: five folders archived and verified
+  (~4.0 GiB), readers repointed; `claim-heal-v1` kept after finding the span builder reads its
+  paid ledgers. List v2 `tecmo/.devnotes/reports/261107-disk-burndown-v2.tsv`; skill notes v2
+  `reports/261107-disk-upkeep-first-use-diagnostics-v2.md` (silence the model and package cache
+  false alarm; check readers by segment and manifests; archive includes the repoint).
 
