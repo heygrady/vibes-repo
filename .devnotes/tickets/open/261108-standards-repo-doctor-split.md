@@ -1,0 +1,44 @@
+---
+title: "Repo job: split repo tooling out of pkg-doctor into a repo-doctor workspace"
+status: open
+track: standards
+created: 2026-11-08
+updated: 2026-11-08
+---
+
+Owner approved 2026-11-08 ("approved"; record in `~/projects/vibes-package/.devnotes/tickets/open/261108-proposal-pkg-doctor-domain-split.md`). `packages/pkg-doctor` holds two domains. The package domain moves to vibes-package in move 3; the **repo domain stays here** as its own workspace, so move 3 carries no repo tooling.
+
+## The map
+
+| Part | From | To |
+| ---- | ---- | -- |
+| `new-repo` | `pkg-doctor/src/repo/`, `commands/new-repo.ts`, `tests/repo/`, `docs/new-repo.md` | `packages/repo-doctor` (`repo-doctor new-repo`) |
+| `gh` | `pkg-doctor/src/gh/`, `commands/gh.ts`, `tests/gh/`, `docs/gh.md` | `packages/repo-doctor` (`repo-doctor gh`) |
+| `vibes.json` rule | `pkg-doctor/src/rules/vibes.ts`, `tests/rules/vibes.test.ts` | `repo-doctor` (checks the repo's config); `publish.ts` stays (it reads each workspace's manifest) |
+| skills | `repo-create`, `gh-repo` | stay here, re-pointed at `repo-doctor` |
+
+About 1,000 lines in `src/repo/` and `src/gh/`. `repo-doctor` uses pkg-doctor as a library for `new` (the examples it keeps) and for reading workspaces, so it needs a small exported surface from pkg-doctor first (workspace reading, `dropWorkspaces` inputs: `register.ts`, `workspaces.ts`, `toml.ts`).
+
+## Plan: small green passes (a repo job each; `split-file`)
+
+Wait for `standards` to be quiet and log `- REPO JOB: ...` per pass. `pkg-doctor new-repo` and `pkg-doctor gh` keep working throughout.
+
+1. Done: fix the new-repo AGENTS.md defect first (prose naming `yarn check:workspaces`, `yarn dev:py`, `yarn dev` after the examples are dropped). Landed with a test.
+2. Export from pkg-doctor the surface repo-doctor needs (`workspaces`, `register`, `toml`); no behavior change.
+3. `pkg-doctor new ts-cli repo-doctor`-style scaffold: new workspace `packages/repo-doctor` with the CLI shell (`repo-doctor`, gunshi, `cli-feature`), ownership row, README; empty of commands except `--version`.
+4. Move `gh` (smaller, no template coupling) with its tests and doc; callers in the same commit; `pkg-doctor gh` becomes an alias that prints where it went and runs it.
+5. Move `new-repo` the same way; `pkg-doctor new-repo` an alias.
+6. Move the `vibes.json` rule; `yarn check` runs `repo-doctor` beside `pkg-doctor`; the repo's own and customers' `check` scripts get the added step (customers: one line in each `check:packages`, tracked per repo).
+7. Re-point `repo-create` and `gh-repo` skills, `docs/adopting.md`, AGENTS.md rows; release (`publish`).
+8. One release later, remove the two aliases (no shims beyond that).
+
+## Done when
+
+- [x] new-repo AGENTS.md defect fixed first, with a test.
+- [ ] `packages/repo-doctor` owns `new-repo`, `gh` and the `vibes.json` rule; pkg-doctor has none of them and its tests stay green.
+- [ ] `pkg-doctor new-repo` / `gh` aliases for one release, then removed.
+- [ ] `~/projects/vibes-package/.devnotes/tickets/open/261108-migration-pkg-doctor.md` (move 3) can start with no repo tooling in the package.
+
+## Log
+
+- 2026-11-08: filed on the owner's approval. Pass 1 (the defect) landed on `feat/features-doctrine`; the split itself not started: it spans two new workspaces' worth of moves, a CLI shell and every customer's `check` script, so it waits for a quiet `standards` track. Only the defect fix is in.

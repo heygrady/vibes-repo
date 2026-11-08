@@ -1,6 +1,6 @@
 ---
 title: code-organization differs from the package-first doctrine (features, promotion, exports)
-status: open
+status: closed
 track: standards
 created: 2026-11-08
 updated: 2026-11-08
@@ -18,9 +18,10 @@ The owner gave the package-first, domain-driven doctrine on 2026-11-08, now writ
 
 ## Done when
 
-- [ ] `code-organization` and `split-file` say the above (at their new home if moved first).
-- [ ] The `package-create` "does it deserve a package?" paragraph names features and promotion.
+- [x] `code-organization` and `split-file` say the above (landed in vibes-repo first, 2026-11-08; the exported-subpath import exception is written, code-rules learns it in the vibes-package ticket).
+- [x] The `package-create` "does it deserve a package?" paragraph names features and promotion.
 
 ## Log
 
 - 2026-11-08: filed from the vibes-package phase 1.
+- 2026-11-08: owner approved landing it now ("We should move that way. Code doctor should know how to do that."). Edited `code-organization`, `split-file`, `package-create`; `package-doctor` points at `domain-doctor` for code layout; football-scans links `domain-doctor`. The move to vibes-package carries the edited skills as they are. Closed.

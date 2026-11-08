@@ -92,6 +92,10 @@ describe("new-repo", () => {
     const agents = read(target, "AGENTS.md");
     expect(agents).toContain("`packages/example-ts`");
     expect(agents).not.toContain("`apps/example-app`");
+    // Prose that names a removed script goes too, so `yarn check` stays green.
+    expect(agents).not.toMatch(/yarn (check:workspaces|dev:py|dev)\b|Astro app/);
+    expect(agents).toContain("(`yarn test:py`, `yarn check:ts`)");
+    expect(agents).toContain("Node 24.");
     const readme = read(target, "README.md");
     expect(readme).not.toMatch(/example-app|^apps\/$/m);
     expect(readme).toContain("  example-ts/");

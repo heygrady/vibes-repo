@@ -17,8 +17,9 @@ should fail a build; the rest is a warning that makes drift visible.
 ## The happy path
 
 1. **Find the owner.** Look the domain up in the repo's ownership map (its `AGENTS.md` or
-   `docs/code-organization.md`). The code goes in that package. A domain with no package yet gets
-   a new one, plus a row in the map.
+   `docs/code-organization.md`). The code goes in that package. A separate domain with no package
+   yet gets a new package, plus a row in the map; a sub-domain of an existing package is a feature
+   there (below).
 2. **Name the file for what it does**, in the domain's words: `lexicon.ts`, `ids.py`, `filled_export.py`.
 3. **Expose it on purpose.** If other workspaces need it, add a named re-export to the package's
    entry file (`src/index.ts`, `__init__.py`) and import it by package name from outside.
@@ -43,8 +44,25 @@ domain is owned by one package**, and the folder tree inside it is the domain's 
   own breaks the cycle.
 - **Use the domain's words.** Names come from the problem (`block`, `unit`, `vertical`, `feed
   item`), not technical buckets.
-- **A new domain gets a new package** when its first code lands. It does not grow inside a
-  neighbour or an app "for now".
+- **A separate domain gets a new package** when its first code lands. It does not grow inside a
+  neighbour or an app "for now". A _sub_-domain of a package is a feature, born in that package.
+
+### Features and promotion
+
+A package is a domain with a stable promise (its entry file). A **feature** is a sub-domain born
+in a package, in `src/<pkg>/features/<feature>/` (`features/<feature>.py` while it is one
+module); `vibes-package`'s `domain-doctor` audits this.
+
+- **Extract:** domain code grows in the package's main module, then moves to `features/<name>`.
+  Code still in the main module or in loose modules is the extraction backlog.
+- **Folders show the graph.** A feature with sub-features is a folder
+  (`features/bar/baz.py`); a feature of one module stays a flat file.
+- **Internal by default.** A feature works with same-package code and is not in the entry file.
+  An exported feature is a declared promise (below).
+- **Promote:** once a second package needs a feature (or a sub-feature), it becomes a package
+  (`package-create`), callers move in the same commit, and the graph gains an edge. Not only to
+  break a cycle.
+- Doctrine: `~/projects/vibes-package/docs/domains.md`.
 
 ### Hidden and shadow domains
 
@@ -96,7 +114,8 @@ files. A dictionary of sources, presets or fixtures is fine while small; when en
 own setup or imports it has become a domain: a folder with one module per entry.
 
 **Flat file, then folder, then flat again.** Start with a flat file named for the concrete thing
-(`sentiment/lexicon.ts`). Promote it to a folder when distinct subdomains appear
+(`sentiment/lexicon.ts`). Make it a folder when distinct sub-features appear; folders are
+preferred for features that have them, because the tree shows the dependency graph
 (`scoring/lexicon.ts`, `scoring/model.ts`, `scoring/index.ts`). Demote back to a flat file, keeping
 the concrete name, when a folder shrinks to one module. A folder that wraps one module in an index
 adds a hop without adding meaning. A CLI's `commands/` is a folder of route targets, one module
@@ -117,7 +136,9 @@ module. A file that only renames another module is a re-export.
 
 - **From another workspace:** its package name and nothing deeper
   (`import { VERTICALS } from "@scope/verticals"`, `from block_store import open_store`). The entry
-  file is the contract; the folders are its business. Declare the dependency in the importer's
+  file is the contract; the folders are its business. The exception is an **exported feature**
+  the package declares (TS `exports` subpath, Python names its docs mark public):
+  `foo-model/bar` is fine. code-rules does not know declared subpaths yet. Declare the dependency in the importer's
   `package.json` or `pyproject.toml`. Need a name the entry file does not offer? Add it there, as
   a named re-export: the owning package decides its surface. `from pkg import submodule` gets past
   the check but still ties the caller to the package's internal layout.
@@ -175,6 +196,7 @@ Reorganizing as the domain becomes clear is the point.
 - Is a file becoming a dictionary of cases, fixtures or handlers?
 - When code moved, were the callers updated rather than bridged?
 - Does each entry file expose a deliberate surface, or everything?
+- Is domain code sitting in the main module or loose modules that should be a feature? Does a feature need promoting?
 - Did the work turn up a hidden or shadow domain the ticket did not name? Is it named, owned and mapped?
 
 ## Diagnostics

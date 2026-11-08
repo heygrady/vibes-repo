@@ -71,6 +71,24 @@ function dropRows(text: string, cells: readonly string[]): string {
 }
 
 /**
+ * Prose that names a removed root script: the bullet that mentions it, or the clause in a
+ * sentence, so AGENTS.md never points at a `yarn` command the new repo does not have.
+ */
+function dropMentions(text: string, scripts: readonly string[]): string {
+  let out = text;
+  for (const s of scripts) {
+    const cmd = `\`yarn ${s}\``.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const line = String.raw`(?:(?!\n- |\n\n)[^])*`;
+    out = out
+      .replaceAll(new RegExp(`^- ${line}?${cmd}${line}\\n`, "gm"), "")
+      .replaceAll(new RegExp(`,? or ${cmd}[^.]*(?=\\.)`, "g"), "")
+      .replaceAll(new RegExp(`, ${cmd}`, "g"), "")
+      .replaceAll(new RegExp(`${cmd}, or one\\s+app's,`, "g"), "any dev server,");
+  }
+  return out;
+}
+
+/**
  * Delete the dropped example workspaces and everything the root holds for them: uv members,
  * root dependencies and sources, the root devDependency of a CLI, the scripts that ran them, and
  * their rows in the AGENTS.md ownership map and commands table and in the README's tree.
@@ -90,9 +108,12 @@ export function dropWorkspaces(root: string, droppedDirs: string[], keptDirs: st
   writeFileSync(join(root, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
   const removed = before.filter((s) => !(s in (pkg.scripts ?? {})));
   edit(root, "AGENTS.md", (t) =>
-    dropRows(
-      dropRows(t, droppedDirs),
-      removed.map((s) => `yarn ${s}`),
+    dropMentions(
+      dropRows(
+        dropRows(t, droppedDirs),
+        removed.map((s) => `yarn ${s}`),
+      ),
+      removed,
     ),
   );
   const leaves = droppedDirs.map((d) => basename(d)).join("|");

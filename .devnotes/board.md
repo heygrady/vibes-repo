@@ -15,7 +15,7 @@ None open.
 | Ticket | Summary |
 | --- | --- |
 | [261108-standards-package-policy-handover](tickets/open/261108-standards-package-policy-handover.md) | Hand package policy and pkg-doctor to vibes-package (plan and repo jobs live there; nothing moved) |
-| [261108-standards-domain-doctrine](tickets/open/261108-standards-domain-doctrine.md) | code-organization vs the package-first doctrine: features, promotion, exported subpaths |
+| [261108-standards-repo-doctor-split](tickets/open/261108-standards-repo-doctor-split.md) | Repo job: new-repo, gh and the vibes.json rule move out of pkg-doctor into a repo-doctor workspace (approved; defect fixed, split planned) |
 | [261107-standards-publish-tools](tickets/open/261107-standards-publish-tools.md) | Publish code-rules, pkg-doctor, vibes-hooks, vibes-publish, vibes-config to GitHub Packages (private); owner go-ahead and names; blocks the stock-vibes merge |
 | [261107-standards-code-rules-file-bytes](tickets/open/261107-standards-code-rules-file-bytes.md) | code-rules rule for files over a byte limit (stock-vibes' 1 MB gate), lockfiles and `.yarn/releases` exempt |
 | [261107-standards-github-mode-for-vibes-repos](tickets/open/261107-standards-github-mode-for-vibes-repos.md) | Move vibes-repo and vibes-model to GitHub mode: PRs to `main`, customers pin versions instead of hotlinking; first trial PR from disk-upkeep |
