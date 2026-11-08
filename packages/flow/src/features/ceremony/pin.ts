@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { findLinks, latestTag, link, pin, readHost } from "@heygrady/pkg-doctor";
+import { latestTag, link, pin, readHost } from "@heygrady/pkg-doctor";
 import { RefusalError } from "../../errors.ts";
+import { crossRepoLinks } from "../../links.ts";
 import { git, rawGit } from "../../git.ts";
 import type { PinnedLink } from "./resume.ts";
 import type { Shell } from "./shell.ts";
@@ -10,7 +11,7 @@ import type { Shell } from "./shell.ts";
 export function hotLinks(root: string): PinnedLink[] {
   const seen = new Set<string>();
   const out: PinnedLink[] = [];
-  for (const l of findLinks(root)) {
+  for (const l of crossRepoLinks(root)) {
     if (l.state !== "linked" || seen.has(`${l.language} ${l.name}`)) continue;
     seen.add(`${l.language} ${l.name}`);
     out.push({
