@@ -20,7 +20,8 @@ const commands = {
   }),
   "pre-push": lazy(async () => (await import("./commands/pre-push.ts")).default, {
     name: "pre-push",
-    description: "Refuse a push to a protected branch (vibes-hooks.json protectedBranches)",
+    description:
+      "Refuse a push to a protected branch (main by default; vibes-hooks.json protectedBranches overrides)",
   }),
 };
 
