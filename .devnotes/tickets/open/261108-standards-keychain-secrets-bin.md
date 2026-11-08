@@ -1,0 +1,22 @@
+---
+title: "Proposal (waiting on the owner's yes): Keychain secrets bin for new repos"
+status: open
+track: standards
+created: 2026-11-08
+updated: 2026-11-08
+---
+
+Not built; waiting on the owner's yes. Part of the approved repo-doctor split (`261108-standards-repo-doctor-split.md`).
+
+Owner's ask: "a secrets bin here locally ... in my user folder, on this machine, controlled by me ... a single approved command rather than me having to do multiple fiddly steps online for each new repo".
+
+## Proposal
+
+- The owner stores each CI token once in the macOS login Keychain: `security add-generic-password -U -s vibes-ci -a <NAME> -w` (prompts for the value; nothing on the command line or in history).
+- `repo-doctor gh secrets --apply <owner/repo>` (or `--all`) reads the secrets the repo needs (from its workflows or `vibes.json`), reads each from the Keychain (`security find-generic-password -s vibes-ci -a <NAME> -w`) and pipes it into `gh secret set <NAME> -R <owner/repo>` on stdin. The value is never printed, logged or put in argv. Without `--apply` it lists what it would set and which are missing from the Keychain.
+- `repo-doctor new-repo` runs it as its last step.
+- Secrets are Actions secrets: repo machinery, on the stop list, so the first use of `--apply` per repo is the owner's go-ahead (the command is the single approved step).
+
+## Done when
+
+- The owner says yes (or changes the shape); then build under the repo-doctor split with tests that fake `security` and `gh`.
