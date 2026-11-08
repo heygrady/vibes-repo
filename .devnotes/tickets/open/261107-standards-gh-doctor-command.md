@@ -18,10 +18,12 @@ Open: which package owns it. Likely a `doctor gh` command in pkg-doctor (it alre
 
 ## Done when
 
-- [ ] Owner picks the home (pkg-doctor subcommand or its own tool).
-- [ ] The command, read-only, with `--json`; tests drive it against recorded `gh api` responses.
-- [ ] The gh-repo skill points at it in place of the hand list; stock-vibes' `yarn doctor` can call it.
+- [x] Owner picks the home: a `pkg-doctor gh` subcommand.
+- [x] The command, read-only, with `--json`; tests drive it against recorded `gh api` responses.
+- [x] The gh-repo skill points at it (raw commands kept as the fallback).
+- [ ] stock-vibes' `yarn doctor` calls it (after the pkg-doctor release).
 
 ## Log
 
 - 2026-11-07: filed from the stock-vibes adoption.
+- 2026-11-07: built `pkg-doctor gh` (`src/gh/`, docs/gh.md): auth and scopes, registry token, settings, main rulesets (required status check flagged off policy; PR rule expected in GitHub mode), classic protection, Actions permissions, referenced secrets missing from the Actions and Dependabot stores, collaborators, packages. `--json`, exit 0/1/2. Real run against heygrady/stock-vibes: all ok. Unreleased.
