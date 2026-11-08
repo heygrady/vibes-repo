@@ -55,7 +55,8 @@ this instead; the hot-branch rules of the work loop (step 1a) hold on the PR bra
 
 **Opting in:** `vibes.json` `publish.prs: true` and one line in `AGENTS.md`: "GitHub mode,
 shared hot PR branch: `main` only by merged PR (work-loop `references/github-mode.md`)." Without
-both, the repo keeps the plain hot branch on `main`.
+both, the repo is not in GitHub mode; it still keeps a feature-branch hot branch (the baseline,
+work-loop step 1a), merged to `main` locally with `--no-ff` at its release ceremony.
 
 ### While the branch is open
 
@@ -210,5 +211,6 @@ A private repo in GitHub mode lists what each collaborator needs in its own docs
 - `.github/workflows/ci.yml` runs the CI contract on PRs and on `main`; `release.yml` is the
   changesets action around `vibes-publish` (vibes-repo `packages/publish/docs/release.md`).
 - `.github/pull_request_template.md` with the handoff's sections.
-- A `main` ruleset (no deletion, no force push; no PR rule, no required status checks; gh-repo skill,
-  Settings by mode) is a human's step.
+- The "main by PR only" ruleset (no deletion, no force push, PR required with 0 approvals, no
+  bypass actors, no required status checks): `yarn pkg-doctor gh protect` then `--apply`, standard
+  for every GitHub repo. Never bypass it and never merge with `--admin` (gh-repo skill).
