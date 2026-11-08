@@ -24,10 +24,10 @@ share one tree:
 
 ## Done when
 
-- [ ] The variant in `github-mode.md`, with how a repo opts into it (`vibes.json`, AGENTS.md).
-- [ ] `vibes-publish release` handles it (merge, resync, then the next hot branch), or the steps
+- [x] The variant in `github-mode.md`, with how a repo opts into it (`vibes.json`, AGENTS.md).
+- [x] `vibes-publish release` handles it (merge, resync, tags), or the steps
       by hand are written out.
-- [ ] Proved on football-scans' first release window.
+- [ ] Proved on football-scans first release window (proved in vibes-repo PRs 2 and 3, vibes-model PR 1).
 
 ## Log
 

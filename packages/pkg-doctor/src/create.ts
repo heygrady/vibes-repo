@@ -4,6 +4,7 @@ import { namePrefix } from "./names.ts";
 import { registerBin, registerPython } from "./register.ts";
 import type { PlannedFile, TemplateContext } from "./templates/context.ts";
 import { pyCli } from "./templates/py-cli.ts";
+import { pyModelPackage } from "./templates/py-model-package.ts";
 import { pyLibrary } from "./templates/py.ts";
 import { tsCli } from "./templates/ts-cli.ts";
 import { tsLibrary } from "./templates/ts.ts";
@@ -18,6 +19,8 @@ export const TEMPLATES = {
     "node CLI tool (gunshi): a bin at src/cli.ts with the route table, src/commands/hello.ts, a domain module, tests that drive main(argv), README, docs/run.md",
   "py-cli":
     "uv CLI tool (cyclopts): a [project.scripts] entry, src/<module>/cli.py with the routes, commands/hello.py, a domain module, tests that drive the app, README, docs/run.md; registered in the root pyproject",
+  "py-model-package":
+    "uv model package: a stable interface at src/<module>/__init__.py (contract types, layer reader, registry.current), features/ for the model's parts (contract, registry), tests mirroring src/, README, docs/ (parts table, contract, registry); depends on rig-core (vibes-model)",
 } as const;
 
 export type PackageKind = keyof typeof TEMPLATES;
@@ -31,6 +34,7 @@ const MAKERS: Record<PackageKind, (ctx: TemplateContext) => PlannedFile[]> = {
   py: pyLibrary,
   "ts-cli": tsCli,
   "py-cli": pyCli,
+  "py-model-package": pyModelPackage,
 };
 
 function write(root: string, path: string, text: string): void {

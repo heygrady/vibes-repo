@@ -10,7 +10,7 @@ version (cli-feature skill).
 | `pkg-doctor fix [<dir>...] [--rule <rule>...] [--all] [--dry-run] [--no-sync]` | apply what the shown errors need (`--rule`: those rules; `--all`: the fixable warnings too), run `uv lock` after a uv registration, then list what is left by hand |
 | `pkg-doctor baseline [--init [--ticket <id>] [--force]]` | tighten the legacy baseline, or record it ([loose-mode.md](loose-mode.md)) |
 | `pkg-doctor new <kind> <dir> -d "..." [--dry-run]` | a new workspace on policy (`create.ts`, `templates/`) |
-| `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`               |
+| `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`, `py-model-package` |
 | `pkg-doctor link <path> [--to <workspace>] [--no-sync]` | link a package from another repo: a `portal:` (TS) or an editable uv path source (Python) ([links.md](links.md)) |
 | `pkg-doctor pin <name> [--tag <folder>@<version>] [--backend git\|index] [--index <name>] [--index-url <url>] [--no-sync]` | switch it to the portable form; `unlink` is the same command ([links.md](links.md)) |
 | `pkg-doctor links [--json]`              | the dependencies on other repos' packages, linked and pinned |
