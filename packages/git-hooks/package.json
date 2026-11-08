@@ -1,17 +1,45 @@
 {
   "name": "@heygrady/git-hooks",
   "version": "0.0.0",
-  "private": true,
   "description": "Fast, quiet git hooks for the hot branch: format staged files, surface check and test results, commit formatting with a standard message",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heygrady/vibes-repo.git",
+    "directory": "packages/git-hooks"
+  },
   "bin": {
     "vibes-hooks": "./src/cli.ts"
   },
+  "files": [
+    "dist",
+    "src"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "vibes-hooks": "./dist/cli.js"
+    },
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "access": "restricted",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "vp pack"
+  },
   "dependencies": {
     "@heygrady/publish": "workspace:*",
     "gunshi": "^0.37.3"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
