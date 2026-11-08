@@ -72,11 +72,16 @@ owner (a classic token with `write:packages` was missing in the first publish; s
 - 2026-11-07 (owner, on the version PR and `GITHUB_TOKEN`): "work that final per merge step into
   the release ceremony as that's intended by changesets to be a reviewer in the loop. Fully
   automating the ceremony is nice if it's not bending over backwards for a hack." Decision: the
-  human merge of the "version packages" PR stays the review and the release decision; no
-  personal token. A PR the action opens with `GITHUB_TOKEN` starts no CI (GitHub's rule), so the
+  "version packages" PR stays the review step, and merging it stays the release. A PR the action opens with `GITHUB_TOKEN` starts no CI (GitHub's rule), so the
   release job runs `yarn check` and `yarn test` itself before publishing: the gate that matters,
   with no extra secret. Optional, if CI on the version PR itself is wanted: the release job runs
   `gh workflow run ci.yml --ref changeset-release/main` (`workflow_dispatch` is the documented
   exception; `ci.yml` gains that trigger). A GitHub App token is the fix only if a family of
   repos needs it. Secrets today: vibes-repo none (publishes with `GITHUB_TOKEN`, pkg-doctor@0.2.0
   green), stock-vibes `HEYGRADY_TOKEN` (installs only), vibes-model none and no workflows.
+- 2026-11-07 (owner, correction): "let the agent do it when it's time. They do the final
+  versioning pr merge as part of the process. It's the agents job and uses local keys for that."
+  The publish agent merges the version PR in the release ceremony with the local `gh` login; no
+  CI secret and no human click. The publish skill's "agents merge the version PR only when a human
+  says to release" holds: the owner calls the release, the agent runs it to the merge. The agent's
+  merge step checks the release job's gate (`yarn check`, `yarn test`) or runs them locally first.
