@@ -275,3 +275,21 @@ changed a skill says which.
   root `test:slow` fanning out to `test:slow` with no package declaring it re-ran itself in every
   workspace. A fan-out exists only beside a declarer; code-rules fails one without.
 - *`vp run` is not a fan-out:* it fails when no package has the task, and `-r` includes the root.
+
+## 2026-11-07: disk-upkeep's first use (tecmo)
+
+- Owner: "this is our first time applying that skill so we want to be sure we like what it's
+  doing and refine it rather than obey something that doesn't align with reality or best
+  practices." The agent ran it as a draft under test and wrote two reports; both changed
+  `disk-upkeep`.
+- *The first scan ranked the wrong things.* Hugging Face and uv caches topped the list; every
+  model had a reader. Owner: "hugging face and uv are not the issue ... silence this false
+  alarm." Model and package caches are now keep-and-ignore; the target is old, untouched
+  research and model folders.
+- *Measurement lied twice.* Per-folder `du` counted hard links in every folder, and 6 GiB of
+  prunes moved `df` by nothing (Time Machine local snapshots, APFS clones). One `du` call, and
+  logical bytes freed are the measure.
+- *A full-path grep missed the readers* of a folder holding paid ledgers (the path was built
+  from segments). Archiving now finds readers by segment and manifests and repoints them all,
+  which is most of the work.
+- *One ticket per item was too heavy* for 30 folders: one burndown ticket with a TSV row each.
