@@ -40,6 +40,7 @@ export function config(overrides: Partial<HookConfig> = {}): HookConfig {
     timeoutSeconds: 10,
     block: false,
     skip: [String.raw`\.md$`],
+    protectedBranches: [],
     ...overrides,
   };
 }
