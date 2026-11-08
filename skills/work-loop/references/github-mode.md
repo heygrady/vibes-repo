@@ -60,6 +60,9 @@ both, the repo keeps the plain hot branch on `main`.
   log line and commits (`git add`, `git commit`). You never switch, stash, reset or open a
   worktree, and you do not open a second branch for your edit. The branch name is the feature's,
   not a claim on the tree; the ticket says what your work is.
+- **Open and close lines in the log.** Whoever puts the tree on a feature branch logs
+  `- BRANCH OPEN: <branch>, <what>, HH:MM; agents commit here, release ceremony announced before merge.`
+  so other agents see where they are committing; the ceremony adds its own and done lines.
 - **Tickets and notes ride on the branch.** `main` lagging is fine.
 - **Cross-repo links stay in use** while developing (`pkg-doctor link`, cross-repo skill); a
   `cross-repo-link` warning is only the reminder to pin before the merge. Since GitHub is the
