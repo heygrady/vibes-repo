@@ -74,7 +74,7 @@ Report it as a short table: each line ok, or what is off and the change you prop
 | Setting | GitHub mode (stock-vibes) | Backup only (vibes-repo, football-scans) |
 | --- | --- | --- |
 | Merge methods | merge commits only; delete branch on merge | defaults are fine |
-| `main` ruleset | no deletion, no force push; PR plus required CI with a role bypass for notes | no deletion, no force push (cheap insurance) |
+| `main` ruleset | no deletion, no force push; PRs required, with a role bypass for notes; **no required status checks** (CI gates by the loop's policy; a required check blocks the version PR, whose CI never runs) | no deletion, no force push (cheap insurance) |
 | Actions | default token `read`; allow Actions to create PRs (the changesets action opens one) | only if the repo has workflows |
 | Secrets | only what CI needs, named for their use | none |
 

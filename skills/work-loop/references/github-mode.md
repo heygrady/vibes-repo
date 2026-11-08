@@ -88,9 +88,12 @@ place of the local merge (5) and the backup push (7):
   make it wait.
 - **Repo machinery is on the stop list**: CI and release workflows, branch protection, repo
   settings, Actions secrets. Others depend on it.
-- **Hooks surface; CI blocks.** The commit hooks stay non-blocking (`vibes-hooks.json`
+- **Hooks surface; CI gates by policy.** The commit hooks stay non-blocking (`vibes-hooks.json`
   `block: false`), so a red commit on a branch is reported and fixed before the PR, and the
-  merge waits for CI. A cheap, hard-to-undo check (a file too big to commit, the commit
+  merge waits for CI green because the loop says so (Finish), **not because GitHub requires a
+  check**. A required status check guards nothing here (both humans can bypass it, and agents
+  act as them) and blocks the one PR CI never runs on, the changesets action's version PR
+  (owner, 2026-11-07: "a guard protecting nothing and blocking the only sane pathway"). A cheap, hard-to-undo check (a file too big to commit, the commit
   message) may block in its own hook.
 
 ## Access for collaborators
@@ -113,4 +116,5 @@ A private repo in GitHub mode lists what each collaborator needs in its own docs
 - `.github/workflows/ci.yml` runs the CI contract on PRs and on `main`; `release.yml` is the
   changesets action around `vibes-publish` (vibes-repo `packages/publish/docs/release.md`).
 - `.github/pull_request_template.md` with the handoff's sections.
-- Branch protection on `main` (CI required, merge commits allowed) is a human's step.
+- A `main` ruleset (PRs required, merge commits only, no required status checks; gh-repo skill,
+  Settings by mode) is a human's step.

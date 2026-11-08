@@ -75,8 +75,8 @@ not finished.
    the scope): fix that, then `gh run rerun <id>`. This is the one case where a rerun is the fix.
 3. **Cause in the tree** (a build that fails, a wrong manifest): a fix commit, `fix(<scope>):`,
    through the normal path. Its push to `main` runs the release again, which finishes the job. A
-   release fix may take the fast lane: a human merges it as soon as CI is green, or with the
-   ruleset bypass if CI itself is what is broken, and the PR says so. Quick fix commits after a
+   release fix may take the fast lane: merged as soon as CI is green, or on a human's word if
+   CI itself is what is broken, and the PR says so. Quick fix commits after a
    release are normal and expected.
 4. **Never** move or delete a tag, unpublish a version, force-push `main`, or hand-edit a
    version. A bad version that went out is fixed by the next version.
@@ -90,11 +90,7 @@ upload). Merge the version PR when a human is around to watch the run.
 
 **The version PR's own CI.** GitHub does not start workflows for a PR opened with the
 workflow's `GITHUB_TOKEN`, so the changesets action's "version packages" PR shows no checks.
-**Merge it with the ruleset bypass**: the "bypass rules" checkbox on the merge button, or
-`gh pr merge <n> --merge --admin` (the `main` ruleset lets the Write and Admin roles bypass).
-This only arises where `main` requires CI (stock-vibes); blog and hexagonoids require no checks,
-so their version PRs merge with the plain button, and neat-js (beachball) has no version PR.
-It only changes versions and changelogs, and `main` already
-passed CI. That is the one exception, and it saves a token (owner, 2026-11-07: "barely
-different than granting a token to do it"). A repo that wants checks on it anyway gives the
-action a GitHub App token instead.
+That is fine: it only changes versions and changelogs, and `main` already passed CI. It merges
+with the plain merge button, as in blog and hexagonoids, which is why `main` has **no required
+status checks** (gh-repo skill, Settings by mode). Never add a token or a bypass step to work
+around a required check: drop the check. neat-js (beachball) has no version PR.
