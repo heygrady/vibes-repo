@@ -20,7 +20,8 @@ primers/                 procedures for recurring agent jobs (read before doing 
 reports/                 agent reports: reviews, audits, diagnostics; reports/proofs/ holds receipts
 notes/                   reference notes too small for a project
 history/                 retired session files and old records, kept as they are
-log/<YYYY-MM-DD>.md      daily notes
+vision/<YYMMDD>-<slug>/   mood boards, mockups, wish lists from a human: inspiration, not specs (optional)
+log/<YYYY-MM-DD>.md      daily notes; log/<YYYY-MM-DD>-<login>.md when several humans share the repo
 ```
 
 Nothing else at the top level: no `scratch.md` (scratch is `.local/scratch/`, operator notes are
@@ -116,6 +117,16 @@ One file per day (per person per day when several humans share the repo). Short 
 started and done (link tickets), what was decided, what surprised you, long jobs started and
 finished. Agents append; they do not rewrite other agents' lines. The file is the local date you
 write the line on: a task that crosses midnight logs its finish in the new day's file.
+
+## Vision
+
+Future-looking material from a human: a mood board, a mockup, a page sketched with an AI, a
+"wouldn't it be great if". It is inspiration, not a spec; nobody has to build it as drawn. One
+folder per item, `vision/<YYMMDD>-<slug>/`: the material as sent, plus a `README.md` saying who
+sent it and when, what it shows, what it implies for the tracks, and the tickets taken from it.
+Ideas become parked tickets with `source: vision/<folder>`; unparking one makes it real work.
+Direction changes (a new track, a milestone) go through the roadmap or an ADR, not straight from
+a mood board. From stock-vibes (2026-11-07), where two humans send them.
 
 ## Projects
 
