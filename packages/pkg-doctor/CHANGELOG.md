@@ -1,5 +1,17 @@
 # @heygrady/pkg-doctor
 
+## 0.2.0 (2026-11-07)
+
+### Features
+
+- feat(pkg-doctor): gh, a read-only doctor for the repo's GitHub side (4fc0062)
+- feat(pkg-doctor): warn when a workspace is off the publish contract; new makes published libraries (404ca55)
+
+### Fixes
+
+- fix(pkg-doctor): gh lists collaborators without judging the count (67a247a)
+- fix(pkg-doctor): know the modules Python 3.14 added to the standard library (fc5f572)
+
 ## 0.1.0 (2026-11-07)
 
 ### Features
