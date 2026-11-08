@@ -98,6 +98,9 @@ your branch.
   step 6.
 - **GitHub mode** (branches, PR, CI, merge on green) only in repos that opt in (`vibes.json`
   `publish.prs` and a line in `AGENTS.md`): [references/github-mode.md](references/github-mode.md).
+  Where `vibes-flow` is linked (`yarn vibes-flow status`), it carries the branch and ceremony
+  steps: `vibes-flow status` to look, `vibes-flow branch <type>/<slug> "<what>"` to open or join
+  the branch, `hold`/`unhold` for a snag; the hand steps are the fallback.
   It replaces the hot branch on `main` and the finish's merge and backup; nothing else changes.
 
 ## 2. Work
@@ -156,12 +159,15 @@ and carry on with the recommended path.
    board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
    words), what surprised you, what is open.
 4. **Commit everything** (Haiku): "Use the commit-everything skill to get everything committed
-   using atomic conventional commits by package". The whole tree, everyone's changes.
+   using atomic conventional commits by package". The whole tree, everyone's changes. With `vibes-flow` linked the skill
+   runs `vibes-flow commit --plan` and `--apply` (the agent only writes the messages).
 5. **Worktree branch, if any.** In the main tree: `git merge --no-ff <type>/<slug>` (the merge
    commit keeps the atomic commits together), then `git worktree remove ../<repo>.<slug>` and
    `git branch -d <type>/<slug>`. If the merge refuses because of uncommitted files, run the
    commit pass first.
-6. **Publish, when the owner says something is ready to release** (a model, a corpus version,
+6. **Publish, when the owner says something is ready to release** (in GitHub mode with `vibes-flow`
+   linked, that is `yarn vibes-flow ceremony --next <type>/<slug>`: version, PR, CI, merge, clean up
+   and the next branch in one resumable run) (a model, a corpus version,
    a package another repo pins): the `publish` skill, after the commit pass. It versions the
    packages from their changesets (one `chore(version)` commit and tag per package) and
    releases them. Most finishes skip this; versions iterate only here and at a release ceremony,

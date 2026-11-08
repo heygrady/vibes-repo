@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.5.1 (2026-11-08)
+
+### Fixes
+
+- fix(pkg-doctor): findLinks includeStanding lists the standing links to vibes-repo (a68ddb4)
+
 ## 0.5.0 (2026-11-08)
 
 ### Features

@@ -54,7 +54,7 @@ stopped. A record for another branch is refused (`ceremony-state`), never overwr
 
 1. **announce:** the RELEASE CEREMONY line, unless one is open for the branch; committed on its own.
 2. **clean:** a dirty tree is refused (`dirty-tree`); the fix is the commit flow.
-3. **pin:** every hot link is pinned through pkg-doctor and committed as `chore(repo): pin ...`.
+3. **pin:** every hot link is pinned through pkg-doctor and committed as `chore(repo): pin ...`. In a GitHub-mode repo (`vibes.json` `publish.prs`) the standing links to vibes-repo's tools are hot too (`src/links.ts`): a `portal:` to this machine breaks CI's `yarn install`. Without PRs they stay exempt.
    The same-tag rule: a Python package that another hot link's package depends on (in the same
    host) is pinned at the depending package's tag, so both resolve to one version.
 4. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--no-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --no-version to version them)`).
@@ -64,6 +64,11 @@ stopped. A record for another branch is refused (`ceremony-state`), never overwr
    commit subjects), Validation and Artifacts filled; the other sections keep the template's text.
 7. **wait:** poll the PR's checks (15 s, up to an hour). Red is `red-ci` naming each failing check's
    URL; a timeout is `ci-timeout`. A repo with workflows gets a few looks for the first check.
+   Only checks on the PR's current head count: while GitHub's head is not yet the commit last
+   pushed to `origin/<branch>` (`staleHead`), the PR reads as pending and the older run is never
+   read, so a fix pushed after a red run is not refused `red-ci`. The wait for the head to catch up
+   is bounded like the first-check wait (12 looks), then `ci-timeout`. `finish` and `status` read
+   the PR the same way.
 8. **finish:** the command above. Its done line is written on `main` and left uncommitted
    (main takes PRs only).
 9. **release:** publish's tail for a merged PR (`releaseAfterMerge`): tag the version commits that
@@ -148,7 +153,7 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
 - `tests/features/branch/open.test.ts`: names are validated; open cuts from `origin/main` and pushes; join never switches; carried files are counted.
 - `tests/features/finish/finish.test.ts`: finish merges with `--merge` only and deletes the branch locally and on origin; each gate rule refuses with nothing merged; hold, unhold and log close write their lines.
 - `tests/features/ceremony/ceremony.test.ts`: every step runs against temp repos with a bare remote and a stub `gh`; a failing step stops with the record and a rerun resumes at it; red CI names the failing URL; the next branch starts with the done line.
-- `tests/features/ceremony/pin.test.ts`: the same-tag rule picks the depending package's tag.
+- `tests/features/ceremony/pin.test.ts`: the same-tag rule picks the depending package's tag; standing links are hot only with `prs`. `tests/features/finish/pr.test.ts` also covers the stale head.
 - `tests/features/commit/commit.test.ts`: groups and scopes; apply commits only a group's paths; the old tools' git edge cases (renames, case-only renames, delete and re-add, symlinks, mode changes, mid-merge).
 - `tests/status.test.ts`: the report is right against a real git history and a bare remote, and
   only reads.

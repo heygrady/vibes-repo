@@ -14,6 +14,13 @@ not a request for permission.
 
 ## Branches (step 1a)
 
+With `vibes-flow` linked (`yarn vibes-flow --help`), the steps below are commands: `status` (where
+the work stands, read only), `branch <type>/<slug> "<what>"` (open or join, BRANCH OPEN line,
+push), `commit --plan` / `--apply <plan>` (the commit pass), `hold` / `unhold` (a known snag blocks
+the merge), `finish` (merge, resync, delete the branch everywhere) and `ceremony --next <branch>`
+(the whole release ceremony). The hand steps stay as the fallback and as the description of what
+the tool does.
+
 - **`main` is guarded by CI, not a hot branch.** Every change reaches it through a PR from a
   branch `<type>/<slug>` (`feat/options-ingest`). One branch per session or theme; fat PRs are
   fine, spanning tickets and packages.
@@ -72,6 +79,10 @@ both, the repo keeps the plain hot branch on `main`.
   naturally get pinned externals unless they hot link").
 
 ### The release ceremony
+
+**With `vibes-flow`: `yarn vibes-flow ceremony --next <type>/<slug>`** does steps 1-7 below in one
+resumable run (a rerun picks up at the step that stopped), and calls the agent back only for a
+red check, a warning or a hold. The steps are the hand fallback.
 
 The agent whose work reaches a milestone (a version to hand to a consumer, or the feature done)
 starts it. It is a repo job:

@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { rawGit } from "../../git.ts";
 
 /** Where a branch's PR stands. `merged` and `closed` are final; the open states are the gate. */
 export type PrState = "none" | "open-pending" | "open-red" | "open-green" | "merged" | "closed";
@@ -13,6 +14,12 @@ export interface PrFacts {
   readonly checks?: number;
   /** The URLs of the checks that failed, for a red PR. */
   readonly failing?: readonly string[];
+  /**
+   * True when the PR's head is not yet the commit last pushed to `origin/<branch>`: GitHub has
+   * not caught up with the push, so any checks it reports belong to an older commit. The state
+   * is then `open-pending`, whatever those older checks say.
+   */
+  readonly staleHead?: boolean;
   /** Why gh could not answer (not installed, not signed in); the state is then `none`. */
   readonly error?: string;
 }
@@ -32,6 +39,7 @@ interface GhPr {
   readonly statusCheckRollup?: readonly Check[] | null;
   readonly number?: number;
   readonly url?: string;
+  readonly headRefOid?: string;
 }
 
 const BAD = new Set([
@@ -88,7 +96,7 @@ export function readPr(
 ): PrFacts {
   const done = spawnSync(
     "gh",
-    ["pr", "view", branch, "--json", "state,mergeable,statusCheckRollup,number,url"],
+    ["pr", "view", branch, "--json", "state,mergeable,statusCheckRollup,number,url,headRefOid"],
     { cwd: root, encoding: "utf8", env },
   );
   if (done.error) return { state: "none", error: `gh not available: ${done.error.message}` };
@@ -99,7 +107,17 @@ export function readPr(
       : { state: "none", error: why || "gh failed" };
   }
   try {
-    return prFromGh(JSON.parse(done.stdout) as GhPr);
+    const raw = JSON.parse(done.stdout) as GhPr;
+    const facts = prFromGh(raw);
+    const pushed = rawGit(root, ["rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}`]);
+    if (
+      raw.headRefOid &&
+      pushed?.trim() &&
+      pushed.trim() !== raw.headRefOid &&
+      (facts.state === "open-red" || facts.state === "open-green" || facts.state === "open-pending")
+    )
+      return { ...facts, state: "open-pending", staleHead: true };
+    return facts;
   } catch {
     return { state: "none", error: "gh printed something that is not JSON" };
   }

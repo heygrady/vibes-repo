@@ -12,7 +12,8 @@ on:
     tags: ["*@*"]
   workflow_dispatch:
 
-concurrency: ${{ github.workflow }}
+# Each ref has its own group, so a tag run is not replaced by the main run (or by another tag).
+concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 permissions:
   contents: read

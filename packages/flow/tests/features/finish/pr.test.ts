@@ -2,7 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { blockers, nextStep, type FlowFacts } from "../../../src/features/finish/next-step.ts";
 import { checksState, prFromGh, readPr } from "../../../src/features/finish/pr.ts";
 import { formatRefusal, REFUSALS } from "../../../src/features/finish/refusals.ts";
-import { stubGh, tempRepo } from "../../fixtures.ts";
+import { sh, stubGh, tempRepo } from "../../fixtures.ts";
+import { waitForChecks } from "../../../src/features/finish/wait.ts";
 
 const ok = { status: "COMPLETED", conclusion: "SUCCESS" };
 
@@ -37,7 +38,7 @@ describe("the PR state machine", () => {
     const none = stubGh(undefined);
     expect(readPr(root, "feat/x", none.env)).toEqual({ state: "none" });
     expect(none.calls()).toEqual([
-      "pr view feat/x --json state,mergeable,statusCheckRollup,number,url",
+      "pr view feat/x --json state,mergeable,statusCheckRollup,number,url,headRefOid",
     ]);
     const open = stubGh({
       state: "OPEN",
@@ -48,6 +49,49 @@ describe("the PR state machine", () => {
     });
     expect(readPr(root, "feat/x", open.env)).toMatchObject({ state: "open-green", number: 9 });
     expect(readPr(root, "feat/x", { PATH: "/nonexistent" }).error).toContain("gh not available");
+  });
+});
+
+describe("checks on the PR's current head", () => {
+  const failed = { status: "COMPLETED", conclusion: "FAILURE", detailsUrl: "u" };
+  const prAt = (head: string, rollup: object[]) => ({
+    state: "OPEN",
+    number: 9,
+    url: "u",
+    mergeable: "MERGEABLE",
+    headRefOid: head,
+    statusCheckRollup: rollup,
+  });
+
+  function pushed() {
+    const { root } = tempRepo();
+    const head = sh(root, "rev-parse", "HEAD").trim();
+    sh(root, "update-ref", "refs/remotes/origin/feat/x", head);
+    return { root, head };
+  }
+
+  it("reads the old head's failed run as pending, not red", () => {
+    const { root } = pushed();
+    const gh = stubGh(prAt("0".repeat(40), [failed]));
+    expect(readPr(root, "feat/x", gh.env)).toMatchObject({
+      state: "open-pending",
+      staleHead: true,
+    });
+  });
+
+  it("reads the checks once GitHub's head is the pushed commit", () => {
+    const { root, head } = pushed();
+    expect(readPr(root, "feat/x", stubGh(prAt(head, [failed])).env).state).toBe("open-red");
+    expect(readPr(root, "feat/x", stubGh(prAt(head, [ok])).env).state).toBe("open-green");
+  });
+
+  it("waits on a stale head, bounded, and never refuses red-ci for the old run", () => {
+    const { root } = pushed();
+    const gh = stubGh(prAt("0".repeat(40), [failed]));
+    expect(() =>
+      waitForChecks(root, "feat/x", { env: gh.env, pollSeconds: 0, polls: 20, emptyPolls: 2 }),
+    ).toThrow(/ci-timeout/);
+    expect(gh.calls()).toHaveLength(3);
   });
 });
 

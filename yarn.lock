@@ -53,6 +53,7 @@ __metadata:
   dependencies:
     "@heygrady/pkg-doctor": "workspace:*"
     "@heygrady/publish": "workspace:*"
+    "@heygrady/vibes-config": "workspace:*"
     gunshi: "npm:^0.37.3"
   bin:
     vibes-flow: ./src/cli.ts

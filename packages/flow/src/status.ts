@@ -1,4 +1,5 @@
-import { findLinks, type Link } from "@heygrady/pkg-doctor";
+import type { Link } from "@heygrady/pkg-doctor";
+import { crossRepoLinks } from "./links.ts";
 import { openState } from "./features/ceremony/state.ts";
 import { readEvents, type LogEvent } from "./features/ceremony/log.ts";
 import { blockers, type FlowFacts, nextStep } from "./features/finish/next-step.ts";
@@ -38,7 +39,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const pr: PrFacts = onFeature ? readPr(root, branch, options.env) : { state: "none" };
   const ahead = aheadOfMain(root);
   const reusedBranch = pr.state === "merged" && (ahead ?? 0) > 0;
-  const all = findLinks(root);
+  const all = crossRepoLinks(root);
   const linked = all.filter((l) => l.state === "linked");
   const facts: FlowFacts = {
     branch,

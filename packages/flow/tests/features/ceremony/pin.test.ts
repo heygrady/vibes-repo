@@ -2,7 +2,12 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { pinAll, pythonDependencies, sameTags } from "../../../src/features/ceremony/pin.ts";
+import {
+  hotLinks,
+  pinAll,
+  pythonDependencies,
+  sameTags,
+} from "../../../src/features/ceremony/pin.ts";
 import { sh, write } from "../../fixtures.ts";
 
 /** A host repo with rig-core (depends on match-core) and match-core, each tagged. */
@@ -64,5 +69,39 @@ describe("the same-tag rule", () => {
         output: "",
       })),
     ).toThrow(/pin-failed.*does not exist/);
+  });
+});
+
+describe("the standing links", () => {
+  // vibes-repo's checkout, which pkg-doctor treats as the standard.
+  const std = join(import.meta.dirname, "../../../../..");
+  const vibes = (prs: boolean) =>
+    JSON.stringify({
+      kind: "standards",
+      visibility: "private",
+      publish: { strategy: "registry", push: true, remote: "origin", destinations: ["tags"], prs },
+      environments: { local: { memoryGiB: 8, accelerator: "mps" } },
+    });
+  const consumer = (prs: boolean) => {
+    const root = mkdtempSync(join(tmpdir(), "vibes-flow-consumer-"));
+    write(
+      root,
+      "package.json",
+      JSON.stringify({
+        name: "consumer",
+        resolutions: { "@heygrady/code-rules": `portal:${join(std, "packages/code-rules")}` },
+        devDependencies: { "@heygrady/code-rules": "*" },
+      }),
+    );
+    write(root, "vibes.json", vibes(prs));
+    return root;
+  };
+
+  it("counts them as hot in a GitHub-mode repo, so the ceremony pins them", () => {
+    expect(hotLinks(consumer(true)).map((l) => l.name)).toEqual(["@heygrady/code-rules"]);
+  });
+
+  it("leaves them exempt in a repo without PRs", () => {
+    expect(hotLinks(consumer(false))).toEqual([]);
   });
 });

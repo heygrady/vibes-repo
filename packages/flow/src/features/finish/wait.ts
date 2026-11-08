@@ -18,14 +18,26 @@ const sleep = (seconds: number) =>
 /**
  * Wait for the PR's checks. Green returns; red refuses naming each failing check's URL; a PR
  * that merged or closed meanwhile is an error. A repo with workflows and no checks yet is given a
- * few looks (right after a push GitHub has not registered them).
+ * few looks (right after a push GitHub has not registered them). A PR whose head is not yet the
+ * pushed commit (`staleHead`) is waited on, bounded the same way, never read for its old checks.
  */
 export function waitForChecks(root: string, branch: string, o: WaitOptions = {}): PrFacts {
   const workflows = existsSync(join(root, ".github/workflows"));
   let empty = 0;
+  let stale = 0;
   for (let i = 0; i < (o.polls ?? 240); i++) {
     const pr = readPr(root, branch, o.env);
     if (pr.error) throw new Error(`cannot read the PR: ${pr.error}`);
+    // GitHub still shows the head before our push: its checks are the old commit's. Wait, bounded.
+    if (pr.staleHead && stale++ >= (o.emptyPolls ?? 12))
+      throw new RefusalError(
+        ["ci-timeout"],
+        "GitHub still shows the PR at an older commit than the one pushed",
+      );
+    if (pr.staleHead) {
+      sleep(o.pollSeconds ?? 15);
+      continue;
+    }
     if (pr.state === "open-red")
       throw new RefusalError(["red-ci"], `failing: ${(pr.failing ?? []).join(", ")}`);
     if (pr.state === "merged" || pr.state === "closed" || pr.state === "none")

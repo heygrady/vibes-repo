@@ -83,11 +83,30 @@ export function field(table: string, key: string): string | undefined {
   return new RegExp(`\\b${key}\\s*=\\s*"([^"]*)"`).exec(table)?.[1];
 }
 
-/** True when `target`, written in `from` (repo-relative), points outside the repo and vibes-repo. */
-export function isOutside(root: string, from: string, target: string, standard: string): boolean {
+/**
+ * True when `target`, written in `from` (repo-relative), points outside the repo, and, unless
+ * `includeStanding`, outside vibes-repo too. A target inside the repo itself is never outside,
+ * so vibes-repo's own tools are never links to it.
+ */
+export function isOutside(
+  root: string,
+  from: string,
+  target: string,
+  standard: string,
+  includeStanding = false,
+): boolean {
   const abs = isAbsolute(target) ? target : resolve(join(root, from), target);
   const inside = (base: string) => !relative(resolve(base), abs).startsWith("..");
-  return !inside(root) && !inside(standard);
+  return !inside(root) && (includeStanding || !inside(standard));
+}
+
+export interface FindOptions {
+  /**
+   * List the standing links (into the standard's checkout) too. They are exempt only where they
+   * cannot reach CI; in a GitHub-mode repo (`vibes.json` `publish.prs`) the ceremony and
+   * `vibes-flow status` set this, so they are pinned for the PR and relinked on the next branch.
+   */
+  readonly includeStanding?: boolean;
 }
 
 /** Every manifest a link can sit in: the root's and each workspace's. */
@@ -105,7 +124,13 @@ export function manifests(root: string): { node: string[]; python: string[] } {
   };
 }
 
-function nodeLinks(root: string, path: string, scopes: string[], standard: string): Link[] {
+function nodeLinks(
+  root: string,
+  path: string,
+  scopes: string[],
+  standard: string,
+  includeStanding: boolean,
+): Link[] {
   const text = readText(root, path);
   if (!text) return [];
   const pkg = JSON.parse(text) as Record<string, Record<string, string> | undefined>;
@@ -117,7 +142,7 @@ function nodeLinks(root: string, path: string, scopes: string[], standard: strin
       if (typeof spec !== "string") continue;
       const target = LOCAL.exec(spec)?.[1];
       if (target) {
-        if (isOutside(root, from, target, standard) && !linked.has(name))
+        if (isOutside(root, from, target, standard, includeStanding) && !linked.has(name))
           linked.set(name, { language: "ts", name, state: "linked", target, manifest: path });
         continue;
       }
@@ -135,7 +160,12 @@ function nodeLinks(root: string, path: string, scopes: string[], standard: strin
   return [...linked.values(), ...pinned.values()];
 }
 
-function pythonLinks(root: string, path: string, standard: string): Link[] {
+function pythonLinks(
+  root: string,
+  path: string,
+  standard: string,
+  includeStanding: boolean,
+): Link[] {
   const text = readText(root, path);
   const from = dirname(path);
   const out: Link[] = [];
@@ -143,7 +173,7 @@ function pythonLinks(root: string, path: string, standard: string): Link[] {
     const local = field(table, "path");
     const git = field(table, "git");
     const index = field(table, "index");
-    if (local && isOutside(root, from, local, standard))
+    if (local && isOutside(root, from, local, standard, includeStanding))
       out.push({ language: "py", name, state: "linked", target: local, manifest: path });
     else if (index)
       out.push({ language: "py", name, state: "pinned", target: `index ${index}`, manifest: path });
@@ -163,15 +193,21 @@ function pythonLinks(root: string, path: string, standard: string): Link[] {
 /**
  * Every dependency on another repo's package: linked (a `portal:`/`link:`/`file:` specifier, a
  * uv `path` source outside the repo) or pinned (a GitHub Packages range in a scope `.yarnrc.yml`
- * routes there, a uv git source). The standard's own tools in vibes-repo are left out.
+ * routes there, a uv git source). The standard's own tools in vibes-repo are left out unless
+ * `includeStanding`.
  */
-export function findLinks(at: string, standard: string = STANDARD_ROOT): Link[] {
+export function findLinks(
+  at: string,
+  standard: string = STANDARD_ROOT,
+  options: FindOptions = {},
+): Link[] {
+  const includeStanding = options.includeStanding === true;
   const root = realpathSync(at);
   const scopes = githubScopes(root);
   const { node, python } = manifests(root);
   const all = [
-    ...node.flatMap((p) => nodeLinks(root, p, scopes, standard)),
-    ...python.flatMap((p) => pythonLinks(root, p, standard)),
+    ...node.flatMap((p) => nodeLinks(root, p, scopes, standard, includeStanding)),
+    ...python.flatMap((p) => pythonLinks(root, p, standard, includeStanding)),
   ];
   // A local resolution wins over a range for the same package: a link listed as linked, a
   // standing link to vibes-repo (its `"*"` devDependency) not listed at all.

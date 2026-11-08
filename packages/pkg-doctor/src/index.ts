@@ -21,6 +21,7 @@ export {
   summaryLine,
 } from "./loose.ts";
 export {
+  type FindOptions,
   findLinks,
   latestTag,
   link,

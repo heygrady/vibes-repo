@@ -256,4 +256,27 @@ describe("the github stage", () => {
     expect(lines).toContain("  push tags: run (1 to origin)");
     expect(sh(bare, "tag", "--list")).toBe("web@0.1.0");
   });
+
+  it("reports tags pushed before the PR as such, not as nothing to tag", () => {
+    const root = tempRepo();
+    const bare = withRemote(root);
+    write(root, ".github/workflows/ci.yml", "on: pull_request\n");
+    write(root, ".github/workflows/publish.yml", "on:\n  push:\n    tags: ['*@*']\n");
+    write(
+      root,
+      "package.json",
+      JSON.stringify({ name: "demo", scripts: { "release:destinations": "true" } }),
+    );
+    vibes(root, { strategy: "registry", prs: true });
+    sh(root, "push", "-q", "origin", "main");
+    sh(root, "switch", "-q", "-c", "feat/e");
+    commit(root, "packages/web/e.ts", "e", "chore(version): web@0.1.0");
+    sh(root, "tag", "-a", "web@0.1.0", "-m", "web@0.1.0");
+    sh(root, "push", "-q", "origin", "feat/e", "--follow-tags");
+    const gh = stubGh(bare);
+    const lines = release(root, { ...quiet, vars: gh.vars });
+    expect(lines).toContain("  tags: no-op: already pushed before the PR (web@0.1.0)");
+    expect(lines).toContain("  registry: no-op: CI publishes on the tag push");
+    expect(lines.join("\n")).not.toContain("no version commit came with the PR");
+  });
 });
