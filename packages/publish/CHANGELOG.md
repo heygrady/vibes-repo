@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.3.1 (2026-11-08)
+
+### Fixes
+
+- fix(publish): report tags pushed before the PR instead of 'no version commit' (1be7888)
+
 ## 0.3.0 (2026-11-08)
 
 ### Features
