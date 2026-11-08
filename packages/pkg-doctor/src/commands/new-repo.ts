@@ -38,7 +38,8 @@ function print(report: RepoReport, dryRun: boolean, remote?: string): void {
   make the kept examples real; fill the "To fill" lines and fix the lines listed above
   yarn fmt && yarn check && yarn test   (fmt: renames shift markdown table widths)
   git add -A && git commit -m "chore(repo): start from ${templateName}"
-  add a Customers row in ~/projects/vibes-repo/docs/adopting.md`);
+  add a Customers row in ~/projects/vibes-repo/docs/adopting.md
+  once it is on GitHub, the CI secrets (dry run; the owner applies): pkg-doctor gh secrets <owner/repo>`);
 }
 
 export default define({
