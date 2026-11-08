@@ -1,17 +1,45 @@
 {
   "name": "@heygrady/publish",
   "version": "0.0.0",
-  "private": true,
   "description": "Versions from conventional commits: changesets kept by the post-commit hook, the version step and the release step (vibes-publish)",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heygrady/vibes-repo.git",
+    "directory": "packages/publish"
+  },
   "bin": {
     "vibes-publish": "./src/cli.ts"
   },
+  "files": [
+    "dist",
+    "src"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "vibes-publish": "./dist/cli.js"
+    },
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "access": "restricted",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "vp pack"
+  },
   "dependencies": {
     "@heygrady/vibes-config": "workspace:*",
     "gunshi": "^0.37.3"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
