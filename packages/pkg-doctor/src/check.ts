@@ -2,6 +2,7 @@ import { checkDependencies, type DependencyOptions } from "./deps/index.ts";
 import type { Finding } from "./finding.ts";
 import {
   checkDeno,
+  checkHooks,
   checkLinks,
   checkManifests,
   checkNode,
@@ -34,6 +35,7 @@ export function checkWorkspaces(
     ]),
     ...checkLinks(root),
     ...checkVibesConfig(root),
+    ...checkHooks(root),
     // The root-level ones (level, locks) only when the whole repo or the root is asked for.
     ...checkDependencies(root, dirs, {
       ...options,
