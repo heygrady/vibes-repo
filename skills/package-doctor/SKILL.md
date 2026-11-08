@@ -28,6 +28,8 @@ calmly, without changing what the code does.
    tests-layout` moves stray ones, and a Python test it leaves (relative imports) needs its imports by package name.
 4. **Ownership map.** The package has a row in the repo's map (`AGENTS.md` or
    `docs/code-organization.md`): what it owns, what it may depend on.
+   Code layout (features, extraction, promotion, the graph) is the `domain-doctor` skill's audit
+   (vibes-package), not this skill's.
 5. **Up to date** means it also matches what its siblings do now: the same build backend, the same
    `requires-python`, devDependencies the root provides not duplicated, scripts named like the
    others'. Compare with a sibling that is on policy. Its commands are documented in its README

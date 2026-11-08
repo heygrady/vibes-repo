@@ -53,19 +53,24 @@ smaller, and is gone or demoted to a plain module when the last pass lands.
 
 ## Where each piece goes
 
-- **Sibling flat module** (`sync.py` next to `cli.py`): the default for a responsibility of the
-  same domain. Packages go wide first.
-- **Feature folder** (`src/features/foo/`, `src/foo/`): several modules that belong to one
-  subdomain, gathered by an `index.ts` / `__init__.py` that only re-exports. Apps go deep; they
-  compose many features.
+- **A feature** (`src/<pkg>/features/foo.py`): the default for a responsibility that is a
+  sub-domain of the package. A feature is born in the package it came from and moves out of the
+  main module (`code-organization`, features and promotion). The package's entry file stays the
+  stable promise.
+- **Feature folder** (`features/foo/`): a feature with sub-features, gathered by an `index.ts` /
+  `__init__.py` that only re-exports; the tree shows the dependency graph. A one-module feature
+  stays a flat file. Apps go deep; they compose many features.
+- **Sibling flat module** (`sync.py` next to `cli.py`): a small helper of the same domain that
+  is not a sub-domain yet.
 - **Another existing package**: the code is really that package's domain (it uses that domain's
   words and data). Move it there and import it by package name.
-- **A new package**, rather than `foo/baz/`, when most of these hold: another workspace wants it
+- **A new package** (a promotion), rather than `foo/features/baz/`, when a second package
+  needs the feature, or when most of these hold: another workspace wants it
   (now, or on the roadmap); it has dependencies the rest of `foo` does not need; it has its own
   vocabulary and data; it could be tested on its own without `foo`'s internals; another track
   owns it. Stay a feature folder when it is used only by `foo`, leans on `foo`'s internals, or
   would force `foo` to export things that are not its public surface. When in doubt, a feature
-  folder now; promoting a well-shaped folder to a package later is easy.
+  now; promoting a well-shaped feature to a package later is easy.
 
 ## Traps
 

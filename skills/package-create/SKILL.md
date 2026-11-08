@@ -8,8 +8,11 @@ description: Start a new workspace package on policy in a Yarn + uv hybrid monor
 ## Does it deserve one?
 
 A package is a domain with its own words, data or dependencies that other code uses through a
-small surface (`code-organization`; `split-file` has the feature-folder vs package test). When it
-is only one part of an existing domain, a module or feature folder there is the better home.
+small surface (`code-organization`; `split-file` has the feature vs package test). When it
+is a sub-domain of an existing package, it is a **feature**, born in `features/` there, not a
+new workspace. A new package is a separate domain, or a **promotion**: a feature a second
+package now needs. Moving a feature out is a package-create plus a move of its callers in the
+same commit and a new edge in the ownership map.
 
 ## The happy path
 
