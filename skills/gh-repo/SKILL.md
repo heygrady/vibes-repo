@@ -93,6 +93,11 @@ Finish). Common first-run causes: a `portal:` link (the repo must pin, cross-rep
 registry 403 (the token table above), an age gate refusing a fresh package of ours (preapprove
 the scope), Yarn not on the runner's `PATH` (a committed `yarnPath` avoids Corepack).
 
+**A slow run:** read the step times (`gh run view <id> --json jobs --jq '.jobs[].steps[]|.name'`
+plus the log's timestamps). Downloads and Yarn's link step are cached by the reference job
+(toolchain `references/commands.md`, The CI contract, Caching); what is left is the work, and a
+slow `test` is a test-tiers matter, not a cache one.
+
 ## Diagnostics
 
 If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn

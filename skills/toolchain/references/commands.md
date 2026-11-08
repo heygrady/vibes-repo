@@ -209,20 +209,50 @@ vibes-repo's tools reach such a repo only once they are published.
 **Links between repos** are not root scripts: `yarn pkg-doctor link <path>`, `pin <name>` and
 `links` are the one verb set for both languages (`cross-repo` skill).
 
-A minimal GitHub Actions job, as a reference (no workflow file lives in vibes-repo):
+**Caching.** Every run installs the same locked dependencies, so the downloads are cached.
+`yarn install --immutable` and `uv sync --locked` check whatever a cache restores against the
+locks, so a stale cache costs time, never correctness. Measured on stock-vibes (2026-11-07):
+
+| Cache | How | Saves |
+| --- | --- | --- |
+| Yarn's package archives (about 100 MB) | `setup-node` with `cache: yarn` | the downloads; the big one |
+| uv's wheels and its Python | `setup-uv` with `enable-cache: true` (keyed on `uv.lock`) | the downloads |
+| the installed `node_modules` and `.yarn/install-state.gz` | `actions/cache`, keyed on `.node-version`, `.yarnrc.yml`, `yarn.lock` | Yarn's link step: about 5 s, minus about 4 s to restore |
+
+The `.venv` is not cached: uv builds it from its cache in well under a second. What is left after
+caching is the work itself (on stock-vibes, a pytest suite that takes 7 s on 14 cores and 30-50 s
+on the runner's 4): make the fast tier fast (test-tiers skill) rather than reach for more caches.
+
+A GitHub Actions job, as a reference. vibes-repo itself runs no CI; stock-vibes' `ci.yml` is
+this job:
 
 ```yaml
-name: ci
-on: [push, pull_request]
+name: CI
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+env:
+  # read:packages classic token for another repo's private packages (gh-repo skill);
+  # secrets.GITHUB_TOKEN when the repo installs only its own.
+  YARN_NPM_AUTH_TOKEN: ${{ secrets.HEYGRADY_TOKEN }}
 jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version-file: .node-version }
-      - run: corepack enable
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: yarn }
+      - uses: astral-sh/setup-uv@v10.3.3
+        with: { enable-cache: true }
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            node_modules
+            */*/node_modules
+            .yarn/install-state.gz
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', '.yarnrc.yml', 'yarn.lock') }}
       - run: yarn install --immutable
       - run: uv sync --locked
       - run: yarn fmt:check
@@ -234,6 +264,12 @@ jobs:
       - run: yarn workspace @scope/site exec playwright install --with-deps chromium
       - run: yarn test:e2e
 ```
+
+- **No Corepack.** The repo commits its Yarn release (`yarnPath` in `.yarnrc.yml`), so the
+  runner's `yarn` hands off to it; blog and neat-js still run `corepack enable` and can drop it.
+- **Pin actions to a release** (`@v7`, `@v10.3.3`) at least a week old, as the dependency age
+  gate does for packages.
+- `*/*/node_modules` covers workspaces that keep their own (`installConfig.hoistingLimits`).
 
 A repo with a Deno-exception package (WebGPU) adds `- uses: denoland/setup-deno@v2` after the
 installs, for that package's `test` script; nothing else in CI calls Deno.
