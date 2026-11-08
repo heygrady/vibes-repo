@@ -21,6 +21,7 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `test-tiers`        | core     | Fast tests on every commit; slow (a stated need) and e2e as gates            |
 | `publish`           | core     | Version and release from the changesets                                      |
 | `cross-repo`        | core     | Packages across repos: link while developing, publish, bump; tickets and handoffs |
+| `gh-repo`           | core     | GitHub through gh: the gh doctor, which token does what, packages, settings, CI runs |
 | `cli-feature`       | core     | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes           |
 | `agents-doctor`     | core     | A repo's AGENTS.md files on policy                                           |
 | `disk-upkeep`       | core     | Disk floor, warnings as ticket burndowns, designation and retention for big assets |

@@ -1,0 +1,92 @@
+---
+name: gh-repo
+description: The GitHub side of a vibes-style repo, through the gh CLI - the gh doctor (read-only checks of auth, token scopes, repo settings, rulesets, Actions permissions, secrets, collaborators and packages), which token does what (gh's OAuth token, a classic token, the workflow's GITHUB_TOKEN, a repo secret), publishing and installing private npm packages on GitHub Packages, the settings a GitHub-mode repo and a backup-only repo want, and debugging a CI run (gh run view --log-failed). Use when a push, PR, CI run, package publish or install fails on GitHub, a 403 or "does not match expected scopes", setting up or checking a repo's GitHub settings, "gh doctor", adding a collaborator, or before changing a workflow.
+---
+
+# gh-repo
+
+GitHub is where a repo is backed up, and in GitHub mode where it collaborates (work-loop
+`references/github-mode.md`). Most of what goes wrong there is a token with the wrong kind or
+scope, or a setting nobody can see from the tree. Read first, with the doctor below; reading is
+free. **Changing** a setting, ruleset, secret, collaborator or package access is on the stop
+list (credentials and access, shared resources): propose the change with the command, and run
+it on the owner's word.
+
+## The gh doctor
+
+Read-only. Run it when anything GitHub-side fails, and when a repo is set up or adopted.
+`R=heygrady/<repo>`.
+
+```sh
+gh auth status                                           # who, and the OAuth token's scopes
+yarn npm whoami --scope heygrady                         # the registry token Yarn uses works
+gh api repos/$R --jq '{visibility,default_branch,allow_merge_commit,allow_squash_merge,allow_rebase_merge,delete_branch_on_merge}'
+gh api repos/$R/rulesets --jq '.[].id' | xargs -I{} gh api repos/$R/rulesets/{} \
+  --jq '{name,enforcement,rules:[.rules[].type],bypass:[.bypass_actors[]?.actor_type]}'
+gh api repos/$R/branches/main/protection 2>&1 | head -1  # classic protection (rulesets replace it)
+gh api repos/$R/actions/permissions/workflow             # default token permissions; can Actions open PRs
+gh secret list -R $R                                     # names only, never values
+gh api repos/$R/collaborators --jq '.[]|.login+" "+.role_name'
+gh api 'user/packages?package_type=npm' --jq '.[]|.name+" "+.visibility+" "+(.repository.full_name//"-")'
+```
+
+Report it as a short table: each line ok, or what is off and the change you propose.
+
+## Which token does what
+
+| Token | Where | Does | Does not |
+| --- | --- | --- | --- |
+| gh's OAuth token (`gho_`) | `gh auth login`; `gh auth token` | git over https, the API, PRs, issues, runs | **npm on GitHub Packages**: it is refused (403 "does not match expected scopes") even with `write:packages` |
+| a classic token (`ghp_`) | `~/.yarnrc.yml` `npmRegistries` (user level, never a repo) | install (`read:packages`) and publish (`write:packages`, plus `repo` for a package linked to a private repo) | fine-grained tokens do not work for npm on GitHub Packages |
+| the workflow's `GITHUB_TOKEN` | Actions, `YARN_NPM_AUTH_TOKEN` in the job's `env` | install and publish **this repo's** packages (`permissions: packages: write` to publish) | another repo's private package, unless that package grants this repo Actions access |
+| a repo secret holding a classic token | `gh secret set <NAME> -R $R` (the owner's step) | CI reading another repo's private packages (tone-studio's `HEYGRADY_TOKEN`, `read:packages`) | — |
+
+- **An npm 403 "does not match expected scopes": read the token's scopes first**, without
+  printing it: `curl -sI -H "Authorization: token $T" https://api.github.com/user | grep -i
+  x-oauth-scopes` with `$T` read from `~/.yarnrc.yml`. A classic token's scopes can be widened
+  on github.com/settings/tokens and its value stays the same, so nothing local changes.
+- `gh auth refresh -s <scope>` adds scopes to gh's own token only. It never fixes an npm 403.
+- Tokens are the owner's. Never write one into a repo file, a ticket, a log or a PR.
+
+## Private packages on GitHub Packages
+
+- **Publishing:** from CI with `GITHUB_TOKEN` (`permissions: packages: write`; tone-studio's
+  `release.yml`, the publish skill's GitHub mode) needs no personal token. From a machine, the
+  owner's classic token with `write:packages` (publish skill, the github stage).
+- **Visibility** follows the repo the package names in `repository`; a private repo gives a
+  private package. Toolchain `references/sharing.md` has the manifest.
+- **Another repo's CI installing it:** either the package grants that repo Actions access
+  (package settings, Manage Actions access: web UI only, there is no API), so the consumer's
+  `GITHUB_TOKEN` works; or the consumer keeps a repo secret with a `read:packages` classic
+  token. Prefer the grant: no personal token to rotate.
+- **A collaborator installing it:** read access to the owner repo, and their own classic
+  `read:packages` token in their `~/.yarnrc.yml`.
+
+## Settings by mode
+
+| Setting | GitHub mode (stock-vibes) | Backup only (vibes-repo, football-scans) |
+| --- | --- | --- |
+| Merge methods | merge commits only; delete branch on merge | defaults are fine |
+| `main` ruleset | no deletion, no force push; PR plus required CI with a role bypass for notes | no deletion, no force push (cheap insurance) |
+| Actions | default token `read`; allow Actions to create PRs (the changesets action opens one) | only if the repo has workflows |
+| Secrets | only what CI needs, named for their use | none |
+
+## Debugging a CI run
+
+```sh
+gh pr checks <n>                                   # or: gh run list -b <branch> -L 5
+gh run view <id> --log-failed | grep -E 'YN0|rror|✗' | head -40
+gh run view <id> --job <job-id> --log              # the whole job when the failure needs context
+gh run rerun <id> --failed                         # only for a runner flake you can name
+gh workflow run <file> --ref <branch>              # a workflow with workflow_dispatch
+```
+
+Read the failure, fix the cause on the branch, push, watch again (work-loop GitHub mode,
+Finish). Common first-run causes: a `portal:` link (the repo must pin, cross-repo skill), a
+registry 403 (the token table above), an age gate refusing a fresh package of ours (preapprove
+the scope), Yarn not on the runner's `PATH` (a committed `yarnPath` avoids Corepack).
+
+## Diagnostics
+
+If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
+([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).

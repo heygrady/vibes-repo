@@ -21,7 +21,7 @@ not linked). From the repo root:
 mkdir -p .agents/skills
 for s in work-loop commit-everything board-upkeep code-organization split-file toolchain \
   package-doctor package-create test-doctor test-tiers publish cross-repo cli-feature agents-doctor \
-  disk-upkeep; do
+  disk-upkeep gh-repo; do
   ln -s ../../../vibes-repo/skills/$s .agents/skills/$s
 done
 [ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }

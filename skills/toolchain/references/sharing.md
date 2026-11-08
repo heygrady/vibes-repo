@@ -38,7 +38,7 @@ npmScopes:
       npmAuthToken: <a classic personal access token>
   ```
 
-  GitHub Packages takes only classic tokens: `read:packages` to install, `write:packages` to
+  GitHub Packages takes only classic tokens (not gh's OAuth token, not fine-grained ones; `gh-repo` skill): `read:packages` to install, `write:packages` to
   publish, and a token is needed even for public packages. `yarn npm whoami --scope heygrady`
   says whether it works. CI sets `YARN_NPM_AUTH_TOKEN` instead: `GITHUB_TOKEN` for the repo's
   own packages; for another repo's private packages, a token with `read:packages` (hexagonoids'
