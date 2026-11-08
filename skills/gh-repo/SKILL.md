@@ -26,6 +26,7 @@ gh api repos/$R/rulesets --jq '.[].id' | xargs -I{} gh api repos/$R/rulesets/{} 
 gh api repos/$R/branches/main/protection 2>&1 | head -1  # classic protection (rulesets replace it)
 gh api repos/$R/actions/permissions/workflow             # default token permissions; can Actions open PRs
 gh secret list -R $R                                     # names only, never values
+gh secret list -R $R --app dependabot                    # Dependabot's own store
 gh api repos/$R/collaborators --jq '.[]|.login+" "+.role_name'
 gh api 'user/packages?package_type=npm' --jq '.[]|.name+" "+.visibility+" "+(.repository.full_name//"-")'
 ```
@@ -60,6 +61,11 @@ Report it as a short table: each line ok, or what is off and the change you prop
   `YARN_NPM_AUTH_TOKEN: ${{ secrets.HEYGRADY_TOKEN }}` for installs (tone-studio, stock-vibes).
   One secret covers every package; it expires, so the consumer's docs say how to renew it. The
   alternative, a per-package Actions grant (package settings, web UI only), is not used.
+- **Dependabot** has its own secret store: a consumer whose lockfile has private packages sets
+  the same token as a Dependabot secret (`gh secret set HEYGRADY_TOKEN --app dependabot -R $R`)
+  and names the registry in `.github/dependabot.yml` (`registries`, `type: npm-registry`,
+  `url: https://npm.pkg.github.com`). Without it, Dependabot's npm job fails. Its `cooldown`
+  matches the repo's age gate (7 days in stock-vibes), with our own `@heygrady/*` excluded.
 - **A repo that both installs another repo's packages and publishes its own** sets the secret
   for the job and overrides `YARN_NPM_AUTH_TOKEN` with `GITHUB_TOKEN` on the publish step
   (stock-vibes' `release.yml`).
