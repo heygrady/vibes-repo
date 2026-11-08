@@ -1,5 +1,12 @@
 # @heygrady/publish
 
+## 0.2.1 (2026-11-08)
+
+### Fixes
+
+- fix(publish): wait for the PR's checks to register before watching them (3c5d87f)
+- fix(publish): push every unpushed version tag after the PR merge (8fd4e0d)
+
 ## 0.2.0 (2026-11-08)
 
 ### Features
