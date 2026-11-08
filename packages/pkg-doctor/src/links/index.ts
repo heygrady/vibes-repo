@@ -1,5 +1,6 @@
 export { isNewer, latestFor, withDrift } from "./drift.ts";
 export {
+  type FindOptions,
   findLinks,
   findStandardRoot,
   githubScopes,

@@ -35,7 +35,13 @@ When to use which: the cross-repo skill.
   exists the line ends `  behind: <tag>` and `--json` carries `latest`. No checkout or no newer
   tag prints nothing extra; it never warns or fails (informational). TS pins are out of scope.
 - **The standing links** to the standard's own tools (anything inside the vibes-repo checkout
-  pkg-doctor runs from, and their `"*"` devDependencies) are not listed.
+  pkg-doctor runs from, and their `"*"` devDependencies) are not listed by default: they are
+  exempt only where they cannot reach CI. `findLinks(root, standard, { includeStanding: true })`
+  lists them. `vibes-flow` sets it in a GitHub-mode repo (`vibes.json` `publish.prs`), so
+  `ceremony` pins them for the PR (a `portal:` to a folder on this machine fails CI at
+  `yarn install`) and relinks them on the next branch, and `status` counts them. Inside
+  vibes-repo itself nothing is a link: its tools are in the repo. `links` and the `check` warning
+  keep the default (not listed).
 - **`check`** warns `cross-repo-link` once per linked package, never as an error, so the plan to
   pin stays in view; `baseline --init` does not record it.
 

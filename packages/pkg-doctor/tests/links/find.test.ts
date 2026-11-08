@@ -47,6 +47,24 @@ describe("findLinks", () => {
     expect(findLinks(root, "/std")).toEqual([]);
   });
 
+  it("lists the standing links with includeStanding, but never links inside the repo itself", () => {
+    const root = repo({
+      ".yarnrc.yml": YARNRC,
+      "package.json": JSON.stringify({
+        resolutions: { "@heygrady/code-rules": "portal:/std/packages/code-rules" },
+        devDependencies: { "@heygrady/code-rules": "*" },
+      }),
+    });
+    expect(
+      findLinks(root, "/std", { includeStanding: true }).map((l) => `${l.state} ${l.name}`),
+    ).toEqual(["linked @heygrady/code-rules"]);
+    // vibes-repo itself: its own tools sit inside the root, so they are not links.
+    const own = repo({
+      "package.json": JSON.stringify({ resolutions: { "@heygrady/x": "portal:packages/x" } }),
+    });
+    expect(findLinks(own, "/std", { includeStanding: true })).toEqual([]);
+  });
+
   it("never lists the standard's own tools pinned from GitHub Packages", () => {
     const root = repo({
       ".yarnrc.yml": YARNRC,
