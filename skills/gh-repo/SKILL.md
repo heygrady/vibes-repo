@@ -22,7 +22,7 @@ yarn pkg-doctor gh --json   # for programs; --repo owner/name from outside a clo
 ```
 
 It checks gh auth and scopes, the registry token, merge settings, the `main` rulesets (a required
-status check is off policy; GitHub mode wants a PR rule), Actions permissions, every secret the
+status check is off policy, and no PR rule is expected), Actions permissions, every secret the
 workflows and `dependabot.yml` read, collaborators and packages; exit 1 when anything is off. The
 raw commands below are the fallback, and what each row runs. `R=heygrady/<repo>`.
 
@@ -89,7 +89,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 | Setting | GitHub mode (stock-vibes) | Backup only (vibes-repo, football-scans) |
 | --- | --- | --- |
 | Merge methods | merge commits only; delete branch on merge | defaults are fine |
-| `main` ruleset | no deletion, no force push; PRs required, with a role bypass for notes; **no required status checks** (CI gates by the loop's policy; a required check blocks the version PR, whose CI never runs) | no deletion, no force push (cheap insurance) |
+| `main` ruleset | no deletion, no force push; **no PR rule and no required status checks**: PRs and CI green are the work loop's policy. A PR rule binds no one (everyone who can push bypasses it, or notes could not go straight to `main`), and a required check blocks the version PR, whose CI never runs | no deletion, no force push (cheap insurance) |
 | Actions | default token `read`; allow Actions to create PRs (the changesets action opens one) | only if the repo has workflows |
 | Secrets | only what CI needs, named for their use | none |
 

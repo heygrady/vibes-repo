@@ -116,5 +116,5 @@ A private repo in GitHub mode lists what each collaborator needs in its own docs
 - `.github/workflows/ci.yml` runs the CI contract on PRs and on `main`; `release.yml` is the
   changesets action around `vibes-publish` (vibes-repo `packages/publish/docs/release.md`).
 - `.github/pull_request_template.md` with the handoff's sections.
-- A `main` ruleset (PRs required, merge commits only, no required status checks; gh-repo skill,
+- A `main` ruleset (no deletion, no force push; no PR rule, no required status checks; gh-repo skill,
   Settings by mode) is a human's step.
