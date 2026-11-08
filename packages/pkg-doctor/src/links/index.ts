@@ -1,3 +1,4 @@
+export { isNewer, latestFor, withDrift } from "./drift.ts";
 export {
   findLinks,
   findStandardRoot,

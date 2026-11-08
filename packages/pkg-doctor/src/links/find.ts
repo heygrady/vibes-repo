@@ -41,6 +41,8 @@ export interface Link {
   readonly target: string;
   /** Pinned Python: the tag. */
   readonly tag?: string;
+  /** Pinned Python, `links` only: the host checkout's newer tag, when the pin is behind it. */
+  readonly latest?: string;
   /** The repo-relative manifest that holds it. */
   readonly manifest: string;
 }
