@@ -9,6 +9,10 @@ export interface PrFacts {
   readonly url?: string;
   /** GitHub's word: MERGEABLE, CONFLICTING or UNKNOWN. */
   readonly mergeable?: string;
+  /** How many checks the PR has so far (none right after a push). */
+  readonly checks?: number;
+  /** The URLs of the checks that failed, for a red PR. */
+  readonly failing?: readonly string[];
   /** Why gh could not answer (not installed, not signed in); the state is then `none`. */
   readonly error?: string;
 }
@@ -17,6 +21,9 @@ interface Check {
   readonly status?: string;
   readonly conclusion?: string;
   readonly state?: string;
+  readonly name?: string;
+  readonly detailsUrl?: string;
+  readonly targetUrl?: string;
 }
 
 interface GhPr {
@@ -53,7 +60,17 @@ export function checksState(
 
 /** The PR state machine over the JSON `gh pr view --json ...` prints. */
 export function prFromGh(pr: GhPr): PrFacts {
-  const base = { number: pr.number, url: pr.url, mergeable: pr.mergeable };
+  const rollup = pr.statusCheckRollup ?? [];
+  const failing = rollup
+    .filter((c) => BAD.has((c.conclusion || c.state || "").toUpperCase()))
+    .map((c) => c.detailsUrl || c.targetUrl || c.name || "(unnamed check)");
+  const base = {
+    number: pr.number,
+    url: pr.url,
+    mergeable: pr.mergeable,
+    checks: rollup.length,
+    ...(failing.length > 0 ? { failing } : {}),
+  };
   const state = pr.state.toUpperCase();
   if (state === "MERGED") return { ...base, state: "merged" };
   if (state === "CLOSED") return { ...base, state: "closed" };

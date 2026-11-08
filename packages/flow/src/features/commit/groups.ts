@@ -1,0 +1,85 @@
+import { basename } from "node:path";
+import { findWorkspaceDirs } from "@heygrady/pkg-doctor";
+import { tryGit } from "../../git.ts";
+import type { Change } from "./changes.ts";
+
+export interface Group {
+  /** Stable name of the group: the scope, or `devnotes`, `repo`. */
+  readonly id: string;
+  /** The commit scope to use (workspace folder name, `devnotes`, `repo`, a skill name). */
+  readonly scope: string;
+  /** A starting type: `docs` for devnotes and Markdown-only groups, `chore` for changesets. */
+  readonly type: string;
+  /** Paths for `git commit --`: new paths and, for renames, the old ones. */
+  readonly paths: readonly string[];
+  /** The agent's commit message; `--apply` refuses a plan where one is missing. */
+  readonly message?: string;
+}
+
+const LOCKFILES = new Set(["yarn.lock", "uv.lock", "package-lock.json", "pnpm-lock.yaml"]);
+
+/** Which group a path belongs to (commit-everything step 4). `dirs` are the workspace folders. */
+export function scopeOf(path: string, dirs: readonly string[]): { id: string; scope: string } {
+  const dir = dirs.find((d) => path === d || path.startsWith(`${d}/`));
+  if (dir) return { id: dir, scope: basename(dir) };
+  if (path.startsWith(".devnotes/")) return { id: "devnotes", scope: "devnotes" };
+  const changeset = /^\.changeset\/(?:python\/)?([^/]+)\.md$/.exec(path)?.[1];
+  if (changeset && changeset !== "README")
+    return { id: `changeset:${changeset}`, scope: changeset };
+  const skill = /^skills\/([^/]+)\//.exec(path)?.[1];
+  if (skill) return { id: `skills/${skill}`, scope: skill };
+  return { id: "repo", scope: "repo" };
+}
+
+const isDoc = (p: string) => p.endsWith(".md") || p.startsWith(".devnotes/");
+
+/** Group changed files by package, `.devnotes/`, kept changesets, skills and the root. */
+export function groupChanges(root: string, changes: readonly Change[]): Group[] {
+  const dirs = findWorkspaceDirs(root).map((d) => d.dir);
+  const byId = new Map<
+    string,
+    { scope: string; paths: string[]; docsOnly: boolean; changeset: boolean }
+  >();
+  // On a case-insensitive checkout the old name of a case-only rename is an alias of the new one.
+  const ignoreCase = tryGit(root, ["config", "--get", "core.ignorecase"]) === "true";
+  for (const c of changes) {
+    const from =
+      c.from && ignoreCase && c.from.toLowerCase() === c.path.toLowerCase() ? undefined : c.from;
+    const { id, scope } = scopeOf(c.path, dirs);
+    const group = byId.get(id) ?? {
+      scope,
+      paths: [],
+      docsOnly: true,
+      changeset: id.startsWith("changeset:"),
+    };
+    for (const p of from ? [c.path, from] : [c.path])
+      if (!group.paths.includes(p)) group.paths.push(p);
+    group.docsOnly &&= isDoc(c.path) && (from === undefined || isDoc(from));
+    byId.set(id, group);
+  }
+  // Lockfiles ride with the change that caused them; with no better home they stay in `repo`.
+  const rank = (id: string) =>
+    id === "repo"
+      ? 4
+      : id === "devnotes"
+        ? 3
+        : id.startsWith("changeset:")
+          ? 2
+          : id.startsWith("skills/")
+            ? 1
+            : 0;
+  return [...byId]
+    .toSorted(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([id, g]) => ({
+      id,
+      scope: g.scope,
+      type: g.changeset
+        ? "chore"
+        : g.docsOnly
+          ? "docs"
+          : LOCKFILES.has(g.paths[0] ?? "")
+            ? "chore"
+            : "feat",
+      paths: g.paths.toSorted(),
+    }));
+}

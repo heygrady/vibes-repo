@@ -23,6 +23,8 @@ export interface LogEvent {
   readonly text: string;
   /** The `HH:MM` the line carries, when it has one. */
   readonly time?: string;
+  /** BRANCH OPEN only: what the branch is for. */
+  readonly what?: string;
 }
 
 const TIME = /\b([01]\d|2[0-3]):[0-5]\d\b/;
@@ -64,7 +66,11 @@ export function parseLog(text: string, date: string): LogEvent[] {
         events.push({ kind, date, line: i + 1, text: snag, time: tail?.[2] ? tail[2] : undefined });
       } else {
         const time = TIME.exec(m[2] ?? "")?.[0];
-        events.push({ kind, date, line: i + 1, text: m[1]!, time });
+        const what =
+          kind === "branch-open"
+            ? /^,\s*(.*?),\s*\d\d:\d\d(?:;.*)?$/.exec(m[2] ?? "")?.[1]
+            : undefined;
+        events.push({ kind, date, line: i + 1, text: m[1]!, time, what });
       }
       return;
     }

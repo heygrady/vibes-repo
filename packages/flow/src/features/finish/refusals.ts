@@ -23,7 +23,13 @@ export type RefusalId =
   | "unpushed"
   | "admin"
   | "branch-exists"
-  | "no-hold";
+  | "no-hold"
+  | "gate-failed"
+  | "ci-timeout"
+  | "pin-failed"
+  | "ceremony-state"
+  | "plan-invalid"
+  | "mid-merge";
 
 export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   "on-main": {
@@ -80,6 +86,36 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     id: "no-hold",
     message: "no open hold has that snag text",
     fix: "run vibes-flow status to see the open holds, and pass the snag text exactly",
+  },
+  "gate-failed": {
+    id: "gate-failed",
+    message: "yarn check or yarn test failed; a red tree is not released",
+    fix: "fix the failure on the branch (the output above), commit, and rerun vibes-flow ceremony to resume",
+  },
+  "ci-timeout": {
+    id: "ci-timeout",
+    message: "the checks did not finish in time",
+    fix: "look at the PR's checks; rerun vibes-flow ceremony to keep waiting",
+  },
+  "pin-failed": {
+    id: "pin-failed",
+    message: "a cross-repo link could not be pinned",
+    fix: "version the linked package in its own repo (publish skill), then rerun vibes-flow ceremony",
+  },
+  "ceremony-state": {
+    id: "ceremony-state",
+    message: "a ceremony is already in progress for another branch",
+    fix: "finish it from its branch, or delete .git/vibes-flow-ceremony.json if it was abandoned",
+  },
+  "plan-invalid": {
+    id: "plan-invalid",
+    message: "the commit plan does not match the tree (a path changed or a group has no message)",
+    fix: "run vibes-flow commit --plan again and write a message for every group",
+  },
+  "mid-merge": {
+    id: "mid-merge",
+    message: "git is in the middle of a merge, rebase or cherry-pick",
+    fix: "finish or abort that operation by hand, then rerun",
   },
   admin: {
     id: "admin",

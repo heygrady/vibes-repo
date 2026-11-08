@@ -1,0 +1,68 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vite-plus/test";
+import { pinAll, pythonDependencies, sameTags } from "../../../src/features/ceremony/pin.ts";
+import { sh, write } from "../../fixtures.ts";
+
+/** A host repo with rig-core (depends on match-core) and match-core, each tagged. */
+function host() {
+  const root = mkdtempSync(join(tmpdir(), "vibes-flow-host-"));
+  sh(root, "init", "-q", "-b", "main");
+  sh(root, "config", "user.email", "t@e");
+  sh(root, "config", "user.name", "T");
+  write(
+    root,
+    "packages/rig-core/pyproject.toml",
+    `[project]\nname = "rig-core"\nversion = "0.2.0"\ndependencies = [\n  "match_core>=0.1",\n  "pydantic",\n]\n`,
+  );
+  write(
+    root,
+    "packages/match-core/pyproject.toml",
+    `[project]\nname = "match-core"\nversion = "0.1.0"\ndependencies = []\n`,
+  );
+  sh(root, "add", ".");
+  sh(root, "commit", "-q", "-m", "chore: init");
+  sh(root, "tag", "match-core@0.1.0");
+  sh(root, "tag", "rig-core@0.1.0");
+  sh(root, "tag", "rig-core@0.2.0");
+  return root;
+}
+
+describe("the same-tag rule", () => {
+  it("reads a package's dependency names, normalised", () => {
+    expect(pythonDependencies(join(host(), "packages/rig-core"))).toEqual([
+      "match-core",
+      "pydantic",
+    ]);
+    expect(pythonDependencies("/nonexistent")).toEqual([]);
+  });
+
+  it("pins a dependency at the depending package's tag", () => {
+    const root = host();
+    const links = [
+      { language: "py" as const, name: "match-core", dir: join(root, "packages/match-core") },
+      { language: "py" as const, name: "rig-core", dir: join(root, "packages/rig-core") },
+    ];
+    expect([...sameTags(links)]).toEqual([["match-core", "rig-core@0.2.0"]]);
+  });
+
+  it("leaves a lone link and TS links to the default", () => {
+    const root = host();
+    expect(
+      sameTags([{ language: "py", name: "match-core", dir: join(root, "packages/match-core") }])
+        .size,
+    ).toBe(0);
+    expect(sameTags([{ language: "ts", name: "@o/x", dir: root }]).size).toBe(0);
+  });
+
+  it("refuses to pin a link whose folder is not on this machine", () => {
+    const root = host();
+    expect(() =>
+      pinAll(root, [{ language: "py", name: "x", dir: "/nonexistent/x" }], () => ({
+        status: 0,
+        output: "",
+      })),
+    ).toThrow(/pin-failed.*does not exist/);
+  });
+});

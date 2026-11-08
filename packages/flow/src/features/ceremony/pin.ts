@@ -1,0 +1,129 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { findLinks, latestTag, link, pin, readHost } from "@heygrady/pkg-doctor";
+import { RefusalError } from "../../errors.ts";
+import { git, rawGit } from "../../git.ts";
+import type { PinnedLink } from "./resume.ts";
+import type { Shell } from "./shell.ts";
+
+/** The hot (linked) cross-repo links of the repo, one per package, with the folder they point at. */
+export function hotLinks(root: string): PinnedLink[] {
+  const seen = new Set<string>();
+  const out: PinnedLink[] = [];
+  for (const l of findLinks(root)) {
+    if (l.state !== "linked" || seen.has(`${l.language} ${l.name}`)) continue;
+    seen.add(`${l.language} ${l.name}`);
+    out.push({
+      language: l.language,
+      name: l.name,
+      dir: resolve(root, dirname(l.manifest), l.target),
+    });
+  }
+  return out;
+}
+
+const normal = (name: string): string => name.toLowerCase().replace(/[-_.]+/g, "-");
+
+/** Names a Python package lists under `[project] dependencies`, normalised. */
+export function pythonDependencies(dir: string): string[] {
+  const file = join(dir, "pyproject.toml");
+  if (!existsSync(file)) return [];
+  const body = /^dependencies\s*=\s*\[([\s\S]*?)\n?\]/m.exec(readFileSync(file, "utf8"))?.[1] ?? "";
+  return [...body.matchAll(/"\s*([A-Za-z0-9._-]+)/g)].map((m) => normal(m[1] ?? ""));
+}
+
+/**
+ * The tag each Python link is pinned at. The default is the host's newest tag for the package
+ * (left to `pin`). The same-tag rule (`261108-standards-pin-same-tag-for-workspace-deps`): when
+ * another hot link's package depends on this one, as a workspace dependency in the same host,
+ * this one is pinned at the depending package's tag, so both resolve to one version of the repo.
+ */
+export function sameTags(links: readonly PinnedLink[]): Map<string, string> {
+  const py = links.filter((l) => l.language === "py");
+  const tags = new Map<string, string>();
+  for (const dependency of py)
+    for (const dependent of [...py].sort((a, b) => a.name.localeCompare(b.name))) {
+      if (
+        dependent === dependency ||
+        !pythonDependencies(dependent.dir).includes(normal(dependency.name))
+      )
+        continue;
+      const host = readHost(dependent.dir);
+      const tag = typeof host === "string" ? undefined : latestTag(host);
+      if (tag) tags.set(dependency.name, tag);
+      break;
+    }
+  return tags;
+}
+
+/** Paths git reports as changed, for the pin commit. */
+function changedPaths(root: string): string[] {
+  return (rawGit(root, ["status", "--porcelain", "--untracked-files=no"]) ?? "")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => l.slice(3).replace(/^.* -> /, ""));
+}
+
+/** Pin every hot link and commit the result as `chore(repo): pin ...`. Returns what was pinned. */
+export function pinAll(root: string, links: readonly PinnedLink[], shell: Shell): string[] {
+  const tags = sameTags(links);
+  const lines: string[] = [];
+  for (const l of links)
+    if (!existsSync(l.dir))
+      throw new RefusalError(
+        ["pin-failed"],
+        `${l.name}: the linked folder ${l.dir} does not exist on this machine`,
+      );
+  for (const l of links) {
+    const result = pin(root, l.name, tags.has(l.name) ? { tag: tags.get(l.name) } : {});
+    if (typeof result === "string") throw new RefusalError(["pin-failed"], `${l.name}: ${result}`);
+    lines.push(...result.changed);
+    for (const [cmd, ...args] of result.sync) {
+      const done = shell(root, cmd!, args);
+      if (done.status !== 0)
+        throw new RefusalError(
+          ["pin-failed"],
+          `${cmd} ${args.join(" ")} failed after pinning ${l.name}`,
+        );
+    }
+  }
+  const paths = changedPaths(root);
+  if (paths.length > 0) {
+    git(root, ["add", "--", ...paths]);
+    git(root, [
+      "commit",
+      "-q",
+      "-m",
+      `chore(repo): pin ${links.map((l) => l.name).join(", ")}`,
+      "--",
+      ...paths,
+    ]);
+  }
+  return lines;
+}
+
+/** Link the pinned packages again on the next branch and commit it as `chore(repo): relink ...`. */
+export function relinkAll(root: string, links: readonly PinnedLink[], shell: Shell): string[] {
+  const lines: string[] = [];
+  const before = new Set(changedPaths(root));
+  for (const l of links) {
+    const result = link(root, l.dir);
+    if (typeof result === "string")
+      throw new RefusalError(["pin-failed"], `relink ${l.name}: ${result}`);
+    lines.push(...result.changed);
+    for (const [cmd, ...args] of result.sync) shell(root, cmd!, args);
+  }
+  const paths = changedPaths(root).filter((p) => !before.has(p));
+  if (paths.length > 0) {
+    git(root, ["add", "--", ...paths]);
+    git(root, [
+      "commit",
+      "-q",
+      "-m",
+      `chore(repo): relink ${links.map((l) => l.name).join(", ")}`,
+      "--",
+      ...paths,
+    ]);
+  }
+  return lines;
+}

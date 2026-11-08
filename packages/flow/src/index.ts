@@ -24,3 +24,14 @@ export { BRANCH_TYPES, branchNameProblem } from "./features/branch/name.ts";
 export { closeBranch, hold, unhold } from "./features/ceremony/hold.ts";
 export { finish, type FinishResult } from "./features/finish/finish.ts";
 export { staleBranches, type StaleBranch } from "./features/finish/stale.ts";
+export {
+  ceremony,
+  type CeremonyOptions,
+  type CeremonyResult,
+} from "./features/ceremony/ceremony.ts";
+export { prBody } from "./features/ceremony/pr-body.ts";
+export { sameTags, hotLinks } from "./features/ceremony/pin.ts";
+export { waitForChecks } from "./features/finish/wait.ts";
+export { applyPlan, makePlan, messageProblems, type CommitPlan } from "./features/commit/plan.ts";
+export { groupChanges, scopeOf, type Group } from "./features/commit/groups.ts";
+export { changedFiles, midOperation } from "./features/commit/changes.ts";
