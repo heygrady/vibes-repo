@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.1.2 (2026-11-08)
+
+### Fixes
+
+- fix(flow): readable slug refusal, allow dots (925ebe8)
+
 ## 0.1.1 (2026-11-08)
 
 ### Fixes
