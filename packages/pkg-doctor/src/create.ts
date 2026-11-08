@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
+import { PROJECTS } from "./links/drift.ts";
 import { namePrefix } from "./names.ts";
 import { registerBin, registerPython } from "./register.ts";
 import type { PlannedFile, TemplateContext } from "./templates/context.ts";
@@ -98,6 +99,10 @@ export function planWorkspace(
     buildSystem: python ? buildSystem(root, module) : "",
     requiresPython:
       stringValue(readText(root, "pyproject.toml"), "project", "requires-python") ?? ">=3.12",
+    rigCorePath: relative(
+      resolve(root, dir),
+      join(PROJECTS, "vibes-model", "packages", "rig-core"),
+    ),
   };
   return {
     kind,

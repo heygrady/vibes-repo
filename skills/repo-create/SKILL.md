@@ -55,7 +55,10 @@ The report lists the lines that still name a dropped example or a removed script
    table widths.
 5. **First commit**, the whole tree: `chore(repo): start from text-geometry`. A fresh repo has no
    tags; the first publish makes `0.1.0`.
-6. **Register it:** a Customers row in `~/projects/vibes-repo/docs/adopting.md` (repo, mode,
+6. **Secrets.** A repo with CI finishes with `yarn pkg-doctor gh secrets` (dry run) then `--apply`
+   once the repo is on GitHub: the Keychain secrets bin, the standard. Never paste secrets in the
+   GitHub UI (`gh-repo` skill).
+7. **Register it:** a Customers row in `~/projects/vibes-repo/docs/adopting.md` (repo, mode,
    date), committed in vibes-repo.
 
 ## Good to know

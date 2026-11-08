@@ -4,7 +4,7 @@ import { ok, type Row, warn } from "./row.ts";
 import { ghJson, type Runner } from "./runner.ts";
 
 /** Secret names in a store (`gh secret list` prints `NAME<tab>updated` when piped); never values. */
-function storeNames(
+export function storeNames(
   run: Runner,
   repo: string,
   app: "actions" | "dependabot",

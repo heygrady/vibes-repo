@@ -214,7 +214,7 @@ def _layer(root: Path, service: str) -> None:
 
 
 def test_contract_version_is_set():
-    assert contract.CONTRACT_VERSION
+    assert contract.CONTRACT_VERSION == "1"
 
 
 def test_output_is_frozen():
@@ -476,7 +476,11 @@ export function pyModelPackage(ctx: TemplateContext): PlannedFile[] {
   const m = ctx.module;
   const out = `${outputStem(ctx.leaf)}Output`;
   const deps = ["rig-core"];
-  const rigPath = `../../../vibes-model/packages/rig-core`;
+  const rigPath = ctx.rigCorePath;
+  if (!rigPath)
+    throw new Error(
+      "py-model-package needs rigCorePath (rig-core's checkout relative to the package)",
+    );
   const sources = `\n[tool.uv.sources]\nrig-core = { path = "${rigPath}", editable = true }\n`;
   const toml = pyproject(ctx, deps).replace(/\n(\[build-system\])/, `${sources}\n$1`);
   return [

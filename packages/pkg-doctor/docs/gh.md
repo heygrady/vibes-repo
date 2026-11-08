@@ -35,3 +35,32 @@ approve. Secrets are listed by name; no token or value is read or printed.
 
 The organization-level secrets and per-package Actions grants are not read (the gh-repo skill
 does not use them).
+
+## The Keychain secrets bin (`pkg-doctor gh secrets [<owner/repo>] [--apply]`)
+
+The standard way a repo gets its CI secrets (owner, 2026-11-08): never paste a secret in the
+GitHub UI. The owner files each token once in the macOS login Keychain, which prompts for the
+value so nothing is on a command line or in history:
+
+```sh
+security add-generic-password -U -s vibes-ci -a NAME -w
+```
+
+The repo defaults to the origin `gh repo view` finds. The names a repo needs are every
+`secrets.NAME` in `.github/workflows/*.yml` (`GITHUB_TOKEN` skipped).
+
+- **Dry run (default):** per name, whether the Keychain has it (the exit status of
+  `security find-generic-password -s vibes-ci -a NAME`, never `-w`) and whether the repo has it
+  (`gh secret list`). A missing name prints the exact `security add-generic-password` command.
+  Exit 1 when any needed name is missing from the Keychain, else 0.
+- **`--apply`:** each name in the Keychain is read with `-w` and piped to
+  `gh secret set NAME -R <repo>` on stdin. The value is never in argv, output, logs or a file and
+  is not kept past the call. A name missing from the Keychain is refused for that name and the
+  command exits 1 at the end; nothing is skipped silently.
+
+Setting a secret is repo machinery on the stop list: the first `--apply` per repo is the owner's
+go-ahead. Dependabot's store and a list in `vibes.json` are not read yet (no such key exists).
+
+Design goals (`tests/gh/secrets-bin.test.ts`): `security` and `gh` are stubs on PATH; the dry
+run never asks for a value; `--apply` sets only Keychain names and refuses the rest; the value
+appears in no captured stdout or stderr and in no `gh` argv.

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { PROJECTS } from "../src/links/drift.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { checkWorkspaces, createWorkspace, planWorkspace } from "../src/index.ts";
 import { outputStem } from "../src/templates/py-model-package.ts";
@@ -46,6 +47,9 @@ describe("the py-model-package template", () => {
     const toml = readFileSync(join(root, DIR, "pyproject.toml"), "utf8");
     expect(toml).toContain('dependencies = ["rig-core"]');
     expect(toml).toContain("[tool.uv.sources]\nrig-core = { path =");
+    // the path reaches the real checkout from the package, whatever the repo's depth under ~/projects
+    const rigPath = /rig-core = \{ path = "([^"]+)"/.exec(toml)?.[1] ?? "";
+    expect(resolve(root, DIR, rigPath)).toBe(join(PROJECTS, "vibes-model", "packages", "rig-core"));
     expect(toml).not.toContain("[project.scripts]");
     // the link is the cross-repo policy's warning (fine while developing), nothing else
     expect(checkWorkspaces(root).map((f) => f.rule)).toEqual(["cross-repo-link"]);
