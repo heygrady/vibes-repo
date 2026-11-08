@@ -19,6 +19,7 @@ Read-only. Run it when anything GitHub-side fails, and when a repo is set up or 
 ```sh
 yarn pkg-doctor gh          # a table: each row ok, or what is off and the fix to propose
 yarn pkg-doctor gh --json   # for programs; --repo owner/name from outside a clone
+yarn pkg-doctor gh secrets [owner/repo] [--apply]   # the Keychain secrets bin (below)
 ```
 
 It checks gh auth and scopes, the registry token, merge settings, the `main` rulesets (a required
@@ -117,3 +118,12 @@ slow `test` is a test-tiers matter, not a cache one.
 
 If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
 ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
+
+## Repo secrets come from the Keychain
+
+The standard (owner, 2026-11-08): the owner files each CI token once in the login Keychain
+(`security add-generic-password -U -s vibes-ci -a NAME -w`) and `yarn pkg-doctor gh secrets`
+lists what the repo needs (the `secrets.NAME` in its workflows) against the Keychain and the
+repo; `--apply` pipes each into `gh secret set` on stdin. Never paste a secret in the GitHub UI
+and never put a value in a command line. The first `--apply` per repo is the owner's go-ahead.
+See `packages/pkg-doctor/docs/gh.md`.
