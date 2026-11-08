@@ -6,7 +6,8 @@
     "strategy": "registry",
     "push": true,
     "remote": "origin",
-    "destinations": ["tags", "github-packages"]
+    "destinations": ["tags", "github-packages"],
+    "prs": true
   },
   "environments": {
     "local": {

@@ -1,0 +1,49 @@
+name: CI
+
+# yarn check and the fast tests, on PRs and on main (the work loop's CI contract). Merge is the
+# agent's call once this is green; it is not a required status check (gh-repo skill).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Every tool here is a workspace package, so no registry token is needed.
+  VP_GIT_HOOKS: "0"
+
+jobs:
+  check-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: yarn
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: |
+          yarn install --immutable
+          uv sync --locked
+
+      - name: Build the tools
+        run: yarn build
+
+      - name: Check
+        run: yarn check
+
+      - name: Test
+        run: yarn test
