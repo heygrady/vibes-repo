@@ -84,6 +84,10 @@ themselves are work-loop GitHub mode.
 
 ## Good to know
 
+- **The contract** (which domains publishing mixes, what "private" means, the family's app
+  hosts, what to do when a release goes wrong): [references/contract.md](references/contract.md).
+  In short: every workspace outside `apps/` is a published library; apps are tagged and deployed;
+  a failed release is finished by fixing forward, never by rewriting.
 - **What the repo publishes is `vibes.json` `publish`**: `strategy` `none` (never versioned),
   `tags` (version commits and tags only) or `registry` (tags plus `release:destinations`),
   `destinations` naming where releases go, and `push`, `remote` and `prs` for the github stage

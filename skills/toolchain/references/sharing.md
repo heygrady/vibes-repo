@@ -66,7 +66,8 @@ npmScopes:
 }
 ```
 
-- No `"private": true`: the publish step skips private workspaces. Every workspace it depends on
+- No `"private": true` (npm's "not a library"; only apps carry it: publish skill
+  `references/contract.md`): the publish step skips private workspaces. Every workspace it depends on
   is published too (`workspace:*` becomes that package's version on the registry).
 - **Visibility** is set by GitHub at the first publish: a package that names its repo in
   `repository` takes the repo's visibility (a private repo, a private package), and one with no
