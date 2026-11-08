@@ -106,7 +106,8 @@ export function linkPy(root: string, host: Host, to?: string): string[] | string
   if (holders.length > 1) return holders.flatMap((m) => linkPy(root, host, m) as string[]);
   const target =
     to?.replace(/\/+$/, "") ??
-    (holders[0] ?? (users.length === 1 ? users[0] : users.length > 1 ? "." : undefined));
+    holders[0] ??
+    (users.length === 1 ? users[0] : users.length > 1 ? "." : undefined);
   if (target === undefined)
     return `no uv member declares ${host.name}: pass --to <member folder> (the member that imports it), and link adds it there. Nothing changed.`;
   if (target !== "." && !existsSync(join(root, target, "pyproject.toml")))

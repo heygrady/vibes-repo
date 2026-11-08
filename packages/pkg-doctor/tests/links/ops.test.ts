@@ -216,7 +216,9 @@ describe("pin", () => {
     const root = consumer();
     link(root, join(from, "packages/rig-ts"));
     pin(root, "@heygrady/rig-ts");
-    expect(read(root, ".yarnrc.yml")).toMatch(/npmScopes:\n {2}heygrady:[\s\S]*npm\.pkg\.github\.com/);
+    expect(read(root, ".yarnrc.yml")).toMatch(
+      /npmScopes:\n {2}heygrady:[\s\S]*npm\.pkg\.github\.com/,
+    );
     pin(root, "@heygrady/rig-ts");
     expect(read(root, ".yarnrc.yml").match(/heygrady:/g)).toHaveLength(1);
   });
