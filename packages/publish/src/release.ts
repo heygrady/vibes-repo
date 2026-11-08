@@ -164,13 +164,24 @@ function tagsWorkflow(root: string): boolean {
  */
 function releaseMerged(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say): void {
   const tagged = tagUntagged(root);
-  if (tagged.length === 0) {
+  // `version` on the branch already made the tags; they are local until pushed.
+  const remote = new Set(
+    (tryGit(root, ["ls-remote", "--tags", f.remote]) ?? "")
+      .split("\n")
+      .map((l) => l.split("\trefs/tags/")[1]?.replace(/\^\{\}$/, ""))
+      .filter(Boolean),
+  );
+  const names = (tryGit(root, ["tag", "--merged", "HEAD", "--list", "*@*"]) ?? "")
+    .split("\n")
+    .filter((n) => n && !remote.has(n));
+  if (names.length === 0) {
     say("  tags: no-op: no version commit came with the PR");
     say("  registry: no-op: nothing was tagged");
     return;
   }
-  say(`  tags: run (tagged ${tagged.join(", ")})`);
-  const names = tagged.map((t) => t.split(" ")[0] as string);
+  say(
+    `  tags: run (${tagged.length > 0 ? `tagged ${tagged.join(", ")}; ` : ""}${names.join(", ")})`,
+  );
   git(root, ["push", "-q", f.remote, ...names.map((n) => `refs/tags/${n}`)]);
   say(`  push tags: run (${names.length} to ${f.remote})`);
   if (!f.registry.run) say(`  registry: no-op: ${f.registry.reason}`);

@@ -240,4 +240,20 @@ describe("the github stage", () => {
     const gh = stubGh(bare);
     expect(() => release(root, { ...quiet, vars: gh.vars })).toThrow(/pin first.*x -> portal:/s);
   });
+
+  it("after the merge, pushes the version tags that rode in the PR", () => {
+    const root = tempRepo();
+    const bare = withRemote(root);
+    write(root, ".github/workflows/ci.yml", "on: pull_request\n");
+    vibes(root, { strategy: "tags", prs: true });
+    sh(root, "push", "-q", "origin", "main");
+    sh(root, "switch", "-q", "-c", "feat/d");
+    commit(root, "packages/web/d.ts", "d", "chore(version): web@0.1.0");
+    sh(root, "tag", "-a", "web@0.1.0", "-m", "web@0.1.0");
+    const gh = stubGh(bare);
+    const lines = release(root, { ...quiet, vars: gh.vars });
+    expect(lines).toContain("  tags: run (web@0.1.0)");
+    expect(lines).toContain("  push tags: run (1 to origin)");
+    expect(sh(bare, "tag", "--list")).toBe("web@0.1.0");
+  });
 });
