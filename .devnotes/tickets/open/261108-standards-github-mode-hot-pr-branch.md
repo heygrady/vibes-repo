@@ -1,0 +1,34 @@
+---
+title: "GitHub mode: a shared hot PR branch, released per milestone and recycled"
+status: open
+track: standards
+created: 2026-11-08
+updated: 2026-11-08
+---
+
+football-scans' owner, 2026-11-08 (its ticket `261108-release-branch-ci-publishing`): "I want to
+bend the rules and do a fat-pr, hot branch strategy where both are working along and commits are
+happening like a hot local branch. Then one agent has a milestone. We pause and coordinate. Then
+we do the release ceremony, which recycles the branch and updates main, then we launch the next
+pr branch until the next agent has a milestone and needs to coordinate."
+
+`skills/work-loop/references/github-mode.md` has one branch per session or theme, and a worktree
+when the main checkout is someone else's branch. The variant for a repo where several agents
+share one tree:
+
+- one `hot/<n>` branch checked out in the main tree, with a draft PR to `main` open the whole
+  time; agents commit there by the hot-branch rules (no worktrees);
+- a milestone calls a release window (a log line like a repo job); the others reach a green commit
+  and pause; board upkeep, commit pass, PR description, CI green, merge with a merge commit;
+- recycle: `hot/<n+1>` from the new `main`, its draft PR, and a done line in the log.
+
+## Done when
+
+- [ ] The variant in `github-mode.md`, with how a repo opts into it (`vibes.json`, AGENTS.md).
+- [ ] `vibes-publish release` handles it (merge, resync, then the next hot branch), or the steps
+      by hand are written out.
+- [ ] Proved on football-scans' first release window.
+
+## Log
+
+- 2026-11-08: filed from football-scans (release track).
