@@ -82,7 +82,7 @@ export function formatStatus(r: StatusReport): string[] {
     `pr: ${pr.state}${pr.number ? ` #${pr.number}` : ""}${pr.url ? ` ${pr.url}` : ""}${r.reusedBranch ? " (a previous PR on this branch name; new commits since)" : ""}${pr.error ? ` [${pr.error}]` : ""}`,
   );
   lines.push(
-    `links: ${r.links.linked.length} hot${r.links.linked.length ? ` (${r.links.linked.map((l) => l.name).join(", ")})` : ""}, ${r.links.pinned} pinned`,
+    `links: ${r.links.linked.length} hot${r.links.linked.length ? ` (${[...new Set(r.links.linked.map((l) => l.name))].join(", ")})` : ""}, ${r.links.pinned} pinned`,
   );
   lines.push(`next: ${r.next}`);
   return lines;
