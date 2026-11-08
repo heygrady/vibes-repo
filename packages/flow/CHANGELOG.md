@@ -1,8 +1,8 @@
----
-"@heygrady/flow": minor
----
+# @heygrady/flow
 
-Commits to packages/flow since the start, kept by vibes-publish:
+## 0.1.0 (2026-11-08)
+
+### Features
 
 - feat(flow): the ceremony versions by default; --no-version skips (3c66516)
 - feat(flow): make the ceremony's version step opt-in with --version (7ed1ffa)
