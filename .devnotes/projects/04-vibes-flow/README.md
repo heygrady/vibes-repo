@@ -119,13 +119,13 @@ same pass.
    - flow's gate: green, no hold, no links, never `--admin`.
    - Delete the branch locally and on origin, and verify it's gone.
    - `hold` / `unhold`.
-5. **`ceremony`.**
+5. [x] **`ceremony`.** (done 2026-11-08)
    - The ordered steps: pin and relink through pkg-doctor's library (with the same-tag rule for
      sibling packages, `261108-standards-pin-same-tag-for-workspace-deps`), version and release
      through publish, the PR body from the template, the next branch.
    - Resumable.
    - Dry run first on a scratch clone of football-scans; the git edge-case tests from the survey.
-6. **`commit --plan/--apply`:** grouping by package (the code-rules workspace map), the fast gate,
+6. [x] **`commit --plan/--apply`:** (done 2026-11-08) grouping by package (the code-rules workspace map), the fast gate,
    and push. commit-everything changes to "plan, write messages, apply".
 7. **Skills and rollout.**
    - github-mode.md and work-loop step 1a/6 say "run `vibes-flow ...`"; the hand steps stay as
