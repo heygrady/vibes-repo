@@ -6,7 +6,7 @@ created: 2026-11-08
 updated: 2026-11-08
 ---
 
-Not built; waiting on the owner's yes. Part of the approved repo-doctor split (`261108-standards-repo-doctor-split.md`).
+Approved by the owner, 2026-11-08: "Let's do that for the keychain going forward. This is smart and should be standard." Built as `pkg-doctor gh secrets [<owner/repo>] [--apply]` in `packages/pkg-doctor/src/gh/keychain.ts` (moves with `gh` in the split's pass 4); live test with the owner pending. Part of the approved repo-doctor split (`261108-standards-repo-doctor-split.md`).
 
 Owner's ask: "a secrets bin here locally ... in my user folder, on this machine, controlled by me ... a single approved command rather than me having to do multiple fiddly steps online for each new repo".
 
@@ -19,4 +19,5 @@ Owner's ask: "a secrets bin here locally ... in my user folder, on this machine,
 
 ## Done when
 
-- The owner says yes (or changes the shape); then build under the repo-doctor split with tests that fake `security` and `gh`.
+- [x] Owner yes; built with tests that fake `security` and `gh`.
+- [ ] Live test with the owner (a real `--apply` on one repo); then close.
