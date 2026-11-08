@@ -11,6 +11,11 @@ export default define({
       required: false,
       description: "With --next: what the next branch is for",
     },
+    version: {
+      type: "boolean",
+      description:
+        "Version the packages with pending changesets (only when the owner says release)",
+    },
     json: { type: "boolean", description: "Print the result as JSON, for programs" },
   },
   run: ({ values }) =>
@@ -21,6 +26,7 @@ export default define({
         );
       if (values.what && !values.next) throw usage("a description needs --next <type>/<slug>");
       const r = ceremony(root, {
+        version: values.version,
         next: values.next ? { name: values.next, what: String(values.what) } : undefined,
         say: values.json ? undefined : (l) => console.log(l),
       });

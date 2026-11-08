@@ -45,6 +45,51 @@ function branchWork() {
 const stub = (bare: string, extra: object = {}) =>
   stubGh(undefined, { created: green, merge: { branch: "feat/x", bare }, ...extra });
 
+/** feat/x with a kept changeset that makes @d/a a pending minor bump. */
+function withPending() {
+  const w = branchWork();
+  write(w.root, "package.json", `{ "name": "demo", "private": true }\n`);
+  write(w.root, ".changeset/config.json", "{}\n");
+  write(w.root, "packages/a/package.json", `{ "name": "@d/a", "version": "0.1.0" }\n`);
+  sh(w.root, "add", ".");
+  sh(w.root, "commit", "-q", "-m", "chore: init a");
+  commit(w.root, "packages/a/x.ts", "x", "feat(a): add x");
+  sh(w.root, "push", "-q", "origin", "feat/x");
+  return w;
+}
+
+describe("the version step", () => {
+  it("skips by default and says which packages are pending", () => {
+    const { root, bare } = withPending();
+    const said: string[] = [];
+    ceremony(root, {
+      env: stub(bare).env,
+      shell: passing,
+      now,
+      wait: fast,
+      say: (l) => said.push(l),
+    });
+    expect(said.find((l) => l.startsWith("version:"))).toBe(
+      "version: skipped (pending: @d/a minor; pass --version when the owner says release)",
+    );
+    expect(sh(root, "log", "--format=%s", "main").includes("chore(version)")).toBe(false);
+  });
+
+  it("versions with version: true", () => {
+    const { root, bare } = withPending();
+    const said: string[] = [];
+    ceremony(root, {
+      env: stub(bare).env,
+      shell: passing,
+      now,
+      wait: fast,
+      version: true,
+      say: (l) => said.push(l),
+    });
+    expect(said.find((l) => l.startsWith("version:"))).toContain("chore(version): a@0.2.0");
+  });
+});
+
 describe("ceremony", () => {
   it("runs every step to a merged PR, a clean-up everywhere and an uncommitted done line", () => {
     const { root, bare } = branchWork();
