@@ -1,11 +1,38 @@
 {
   "name": "@heygrady/vibes-config",
   "version": "0.0.0",
-  "private": true,
   "description": "The vibes.json contract: its JSON Schema, the reader, the environment classes and the explicit no-op helper",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heygrady/vibes-repo.git",
+    "directory": "packages/vibes-config"
+  },
+  "files": [
+    "dist",
+    "src",
+    "vibes.schema.json"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./vibes.schema.json": "./vibes.schema.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./vibes.schema.json": "./vibes.schema.json"
+    },
+    "access": "restricted",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "vp pack"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
