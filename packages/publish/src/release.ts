@@ -162,6 +162,17 @@ function tagsWorkflow(root: string): boolean {
   );
 }
 
+/** Version tags whose commits rode in the merged PR (HEAD^1..HEAD^2) and are on the remote. */
+function pushedWithPr(root: string): string[] {
+  const rode = new Set(
+    (tryGit(root, ["rev-list", "HEAD^1..HEAD^2"]) ?? "").split("\n").filter(Boolean),
+  );
+  if (rode.size === 0) return [];
+  return (tryGit(root, ["tag", "--merged", "HEAD", "--list", "*@*"]) ?? "")
+    .split("\n")
+    .filter((n) => n && rode.has(tryGit(root, ["rev-list", "-n1", n]) ?? ""));
+}
+
 /**
  * After the merge, on main: the version commits that rode in the PR (`vibes-publish version` on
  * the branch, before the ceremony's push) get their tags, the tags are pushed, and the registry
@@ -180,8 +191,21 @@ function releaseMerged(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Sa
     .split("\n")
     .filter((n) => n && !remote.has(n));
   if (names.length === 0) {
-    say("  tags: no-op: no version commit came with the PR");
-    say("  registry: no-op: nothing was tagged");
+    const early = pushedWithPr(root);
+    if (early.length === 0) {
+      say("  tags: no-op: no version commit came with the PR");
+      say("  registry: no-op: nothing was tagged");
+      return;
+    }
+    // The ceremony versioned on the branch and pushed with --follow-tags before the PR.
+    say(`  tags: no-op: already pushed before the PR (${early.join(", ")})`);
+    if (!f.registry.run) say(`  registry: no-op: ${f.registry.reason}`);
+    else if (f.workflows && tagsWorkflow(root))
+      say("  registry: no-op: CI publishes on the tag push");
+    else {
+      exec(root, o, "yarn", ["release:destinations"], true);
+      say("  registry: run (release:destinations)");
+    }
     return;
   }
   say(
