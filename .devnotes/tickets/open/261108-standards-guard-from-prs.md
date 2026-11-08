@@ -1,5 +1,5 @@
 ---
-title: "git-hooks: the pre-push guard reads protected branches from vibes.json prs, not a second file"
+title: "main by PR only in every repo: default pre-push guard, gh protect, slug refusal"
 status: open
 track: standards
 created: 2026-11-08
@@ -18,7 +18,16 @@ Found 2026-11-08 (football-scans lead): a pkg-doctor bump went straight to vibes
    neither). Both fixed by hand in those repos.
 3. vibes-package `main` has no GitHub branch protection (the owner's setting).
 
-## Fix
+Widened by the owner, 2026-11-08: "this is standard for all repos that use github and really for
+all repos that's a better thing to do. feature branch ceremony is probably a good baseline
+requirement to avoid footguns, even for local-only dev."
+
+So the fix is not `prs`-gated: the guard protects `main` in every repo, and the GitHub ruleset
+"main by PR only" (no bypass actors) is made by `pkg-doctor gh protect --apply`. It is active on
+football-scans, vibes-repo, vibes-model and vibes-package (the lead). Local-only repos move to a
+feature-branch hot branch at their next ceremony: `261108-standards-local-repos-feature-branch.md`.
+
+## Fix (original, superseded in part by the above)
 
 - git-hooks: with `prs: true` in `vibes.json`, `main` (the remote's default branch) is protected
   without a second file; `protectedBranches` stays as the override. One source of truth.
@@ -29,6 +38,8 @@ Found 2026-11-08 (football-scans lead): a pkg-doctor bump went straight to vibes
 
 ## Done when
 
-- [ ] The guard protects `main` from `prs: true` alone, with a test.
-- [ ] The missing-hook check, with a test.
-- [ ] The slug refusal names its rule.
+- [x] The guard protects `main` by default in every repo; `protectedBranches` overrides, `[]` opts out and says so once (tests).
+- [x] `vibes-hooks install` writes pre-push (test); pkg-doctor `hooks` rule flags a missing `.githooks/pre-push` (test).
+- [x] `pkg-doctor gh protect [--apply]`, idempotent, stub-`gh` tests, `packages/pkg-doctor/docs/gh.md`; new-repo lists it.
+- [x] The slug refusal names its rule (exit 2); dots allowed (`chore/pkg-doctor-0.6`).
+- [x] Skills: work-loop 1a and github-mode, repo-create, gh-repo.
