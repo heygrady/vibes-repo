@@ -53,9 +53,9 @@ This skill is the policy and the workflow around them.
   are published and the link is swapped for the published version. That includes vibes-repo's
   own tools: such a repo pins them from GitHub Packages on `main` and links them only on a
   branch.
-- **The GitHub Packages path for a collaborating repo:** the owner publishes (private); each
-  package's settings grant the consuming repo Actions access, so its CI's `GITHUB_TOKEN`
-  installs it; each collaborator has read on the owner repo (packages inherit it) and a classic
+- **The GitHub Packages path for a collaborating repo:** the owner publishes (private, from its
+  own workflow with `GITHUB_TOKEN`); the consumer's CI installs with a `read:packages` repo
+  secret (`gh-repo` skill); each collaborator has read on the owner repo (packages inherit it) and a classic
   `read:packages` token in `~/.yarnrc.yml`. The consumer's docs list these
   (work-loop `references/github-mode.md`, Access for collaborators).
 - **Link a package with what it depends on in its repo** (TS: Yarn's `Workspace not found`

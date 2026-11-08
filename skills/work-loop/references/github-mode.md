@@ -104,8 +104,8 @@ A private repo in GitHub mode lists what each collaborator needs in its own docs
   repo's access;
 - **read** on any other private repo whose packages it pins;
 - a **classic token** with `read:packages` in `~/.yarnrc.yml` (toolchain `references/sharing.md`);
-- for **CI**, each private package from another repo grants this repo Actions access (the
-  package's settings), so the workflow's `GITHUB_TOKEN` can install it.
+- for **CI**, a repo secret `HEYGRADY_TOKEN` (a `read:packages` classic token) that the
+  workflow uses for installs (`gh-repo` skill).
 
 ## Setting a repo up
 
