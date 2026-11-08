@@ -40,6 +40,12 @@ owner (a classic token with `write:packages` was missing in the first publish; s
 - [ ] A decision, in the owner's words, on PR ceremony and pinning for vibes-repo and vibes-model.
 - [ ] Each repo's `AGENTS.md` and `vibes.json` say its mode (agents-doctor pass).
 - [ ] Customers pin a version of the skills and tools, or the ticket records why they still link.
+- [ ] The release job gates its own publish: `yarn check` and `yarn test` before the changesets
+      action (stock-vibes `release.yml` first, then the publish skill's GitHub mode paragraph and
+      `packages/publish/docs/release.md`).
+- [ ] vibes-model's CI path: `portal:` links to vibes-repo become pinned GitHub Packages versions,
+      a `HEYGRADY_TOKEN` (`read:packages`) secret for installs; rig-core (Python) consumers pin a
+      git tag, so a customer CI that installs it needs a token that reads the private repo.
 
 ## Log
 
@@ -63,3 +69,14 @@ owner (a classic token with `write:packages` was missing in the first publish; s
     pinning is the half that matters.
   - The worktree is removed after the push, so review fixes need it re-created
     (`git worktree add ../vibes-repo.disk-upkeep docs/disk-upkeep-first-use`).
+- 2026-11-07 (owner, on the version PR and `GITHUB_TOKEN`): "work that final per merge step into
+  the release ceremony as that's intended by changesets to be a reviewer in the loop. Fully
+  automating the ceremony is nice if it's not bending over backwards for a hack." Decision: the
+  human merge of the "version packages" PR stays the review and the release decision; no
+  personal token. A PR the action opens with `GITHUB_TOKEN` starts no CI (GitHub's rule), so the
+  release job runs `yarn check` and `yarn test` itself before publishing: the gate that matters,
+  with no extra secret. Optional, if CI on the version PR itself is wanted: the release job runs
+  `gh workflow run ci.yml --ref changeset-release/main` (`workflow_dispatch` is the documented
+  exception; `ci.yml` gains that trigger). A GitHub App token is the fix only if a family of
+  repos needs it. Secrets today: vibes-repo none (publishes with `GITHUB_TOKEN`, pkg-doctor@0.2.0
+  green), stock-vibes `HEYGRADY_TOKEN` (installs only), vibes-model none and no workflows.
