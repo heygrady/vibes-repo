@@ -5,7 +5,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { isNewer, latestFor, withDrift, type Link } from "../../src/links/index.ts";
 
-const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, stdio: "ignore" });
+// A fixed identity: CI runners have none, and commits and annotated tags need one.
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], {
+    cwd,
+    stdio: "ignore",
+  });
 
 /** A `projects` folder holding a `vibes-model` checkout tagged with the given versions. */
 function projects(...versions: string[]): string {
@@ -15,7 +20,7 @@ function projects(...versions: string[]): string {
   writeFileSync(join(host, "f"), "x");
   git(host, "init", "-q", "-b", "main");
   git(host, "add", ".");
-  git(host, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init");
+  git(host, "commit", "-q", "-m", "init");
   for (const v of versions) git(host, "tag", "-a", `rig-core@${v}`, "-m", "x");
   return dir;
 }
