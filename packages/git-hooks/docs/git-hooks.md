@@ -49,15 +49,30 @@ bumping commit with `chore(<folder>): update changeset`
 (`packages/publish/docs/hook.md`). Without the package it says it skipped, and nothing else
 changes.
 
+## pre-push (`src/pre-push.ts`, `prePush`)
+
+Opt-in guard for repos whose `main` changes only by merged PR: `"protectedBranches": ["main"]` in
+`vibes-hooks.json`. It reads git's stdin lines (`<local ref> <local sha> <remote ref> <remote sha>`)
+and exits 1 for any push whose remote ref is `refs/heads/<protected>`, deleting included, with a
+message that says to push the feature branch and open or merge the PR with `gh`. Tags and other
+branches pass; with no key it does nothing. `VIBES_HOOKS=off` skips it like the other hooks. A guard
+on the real failure only: no heuristics. Tests (`tests/pre-push.test.ts`), design goals:
+
+- refuses a protected push: an agent cannot push straight to `main`, and is told the PR route.
+- refuses deleting it: removing the protected branch is the same breach.
+- passes other branches and tags: the feature-branch push and `vX` tags stay free.
+- does nothing without the key: a repo that pushes `main` freely is unaffected.
+- as a program: git's stdin and `vibes-hooks.json` reach the command through the installed hook.
+
 ## Config (`src/config.ts`)
 
 Defaults come from the repo's toolchain. `vibes-hooks.json` at the root overrides any of `format`
 (`[{ "pattern": "<regex>", "command": ["cmd", "args"] }]`), `gates`
-(`[{ "name", "command" }]`), `timeoutSeconds`, `block` and `skip`.
+(`[{ "name", "command" }]`), `timeoutSeconds`, `block`, `skip` and `protectedBranches`.
 
 ## install (`src/install.ts`)
 
-Writes `.githooks/pre-commit` and `.githooks/post-commit` (small shell scripts that run
+Writes `.githooks/pre-commit`, `post-commit` and `pre-push` (small shell scripts that run
 `yarn vibes-hooks <hook>`), and sets `core.hooksPath` to `.githooks`. A hook file it did not
 write is left alone and reported, so a repo may add its own (stock-vibes' `commit-msg` runs
 commitlint). In a linked worktree it turns on `extensions.worktreeConfig` and sets

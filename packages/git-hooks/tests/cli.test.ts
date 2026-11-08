@@ -26,7 +26,8 @@ describe("vibes-hooks", () => {
   it("lists its commands with --help and exits 0", async () => {
     const { code, out } = await run("--help");
     expect(code).toBe(0);
-    for (const name of ["install", "pre-commit", "post-commit"]) expect(out).toContain(name);
+    for (const name of ["install", "pre-commit", "post-commit", "pre-push"])
+      expect(out).toContain(name);
   });
 
   it("prints the package version with --version", async () => {

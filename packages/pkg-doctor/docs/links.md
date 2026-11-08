@@ -29,6 +29,11 @@ When to use which: the cross-repo skill.
 - **The install** runs after a change: `yarn`; for Python `uv lock` (link) or
   `uv lock --upgrade-package <name>` (pin), then `uv sync --inexact` (inexact, so extras other agents installed stay). `--no-sync` prints
   the commands instead. A refusal changes nothing; a failed install keeps the manifest change.
+- **Drift** (`links`, `src/links/drift.ts`): a pinned Python link whose host has a local checkout at
+  `~/projects/<repo from the git URL>` (the same `~/projects/<repo>` convention as the vibes-repo
+  lookup) is compared with that checkout's `latestTag`. When a newer `<folder>@<version>` tag
+  exists the line ends `  behind: <tag>` and `--json` carries `latest`. No checkout or no newer
+  tag prints nothing extra; it never warns or fails (informational). TS pins are out of scope.
 - **The standing links** to the standard's own tools (anything inside the vibes-repo checkout
   pkg-doctor runs from, and their `"*"` devDependencies) are not listed.
 - **`check`** warns `cross-repo-link` once per linked package, never as an error, so the plan to
@@ -47,4 +52,4 @@ Then `yarn` (or `--no-sync` prints it) and `todo:` lines (drop `private`, add
 right. Tests: `tests/links/rename.test.ts`.
 
 Tests: `tests/links/` (temp host repos with tags and an optional remote; nothing is installed or
-published), `tests/rules/links.test.ts` for the warning.
+published), `tests/rules/links.test.ts` for the warning, `tests/links/drift.test.ts` for drift.

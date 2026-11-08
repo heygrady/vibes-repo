@@ -159,6 +159,22 @@ describe("pin", () => {
     ]);
   });
 
+  it("pins every member that links the package, not only the first", () => {
+    const from = host({ remote: "https://github.com/heygrady/rig.git" });
+    const beta = "packages/beta/pyproject.toml";
+    const root = consumer({
+      files: { [beta]: '[project]\nname = "beta"\ndependencies = ["rig-core"]\n' },
+    });
+    link(root, join(from, "packages/rig-core"), "packages/alpha");
+    link(root, join(from, "packages/rig-core"), "packages/beta");
+    pin(root, "rig-core");
+    for (const manifest of [ALPHA, beta]) {
+      expect(read(root, manifest)).toContain('tag = "rig-core@0.2.0"');
+      expect(read(root, manifest)).not.toContain("path =");
+    }
+    expect(findLinks(root).filter((l) => l.state === "linked")).toEqual([]);
+  });
+
   it("moves a pinned Python package to another tag (a bump)", () => {
     const from = host({ remote: "https://github.com/heygrady/rig.git" });
     const root = consumer();

@@ -24,14 +24,14 @@ export function runnerCommand(runner: Runner, cli = join(import.meta.dirname, "c
 }
 
 /**
- * Write `.githooks/pre-commit` and `post-commit` (committed with the repo) and point git at them.
+ * Write `.githooks/pre-commit`, `post-commit` and `pre-push` (committed with the repo) and point git at them.
  * A hook file someone else wrote is left alone and reported.
  */
 export function install(root: string, runner = runnerCommand("yarn")): string[] {
   const dir = join(root, ".githooks");
   mkdirSync(dir, { recursive: true });
   const notes: string[] = [];
-  for (const hook of ["pre-commit", "post-commit"]) {
+  for (const hook of ["pre-commit", "post-commit", "pre-push"]) {
     const path = join(dir, hook);
     if (existsSync(path) && !readFileSync(path, "utf8").includes(MARK)) {
       notes.push(`left ${hook}: it is not ours; call "${runner} ${hook}" from it`);

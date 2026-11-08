@@ -35,10 +35,15 @@ export function pyUsers(root: string, name: string): string[] {
 
 /** The manifest holding `name`'s uv source that is not `{ workspace = true }`: a member's first, else the root's. */
 export function sourceManifest(root: string, name: string): string | undefined {
+  return sourceManifests(root, name)[0];
+}
+
+/** Every manifest (members first, then the root) with a non-workspace source for `name`. */
+export function sourceManifests(root: string, name: string): string[] {
   const members = findWorkspaceDirs(root)
     .filter((d) => d.hasPyproject && !d.hasPackageJson)
     .map((d) => `${d.dir}/pyproject.toml`);
-  return [...members, ROOT].find((p) => externalSources(readText(root, p)).includes(name));
+  return [...members, ROOT].filter((p) => externalSources(readText(root, p)).includes(name));
 }
 
 function addDependency(toml: string, name: string): string {
@@ -132,9 +137,9 @@ export function pinPy(
   host: Host | undefined,
   tag?: string,
 ): string[] | string {
-  const manifest = sourceManifest(root, name) ?? ROOT;
-  let toml = readText(root, manifest);
-  const current = uvSources(toml).get(name) ?? "";
+  const holders = sourceManifests(root, name);
+  const manifests = holders.length > 0 ? holders : [ROOT];
+  const current = uvSources(readText(root, manifests[0] ?? ROOT)).get(name) ?? "";
   let url = field(current, "git");
   let subdirectory = field(current, "subdirectory");
   let chosen = tag;
@@ -154,7 +159,9 @@ export function pinPy(
   }
   const sub = subdirectory ? `, subdirectory = "${subdirectory}"` : "";
   const table = `{ git = "${url}", tag = "${chosen}"${sub} }`;
-  toml = setSource(toml, name, table);
-  writeFileSync(join(root, manifest), toml);
-  return [`${manifest}: [tool.uv.sources] ${name} = ${table}`];
+  // Every member that holds a source for it moves together: a pin is one version per repo.
+  return manifests.map((manifest) => {
+    writeFileSync(join(root, manifest), setSource(readText(root, manifest), name, table));
+    return `${manifest}: [tool.uv.sources] ${name} = ${table}`;
+  });
 }
