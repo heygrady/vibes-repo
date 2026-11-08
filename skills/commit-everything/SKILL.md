@@ -55,7 +55,9 @@ or cut it short.
    usually commits them itself. Lockfiles go with the change that caused them. A file that mixes
    two concerns goes whole into the commit for the bigger one. Small, well-organized files keep
    this rare.
-5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters. Types:
+5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters.
+   Lowercase means the summary's first letter, even for a name: `log the dependabot secret`,
+   not `Dependabot secret set` (commitlint's `subject-case` refuses it). Wrap a body at 72. Types:
    `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the
    workspace folder name or one the repo lists. Write it from the diff. Then a blank line and the
    trailer: `Committed-by: <your model> (<effort>), commit pass`; the effort is the one you were
@@ -95,6 +97,13 @@ or cut it short.
 - **Scripting the groups:** macOS runs bash 3.2, which has no `mapfile` or `readarray`; build a
   group's paths with `while IFS= read -r p; do ...; done` or name them by hand. Check a group is
   not empty before `git add`: `git add -A --` with no paths after it stages the whole tree.
+- **The commit-msg hook refuses the message** (a repo with commitlint, such as stock-vibes; its
+  lines start `✖`): **the commit did not happen**, though the pre-commit gates printed green
+  first. Know it from `git commit`'s exit status or `git log --oneline -1`, never by grepping the
+  output for a symbol. Read the `✖` lines, fix the message, and commit the same paths again. The
+  usual ones: `subject-case` (the first word is capitalized), `scope-enum` (a scope the repo
+  does not list: its `commitlint.config.ts` has them), `header-max-length` (over 100), and in
+  repos that keep it, `body-max-line-length` (a body line over 100).
 - **A hook reports red:** it found something real. Fix it if it is easy, commit the fix, and
   say what is still red in your report. The hooks do not block unless the repo opted in; if one
   does, fix and commit again.
