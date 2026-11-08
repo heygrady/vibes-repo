@@ -136,6 +136,12 @@ function prPath(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say): voi
     say(`  pr: run (opened ${url})`);
   }
   if (f.workflows) {
+    // Right after a push GitHub has not registered the checks yet ("no checks reported").
+    for (let i = 0; i < (o.polls ?? 12); i++) {
+      const seen = spawn(root, o, "gh", ["pr", "checks", f.branch], false);
+      if (!/no checks reported/.test(`${seen.stdout}${seen.stderr}`)) break;
+      sleep(o.pollSeconds ?? 5);
+    }
     exec(root, o, "gh", ["pr", "checks", f.branch, "--watch", "--interval", "15"], true);
     say("  ci: run (checks green)");
   } else say("  ci: no-op: no .github/workflows");
