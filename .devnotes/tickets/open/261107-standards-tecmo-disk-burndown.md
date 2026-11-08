@@ -38,4 +38,8 @@ The closed `artifact-retention` track left tecmo's open ticket `261025-disk-grow
   paid ledgers. List v2 `tecmo/.devnotes/reports/261107-disk-burndown-v2.tsv`; skill notes v2
   `reports/261107-disk-upkeep-first-use-diagnostics-v2.md` (silence the model and package cache
   false alarm; check readers by segment and manifests; archive includes the repoint).
+- 2026-11-07: both diagnostics reports folded into `skills/disk-upkeep/SKILL.md` and deleted
+  (PR from branch `docs/disk-upkeep-first-use`): one `du` call, `df` lag, tools' own prunes, rebuild
+  cost, one burndown ticket with a TSV row per item, model and package caches keep-and-ignore,
+  archiving with every reader repointed, agent-CLI state.
 
