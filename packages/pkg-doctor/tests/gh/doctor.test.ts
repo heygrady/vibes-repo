@@ -131,7 +131,7 @@ describe("ghDoctor", () => {
     expect(byCheck(found, "main ruleset")[0]?.status).toBe("ok");
   });
 
-  it("expects a PR rule in GitHub mode, and counts rulesets that cover main only", () => {
+  it("needs no PR rule, even in GitHub mode, and counts rulesets that cover main only", () => {
     const noPr = {
       "gh api repos/heygrady/demo/rulesets/1": {
         status: 0,
@@ -139,7 +139,7 @@ describe("ghDoctor", () => {
         stderr: "",
       },
     };
-    expect(byCheck(rows(demo(), noPr), "main ruleset")[0]?.detail).toContain("lacks pull_request");
+    expect(byCheck(rows(demo(), noPr), "main ruleset")[0]?.status).toBe("ok");
     const elsewhere = {
       "gh api repos/heygrady/demo/rulesets/1": {
         status: 0,

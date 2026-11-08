@@ -72,9 +72,9 @@ const RULESET_FIX = (repo: string) =>
   `gh api -X POST repos/${repo}/rulesets --input <ruleset.json> (${SKILL})`;
 
 /**
- * The rulesets on `main`: no deletion and no force push always; in GitHub mode a PR rule; a
- * required status check is off policy in either (CI gates by the loop's policy, and a required
- * check blocks the version PR, whose CI never runs).
+ * The rulesets on `main`: no deletion and no force push, which protect history. No PR rule and no
+ * required status check are expected: everyone who can push bypasses a PR rule, and a required
+ * check blocks the version PR, whose CI never runs. PRs and CI green are the work loop's policy.
  */
 export function checkRulesets(run: Runner, ctx: Context): Row[] {
   const sets = mainRulesets(run, ctx.repo);
@@ -84,13 +84,12 @@ export function checkRulesets(run: Runner, ctx: Context): Row[] {
   const missing = [
     ...(types.has("deletion") ? [] : ["deletion"]),
     ...(types.has("non_fast_forward") ? [] : ["non_fast_forward"]),
-    ...(ctx.prs && !types.has("pull_request") ? ["pull_request"] : []),
   ];
   const rows: Row[] = [];
   const names = sets.map((r) => r.name).join(", ");
   rows.push(
     missing.length === 0
-      ? ok("main ruleset", `${names}: no deletion, no force push${ctx.prs ? ", PRs required" : ""}`)
+      ? ok("main ruleset", `${names}: no deletion, no force push`)
       : warn(
           "main ruleset",
           `${sets.length === 0 ? "no active ruleset on main" : names} lacks ${missing.join(", ")}`,

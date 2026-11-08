@@ -25,7 +25,7 @@ approve. Secrets are listed by name; no token or value is read or printed.
 | `gh auth` | logged in; the token has `repo`, and `workflow` if the repo has workflows | both |
 | `registry token` | `yarn npm whoami --scope <owner>` works (Yarn's classic token, not gh's) | `publish.strategy` is `registry` |
 | `repo settings` | visibility matches `vibes.json`; merge commits only and delete-on-merge | the merge rules in GitHub mode |
-| `main ruleset` | active rulesets on `main` forbid deletion and force push; a PR rule in GitHub mode | both |
+| `main ruleset` | active rulesets on `main` forbid deletion and force push (no PR rule: everyone who can push bypasses it) | both |
 | `required checks` | no `required_status_checks` rule on `main` (off policy: it blocks the version PR, whose CI never runs) | both |
 | `classic protection` | none (rulesets replace it) | both |
 | `actions` | default token `read`; Actions may create PRs when a workflow runs `changesets/action` | repos with workflows |
