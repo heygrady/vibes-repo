@@ -1,5 +1,17 @@
 # @heygrady/pkg-doctor
 
+## 0.5.0 (2026-11-08)
+
+### Features
+
+- feat(publish): export releaseAfterMerge, the tag and registry tail of a merged PR (7a926f2)
+- feat(pkg-doctor): count flow among the standard's own tools in links (35596da)
+
+### Fixes
+
+- fix(pkg-doctor): ts-cli template publishes its bin as an object like bin (9a1e21f)
+- fix(pkg-doctor): link moves every member's pinned source; pin adds the npmScopes block (d2c1f2a)
+
 ## 0.4.0 (2026-11-08)
 
 ### Features
