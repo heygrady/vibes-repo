@@ -1,0 +1,34 @@
+name: Publish
+
+# Publishes the tools' tagged versions to GitHub Packages (private) with the workflow's own token,
+# so no personal token needs write:packages (gh-repo skill). Versions and tags are made locally
+# by `yarn vibes-publish version`; pushing the tags runs this, or run it by hand:
+#   gh workflow run publish.yml -R heygrady/vibes-repo
+on:
+  push:
+    tags: ["*@*"]
+  workflow_dispatch:
+
+concurrency: ${{ github.workflow }}
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  YARN_NPM_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: yarn install --immutable
+      - run: yarn build
+      # Already-published versions are skipped, so a re-run is safe.
+      - run: yarn release:destinations
