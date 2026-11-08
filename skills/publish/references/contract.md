@@ -90,6 +90,8 @@ upload). Merge the version PR when a human is around to watch the run.
 
 **The version PR's own CI.** GitHub does not start workflows for a PR opened with the
 workflow's `GITHUB_TOKEN`, so the changesets action's "version packages" PR shows no checks.
-Either give the action a token that does start them (a GitHub App token, or a classic token in a
-repo secret), or merge it with the ruleset bypass: it only changes versions and changelogs, and
-`main` already passed CI. The choice is the owner's, recorded in the repo's docs.
+**Merge it with the ruleset bypass** (`gh pr merge <n> --merge --admin`; the `main` ruleset lets
+the Write and Admin roles bypass). It only changes versions and changelogs, and `main` already
+passed CI. That is the one exception, and it saves a token (owner, 2026-11-07: "barely
+different than granting a token to do it"). A repo that wants checks on it anyway gives the
+action a GitHub App token instead.
