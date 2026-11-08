@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.1.1 (2026-11-08)
+
+### Fixes
+
+- fix(flow): pin standing links in GitHub mode; wait for checks on the PR's current head (eef5348)
+
 ## 0.1.0 (2026-11-08)
 
 ### Features

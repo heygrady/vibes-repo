@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/flow",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The workflow ceremonies as one command: branch, commit, finish and release steps with the policy in code (vibes-flow)",
   "license": "UNLICENSED",
   "repository": {
