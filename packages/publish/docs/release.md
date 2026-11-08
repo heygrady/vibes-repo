@@ -24,7 +24,7 @@ preconditions, is the publish skill's (The stages). This is how the code does it
    without workflows; `yarn release:destinations` when the registry gate is met; `git pull
    --ff-only <remote> main` (not in CI); deletes the merged branch. From a branch with
    `publish.prs`: `git push -u`, `gh pr view` or `gh pr create --fill`, `gh pr checks --watch`
-   (with workflows), `gh pr merge --merge`, switch to `main`, pull, `git branch -D`.
+   (with workflows), `gh pr merge --merge`, switch to `main`, pull, `git branch -D`, then `tagUntagged` for version commits that rode in the PR, a push of exactly those tags, and `yarn release:destinations` unless a workflow has a `tags:` trigger. Before pushing, the local stage refuses a PR branch holding a root `resolutions` `portal:`/`link:` or a uv `path` source that leaves the repo (`src/links-guard.ts`).
 4. **web host**: prints `run` (CI deploys the listed apps) or why it is a no-op; it runs nothing.
 
 Every stage and step prints `run (...)` or `no-op: <reason>`. A failing command (a red `gh run

@@ -206,19 +206,38 @@ describe("the github stage", () => {
       "  committed: run (clean tree)",
       "  build: no-op: no root build script",
       "  branch: no-op: feat/b goes through its PR (github)",
-      "  tags: no-op: versions and tags are made on main after the PR merges",
+      "  tags: no-op: tagged on main after the PR merges (github)",
       "github: run (upstream origin)",
       "  push: run (feat/b to origin)",
       "  pr: run (opened https://github.com/demo/demo/pull/1)",
       "  ci: run (checks green)",
       "  merge: run (merge commit)",
-      "  registry: no-op: the changesets action versions and releases on main (GitHub mode)",
       "  resync: run (main pulled from origin)",
       "  finish: run (deleted feat/b)",
+      "  tags: no-op: no version commit came with the PR",
+      "  registry: no-op: nothing was tagged",
       "web host: no-op: no app deployment target (vibes.json apps)",
     ]);
     expect(sh(root, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
     expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "main"));
     expect(sh(root, "log", "-1", "--format=%s", "HEAD^2")).toBe("feat(web): b");
+  });
+
+  it("refuses a PR branch that holds a link to another repo", () => {
+    const root = tempRepo();
+    const bare = withRemote(root);
+    write(root, ".github/workflows/ci.yml", "on: pull_request\n");
+    vibes(root, { strategy: "tags", prs: true });
+    write(
+      root,
+      "package.json",
+      JSON.stringify({ name: "demo", resolutions: { x: "portal:/elsewhere/x" } }),
+    );
+    sh(root, "add", "-A");
+    sh(root, "commit", "-q", "-m", "chore(repo): link");
+    sh(root, "push", "-q", "origin", "main");
+    sh(root, "switch", "-q", "-c", "feat/c");
+    const gh = stubGh(bare);
+    expect(() => release(root, { ...quiet, vars: gh.vars })).toThrow(/pin first.*x -> portal:/s);
   });
 });
