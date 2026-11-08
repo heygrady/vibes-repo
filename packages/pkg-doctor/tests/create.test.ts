@@ -91,7 +91,9 @@ describe("createWorkspace for a published library", () => {
     writeFileSync(join(root, "package.json"), JSON.stringify(rootPkg));
     createWorkspace(root, "ts-cli", "tools/report", "Reports");
     const pkg = JSON.parse(readFileSync(join(root, "tools/report/package.json"), "utf8"));
-    expect(pkg.publishConfig.bin).toBe("./dist/cli.js");
+    // Same shape as `bin`: a string would name the published bin after the package.
+    expect(pkg.publishConfig.bin).toEqual({ report: "./dist/cli.js" });
+    expect(Object.keys(pkg.bin)).toEqual(["report"]);
     expect(pkg.repository).toEqual({
       type: "git",
       url: "git+https://github.com/o/demo.git",
