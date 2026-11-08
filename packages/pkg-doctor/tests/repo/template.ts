@@ -91,6 +91,19 @@ Start new repos from it.
 | \`tools/example-cli-ts\` | TS CLI     | example-ts    |
 | \`tools/example-cli-py\` | Py CLI     | example-py    |
 
+## Toolchain
+
+- The Astro app has its own check script, which
+  \`yarn check:workspaces\` runs.
+- Node 24.
+
+## Commands
+
+Each has parts (\`yarn test:py\`, \`yarn check:ts\`, \`yarn dev:py\`). One app:
+\`yarn workspace x run dev\`, or \`yarn dev:py\` for
+the API. The person runs \`yarn dev\`, or one
+app's, in a terminal.
+
 ## Rules
 
 - **Template changes reach new repos only.**
