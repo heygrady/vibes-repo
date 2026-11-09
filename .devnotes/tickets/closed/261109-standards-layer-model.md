@@ -133,7 +133,7 @@ vibes-package stands on its own once the extension point exists; if not, re-abso
 Follow-ups: [261109-standards-pkg-doctor-demux](261109-standards-pkg-doctor-demux.md),
 [261109-standards-package-kind-in-manifest](../open/261109-standards-package-kind-in-manifest.md),
 [261109-standards-brand-extension-point](../open/261109-standards-brand-extension-point.md),
-[261109-standards-test-tiers-reabsorb](../open/261109-standards-test-tiers-reabsorb.md),
+[261109-standards-test-tiers-reabsorb](../closed/261109-standards-test-tiers-reabsorb.md),
 [261109-standards-code-organization-demux](../open/261109-standards-code-organization-demux.md).
 
 ## Log
