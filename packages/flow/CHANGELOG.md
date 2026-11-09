@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.1.6 (2026-11-08)
+
+### Fixes
+
+- fix(flow): version after the gate and keep the same-tag rule within one host repo (ec5fefb)
+
 ## 0.1.5 (2026-11-08)
 
 ### Fixes
