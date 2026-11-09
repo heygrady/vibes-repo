@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.6.0 (2026-11-09)
+
+### Features
+
+- feat(repo-doctor): link hops; what may be committed (97fc652)
+
 ## 0.5.0 (2026-11-09)
 
 ### Features
