@@ -36,7 +36,6 @@
     "build": "vp pack"
   },
   "dependencies": {
-    "@heygrady/pkg-doctor": "workspace:*",
     "@heygrady/publish": "workspace:*",
     "@heygrady/repo-doctor": "workspace:*",
     "@heygrady/vibes-config": "workspace:*",

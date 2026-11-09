@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { latestTag, link, pinMany, readHost } from "@heygrady/pkg-doctor";
+import { latestTag, link, pinMany, readHost } from "@heygrady/repo-doctor";
 import { RefusalError } from "../../errors.ts";
 import { crossRepoLinks } from "../../links.ts";
 import { git, rawGit, tryGit } from "../../git.ts";
