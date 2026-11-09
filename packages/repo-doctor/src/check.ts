@@ -8,10 +8,12 @@ import {
   runOffline,
   tsLevel,
 } from "./deps/index.ts";
+import { fixRepoGate } from "./age-gate/index.ts";
 import type { Finding } from "./finding.ts";
 import { fixYarnrc } from "./links/yarnrc.ts";
 import { dropMembers, registerPython } from "./register.ts";
 import {
+  checkAgeGate,
   checkCommitted,
   checkFolderNames,
   checkHooks,
@@ -37,7 +39,8 @@ export interface RepoCheckOptions {
 
 /**
  * The repo layer's findings for the repo at `root`: manifests and folder names, registration,
- * membership, links, repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml`, what may be committed, the
+ * membership, links, repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml` (its scope
+ * and the age gate), what may be committed, the
  * dependency exceptions' shape, root dependency level and stale locks. pkg-doctor's check adds the package layer's.
  */
 export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding[] {
@@ -53,6 +56,7 @@ export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding
     ...checkVibesConfig(root),
     ...checkHooks(root),
     ...checkYarnrc(root),
+    ...checkAgeGate(root),
     ...checkCommitted(root),
     ...problems,
     ...pyLevel(root, dirs, exceptions),
@@ -64,7 +68,7 @@ export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding
 /**
  * Apply the repo layer's fixes for `findings` (already chosen by the caller; other rules are
  * left to it): uv registration (member, root dependency and source as one), `workspace:*` for
- * internal dependencies, `.yarnrc.yml`'s scope, and repo-doctor as a root dependency. A uv
+ * internal dependencies, `.yarnrc.yml`'s scope and age gate, and repo-doctor as a root dependency. A uv
  * member whose pyproject is gone is dropped instead.
  */
 export function fixRepo(root: string, findings: readonly Finding<string>[]): void {
@@ -78,6 +82,8 @@ export function fixRepo(root: string, findings: readonly Finding<string>[]): voi
       else if (w?.name) registerPython(root, f.path, w.name);
     } else if (f.rule === "node-internal-dep") fixInternalDeps(root, f.path, dirs);
     else if (f.rule === "yarn-github-scope") fixYarnrc(root);
+    else if (f.rule === "age-gate" && (f.key === "exempt" || f.key === "gate"))
+      fixRepoGate(root, [f.key]);
     else if (f.rule === "repo-doctor-missing") fixRepoDoctorDep(root, dirs);
   }
   dropMembers(root, stale);

@@ -2,6 +2,15 @@
  * The repo layer: what holds for the repo as a whole (workspace discovery, registration, root
  * config, links to other repos' packages). pkg-doctor, the package layer, builds on it.
  */
+export {
+  AGE_GATE,
+  fixRepoGate,
+  globOf,
+  npmRoutedScopes,
+  repoGate,
+  type RepoGate,
+  routedScopes,
+} from "./age-gate/index.ts";
 export { checkRepo, fixRepo, type RepoCheckOptions } from "./check.ts";
 export { COMMANDS, main } from "./cli.ts";
 export {

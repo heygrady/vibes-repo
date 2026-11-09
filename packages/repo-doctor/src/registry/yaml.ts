@@ -69,6 +69,14 @@ export function getYaml(yml: string, path: readonly string[]): string | undefine
     .replace(/^(["'])(.*)\1$/, "$2");
 }
 
+/** The keys of the mapping at `path` (`["npmScopes"]` -> each scope), in file order. */
+export function keysAt(yml: string, path: readonly string[]): string[] {
+  const lines = yml.split("\n");
+  const at = walk(lines, path);
+  if (!at.found) return [];
+  return entries(lines, at.start, at.end, at.indent).map((e) => e.key);
+}
+
 const quoteKey = (key: string): string => (/[:#\s"']/.test(key) ? `"${key}"` : key);
 
 /** `yml` with the scalar at `path` set to `value` (written as given), adding what is missing. */

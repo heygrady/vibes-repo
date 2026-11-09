@@ -1,6 +1,12 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { preapproved } from "../links/yarnrc.ts";
+import {
+  gateDays,
+  globOf,
+  npmRoutedScopes,
+  preapprovedGlobs,
+  routedScopes,
+} from "../age-gate/index.ts";
 import { getIni, getIniList } from "./npmrc.ts";
 import { NPM, YARN } from "./plan.ts";
 import { NPMRC, REGISTRY, tokenSource, YARNRC } from "./policy.ts";
@@ -48,19 +54,16 @@ export function literalSecrets(home: string): SecretFile[] {
   return out;
 }
 
-/** Yarn's `npmMinimalAgeGate` in days: minutes as a number, or a duration (`7d`, `12h`, `1w`). */
-export function gateDays(value: string | undefined): number | undefined {
-  if (value === undefined || value === "") return undefined;
-  const m = /^(\d+(?:\.\d+)?)\s*(m|h|d|w)?$/.exec(value.trim());
-  if (!m) return Number.NaN;
-  const minutes = { m: 1, h: 60, d: 1440, w: 10080 }[m[2] ?? "m"] ?? 1;
-  return (Number(m[1]) * minutes) / 1440;
+/** The routed scopes a file leaves out of its gate's exemptions, as `@scope/*`. */
+function unexempt(routed: readonly string[], exempt: readonly string[]): string[] {
+  return routed.map(globOf).filter((g) => !exempt.includes(g));
 }
 
 /**
  * Where `~/.yarnrc.yml` and `~/.npmrc` disagree about our scope's registry, its token's source
- * (the variable it names, or `literal`), the age gate and our scope's exemption from it. One line
- * per setting, never a value of a token.
+ * (the variable it names, or `literal`) and the age gate, and each scope a file routes to its own
+ * registry but does not exempt from its gate (ours is what we route). One line per setting, never
+ * a value of a token.
  */
 export function registryDrift(home: string): string[] {
   const read = (name: string): string =>
@@ -82,13 +85,14 @@ export function registryDrift(home: string): string[] {
       days(gateDays(getYaml(yarn, YARN.gate))),
       days(getIni(npm, NPM.gate) === undefined ? undefined : Number(getIni(npm, NPM.gate))),
     ],
-    [
-      `${REGISTRY.exempt} exempt`,
-      preapproved(yarn) ? "yes" : "no",
-      getIniList(npm, NPM.exempt).includes(REGISTRY.exempt) ? "yes" : "no",
-    ],
   ];
-  return pairs
-    .filter(([, a, b]) => a !== b)
-    .map(([what, a, b]) => `${what}: ~/${YARNRC} ${a}, ~/${NPMRC} ${b}`);
+  const yarnGap = unexempt(routedScopes(yarn), preapprovedGlobs(yarn));
+  const npmGap = unexempt(npmRoutedScopes(npm), getIniList(npm, NPM.exempt));
+  return [
+    ...pairs
+      .filter(([, a, b]) => a !== b)
+      .map(([what, a, b]) => `${what}: ~/${YARNRC} ${a}, ~/${NPMRC} ${b}`),
+    ...(yarnGap.length > 0 ? [`not exempt: ~/${YARNRC} routes ${yarnGap.join(", ")}`] : []),
+    ...(npmGap.length > 0 ? [`not exempt: ~/${NPMRC} routes ${npmGap.join(", ")}`] : []),
+  ];
 }

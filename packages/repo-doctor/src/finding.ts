@@ -18,6 +18,7 @@ export const REPO_RULES = [
   "vibes-config",
   "vibes-home",
   "yarn-github-scope",
+  "age-gate",
   "cross-repo-link",
   "repo-doctor-missing",
   "commit-size",

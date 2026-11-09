@@ -10,11 +10,11 @@ describe("yarn-github-scope", () => {
     expect(checkYarnrc(repo({ "package.json": "{}" }))).toEqual([]);
   });
 
-  it("is a fixable error that names what is missing and why", () => {
+  it("is a fixable error that names the missing route and why", () => {
     const root = repo({ "package.json": pinned, ".yarnrc.yml": "nodeLinker: node-modules\n" });
     const [finding] = checkYarnrc(root);
     expect(finding).toMatchObject({ rule: "yarn-github-scope", severity: "error", fixable: true });
     expect(finding?.message).toContain("npmScopes.heygrady");
-    expect(finding?.message).toContain("quarantined");
+    expect(finding?.message).toContain("npmjs");
   });
 });

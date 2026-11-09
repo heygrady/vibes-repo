@@ -3,20 +3,20 @@
 What holds for the repo as a whole, below any one package: every workspace folder has one
 manifest and a unique name, Yarn and uv register it, a TS workspace depends on its siblings as
 `workspace:*`, links to other repos are in view, `vibes.json` is valid, the push guard is
-installed, `.yarnrc.yml` routes and preapproves our scope, only what may be committed is,
+installed, `.yarnrc.yml` routes our scope and sets the age gate, only what may be committed is,
 root dependencies sit at the right level and the locks are current. The rule ids are `REPO_RULES` (`src/finding.ts`); pkg-doctor's
 README table lists them with the package layer's, each with its layer, severity and fix.
 
 - **`checkRepo(root, { locks, run, dirs })`** returns the findings, in this order: manifests,
   folder names, registration, membership (`node-internal-dep`, `python-virtual`), links,
-  repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml`, what may be committed, the dependency
+  repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml` (scope, age gate), what may be committed, the dependency
   exceptions' shape (`config`), level, locks. `locks: false` skips the lock checks (for a caller that only edits manifests); `run` is the
   injectable runner they use.
 - **`fixRepo(root, findings)`** applies the repo fixes among the findings it is handed: uv
   registration (member, root dependency and source as one; a member whose pyproject is gone is
   dropped), `workspace:*` for internal dependencies (nothing else in the manifest changes), the
-  scope in `.yarnrc.yml`, and repo-doctor as a root dependency. Which findings to fix is the
-  caller's choice.
+  scope in `.yarnrc.yml`, the age gate's exemptions and gate (each by its finding's key), and
+  repo-doctor as a root dependency. Which findings to fix is the caller's choice.
 - **`repo-doctor check`** prints them strict: no `off` entries and no baseline, which live in
   `pkg-doctor.json` and are the umbrella's. A fix hint names `pkg-doctor fix`, where the fixes run.
 - **`pkg-doctor check`, `fix` and `baseline`** call these and merge the package layer's findings
@@ -31,6 +31,22 @@ pkg-doctor's prefix (`^`, `~` or none); a linked pkg-doctor (a `portal:` resolut
 repo-doctor checkout beside it, as `repo-doctor link` writes it (`"*"` and the portal). With
 neither known (pkg-doctor not installed, a spec like `workspace:` or `latest`, no checkout
 beside it) it warns only. The repo that hosts repo-doctor as a workspace (vibes-repo) is exempt.
+
+**`age-gate`** (`src/rules/age-gate.ts` over `src/age-gate/`; toolchain skill,
+`references/sharing.md`, The age gate): the policy is `AGE_GATE` (`policy.ts`: 7 days, the Yarn
+4.10 and npm 11.10 floors). Ours is what we route (`scopes.ts`): every `npmScopes` entry with an
+`npmRegistryServer`, never a named scope. A repo without `.yarnrc.yml` is not a Yarn repo and
+has no findings. Otherwise, by key: `exempt` (error, fixable) a routed scope's `@scope/*` missing
+from `npmPreapprovedPackages`; `gate` (warning, fixable) `npmMinimalAgeGate` unset, unreadable or
+under 7 days (`fix` writes `7d`); `dependabot` (warning) an npm entry of `.github/dependabot.yml`
+with no `cooldown`, `default-days` under 7, or an `exclude` missing a routed scope (read by line,
+`dependabot.ts`). `vibes.json` `ageGate.disabled` drops `gate` and `dependabot`, never `exempt`:
+an opted-out repo still installs our fresh versions. **The floor:** the Yarn the repo runs is read
+from `yarnPath` (`yarn-4.18.1.cjs`), else `packageManager`; below 4.10, which refuses both keys,
+the only finding is `yarn` (warning, not fixable) and `fixRepoGate` writes nothing. An unknown
+version counts as new enough (the standard pins 4.18). Why the severities: a missing exemption
+breaks an install of ours, so it fails; a missing gate is a default not yet taken, so it warns
+until `fix --rule age-gate`.
 
 **What may be committed** (`src/rules/committed.ts`): the toolchain skill's
 `references/storage.md` as written, over the tracked files only (`git ls-files`), so an ignored or
