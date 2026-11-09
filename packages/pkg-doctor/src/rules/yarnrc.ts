@@ -32,8 +32,11 @@ function pinsOwnScope(root: string): boolean {
 export function preapproved(yml: string): boolean {
   const inline = PREAPPROVED.exec(yml)?.[1] ?? "";
   if (inline.includes(GLOB)) return true;
-  const block = /^npmPreapprovedPackages:[ \t]*\n((?:[ \t]+-.*\n?)*)/m.exec(yml)?.[1] ?? "";
-  return block.includes(GLOB);
+  // The block list runs over indented items, comment lines and blank lines; only items count.
+  const block =
+    /^npmPreapprovedPackages:[ \t]*\n((?:[ \t]+-.*\n?|[ \t]*#.*\n?|[ \t]*\n)*)/m.exec(yml)?.[1] ??
+    "";
+  return block.split("\n").some((line) => /^[ \t]+-/.test(line) && line.includes(GLOB));
 }
 
 /**
