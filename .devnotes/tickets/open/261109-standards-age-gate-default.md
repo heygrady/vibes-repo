@@ -22,17 +22,20 @@ gate, at the level that declares it. No hard-coded scope; a collaborator's scope
 
 ## Done when
 
-- [ ] A repo rule (repo-doctor): the repo `.yarnrc.yml` sets `npmMinimalAgeGate: 7d` (or longer)
+- [x] A repo rule (repo-doctor): the repo `.yarnrc.yml` sets `npmMinimalAgeGate: 7d` (or longer)
       and lists every `npmScopes` scope in `npmPreapprovedPackages`; `fix` writes both. Opt-out
       declared in `vibes.json` with a reason. Replaces the `@heygrady/*`-only preapproval check in
       `yarn-github-scope`.
-- [ ] `repo-doctor registry` derives its exemptions from the machine's routed scopes instead of the
+- [x] `repo-doctor registry` derives its exemptions from the machine's routed scopes instead of the
       `@heygrady/*` constant; the gh `registry config` row checks the same.
-- [ ] Dependabot `cooldown` matches the gate and excludes the same scopes (gh-repo already says so;
+- [x] Dependabot `cooldown` matches the gate and excludes the same scopes (gh-repo already says so;
       the rule or the doc points at one source).
-- [ ] The toolchain and gh-repo skills say it once: the gate, why (supply-chain attacks), the
-      exemption rule, the npm >= 11.10 / Yarn >= 4.10 floors; customer pointers at the release.
+- [x] The toolchain and gh-repo skills say it once: the gate, why (supply-chain attacks), the
+      exemption rule, the npm >= 11.10 / Yarn >= 4.10 floors.
+- [ ] Customer pointers at the release (each customer's `.yarnrc.yml` warns `age-gate` at its
+      next pin; the text-geometry template's `.yarnrc.yml` needs the gate too).
 
 ## Log
 
 - 2026-11-09: filed from the owner's answer to the age-gate question (board, Waiting on the owner).
+- 2026-11-09: built on `feat/age-gate-and-docs-bumps`, gates green (`yarn check`, `yarn test`: 612 TS tests). New repo rule `age-gate` (repo-doctor `src/rules/age-gate.ts` over `src/age-gate/`, in `REPO_RULES`, `checkRepo`/`fixRepo`, the pkg-doctor README table and `docs/rules.md`), one id with findings by key: `exempt` (error, fixable by a bare `fix`) a scope routed to its own registry in `npmScopes` (an `npmRegistryServer`) missing from `npmPreapprovedPackages`; `gate` (warning, `fix --rule age-gate` writes `npmMinimalAgeGate: 7d`) unset or under 7 days; `dependabot` (warning) an npm entry in `.github/dependabot.yml` with no `cooldown`, `default-days` under 7 or an `exclude` missing a routed scope; `yarn` (warning, alone, not fixable) the repo's Yarn (`yarnPath`, else `packageManager`) below 4.10, so `fix` writes nothing. Opt-out: `vibes.json` `"ageGate": { "disabled": "<reason>" }` (vibes-config schema), which drops `gate` and `dependabot`, never `exempt`. `yarn-github-scope` keeps its id and now checks only the route (`npmScopes.heygrady`); its fix (and `pin`'s) also writes the routed scopes' exemptions. `repo-doctor registry` and the gh `registry config` row derive exemptions from each file's routed scopes (`~/.yarnrc.yml` `npmScopes`, `~/.npmrc` `@scope:registry=`); `REGISTRY.exempt` is gone, the days come from `AGE_GATE`. Fixed in passing: pkg-doctor's `RULES` (what `off` and `fix --rule` accept) was a hand-kept subset that missed `repo-doctor-missing`, whose hint names `--rule`; it is now every rule in `LAYERS`. vibes-repo's `.yarnrc.yml` fixed (before: `exempt` error and `gate` warning; after: `repo-doctor: ok`; `yarn install` accepts it, `yarn config get npmMinimalAgeGate` is 10080). Skills: the home is toolchain `references/sharing.md`, The age gate; toolchain SKILL.md, gh-repo (Dependabot, CI causes, local secrets), cross-repo and repo-create `references/adopting.md` link to it; work-loop `references/choices.md` has the default's row. Left: customer pointers at the release.
