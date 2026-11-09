@@ -11,6 +11,10 @@
   `packages = ["src/<module>"]`) and the root's `requires-python`; with no Python sibling,
   `uv_build`.
 - **Refuses** a folder that already exists.
+- **Records its kind** in the manifest the kind lives in (`package.json` `"vibes": { "kind": ... }`,
+  pyproject `[tool.vibes] kind`), whatever the template writes, so the kind outlives `new`
+  ([kinds.md](kinds.md)). The kinds come from the registry, `src/kinds/registry.ts`: those with a
+  template (`make`) are the ones `new` can make.
 
 | Kind     | Files (`src/templates/<kind>.ts`)                                                    | Registers |
 | -------- | ------------------------------------------------------------------------------------- | --------- |

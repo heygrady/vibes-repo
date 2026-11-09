@@ -8,7 +8,16 @@ export {
   TEMPLATES,
   type WorkspacePlan,
 } from "./create.ts";
-export type { PlannedFile } from "./templates/context.ts";
+export { evidenceOf, type Inference, inferKind, kindManifest } from "./kinds/infer.ts";
+export {
+  BASE_KINDS,
+  type Evidence,
+  type KindRegistry,
+  type KindSpec,
+  knownKinds,
+  makeableKinds,
+} from "./kinds/registry.ts";
+export type { PlannedFile, TemplateContext } from "./templates/context.ts";
 export type { Finding } from "./finding.ts";
 export { type Layer, LAYERS, PACKAGE_RULES, type RuleId } from "./layers.ts";
 export { fixWorkspaces } from "./fix.ts";
@@ -22,4 +31,4 @@ export {
   summaryLine,
 } from "./loose.ts";
 export { namePrefix } from "./names.ts";
-export { checkDeno, checkNode, checkPython } from "./rules/index.ts";
+export { checkDeno, checkKind, checkNode, checkPython } from "./rules/index.ts";

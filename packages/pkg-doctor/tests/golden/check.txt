@@ -84,6 +84,14 @@
                            uv.lock is out of date with the manifests (error: stale): run `uv lock` (online if it must) and commit it in the same change.
 ["lock yarn"] warn  lock-stale           .
                            yarn.lock is out of date with the manifests (error: stale): run `yarn` and commit the lock in the same change.
+["missing"] warn  kind                 packages/a
+                           no package kind recorded; the evidence says ts (package.json `"vibes": { "kind": ... }`). (fixable: pkg-doctor fix --rule kind)
+["missing"] warn  kind                 packages/b
+                           no package kind recorded; the evidence says ts (package.json `"vibes": { "kind": ... }`). (fixable: pkg-doctor fix --rule kind)
+["missing"] warn  kind                 packages/virt
+                           no package kind recorded; the evidence says py (pyproject `[tool.vibes] kind = ...`). (fixable: pkg-doctor fix --rule kind)
+["missing"] warn  kind                 tools/a
+                           no package kind recorded, and the evidence fits no kind: record one of ts, ts-cli, ts-app, skills in package.json `"vibes": { "kind": ... }` (package-doctor skill).
 ["pre-push"] warn  hooks                .
                            no .githooks/pre-push: nothing stops a push straight to main. Run `yarn vibes-hooks install` and commit .githooks/ (git-hooks package).
 ["publish"] error vibes-config         .

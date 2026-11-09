@@ -8,41 +8,30 @@ import {
   readText,
   registerBin,
   registerPython,
+  withKind,
   sectionText,
   stringValue,
 } from "@heygrady/repo-doctor";
+import { BASE_KINDS, type KindSpec, knownKinds, makeableKinds } from "./kinds/registry.ts";
 import type { PlannedFile, TemplateContext } from "./templates/context.ts";
-import { pyCli } from "./templates/py-cli.ts";
-import { pyModelPackage } from "./templates/py-model-package.ts";
-import { pyLibrary } from "./templates/py.ts";
-import { tsCli } from "./templates/ts-cli.ts";
-import { tsLibrary } from "./templates/ts.ts";
 
-/** The kinds `new` can make, for `pkg-doctor new --list`. */
-export const TEMPLATES = {
-  ts: "node workspace: package.json (named like its siblings, exports ./src/index.ts), src/index.ts + one module, a vitest test, README, docs/",
-  py: "uv member: pyproject.toml (the siblings' build backend, the root's requires-python), src/<module>/__init__.py, a pytest test, README, docs/; registered in the root pyproject",
-  "ts-cli":
-    "node CLI tool (gunshi): a bin at src/cli.ts with the route table, src/commands/hello.ts, a domain module, tests that drive main(argv), README, docs/run.md",
-  "py-cli":
-    "uv CLI tool (cyclopts): a [project.scripts] entry, src/<module>/cli.py with the routes, commands/hello.py, a domain module, tests that drive the app, README, docs/run.md; registered in the root pyproject",
-  "py-model-package":
-    "uv model package: a stable interface at src/<module>/__init__.py (contract types, layer reader, registry.current), features/ for the model's parts (contract, registry), tests mirroring src/, README, docs/ (parts table, contract, registry); depends on rig-core (vibes-model)",
-} as const;
+/** The kinds `new` can make, for `pkg-doctor new --list`: the registry's kinds with a template. */
+export const TEMPLATES: Readonly<Record<string, string>> = makeableKinds(BASE_KINDS);
 
-export type PackageKind = keyof typeof TEMPLATES;
+export type PackageKind = string;
 
-export function isPackageKind(kind: string): kind is PackageKind {
+/** A kind `new` can make. */
+export function isPackageKind(kind: string): boolean {
   return Object.hasOwn(TEMPLATES, kind);
 }
 
-const MAKERS: Record<PackageKind, (ctx: TemplateContext) => PlannedFile[]> = {
-  ts: tsLibrary,
-  py: pyLibrary,
-  "ts-cli": tsCli,
-  "py-cli": pyCli,
-  "py-model-package": pyModelPackage,
-};
+/** The kind recorded in the manifest it lives in, so the kind outlives `new` (`kind` rule). */
+function stamp(files: PlannedFile[], dir: string, kind: string, spec: KindSpec): PlannedFile[] {
+  const path = `${dir}/${spec.manifest}`;
+  return files.map((f) =>
+    f.path === path ? { ...f, text: withKind(spec.manifest, f.text, kind) } : f,
+  );
+}
 
 function write(root: string, path: string, text: string): void {
   mkdirSync(join(root, path, ".."), { recursive: true });
@@ -80,8 +69,11 @@ export function planWorkspace(
   dir: string,
   description: string,
 ): WorkspacePlan {
+  const spec = knownKinds(root)[kind];
+  const make = spec?.make;
+  if (!spec || !make) throw new Error(`no template for kind "${kind}" (pkg-doctor new --list)`);
   if (existsSync(join(root, dir))) throw new Error(`${dir} already exists`);
-  const python = kind.startsWith("py");
+  const python = spec.manifest === "pyproject.toml";
   const leaf = basename(dir);
   const siblings = findWorkspaceDirs(root).filter((d) =>
     python ? d.hasPyproject : d.hasPackageJson,
@@ -110,13 +102,15 @@ export function planWorkspace(
       join(PROJECTS, "vibes-model", "packages", "rig-core"),
     ),
   };
+  const files = stamp(make(ctx), dir, kind, spec);
+  const manifest = files.find((f) => f.path === `${dir}/package.json`)?.text;
   return {
     kind,
     dir,
     name,
     registersWithUv: python,
-    registersBin: kind === "ts-cli",
-    files: MAKERS[kind](ctx),
+    registersBin: manifest !== undefined && "bin" in (JSON.parse(manifest) as object),
+    files,
   };
 }
 

@@ -15,7 +15,8 @@ pkg-doctor new py tools/x -d "what it owns"   # a new workspace, named and built
 pkg-doctor new ts packages/y -d "what it owns"
 pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: cyclopts)
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
-pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli) and what each gets
+pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli, py-model-package) and what each gets
+pkg-doctor fix --rule kind      # record each workspace's kind where the evidence names one
 pkg-doctor skills --add agy-jobs # .agents/skills links into the skills package: core, plus optional ones
 ```
 
@@ -52,6 +53,7 @@ here, and the findings merge into one list and one baseline.
 | `e2e-script`         | package | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
 | `docs`               | package | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
 | `skills-catalog`     | package | warning  | no      | a skills package (`"vibes": { "kind": "skills" }`): a skill folder its README catalog does not list, a row with no folder, or a folder with no `SKILL.md`. A skills package is content: the TS rules (ESM, exports, entry, tests, docs, build) do not apply to it |
+| `kind`               | package | warning  | yes     | the manifest records no package kind (`package.json` `"vibes": { "kind": ... }`, pyproject `[tool.vibes] kind`), records one the repo does not know (a base kind, or later a declared brand's), or records it in the other language's manifest; fixable when the evidence names exactly one kind (see Kinds below) |
 | `dependency-level`   | repo    | warning  | no      | a root dependency or source (not a member) that one member uses, or none ([docs/dependencies.md](docs/dependencies.md)) |
 | `lock-stale`         | repo    | warning  | no      | `uv.lock` or `yarn.lock` out of date with the manifests (checked offline, under a second) |
 | `dependency-unused`  | package | warning  | no      | declared, but nothing in the workspace imports it, runs its bin or names it in a config |
@@ -95,15 +97,20 @@ siblings is all a new package needs. Whole new repos start from text-geometry in
 (repo-doctor's `new-repo`; the `repo-create` skill), whose example
 workspaces show a filled-in package of each kind.
 
+Every workspace records its package kind in its manifest, so rules key on it instead of
+guessing: `new` writes it, `fix --rule kind` infers it ([docs/kinds.md](docs/kinds.md)).
+
 ## Layout
 
 - `src/check.ts`: repo-doctor's `checkRepo`, then the package rules in `src/rules/` (`python`,
-  `node`, `deno`, `publish`, `skills`) and the orphans in `src/deps/`; `src/layers.ts` tags every
+  `node`, `deno`, `publish`, `skills`, `kind`) and the orphans in `src/deps/`; `src/layers.ts` tags every
   rule id by layer (the package list here, `REPO_RULES` from repo-doctor); `src/loose.ts`: `off`
   and the baseline, on code-rules' primitives.
-- `src/fix.ts`: the package fixes (`node-esm`, `tests-layout`), after repo-doctor's `fixRepo`
-  for the repo ones; `src/create.ts`, `src/names.ts`: `new`, with one
-  module per kind in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`; `context.ts` shared).
+- `src/fix.ts`: the package fixes (`node-esm`, `tests-layout`, `kind`), after repo-doctor's
+  `fixRepo` for the repo ones; `src/create.ts`, `src/names.ts`: `new`, with one module per kind
+  in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`, `py-model-package`; `context.ts`
+  shared); `src/kinds/`: the kind registry and the inference `fix` uses. The kind itself is read
+  and written by repo-doctor (`WorkspaceDir.kind`, `withKind`).
 - `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
 - Finding workspace folders, just enough TOML, registration, the repo rules, the `Finding` shape
   and its format, links to other repos and skill links come from `@heygrady/repo-doctor` (the

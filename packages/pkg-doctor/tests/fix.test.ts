@@ -136,4 +136,5 @@ const LIB_PACKAGE = JSON.stringify({
   name: "@demo/lib",
   type: "module",
   exports: "./src/index.ts",
+  vibes: { kind: "ts" },
 });
