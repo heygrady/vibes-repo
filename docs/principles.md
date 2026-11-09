@@ -68,6 +68,32 @@ is always wrong and warn on drift: real damage (a broken import, lost rows), nev
 a path or a hash that moved. Those are provenance, logged beside the result, not gates; a gate
 that trips on them gets switched off, and then it catches nothing.
 
+## General here, declared there
+
+vibes-repo is how any repo is made and kept: a git-centric repo built on domain-driven design,
+Yarn-style workspace packages and the code organization that goes with them, portable tools
+(Yarn, uv, Vite+), and central tools that run the ceremonies. It captures process and ceremony,
+repo-level policy and guides (owner, 2026-11-09). So every rule is in one of three states, and
+says which:
+
+- **default, opt-out**: every adopting repo gets it, and turning it off is declared (`vibes.json`,
+  an `off` entry, a line in the repo's `AGENTS.md`);
+- **opt-in**: off until a repo declares it (GitHub mode is the model);
+- **the repo's own**: specific to one repo, so it is made generic before it lands here, or it
+  stays in that repo at its discretion.
+
+Customers refactoring messy apps are encouraged to bring their lessons here, and that is how the
+standard grows. The cost is that a lesson can arrive still shaped like the repo it came from; a
+skill that names a customer's paths or packages as the rule, not as an example, has a lesson to
+elevate.
+
+## Domains grow into repos
+
+Some domains outgrow a workspace here and get their own repo, as vibes-model and vibes-package
+did. Watch for it: a domain with its own universe of sub-domains, enough tooling that customers
+need it apart from the core, or a concept so foundational it needs room for its nuances (owner,
+2026-11-09).
+
 ## Build the tracks while running the train
 
 The standard is refined by using it. vibes-repo follows its own rules, football-scans is the first
