@@ -1,6 +1,6 @@
 ---
 name: repo-create
-description: Start a brand-new vibes-style repo from the text-geometry template - one command (pkg-doctor new-repo) copies it with git archive, renames the root and the @scope, keeps the example workspaces you choose, resets the devnotes, changesets and versions and runs git init; then the judgment steps - make the kept examples real, fill AGENTS.md, install, hooks, check, the first commit, the Customers row. Use when the owner wants a new repo, "bootstrap a fresh vibes-repo based repo", "start a repo from the template". An existing repo adopts the standard instead ([references/adopting.md](references/adopting.md), steps 1-4).
+description: Start a brand-new vibes-style repo from the text-geometry template - one command (repo-doctor new-repo) copies it with git archive, renames the root and the @scope, keeps the example workspaces you choose, resets the devnotes, changesets and versions and runs git init; then the judgment steps - make the kept examples real, fill AGENTS.md, install, hooks, check, the first commit, the Customers row. Use when the owner wants a new repo, "bootstrap a fresh vibes-repo based repo", "start a repo from the template". An existing repo adopts the standard instead ([references/adopting.md](references/adopting.md), steps 1-4).
 ---
 
 # Create a repo
@@ -13,14 +13,15 @@ already exists does not start over: it adopts the standard
 
 ## The command
 
-From vibes-repo (or any repo that links pkg-doctor):
+From vibes-repo (or any repo that has repo-doctor; in one that has only pkg-doctor,
+`yarn pkg-doctor new-repo` runs the same command until it adds `@heygrady/repo-doctor`):
 
 ```sh
-yarn pkg-doctor new-repo ~/projects/<new> --name <new> --keep ts,py [--remote <url>] [--dry-run]
+yarn repo-doctor new-repo ~/projects/<new> --name <new> --keep ts,py [--remote <url>] [--dry-run]
 ```
 
 - `--keep` takes the examples to keep: `ts`, `py` (libraries), `astro`, `api` (apps), `cli-ts`,
-  `cli-py` (tools); default all. A kept app or tool keeps the library it uses.
+  `cli-py` (tools), or `none`; default all. A kept app or tool keeps the library it uses.
 - `--remote` adds `origin` and writes the backup line in `AGENTS.md`; leave it out for none.
 - `--dry-run` builds the repo in a temp folder, prints the report, and writes nothing.
 
@@ -54,12 +55,13 @@ The report lists the lines that still name a dropped example or a removed script
      `references/vibes-config.md`).
 4. **Green.** `yarn fmt && yarn check && yarn test`. The fmt is expected: renames shift markdown
    table widths.
-5. **First commit**, the whole tree: `chore(repo): start from text-geometry`. A fresh repo has no
-   tags; the first publish makes `0.1.0`.
-6. **Secrets.** A repo with CI finishes with `yarn pkg-doctor gh secrets` (dry run) then `--apply`
+5. **First commit**, the whole tree: `chore(repo): start from text-geometry`. It cannot be atomic
+   by package (nothing is committed yet), so it is the one exception. A fresh repo has no tags; the
+   first publish makes `0.1.0`.
+6. **Secrets.** A repo with CI finishes with `yarn repo-doctor gh secrets` (dry run) then `--apply`
    once the repo is on GitHub: the Keychain secrets bin, the standard. Never paste secrets in the
    GitHub UI (`gh-repo` skill).
-6a. **Protect `main`.** On GitHub, `yarn pkg-doctor gh protect` (dry run) then `--apply`: the "main by
+6a. **Protect `main`.** On GitHub, `yarn repo-doctor gh protect` (dry run) then `--apply`: the "main by
    PR only" ruleset, standard for every GitHub repo. The repo works on a feature-branch hot branch
    from the first commit on (`vibes-flow branch`), even if local-only; `main` moves only by merge
    (the pre-push guard refuses a push to it).
@@ -70,7 +72,7 @@ The report lists the lines that still name a dropped example or a removed script
 
 - The template moves on; repos started from it do not follow it. Pull a later change in by hand
   when it is worth it.
-- The examples table (kind to folder) is in pkg-doctor's `src/repo/examples.ts`. A new example
+- The examples table (kind to folder) is in repo-doctor's `src/new-repo/examples.ts`. A new example
   in the template needs a row there.
 - `--template <repo>` points at another template (tests use a fixture).
 - A domain leaving an existing repo for a new one starts here too; the signals and the handover:
