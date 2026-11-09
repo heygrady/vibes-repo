@@ -31,6 +31,12 @@ export interface Workspace {
   readonly manifests?: readonly string[];
   /** Names of the other workspaces it declares as dependencies. */
   readonly dependsOn: readonly string[];
+  /**
+   * The package kind its manifest records (`package.json` `"vibes": { "kind": ... }`, pyproject
+   * `[tool.vibes] kind`), such as `ts-cli`; not `kind`, which is the folder it sits in. Read here
+   * because code-rules depends on nothing; pkg-doctor owns the kinds and their check.
+   */
+  readonly packageKind?: string;
 }
 
 const KINDS: Readonly<Record<string, WorkspaceKind>> = {
@@ -71,14 +77,24 @@ function nodeWorkspace(dir: string, kind: WorkspaceKind, root: string): Workspac
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
     peerDependencies?: Record<string, string>;
+    vibes?: { kind?: unknown };
   }>(root, `${dir}/package.json`);
   const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
-  return { dir, kind, language: "node", name: pkg.name, dependsOn: Object.keys(deps) };
+  const packageKind = typeof pkg.vibes?.kind === "string" ? pkg.vibes.kind : undefined;
+  const base = { dir, kind, language: "node" as const, name: pkg.name };
+  return { ...base, dependsOn: Object.keys(deps), ...(packageKind && { packageKind }) };
+}
+
+/** `[tool.vibes] kind = "..."`, the kind a pyproject records. */
+export function pyprojectKind(toml: string): string | undefined {
+  const table = /^\[tool\.vibes\][ \t]*$([\s\S]*?)(?=^\[|$(?![\s\S]))/m.exec(toml)?.[1] ?? "";
+  return /^kind\s*=\s*"([^"]*)"/m.exec(table)?.[1];
 }
 
 function pythonWorkspace(dir: string, kind: WorkspaceKind, root: string): Workspace {
   const toml = readFileSync(join(root, dir, "pyproject.toml"), "utf8");
   const name = /^name\s*=\s*"([^"]+)"/m.exec(toml)?.[1] ?? dir;
+  const packageKind = pyprojectKind(toml);
   return {
     dir,
     kind,
@@ -86,6 +102,7 @@ function pythonWorkspace(dir: string, kind: WorkspaceKind, root: string): Worksp
     name,
     module: name.replaceAll("-", "_"),
     dependsOn: pyprojectDependencies(toml),
+    ...(packageKind && { packageKind }),
   };
 }
 

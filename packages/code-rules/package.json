@@ -36,5 +36,8 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "vibes": {
+    "kind": "ts-cli"
   }
 }

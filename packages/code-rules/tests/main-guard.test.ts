@@ -49,4 +49,27 @@ describe("main-guard", () => {
       }),
     ).toEqual(["main-guard warning scripts packages/t/src/demo_tool/cli.py"]);
   });
+
+  it("warns a recorded CLI kind whose manifest names no entry, and reads the kind either way", () => {
+    expect(
+      found({
+        "packages/a/package.json": JSON.stringify({ name: "@d/a", vibes: { kind: "ts-cli" } }),
+        "packages/t/pyproject.toml": '[project]\nname = "t"\n\n[tool.vibes]\nkind = "py-cli"\n',
+        "packages/l/package.json": JSON.stringify({ name: "@d/l", vibes: { kind: "ts" } }),
+      }),
+    ).toEqual(["main-guard warning entry packages/a", "main-guard warning entry packages/t"]);
+  });
+
+  it("checks an entry whatever the kind: a library with a bin still needs the guard", () => {
+    expect(
+      found({
+        "packages/a/package.json": JSON.stringify({
+          name: "@d/a",
+          bin: "./src/cli.ts",
+          vibes: { kind: "ts" },
+        }),
+        "packages/a/src/cli.ts": "await main();\n",
+      }),
+    ).toEqual(["main-guard warning bin packages/a/src/cli.ts"]);
+  });
 });
