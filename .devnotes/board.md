@@ -30,6 +30,8 @@ None open.
 | [261108-standards-local-repos-feature-branch](tickets/open/261108-standards-local-repos-feature-branch.md) | Local-only repos (text-geometry...) move to a feature-branch hot branch at their next ceremony |
 | [261107-standards-libraries-publish](tickets/open/261107-standards-libraries-publish.md) | Every workspace outside apps/ publishes; pkg-doctor rule done, customers and template still to follow |
 | [261107-standards-transitive-links-and-backends](tickets/open/261107-standards-transitive-links-and-backends.md) | `cross-repo-link` follows a linked package's own links; one Python build backend across linked packages |
+| [261109-standards-generality-followups](tickets/open/261109-standards-generality-followups.md) | Generality audit follow-ups: `vibes-flow commit --apply` pushes only when the repo opts in; skills that depend on docs/; owner calls |
+| [261109-standards-domain-split-watch](tickets/open/261109-standards-domain-split-watch.md) | Domain-split watch: when a vibes-repo domain gets its own repo, and today's candidates (owner call pending) |
 
 ## adoption
 
