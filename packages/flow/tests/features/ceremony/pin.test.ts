@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
@@ -103,5 +103,57 @@ describe("the standing links", () => {
 
   it("leaves them exempt in a repo without PRs", () => {
     expect(hotLinks(consumer(false))).toEqual([]);
+  });
+});
+
+describe("pinAll as one batch", () => {
+  /** A consumer repo linking rig-core and match-core (from `host()`) by path, with a commit. */
+  function linked(withRemote: boolean) {
+    const from = host();
+    if (withRemote) sh(from, "remote", "add", "origin", "git@github.com:heygrady/rig.git");
+    const root = mkdtempSync(join(tmpdir(), "vibes-flow-consumer-"));
+    sh(root, "init", "-q", "-b", "main");
+    sh(root, "config", "user.email", "t@e");
+    sh(root, "config", "user.name", "T");
+    write(
+      root,
+      "pyproject.toml",
+      `[project]\nname = "c"\ndependencies = ["rig-core", "match-core"]\n\n[tool.uv.sources]\nrig-core = { path = "${from}/packages/rig-core", editable = true }\nmatch-core = { path = "${from}/packages/match-core", editable = true }\n`,
+    );
+    sh(root, "add", ".");
+    sh(root, "commit", "-q", "-m", "chore: init");
+    const links = ["rig-core", "match-core"].map((name) => ({
+      language: "py" as const,
+      name,
+      dir: join(from, "packages", name),
+    }));
+    return { root, links };
+  }
+
+  it("pins every Python link together and installs once", () => {
+    const { root, links } = linked(true);
+    const calls: string[] = [];
+    pinAll(root, links, (_root, cmd, args) => {
+      calls.push([cmd, ...args].join(" "));
+      return { status: 0, output: "" };
+    });
+    expect(calls).toEqual([
+      "uv lock --upgrade-package rig-core --upgrade-package match-core",
+      "uv sync --inexact",
+    ]);
+    const toml = readFileSync(join(root, "pyproject.toml"), "utf8");
+    expect(toml).toContain("match-core = { git = ");
+    expect(toml).toContain('tag = "rig-core@0.2.0"');
+    expect(sh(root, "log", "-1", "--format=%s")).toBe("chore(repo): pin rig-core, match-core");
+  });
+
+  it("leaves the tree as it was when a pin is refused", () => {
+    const { root, links } = linked(false);
+    const before = readFileSync(join(root, "pyproject.toml"), "utf8");
+    expect(() => pinAll(root, links, () => ({ status: 0, output: "" }))).toThrow(
+      /pin-failed.*no remote/,
+    );
+    expect(readFileSync(join(root, "pyproject.toml"), "utf8")).toBe(before);
+    expect(sh(root, "status", "--porcelain")).toBe("");
   });
 });

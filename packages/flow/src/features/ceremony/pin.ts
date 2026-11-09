@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { latestTag, link, pin, readHost } from "@heygrady/pkg-doctor";
+import { latestTag, link, pinMany, readHost } from "@heygrady/pkg-doctor";
 import { RefusalError } from "../../errors.ts";
 import { crossRepoLinks } from "../../links.ts";
 import { git, rawGit } from "../../git.ts";
@@ -75,16 +75,22 @@ export function pinAll(root: string, links: readonly PinnedLink[], shell: Shell)
         ["pin-failed"],
         `${l.name}: the linked folder ${l.dir} does not exist on this machine`,
       );
-  for (const l of links) {
-    const result = pin(root, l.name, tags.has(l.name) ? { tag: tags.get(l.name) } : {});
-    if (typeof result === "string") throw new RefusalError(["pin-failed"], `${l.name}: ${result}`);
+  // One batch, one install per language: links that need each other (a portal tool on a
+  // `workspace:*` sibling; rig-core on match-core) cannot be installed one at a time. A refusal
+  // puts every manifest back, so the tree is as it was.
+  const results = pinMany(
+    root,
+    links.map((l) => ({ name: l.name, tag: tags.get(l.name) })),
+  );
+  if (typeof results === "string") throw new RefusalError(["pin-failed"], results);
+  for (const result of results) {
     lines.push(...result.changed);
     for (const [cmd, ...args] of result.sync) {
       const done = shell(root, cmd!, args);
       if (done.status !== 0)
         throw new RefusalError(
           ["pin-failed"],
-          `${cmd} ${args.join(" ")} failed after pinning ${l.name}`,
+          `${cmd} ${args.join(" ")} failed after pinning ${result.name}`,
         );
     }
   }
