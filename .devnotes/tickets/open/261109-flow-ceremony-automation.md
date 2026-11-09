@@ -45,9 +45,9 @@ Out of flow's scope, noted:
 ## Done when
 
 - [x] #1, #3, #4, #6, #7 landed, each test-first (flow tests use temp repos and a stub `gh`); `docs/run.md` updated.
-- [ ] #2 and #5: waiting on the owner's nod.
+- [x] #2 and #5 (owner approved 2026-11-09).
 - [ ] #8 after the brand extension point exists.
-- [ ] work-loop, publish and the adoption checklist say the main session runs the merge (#2): a skill change, so read the open reports that name those skills first.
+- [x] work-loop, publish and the adoption checklist say the main session runs the merge (#2): a skill change, so read the open reports that name those skills first.
 - [ ] One ceremony run delegated end to end, with only the merge in the main session, and its turns logged against this run's.
 
 ## Log
@@ -63,3 +63,10 @@ Out of flow's scope, noted:
 - 2026-11-09: follow-ups done (Opus dev agent), test-first:
   - The push line now says which setting decided it: `pushed HEAD with tags (vibes.json publish.prs (GitHub mode))`, `not pushed (no vibes.json)`, `--push` or `--no-push` (`pushDecision` in `features/commit/plan.ts`; `pushWhy` in the result).
   - Owner matching: a ticket claims a path by naming it, or a folder above it with at least two segments (`packages/flow`). The most specific claim wins, a ticket file claims itself, and a name counts only as a whole path (`packages/ab` is not `packages/a`).
+- 2026-11-09, owner: item 2 "Sure. That's sensible."; item 5 "I guess so. Seems sensible". Both approved; building on feat/flow-merge-checkpoint.
+- 2026-11-09: #2 and #5 done (Opus dev agent), test-first (`tests/features/ceremony/checkpoint.test.ts`; shared setup moved to `work.ts`):
+  - `vibes-flow ceremony` now stops at the ready-to-merge checkpoint after the CI wait (exit 0, a `ready to merge` line naming `--merge`). `ceremony --merge` runs finish, release and `--next`, and is refused before the checkpoint. `--through` runs all of it in one go. A `--next` from the first half is kept for the merge, and both halves resume from the record.
+  - `finish` refuses `ceremony-state` while a ceremony record is open for the branch, pointing at `--merge`.
+  - Progress: `progressLines` in `features/ceremony/progress.ts`, which now owns `STEPS`, prints `[x]`/`[ ]` with the next command on the first open step. It shows at the checkpoint, at the end, before every refusal (stderr), and in `status` (`ceremony` in the report).
+  - Library: `CeremonyOptions.mode` and `CeremonyResult.merged`/`checkpoint`.
+  - Docs and skills: flow `docs/run.md` and README; work-loop `SKILL.md` (delegation line and step 6, 199 lines), `references/github-mode.md` (commands, the release ceremony, main-session paragraph); repo-create `references/adopting.md`; publish `SKILL.md`.
