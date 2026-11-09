@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
-import { bumpOf, effectiveBump, highest, nextVersion, parseCommit } from "../src/index.ts";
+import {
+  bumpOf,
+  CONTENT_KINDS,
+  effectiveBump,
+  highest,
+  isContentKind,
+  nextVersion,
+  parseCommit,
+} from "../src/index.ts";
 
-const bump = (message: string) => bumpOf(parseCommit("a", message)!);
+const bump = (message: string, content = false) => bumpOf(parseCommit("a", message)!, content);
 
 describe("the bump policy", () => {
   it("bumps feat minor; fix, perf and revert patch; breaking major", () => {
@@ -15,6 +23,18 @@ describe("the bump policy", () => {
   it("does not bump docs, refactor, test, chore, style, build or ci", () => {
     for (const type of ["docs", "refactor", "test", "chore", "style", "build", "ci"])
       expect(bump(`${type}(pkg): x`)).toBeUndefined();
+  });
+
+  it("bumps a content package (kind skills) a patch for docs; the rest of the table holds", () => {
+    expect(CONTENT_KINDS).toEqual(["skills"]);
+    expect(isContentKind("skills")).toBe(true);
+    expect(isContentKind("ts")).toBe(false);
+    expect(isContentKind(undefined)).toBe(false);
+    expect(bump("docs(work-loop): x", true)).toBe("patch");
+    expect(bump("feat(work-loop): x", true)).toBe("minor");
+    expect(bump("docs!: x", true)).toBe("major");
+    for (const type of ["refactor", "test", "chore", "style", "build", "ci"])
+      expect(bump(`${type}(pkg): x`, true)).toBeUndefined();
   });
 
   it("takes the highest bump", () => {

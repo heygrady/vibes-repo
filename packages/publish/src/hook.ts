@@ -9,18 +9,21 @@ import { bumpOf } from "./policy.ts";
 
 /**
  * The changeset pass, run by post-commit for the commit just made (`sha`): when it is a commit
- * that bumps (feat, fix, perf, revert, breaking), bring the kept changeset of each package it
- * touched up to date and commit it as `chore(<folder>): update changeset`. Anything else returns
- * at once: one `git log` and nothing more.
+ * that bumps (feat, fix, perf, revert, breaking; docs in a content package), bring the kept
+ * changeset of each package it bumps up to date and commit it as `chore(<folder>): update
+ * changeset`. Anything else returns at once: one `git log` and nothing more.
  */
 export function changesetPass(root: string, sha: string): string[] {
   if (process.env[COMMIT_GUARD] || !existsSync(join(root, CONFIG))) return [];
   const commit = parseCommit(sha, git(root, ["log", "-1", "--format=%B", sha]));
-  if (!commit || !bumpOf(commit)) return [];
+  // `docs` may bump a content package, so it reads the touched packages too.
+  if (!commit || !bumpOf(commit, true)) return [];
   const files = git(root, ["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", sha])
     .split("\0")
     .filter(Boolean);
-  const touched = findPackages(root).filter((p) => files.some((f) => f.startsWith(`${p.dir}/`)));
+  const touched = findPackages(root).filter(
+    (p) => bumpOf(commit, p.content === true) && files.some((f) => f.startsWith(`${p.dir}/`)),
+  );
   const lines: string[] = [];
   for (const pkg of touched) {
     const changed = syncChangesets(root, [pkg]);

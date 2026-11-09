@@ -20,6 +20,22 @@ describe("findPackages", () => {
 });
 
 describe("syncChangesets", () => {
+  it("counts docs commits for a content package (kind skills) as a patch, not for code", () => {
+    const root = tempRepo();
+    write(root, "package.json", JSON.stringify({ workspaces: ["packages/*", "skills"] }));
+    write(
+      root,
+      "skills/package.json",
+      JSON.stringify({ name: "@demo/skills", version: "0.1.0", vibes: { kind: "skills" } }),
+    );
+    commit(root, "skills/package.json", read(root, "skills/package.json"), "chore: add skills");
+    commit(root, "packages/web/a.md", "a", "docs(web): a");
+    const c = commit(root, "skills/work-loop/SKILL.md", "x", "docs(work-loop): x");
+    expect(syncChangesets(root, findPackages(root))).toEqual([".changeset/skills.md"]);
+    expect(read(root, ".changeset/skills.md")).toContain('"@demo/skills": patch');
+    expect(read(root, ".changeset/skills.md")).toContain(c.slice(0, 7));
+  });
+
   it("writes one changeset per package from its bumping commits", () => {
     const root = tempRepo();
     const a = commit(root, "packages/web/a.ts", "a", "feat(web): add a");

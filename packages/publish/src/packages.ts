@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { findWorkspaceDirs } from "@heygrady/repo-doctor";
+import { isContentKind } from "./policy.ts";
 
 /** A workspace with a version: a node package or a uv member. */
 export interface Versioned {
@@ -14,6 +15,8 @@ export interface Versioned {
   /** Repo-relative manifest path. */
   readonly manifest: string;
   readonly version: string;
+  /** A content package (`"vibes": { "kind": "skills" }`, policy.ts `CONTENT_KINDS`): docs bump it. */
+  readonly content?: boolean;
 }
 
 const NODE_VERSION = /("version"\s*:\s*")([^"]*)(")/;
@@ -35,7 +38,16 @@ function readPackage(root: string, dir: string, folder: string): Versioned | und
   if (existsSync(join(root, json))) {
     const pkg = JSON.parse(readFileSync(join(root, json), "utf8")) as Record<string, unknown>;
     if (typeof pkg.name !== "string" || typeof pkg.version !== "string") return undefined;
-    return { dir, folder, name: pkg.name, kind: "node", manifest: json, version: pkg.version };
+    const content = isContentKind((pkg.vibes as { kind?: unknown } | undefined)?.kind);
+    return {
+      dir,
+      folder,
+      name: pkg.name,
+      kind: "node",
+      manifest: json,
+      version: pkg.version,
+      ...(content ? { content } : {}),
+    };
   }
   const toml = `${dir}/pyproject.toml`;
   if (!existsSync(join(root, toml))) return undefined;

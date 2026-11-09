@@ -4,7 +4,8 @@ export type Bump = "major" | "minor" | "patch";
 
 /**
  * The bump policy (docs/policy.md). Types not listed (docs, refactor, test, chore, style, build,
- * ci, and anything else) do not bump: nothing a consumer runs changed.
+ * ci, and anything else) do not bump: nothing a consumer runs changed. A content package is the
+ * exception for `docs` (`CONTENT_KINDS`).
  */
 export const BUMP_BY_TYPE: Readonly<Record<string, Bump>> = {
   feat: "minor",
@@ -13,11 +14,26 @@ export const BUMP_BY_TYPE: Readonly<Record<string, Bump>> = {
   revert: "patch",
 };
 
+/**
+ * The package kinds (`"vibes": { "kind": ... }` in package.json) whose product is their content,
+ * not code: a `docs` commit there is the product changing, so it bumps a patch (owner,
+ * 2026-11-09: "It's confusing otherwise"). The one list; today only the skills package.
+ */
+export const CONTENT_KINDS: readonly string[] = ["skills"];
+
+export function isContentKind(kind: unknown): boolean {
+  return typeof kind === "string" && CONTENT_KINDS.includes(kind);
+}
+
 const ORDER: readonly Bump[] = ["patch", "minor", "major"];
 
-/** What one commit asks for: major when breaking, else by type; undefined for no bump. */
-export function bumpOf(commit: Commit): Bump | undefined {
-  return commit.breaking ? "major" : BUMP_BY_TYPE[commit.type];
+/**
+ * What one commit asks for: major when breaking, else by type; `docs` is a patch in a content
+ * package (`content`); undefined for no bump.
+ */
+export function bumpOf(commit: Commit, content = false): Bump | undefined {
+  if (commit.breaking) return "major";
+  return BUMP_BY_TYPE[commit.type] ?? (content && commit.type === "docs" ? "patch" : undefined);
 }
 
 export function highest(bumps: readonly (Bump | undefined)[]): Bump | undefined {
