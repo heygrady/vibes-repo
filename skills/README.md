@@ -11,6 +11,11 @@ each repo's AGENTS.md, not linked; read the `SKILL.md` directly when the task co
 The entry skills `vibes-package` and `domain-doctor` already live there: a package task is
 delegated to a Sonnet sub-agent running the vibes-package loop.
 
+**What a repo chooses.** Every rule is a default (turned off by a declaration), an opt-in
+(off until declared) or a repo's own (kept in that repo). The one list of the defaults and
+opt-ins, with where each is declared, is
+[work-loop/references/choices.md](work-loop/references/choices.md).
+
 An optional skill gets an account-level link (`~/.claude/skills/<name>`) only when it is needed
 outside a repo. `repo-create` has one because a new repo is started from outside any repo.
 
