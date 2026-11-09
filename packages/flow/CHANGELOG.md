@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.8.3 (2026-11-09)
+
+### Fixes
+
+- fix(flow): finish hints name repo-doctor links and pin (30f5414)
+
 ## 0.8.2 (2026-11-09)
 
 ### Fixes
