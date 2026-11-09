@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.4.0 (2026-11-09)
+
+### Features
+
+- feat(publish): version refuses when any tag already exists (bdf09b2)
+
 ## 0.3.1 (2026-11-08)
 
 ### Fixes
