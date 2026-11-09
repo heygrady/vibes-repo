@@ -1,6 +1,6 @@
 ---
 name: gh-repo
-description: The GitHub side of a vibes-style repo, through the gh CLI - the gh doctor (read-only checks of auth, token scopes, repo settings, rulesets, Actions permissions, secrets, collaborators and packages), which token does what (gh's OAuth token, a classic token, the workflow's GITHUB_TOKEN, a repo secret), publishing and installing private npm packages on GitHub Packages, the settings a GitHub-mode repo and a backup-only repo want, and debugging a CI run (gh run view --log-failed). Use when a push, PR, CI run, package publish or install fails on GitHub, a 403 or "does not match expected scopes", setting up or checking a repo's GitHub settings, "gh doctor", adding a collaborator, or before changing a workflow.
+description: The GitHub side of a vibes-style repo, through the gh CLI - the gh doctor (read-only checks of auth, token scopes, repo settings, rulesets, Actions permissions, secrets, collaborators and packages), which token does what (gh's OAuth token, a classic token, the workflow's GITHUB_TOKEN, a repo secret), publishing and installing private npm packages on GitHub Packages, local secrets in the keychain (every env-var token on a person's machine, exported from ~/.zprofile), the settings a GitHub-mode repo and a backup-only repo want, and debugging a CI run (gh run view --log-failed). Use when a push, PR, CI run, package publish or install fails on GitHub, a 403 or "does not match expected scopes", setting up or checking a repo's GitHub settings, "gh doctor", adding a collaborator, registering or rotating a token or API key on a machine, a secret in a dotfile, or before changing a workflow.
 ---
 
 # gh-repo
@@ -130,33 +130,17 @@ slow `test` is a test-doctor matter (Tiers), not a cache one.
 If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
 ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
 
-## The local registry token lives in the keychain
+## Local secrets live in the keychain
 
-The standard (owner, 2026-11-09): a person's classic token for GitHub Packages is a keychain item,
-not a line in a file. `~/.yarnrc.yml` names it and the shell profile exports it; Yarn fills
-`${NAME:-}` from the environment (documented Yarn interpolation; unset gives "No authentication
-configured", not a crash).
-
-```yaml
-# ~/.yarnrc.yml (no secret in it)
-npmRegistries:
-  "https://npm.pkg.github.com/":
-    npmAuthToken: "${GITHUB_PACKAGES_TOKEN:-}"
-```
-
-- **macOS:** `security add-generic-password -U -s vibes-local -a GITHUB_PACKAGES_TOKEN -w`
-  (prompts), and in `~/.zprofile`:
-  `export GITHUB_PACKAGES_TOKEN="$(security find-generic-password -s vibes-local -a GITHUB_PACKAGES_TOKEN -w 2>/dev/null)"`.
-  Moving an existing literal token: pipe `add-generic-password ... -w "<token>"` into
-  `security -i` (stdin, so the value is never in argv), check the read-back, then swap the line.
-- **Linux with a desktop keyring** (libsecret, `libsecret-tools`):
-  `secret-tool store --label="GitHub Packages (yarn)" service vibes-local account GITHUB_PACKAGES_TOKEN`,
-  and `secret-tool lookup ...` in `~/.profile`.
-- **Headless Linux** (WSL, servers; no keyring running): the literal token in `~/.yarnrc.yml`,
-  `chmod 600`. CI uses a repo secret (below), never this.
-- Service `vibes-local` holds the person's own tokens for their machine; `vibes-ci` holds what the
-  owner pushes to repos (next section). Programs that skip the login profile (GUI git clients,
-  launchd) get no token; only installs need it.
+The standard (owner, 2026-11-09): every secret a tool reads from an env var on a person's machine
+(the GitHub Packages token, `RUNPOD_API_KEY`, `GHCR_READ_TOKEN`...) is a keychain item under
+service `vibes-local`, account = the variable's name; never a line in a dotfile. Register it with
+`security add-generic-password -U -s vibes-local -a NAME -w` (it prompts, so the value is never in
+argv), export it from `~/.zprofile` (agents run `zsh -lc`, which never reads `~/.zshrc`), and let
+the rc files name it: `npmAuthToken: "${GITHUB_PACKAGES_TOKEN:-}"` in `~/.yarnrc.yml`,
+`_authToken=${GITHUB_PACKAGES_TOKEN}` in `~/.npmrc`. `vibes-ci` holds what the owner pushes to
+repos (next section). The items are per machine: they do not sync through iCloud. Moving a
+literal, Linux, headless hosts, what is out of scope: [references/local-secrets.md](references/local-secrets.md).
 
 ## Repo secrets come from the Keychain
 

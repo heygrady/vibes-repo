@@ -1,7 +1,7 @@
 {
   "name": "@heygrady/repo-doctor",
   "version": "0.2.0",
-  "description": "Repo-layer policy: workspace discovery, registration and the repo's own rules (repo-doctor)",
+  "description": "Repo-layer policy: workspace discovery, registration, links to other repos' packages, the GitHub doctor and new repos (repo-doctor)",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -34,6 +34,10 @@
     "build": "vp pack"
   },
   "dependencies": {
+    "@heygrady/vibes-config": "workspace:*",
     "gunshi": "^0.37.3"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

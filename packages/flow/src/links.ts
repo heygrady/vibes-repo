@@ -1,4 +1,4 @@
-import { findLinks, type Link } from "@heygrady/pkg-doctor";
+import { findLinks, type Link } from "@heygrady/repo-doctor";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 
 /**

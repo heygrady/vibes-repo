@@ -3,9 +3,15 @@ import { join } from "node:path";
 import { checkWorkspaces } from "./check.ts";
 import type { Finding } from "./finding.ts";
 import type { RuleId } from "./layers.ts";
-import { dropMembers, findWorkspaceDirs, readText, registerPython } from "@heygrady/repo-doctor";
+import {
+  dropMembers,
+  findWorkspaceDirs,
+  fixYarnrc,
+  readText,
+  registerPython,
+} from "@heygrady/repo-doctor";
 import { moveStrayTests } from "./tests-layout.ts";
-import { fixYarnrc, type PackageJson } from "./rules/index.ts";
+import type { PackageJson } from "./rules/index.ts";
 
 const UV_RULES: readonly RuleId[] = ["uv-member", "uv-root-dependency", "uv-source"];
 

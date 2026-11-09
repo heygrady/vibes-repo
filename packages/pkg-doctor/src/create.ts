@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { PROJECTS } from "./links/drift.ts";
+import { PROJECTS } from "@heygrady/repo-doctor";
 import { namePrefix } from "./names.ts";
 import {
   findWorkspaceDirs,

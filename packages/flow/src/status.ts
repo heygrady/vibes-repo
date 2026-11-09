@@ -1,4 +1,4 @@
-import type { Link } from "@heygrady/pkg-doctor";
+import type { Link } from "@heygrady/repo-doctor";
 import { crossRepoLinks } from "./links.ts";
 import { openState } from "./features/ceremony/state.ts";
 import { readEvents, type LogEvent } from "./features/ceremony/log.ts";

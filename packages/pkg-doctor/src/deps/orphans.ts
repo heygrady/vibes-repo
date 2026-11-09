@@ -2,10 +2,16 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
 import type { RuleId } from "../layers.ts";
-import { moduleName, readText, type WorkspaceDir } from "@heygrady/repo-doctor";
-import { nodeDeclared, pyDeclared, readNodeManifest } from "./declared.ts";
+import {
+  moduleName,
+  normalize,
+  pyDeclared,
+  readText,
+  type WorkspaceDir,
+} from "@heygrady/repo-doctor";
+import { nodeDeclared, readNodeManifest } from "./declared.ts";
 import { excepted, type DependencyException } from "./exceptions.ts";
-import { distributionsOf, installedModules, normalize } from "./py-dists.ts";
+import { distributionsOf, installedModules } from "./py-dists.ts";
 import { pyImports } from "./py-imports.ts";
 import { tsImports } from "./ts-imports.ts";
 

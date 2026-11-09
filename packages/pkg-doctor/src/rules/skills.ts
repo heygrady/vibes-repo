@@ -1,8 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { readText, type WorkspaceDir } from "@heygrady/repo-doctor";
+import { readCatalog, readText, skillFolders, type WorkspaceDir } from "@heygrady/repo-doctor";
 import type { Finding } from "../finding.ts";
-import { readCatalog, skillFolders } from "../skills/catalog.ts";
 
 /**
  * A skills package (`"vibes": { "kind": "skills" }`): content, not code, so none of the TS

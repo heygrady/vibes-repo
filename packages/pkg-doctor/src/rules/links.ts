@@ -1,5 +1,5 @@
 import type { Finding } from "../finding.ts";
-import { findLinks } from "../links/index.ts";
+import { findLinks } from "@heygrady/repo-doctor";
 
 /**
  * `cross-repo-link`, a warning that never fails: one per dependency linked to a folder in

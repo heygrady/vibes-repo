@@ -35,7 +35,7 @@ message and a fix; `status` already lists the ones a merge would hit.
    (`git ls-remote` shows it gone). Deleting a merged branch is policy, not a risk. A failed
    verification is a refusal, not a warning.
 4. **Links never land on `main`** (`links`). `ceremony` pins every cross-repo link
-   (`pkg-doctor`) before the merge and links again on the next branch.
+   (repo-doctor's `pinMany`) before the merge and links again on the next branch.
 5. **Never switch, stash, reset or force-push.** `branch` on a feature branch joins it.
 6. **A dirty tree or unpushed commits** stop a ceremony (`dirty-tree`, `unpushed`); `on-main`
    and `no-pr` say where the work should be. `dirty-tree` names each dirty path by commit group and
@@ -90,12 +90,12 @@ hold (`hold`). A refused start leaves no announce commit and no record.
 
 1. **announce:** the RELEASE CEREMONY line, unless one is open for the branch; committed on its own.
 2. **clean:** a dirty tree is refused (`dirty-tree`); the fix is the commit flow.
-3. **pin:** every hot link is pinned in one batch (`pkg-doctor`'s `pinMany`: all manifests changed first, then one `yarn`, one `uv lock --upgrade-package` for every Python link, one `uv sync --inexact`, since linked tools and packages like rig-core and match-core cannot be installed one at a time) and committed as `chore(repo): pin ...`. In a GitHub-mode repo (`vibes.json` `publish.prs`) the standing links to vibes-repo's tools are hot too (`src/links.ts`): a `portal:` to this machine breaks CI's `yarn install`. Without PRs they stay exempt.
+3. **pin:** every hot link is pinned in one batch (repo-doctor's `pinMany`: all manifests changed first, then one `yarn`, one `uv lock --upgrade-package` for every Python link, one `uv sync --inexact`, since linked tools and packages like rig-core and match-core cannot be installed one at a time) and committed as `chore(repo): pin ...`. In a GitHub-mode repo (`vibes.json` `publish.prs`) the standing links to vibes-repo's tools are hot too (`src/links.ts`): a `portal:` to this machine breaks CI's `yarn install`. Without PRs they stay exempt.
    The same-tag rule: a Python package that another hot link's package depends on (in the same
    host) is pinned at the depending package's tag, so both resolve to one version. Only within one host repo: a tag is never handed across repos.
    Release first: a link whose host folder changed since its tag refuses (`pin-failed`, "Release <repo> first"); manifest link lines (`[tool.uv.sources]` path or git entries, `portal:` resolutions, version ranges) are not code, so the upstream's own pins and relinks never trigger it.
 4. **gate:** `yarn check`, then `yarn test`; either failing is `gate-failed` with the output's tail.
-5. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--skip-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --skip-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold.
+5. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--skip-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --skip-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold. `--skip-version` makes no new versions; it does not hold back tags: the release still tags any manifest version that has no `<folder>@<version>` tag yet (publish `docs/release.md`), because a version without its tag is a release left undone, whatever set it (decided 2026-11-09).
 6. **pr:** push the branch with tags; reuse the open PR or open one. The body is
    `.github/pull_request_template.md` with Summary (the BRANCH OPEN text), Changes (the
    commit subjects), Validation and Artifacts filled; the other sections keep the template's text.

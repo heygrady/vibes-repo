@@ -59,7 +59,7 @@ Orphans have false positives, so each repo lists its calibrated ones, with the r
   workspace. `reason`: required.
 - An entry off this shape is a `config` error on `pkg-doctor.json`.
 - The template (text-geometry) ships the common false positives pre-listed: type-only packages,
-  CLI-only tools, plugins a config or an entry point loads. `pkg-doctor new-repo` copies them.
+  CLI-only tools, plugins a config or an entry point loads. `repo-doctor new-repo` copies them.
 - A whole rule can still be turned off for some folders with an `off` entry (loose mode), and
   `baseline --init` records these warnings like any other.
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { cli, type CommandContext, lazy } from "gunshi";
+import { COMMANDS as MOVED, main as repoDoctor } from "@heygrady/repo-doctor";
+import { cli, type CommandContext, define, lazy } from "gunshi";
 import manifest from "../package.json" with { type: "json" };
 
 const NAME = "pkg-doctor";
@@ -7,6 +8,9 @@ const NAME = "pkg-doctor";
 // A loader each: lazy() keeps its name and description on the loader it is given.
 const check = () => async () => (await import("./commands/check.ts")).default;
 const CHECK = "Findings for the repo, or only these folders; exit 1 on errors";
+
+/** The one line an alias prints: the command now lives in repo-doctor (aliases go one release after R4). */
+const moved = (name: string): string => `moved: yarn repo-doctor ${name}`;
 
 /** The routes: one module per command, loaded only when it runs (cli-feature skill). */
 const commands = {
@@ -23,49 +27,20 @@ const commands = {
     name: "new",
     description: "A new workspace on policy, named and built like its siblings",
   }),
-  link: lazy(async () => (await import("./commands/link.ts")).default, {
-    name: "link",
-    description:
-      "Link a package from another repo: yarn link's portal, or a uv editable path source",
-  }),
-  pin: lazy(async () => (await import("./commands/pin.ts")).default, {
-    name: "pin",
-    description:
-      "Switch a link to its portable form: the GitHub Packages range, or a git source at the tag",
-  }),
-  unlink: lazy(async () => (await import("./commands/pin.ts")).default, {
-    name: "unlink",
-    description: "The same as pin: drop the link for the published version",
-  }),
-  links: lazy(async () => (await import("./commands/links.ts")).default, {
-    name: "links",
-    description: "List the dependencies on other repos' packages, linked and pinned",
-  }),
   skills: lazy(async () => (await import("./commands/skills.ts")).default, {
     name: "skills",
     description:
       "Link the skills package's core skills (and --add optional ones) into .agents/skills, relatively; repairs absolute and checkout links",
-  }),
-  rename: lazy(async () => (await import("./commands/rename.ts")).default, {
-    name: "rename",
-    description:
-      "Give a TS workspace its published name (@<owner>/<repo>-<folder>) everywhere in the repo",
-  }),
-  gh: lazy(async () => (await import("./commands/gh.ts")).default, {
-    name: "gh",
-    description:
-      "Read-only check of the repo's GitHub side; exit 1 when off. `gh secrets [owner/repo] [--apply]` sets CI secrets from the Keychain; `gh protect [owner/repo] [--apply]` makes the main-by-PR ruleset",
   }),
   storage: lazy(async () => (await import("./commands/storage.ts")).default, {
     name: "storage",
     description:
       "Read-only storage doctor: assets under .local and .archive against asset.json and docs/storage.md; exit 1 when any is off policy (disk-upkeep skill)",
   }),
-  "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
-    name: "new-repo",
-    description:
-      "A new repo from the text-geometry template, renamed and reset (repo-create skill)",
-  }),
+  // repo-doctor's commands, listed in --help; main() hands them over before parsing.
+  ...Object.fromEntries(
+    MOVED.map((name) => [name, define({ name, description: moved(name), run: () => {} })]),
+  ),
 };
 
 /** No command, or folders in its place, means check: `pkg-doctor`, `pkg-doctor tools/x`. */
@@ -83,6 +58,12 @@ function noExtraPositionals(ctx: Readonly<CommandContext>): void {
 
 /** Run the CLI and return its exit code: 0 ok, 1 failure, 2 usage (cli-feature skill). */
 export async function main(argv: readonly string[]): Promise<number> {
+  const [command] = argv;
+  if (command !== undefined && MOVED.includes(command)) {
+    // An alias: repo-doctor runs it in-process (a customer may not have its bin yet).
+    console.error(moved(command));
+    return repoDoctor(argv);
+  }
   const outer = process.exitCode;
   process.exitCode = undefined;
   try {

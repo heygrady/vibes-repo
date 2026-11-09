@@ -32,17 +32,7 @@ describe("pkg-doctor", () => {
   it("lists its commands with --help", async () => {
     const { code, out } = await run("--help");
     expect(code).toBe(0);
-    for (const name of [
-      "check",
-      "fix",
-      "baseline",
-      "new",
-      "new-repo",
-      "link",
-      "pin",
-      "unlink",
-      "links",
-    ])
+    for (const name of ["check", "fix", "baseline", "new", "skills", "storage"])
       expect(out).toContain(name);
   });
 
@@ -66,10 +56,6 @@ describe("pkg-doctor", () => {
       ["baseline", "--bogus"],
       ["--config", "/no/such/pkg-doctor.json"],
       ["fix", "--rule", "no-such-rule"],
-      ["new-repo"],
-      ["new-repo", "/tmp/never-made", "--name", "acme", "--keep", "ts,rb"],
-      ["pin"],
-      ["pin", "--latest", "--tag", "x@0.1.0"],
     ];
     for (const argv of cases) {
       const { code, out, err } = await run(...argv);
@@ -77,6 +63,22 @@ describe("pkg-doctor", () => {
       expect(err).toMatch(/^pkg-doctor: /);
       expect(out).toBe("");
     }
+  });
+
+  it("hands a moved command to repo-doctor with one moved: line, keeping its exit code", async () => {
+    const help = await run("gh", "--help");
+    expect(help).toMatchObject({ code: 0, err: "moved: yarn repo-doctor gh" });
+    expect(help.out).toContain("--apply");
+    for (const name of ["new-repo", "link", "pin", "unlink", "links", "rename"])
+      expect((await run("--help")).out).toContain(`moved: yarn repo-doctor ${name}`);
+    const usage = await run("pin");
+    expect(usage.code).toBe(2);
+    expect(usage.err.split("\n")[0]).toBe("moved: yarn repo-doctor pin");
+    expect(usage.err).toContain("repo-doctor: a package name is required");
+    const root = repo({ "package.json": "{}" });
+    const refused = program(root, "link", join(root, "no-such-package"));
+    expect(refused.code).toBe(1);
+    expect(refused.out).toMatch(/^moved: yarn repo-doctor link\nrepo-doctor: /);
   });
 
   it("checks the repo it runs in, with no command or with folders in its place", () => {

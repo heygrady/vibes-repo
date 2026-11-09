@@ -8,4 +8,4 @@ export { checkPython } from "./python.ts";
 export { checkSkills } from "./skills.ts";
 export { checkVibesConfig } from "./vibes.ts";
 export { checkRegistration, coveredByGlob, nodeGlobs, uvRegistration } from "./registration.ts";
-export { checkYarnrc, fixYarnrc, OWN_SCOPE } from "./yarnrc.ts";
+export { checkYarnrc } from "./yarnrc.ts";

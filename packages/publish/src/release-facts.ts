@@ -35,7 +35,22 @@ export interface ReleaseFacts {
 
 const truthy = (v: string | undefined) => v !== undefined && v !== "" && v !== "0" && v !== "false";
 
-function scripts(root: string): Record<string, string> {
+/** What gathering reads: git, `vibes.json`, `package.json` and the workflows folder. */
+export interface ReleaseInputs {
+  readonly branch: string;
+  readonly config: VibesConfig | undefined;
+  /** The configured remote exists in git. */
+  readonly remoteExists: boolean;
+  /** `.github/workflows` holds a YAML file. */
+  readonly workflows: boolean;
+  /** The root `package.json` scripts. */
+  readonly scripts: Readonly<Record<string, string>>;
+  /** The `--push`/`--no-push` override. */
+  readonly push: boolean | undefined;
+  readonly vars: Readonly<Record<string, string | undefined>>;
+}
+
+function readScripts(root: string): Record<string, string> {
   const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
     scripts?: Record<string, string>;
   };
@@ -53,15 +68,14 @@ function hasWorkflows(root: string): boolean {
  * `publish.push`, default true with a vibes.json; without one, only `--push`).
  */
 function githubGate(
-  root: string,
   config: VibesConfig | undefined,
   remote: string,
+  remoteExists: boolean,
   push: boolean | undefined,
 ): Gate {
   if (config?.publish.remote === "none")
     return no("vibes.json publish.remote is none: this repo opted out of GitHub");
-  if (tryGit(root, ["remote", "get-url", remote]) === undefined)
-    return no(`no upstream (git remote ${remote} is not set)`);
+  if (!remoteExists) return no(`no upstream (git remote ${remote} is not set)`);
   if (push === false) return no("--no-push");
   if (push === true) return yes;
   if (!config) return no("no vibes.json: no push without --push");
@@ -69,12 +83,37 @@ function githubGate(
   return yes;
 }
 
-function registryGate(root: string, config: VibesConfig | undefined, github: Gate): Gate {
+function registryGate(
+  config: VibesConfig | undefined,
+  scripts: Readonly<Record<string, string>>,
+  github: Gate,
+): Gate {
   if (!github.run) return no(`the registry needs GitHub (${github.reason})`);
   const strategy = config?.publish.strategy ?? "tags";
   if (strategy !== "registry") return no(`publish.strategy is ${strategy}`);
-  if (!scripts(root)["release:destinations"]) return no("no release:destinations script");
+  if (!scripts["release:destinations"]) return no("no release:destinations script");
   return yes;
+}
+
+/** The decisions, pure: the facts a run acts on, from what gathering read. */
+export function decideFacts(input: ReleaseInputs): ReleaseFacts {
+  const { branch, config, scripts, vars } = input;
+  const remote = config?.publish.remote ?? "origin";
+  const github = githubGate(config, remote, input.remoteExists, input.push);
+  const apps = Object.entries(config?.apps ?? {})
+    .filter(([, app]) => app.host !== "none")
+    .map(([dir, app]) => `${dir} -> ${app.host}`);
+  return {
+    branch,
+    viaPr: branch !== MAIN && github.run && config?.publish.prs === true,
+    remote,
+    github,
+    workflows: input.workflows,
+    inCi: truthy(vars.GITHUB_ACTIONS) || truthy(vars.CI) || vars.VIBES_ENV?.split(":")[0] === "ci",
+    registry: registryGate(config, scripts, github),
+    build: scripts.build ? yes : no("no root build script"),
+    apps,
+  };
 }
 
 /** Read the facts for a run. `push` is the `--push`/`--no-push` override. */
@@ -85,20 +124,13 @@ export function releaseFacts(
 ): ReleaseFacts {
   const config = vibesConfigOrUndefined(root);
   const remote = config?.publish.remote ?? "origin";
-  const branch = git(root, ["rev-parse", "--abbrev-ref", "HEAD"]);
-  const github = githubGate(root, config, remote, push);
-  const apps = Object.entries(config?.apps ?? {})
-    .filter(([, app]) => app.host !== "none")
-    .map(([dir, app]) => `${dir} -> ${app.host}`);
-  return {
-    branch,
-    viaPr: branch !== MAIN && github.run && config?.publish.prs === true,
-    remote,
-    github,
+  return decideFacts({
+    branch: git(root, ["rev-parse", "--abbrev-ref", "HEAD"]),
+    config,
+    remoteExists: tryGit(root, ["remote", "get-url", remote]) !== undefined,
     workflows: hasWorkflows(root),
-    inCi: truthy(vars.GITHUB_ACTIONS) || truthy(vars.CI) || vars.VIBES_ENV?.split(":")[0] === "ci",
-    registry: registryGate(root, config, github),
-    build: scripts(root).build ? yes : no("no root build script"),
-    apps,
-  };
+    scripts: readScripts(root),
+    push,
+    vars,
+  });
 }

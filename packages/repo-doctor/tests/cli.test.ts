@@ -38,4 +38,26 @@ describe("the command line", () => {
     expect(code).toBe(2);
     expect(err).toContain("--bogus");
   });
+
+  it("lists its commands with --help", async () => {
+    const { out } = await run("--help");
+    for (const name of ["gh", "new-repo", "link", "pin", "unlink", "links", "rename"])
+      expect(out).toContain(name);
+  });
+
+  it("exits 2 with a message on stderr for the commands' usage errors", async () => {
+    const cases = [
+      ["new-repo"],
+      ["new-repo", "/tmp/never-made", "--name", "acme", "--keep", "ts,rb"],
+      ["pin"],
+      ["pin", "--latest", "--tag", "x@0.1.0"],
+      ["gh", "bogus"],
+    ];
+    for (const argv of cases) {
+      const { code, out, err } = await run(...argv);
+      expect({ argv, code }).toEqual({ argv, code: 2 });
+      expect(err).toMatch(/^repo-doctor: /);
+      expect(out).toBe("");
+    }
+  });
 });

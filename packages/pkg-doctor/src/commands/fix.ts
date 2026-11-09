@@ -4,7 +4,6 @@ import { type Finding, formatFindings } from "../finding.ts";
 import { fixWorkspaces } from "../fix.ts";
 import { looseCheck, RULES } from "../loose.ts";
 import { config, folders, refuseMissing } from "./folders.ts";
-import { sync } from "./sync.ts";
 
 const id = (f: Finding): string => `${f.rule} ${f.path} ${f.key ?? ""}`;
 
@@ -22,7 +21,12 @@ export default define({
       description: "Also apply the fixable warnings (tests-layout moves test files): a repo job",
     },
     "dry-run": { type: "boolean", description: "List what it would fix, and change nothing" },
-    sync,
+    sync: {
+      type: "boolean",
+      negatable: true,
+      default: true,
+      description: "Run uv lock after a uv registration; --no-sync prints it",
+    },
   },
   run: ({ values }) => {
     const root = process.cwd();
