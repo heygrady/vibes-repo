@@ -42,8 +42,8 @@ steps of the happy path below are one command each, and only the messages are yo
    write one). You may split a group by editing the JSON into two groups with their own paths,
    or change a `type`. Do not add paths the plan lacks.
 3. `yarn vibes-flow commit --apply /tmp/plan.json`: one `git commit -- <paths>` per group
-   (hooks run on each), then pushes HEAD with tags. Pass `--no-push` unless the repo's
-   `AGENTS.md` or the brief says to push (step 7).
+   (hooks run on each), then pushes HEAD with tags when the repo opts in (`vibes.json`
+   `publish.push: true` or GitHub mode); `--no-push` holds it back when the brief says so.
    A group with no message, or a header that is not conventional, is refused before anything is
    committed. Paths that already got committed meanwhile are dropped; paths the plan did not
    know are reported as left for the next pass.
@@ -101,8 +101,7 @@ or cut it short.
    (ticket it on the owning track, or stop and tell the operator when it is really broken).
 7. **Stop.** You make one pass over the tree as it is now. Never watch for, poll or wait on later
    changes: they may be a half-written batch someone has not gated yet, and the next pass gets them.
-   Push only when the repo's `AGENTS.md` says to (its backup line names the push) or the brief
-   does; otherwise never run `git push`.
+   The only push is step 3's, when the repo opts in; never run `git push` yourself.
 8. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. In vibes-repo, other agents' diagnostic reports are files like any other: commit
    them.
