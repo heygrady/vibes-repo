@@ -17,7 +17,9 @@ once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The po
   `chore(<folder>): update changeset` (Versions, below).
 - **Surfaces, does not block.** Red work is committed and reported; the agent committing reads
   the lines and fixes the easy things (work-loop triage). A repo can opt into blocking with
-  `"block": true` in `vibes-hooks.json`.
+  `"block": true` in `vibes-hooks.json`. A commit-msg check is a separate opt-in that blocks:
+  `"commitMsg": true` (a conventional header of at most 72 characters) or
+  `{ "command": "yarn commitlint --edit" }` (the repo's own linter); `install` then writes the hook.
 
 `VIBES_HOOKS=off git commit ...` skips the hooks for the rare commit that needs it.
 
