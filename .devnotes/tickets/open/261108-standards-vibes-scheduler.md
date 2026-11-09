@@ -1,0 +1,22 @@
+---
+title: "vibes-scheduler: portable jobs and asset sync across local, the 5090, RunPod and CI (plan drafted; owner read next)"
+status: open
+track: standards
+created: 2026-11-08
+updated: 2026-11-08
+---
+
+Why: "The barrier is making it easy to schedule jobs and being able to write portable jobs that run local or on tailscale or on runpod based on your mood at the moment rather than some invisible constraint."
+
+The plan is drafted in [project 05-vibes-scheduler](../../projects/05-vibes-scheduler/README.md): environments, job contract, assets, inventory, roadmap. Draft only; no scheduler code until the owner has read it.
+
+## Done when
+
+- [ ] The owner reads the plan and answers the seven decisions in the project README.
+- [ ] Phase 1 tickets are filed in football-scans.
+- [ ] The phase 2 package ticket is filed here.
+
+## Log
+
+- 2026-11-08: plan drafted; red found (Mac disk 19 GiB free, single-copy archive, nothing on HF, two diverged gpu_host.py copies); see the README's Red section.
+- Owner to decide: the seven decisions in the README (prefer-5090 threshold; where the block store is built; shared host asset root; second copy of the record; the Marker background queue's home; scheduler home; local budget numbers).
