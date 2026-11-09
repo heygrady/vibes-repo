@@ -110,6 +110,22 @@ describe("pkg-doctor gh secrets", () => {
     for (const l of argvLines) expect(l).not.toContain(SECRET);
   });
 
+  it("names every host repo the git sources pin, since the clone token must reach each one", async () => {
+    process.env.FAKE_KEYCHAIN = `HAS_IT=${SECRET},NPM_TOKEN=x`;
+    mkdirSync(join(dir, "repo/packages/app"), { recursive: true });
+    writeFileSync(
+      join(dir, "repo/pyproject.toml"),
+      '[project]\nname = "r"\n\n[tool.uv.workspace]\nmembers = ["packages/app"]\n\n[tool.uv.sources]\nrig-core = { git = "https://github.com/heygrady/vibes-model", tag = "rig-core@0.2.0", subdirectory = "packages/rig-core" }\n',
+    );
+    writeFileSync(
+      join(dir, "repo/packages/app/pyproject.toml"),
+      '[project]\nname = "app"\n\n[tool.uv.sources]\nembeddings = { git = "https://github.com/heygrady/football-scans.git", tag = "embeddings@1.0.0" }\n',
+    );
+    const done = await run("gh", "secrets", "o/r");
+    expect(done.out).toContain("heygrady/football-scans, heygrady/vibes-model");
+    expect(done.out).toContain("Contents: read");
+  });
+
   it("still refuses extra words and keeps --apply for secrets", async () => {
     expect((await run("gh", "bogus")).code).toBe(2);
     expect((await run("gh", "--apply")).code).toBe(2);

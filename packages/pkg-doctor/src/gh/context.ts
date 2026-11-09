@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readVibesConfig } from "@heygrady/vibes-config";
+import { field, manifests, uvSources } from "../links/find.ts";
+import { readText } from "../workspaces.ts";
 import { ghJson, type Runner } from "./runner.ts";
 
 /** What the doctor knows about the repo before it asks GitHub anything. */
@@ -16,6 +18,20 @@ export interface Context {
   readonly workflows: ReadonlyMap<string, string>;
   /** `.github/dependabot.yml`, when there is one. */
   readonly dependabot: string | undefined;
+  /** The GitHub repos (`owner/name`) the uv git sources pin, sorted: CI's clone token must reach each. */
+  readonly gitHosts: readonly string[];
+}
+
+/** `owner/name` of every GitHub repo a pyproject's `[tool.uv.sources]` takes a git source from. */
+export function gitHosts(root: string): string[] {
+  const hosts = new Set<string>();
+  for (const path of manifests(root).python)
+    for (const table of uvSources(readText(root, path)).values()) {
+      const url = field(table, "git") ?? "";
+      const repo = /github\.com[/:]([^/]+\/[^/#?]+?)(?:\.git)?\/?(?:[#?].*)?$/.exec(url)?.[1];
+      if (repo) hosts.add(repo);
+    }
+  return [...hosts].toSorted();
 }
 
 /** The repo to look at: `--repo`, or the one `gh repo view` finds from the working folder. */
@@ -46,6 +62,7 @@ export function loadContext(root: string, repo: string): Context {
     visibility: vibes.ok ? vibes.config.visibility : undefined,
     workflows: readWorkflows(root),
     dependabot: existsSync(dependabot) ? readFileSync(dependabot, "utf8") : undefined,
+    gitHosts: gitHosts(root),
   };
 }
 
