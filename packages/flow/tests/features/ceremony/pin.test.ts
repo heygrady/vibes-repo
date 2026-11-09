@@ -52,6 +52,16 @@ describe("the same-tag rule", () => {
     expect([...sameTags(links)]).toEqual([["match-core", "rig-core@0.2.0"]]);
   });
 
+  it("never hands a tag across repos", () => {
+    const vibes = host();
+    const other = host();
+    const links = [
+      { language: "py" as const, name: "match-core", dir: join(vibes, "packages/match-core") },
+      { language: "py" as const, name: "rig-core", dir: join(other, "packages/rig-core") },
+    ];
+    expect(sameTags(links).size).toBe(0);
+  });
+
   it("leaves a lone link and TS links to the default", () => {
     const root = host();
     expect(

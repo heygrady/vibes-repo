@@ -107,8 +107,8 @@ describe("ceremony", () => {
       "announce",
       "clean",
       "pin",
-      "version",
       "gate",
+      "version",
       "pr",
       "wait",
       "finish",
@@ -166,11 +166,12 @@ describe("ceremony", () => {
     expect(() => ceremony(root, { env: gh.env, shell, now, wait: fast })).toThrow(
       /gate-failed[\s\S]*1 failed/,
     );
-    expect(readRecord(root)?.done).toEqual(["announce", "clean", "pin", "version"]);
+    // Nothing is versioned or tagged before the gate, so a resume's re-pin lands in the tags.
+    expect(readRecord(root)?.done).toEqual(["announce", "clean", "pin"]);
     expect(gh.calls().filter((c) => c.startsWith("pr create"))).toEqual([]);
     broken = false;
     const r = ceremony(root, { env: gh.env, shell, now, wait: fast });
-    expect(r.steps).toEqual(["gate", "pr", "wait", "finish", "release", "next"]);
+    expect(r.steps).toEqual(["gate", "version", "pr", "wait", "finish", "release", "next"]);
     expect(readFileSync(logFile(root), "utf8").match(/RELEASE CEREMONY: feat\/x/g)).toHaveLength(1);
   });
 

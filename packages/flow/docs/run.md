@@ -56,10 +56,10 @@ stopped. A record for another branch is refused (`ceremony-state`), never overwr
 2. **clean:** a dirty tree is refused (`dirty-tree`); the fix is the commit flow.
 3. **pin:** every hot link is pinned in one batch (`pkg-doctor`'s `pinMany`: all manifests changed first, then one `yarn`, one `uv lock --upgrade-package` for every Python link, one `uv sync --inexact`, since linked tools and packages like rig-core and match-core cannot be installed one at a time) and committed as `chore(repo): pin ...`. In a GitHub-mode repo (`vibes.json` `publish.prs`) the standing links to vibes-repo's tools are hot too (`src/links.ts`): a `portal:` to this machine breaks CI's `yarn install`. Without PRs they stay exempt.
    The same-tag rule: a Python package that another hot link's package depends on (in the same
-   host) is pinned at the depending package's tag, so both resolve to one version.
+   host) is pinned at the depending package's tag, so both resolve to one version. Only within one host repo: a tag is never handed across repos.
    Release first: a link whose host folder changed since its tag refuses (`pin-failed`, "Release <repo> first"); manifest link lines (`[tool.uv.sources]` path or git entries, `portal:` resolutions, version ranges) are not code, so the upstream's own pins and relinks never trigger it.
-4. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--no-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --no-version to version them)`).
-5. **gate:** `yarn check`, then `yarn test`; either failing is `gate-failed` with the output's tail.
+4. **gate:** `yarn check`, then `yarn test`; either failing is `gate-failed` with the output's tail.
+5. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--no-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --no-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold.
 6. **pr:** push the branch with tags; reuse the open PR or open one. The body is
    `.github/pull_request_template.md` with Summary (the BRANCH OPEN text), Changes (the
    commit subjects), Validation and Artifacts filled; the other sections keep the template's text.
