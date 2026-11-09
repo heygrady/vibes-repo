@@ -1,7 +1,21 @@
-import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { applyPlan, makePlan, type CommitPlan } from "../../../src/features/commit/plan.ts";
+import {
+  applyPlan,
+  makePlan,
+  pushDecision,
+  type CommitPlan,
+} from "../../../src/features/commit/plan.ts";
 import { messageProblems } from "../../../src/features/commit/messages.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
 import { scopeOf } from "../../../src/features/commit/groups.ts";
@@ -67,14 +81,17 @@ describe("grouping", () => {
 });
 
 /** `vibes.json` with the github stage's push setting: `push: true`, or GitHub mode (`prs`). */
-function optIn(root: string, publish: Record<string, unknown>) {
-  const config = {
+function vibesJson(publish: Record<string, unknown>) {
+  return {
     kind: "library",
     visibility: "private",
     publish: { strategy: "tags", ...publish },
     environments: { local: {}, ci: {} },
   };
-  commit(root, "vibes.json", JSON.stringify(config), "chore: vibes.json");
+}
+
+function optIn(root: string, publish: Record<string, unknown>) {
+  commit(root, "vibes.json", JSON.stringify(vibesJson(publish)), "chore: vibes.json");
   sh(root, "push", "-q", "origin", "main");
 }
 
@@ -120,8 +137,10 @@ describe("apply", () => {
     });
   });
 
-  it("pushes only when the repo opts in, and says why it pushed or not", () => {
-    for (const [publish, pushes, why] of [
+  it("decides the push from vibes.json alone, naming the key that decided", () => {
+    // pushDecision reads only vibes.json: a plain folder is enough, no git.
+    const root = mkdtempSync(join(tmpdir(), "flow-push-"));
+    for (const [publish, push, why] of [
       [undefined, false, "no vibes.json"],
       [{}, false, "vibes.json sets neither publish.push nor publish.prs"],
       [{ prs: true }, true, "vibes.json publish.prs (GitHub mode)"],
@@ -129,22 +148,25 @@ describe("apply", () => {
       [{ push: true, remote: "none" }, false, 'vibes.json publish.remote "none"'],
       [{ prs: true, push: false }, false, "vibes.json publish.push false"],
     ] as const) {
-      const { root, bare } = tempRepo();
-      if (publish) optIn(root, publish);
-      write(root, "a.txt", "a");
-      const r = applyPlan(root, messaged(makePlan(root, { gates: false })));
-      expect({ publish, pushed: r.pushed, why: r.pushWhy }).toEqual({
-        publish,
-        pushed: pushes,
-        why,
-      });
-      expect(sh(root, "rev-parse", "HEAD") === sh(bare, "rev-parse", "main")).toBe(pushes);
+      rmSync(join(root, "vibes.json"), { force: true });
+      if (publish) writeFileSync(join(root, "vibes.json"), JSON.stringify(vibesJson(publish)));
+      expect({ publish, ...pushDecision(root) }).toEqual({ publish, push, why });
     }
-    const { root } = tempRepo();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("pushes through git only when told: no vibes.json holds it, --push forces it, --no-push holds it", () => {
+    // The opted-in push through git is the first apply test's; this one covers the flags.
+    const { root, bare } = tempRepo();
     write(root, "a.txt", "a");
+    const quiet = applyPlan(root, messaged(makePlan(root, { gates: false })));
+    expect(quiet).toMatchObject({ pushed: false, pushWhy: "no vibes.json" });
+    expect(sh(root, "rev-parse", "HEAD")).not.toBe(sh(bare, "rev-parse", "main"));
+    write(root, "b.txt", "b");
     const forced = applyPlan(root, messaged(makePlan(root, { gates: false })), { push: true });
     expect(forced).toMatchObject({ pushed: true, pushWhy: "--push" });
-    write(root, "b.txt", "b");
+    expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "main"));
+    write(root, "c.txt", "c");
     const held = applyPlan(root, messaged(makePlan(root, { gates: false })), { push: false });
     expect(held).toMatchObject({ pushed: false, pushWhy: "--no-push" });
   });
