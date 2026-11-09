@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.12.0 (2026-11-09)
+
+### Features
+
+- feat(pkg-doctor): skills command links agent skills into .agents (bd0bf63)
+
 ## 0.11.0 (2026-11-09)
 
 ### Features
