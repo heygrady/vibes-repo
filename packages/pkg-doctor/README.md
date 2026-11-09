@@ -17,6 +17,7 @@ pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: 
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
 pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli) and what each gets
 pkg-doctor gh                    # the repo's GitHub side, read-only: auth, settings, rulesets, Actions, secrets (--json, --repo)
+pkg-doctor storage               # the storage doctor, read-only: .local and .archive assets against records and docs/storage.md (--json)
 pkg-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from text-geometry
 pkg-doctor link ~/projects/other/packages/rig-core   # use another repo's package (into the member that declares it)
 pkg-doctor link ~/projects/other/packages/rig-core --to packages/x   # ... when none declares it yet
@@ -25,7 +26,7 @@ pkg-doctor links                 # what this repo takes from other repos, linked
 pkg-doctor rename packages/x     # its published name, @heygrady/<repo>-x, on a first cross-repo customer
 ```
 
-The GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill).
+The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill).
 
 | Rule                 | Severity | Fixable | What                                                              |
 | -------------------- | -------- | ------- | ----------------------------------------------------------------- |
@@ -84,6 +85,7 @@ workspaces show a filled-in package of each kind.
 
 - `src/check.ts`, `src/rules/`: one file per family of rules (`manifest`, `registration`,
   `python`, `node`, `deno`); `src/loose.ts`: `off` and the baseline, on code-rules' primitives.
+- `src/storage/`: `pkg-doctor storage` (`asset.ts` the record, `table.ts` the tracked table, `check.ts` the walk and the findings).
 - `src/gh/`: `pkg-doctor gh` (`runner.ts` the one injectable door to `gh`; one module per family of rows).
 - `src/fix.ts`, `src/register.ts`: the fixes; `src/create.ts`, `src/names.ts`: `new`, with one
   module per kind in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`; `context.ts` shared).

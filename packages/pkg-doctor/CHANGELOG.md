@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.8.0 (2026-11-08)
+
+### Features
+
+- feat(pkg-doctor): storage doctor, read-only check of assets against records and docs/storage.md (c2de140)
+
 ## 0.7.1 (2026-11-08)
 
 ### Fixes

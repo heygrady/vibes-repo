@@ -10,7 +10,9 @@ Where data lives in a repo, and the rules that keep what cannot be rebuilt safe.
 | `.operator/`                            | what the operator drops for agents        | processed, then deleted (below)             |
 | `.archive/` (symlink)                   | bulk or cold data on another drive        | code fails when the drive is absent         |
 
-Every large folder needs a designation and retention (`disk-upkeep` skill).
+Every asset needs a record (`asset.json` or a row in `docs/storage.md`: designation, system of
+record, lease; `disk-upkeep`, `local-upkeep`, `archive-upkeep` skills), checked by
+`yarn pkg-doctor storage`.
 Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not committed.
 Three rules keep data that cannot be rebuilt safe:
 

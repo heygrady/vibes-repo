@@ -1,6 +1,6 @@
 ---
 name: disk-upkeep
-description: Keep the owner's disks usable in vibes-style repos - the free-space floor, what to do on a disk warning (measure unique bytes, one burndown ticket with a row per item, the tools' own prunes and old untouched folders first), a designation, retention and rebuild cost for every large folder or asset (keep, archive, cache, scratch), archiving with every reader repointed, model and package caches that are never burn-down items, agent-CLI state (Codex, agy, Claude), why df lags (Time Machine local snapshots, APFS clones), the session's own leftovers, and what is never touched without the owner. Use on a disk warning or "disk is full", when a scan finds a big undesignated folder, before archiving a folder, when creating a work folder or cache that will grow, or at the end of a job that made scratch.
+description: Keep the owner's disks usable in vibes-style repos - the free-space floor, what to do on a disk warning (measure unique bytes, one burndown ticket with a row per item, the tools' own prunes and old untouched folders first), a designation, retention and rebuild cost for every large folder or asset (keep, archive, cache, scratch), archiving with every reader repointed, model and package caches that are never burn-down items, agent-CLI state (Codex, agy, Claude), why df lags (Time Machine local snapshots, APFS clones), the session's own leftovers, and what is never touched without the owner, plus the asset record (asset.json), leases, the storage doctor and the tagging procedure (references/asset-record.md). Use on a disk warning or "disk is full", when a scan finds a big undesignated folder, before archiving a folder, when creating a work folder or cache that will grow, or at the end of a job that made scratch.
 ---
 
 # Disk upkeep
@@ -98,20 +98,15 @@ will ever read or restore" (owner, 2026-10-25, tecmo). Most of the work is findi
 
 ### Where the designation lives
 
-Two places, each with one job:
+An **asset record** (`asset.json` in the folder) or a row of the repo's tracked `docs/storage.md`
+(families, fixed spots, folders that code reads whole, symlinks). The format, the lease and the
+tiers are in [references/asset-record.md](references/asset-record.md); `yarn pkg-doctor storage`
+checks them. The old first-line README designation is superseded: write `asset.json` instead.
 
-- **A `README.md` at the top of the folder** for a run or work folder (`.local/work/<slug>/`).
-  First line: `designation: scratch; expires 2026-11-20; made by ticket 261101-x`. It travels
-  with the folder, and a later session finds it with `cat`. Whoever makes the folder writes it.
-  Not in a folder that code reads whole (globbed or hashed as an input): a README there can
-  change a cache identity. Designate those in the table.
-- **A table in the repo's tracked `docs/storage.md`** for families and fixed spots
-  (`.local/store/`, `.local/cache/<tool>/`, `~/.cache/huggingface`): path pattern, unique size,
-  designation, readers and the repos that share it, rebuild command and cost, the command to
-  run when low on disk, owner track. `.local/` is gitignored, so the tracked table is the only
-  designation that survives a fresh clone.
-
-A folder matched by the table needs no README. A folder matched by neither is undesignated.
+The owner's storage policy (2026-11-08) sits on top of this skill: the local folder ceremony is
+`local-upkeep`, the archive's is `archive-upkeep`. Both use the designations, the never-touched
+list and the burndown here, and both take the record, lease, tagging and doctor procedures from
+the reference. A checkout whose record is verified is nuked when its lease ends.
 
 ## An undesignated asset is a policy violation
 
@@ -159,7 +154,7 @@ Clean these as you finish, and when a warning names them:
 
 ## Never touched without the owner
 
-- the corpus, `.archive/`, and anything reached through a symlink (`realpath` first)
+- the corpus and anything reached through a symlink (`realpath` first); `.archive/` deletes follow `archive-upkeep` (a proven duplicate, superseded or dead folder, never a sole copy)
 - another repo's data (tecmo's files are tecmo's)
 - anything undesignated that is not your scratch or a cheap documented cache
 - model weights and checkpoints, label ledgers, databases that are the only copy

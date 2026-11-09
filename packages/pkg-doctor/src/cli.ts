@@ -51,6 +51,11 @@ const commands = {
     description:
       "Read-only check of the repo's GitHub side; exit 1 when off. `gh secrets [owner/repo] [--apply]` sets CI secrets from the Keychain; `gh protect [owner/repo] [--apply]` makes the main-by-PR ruleset",
   }),
+  storage: lazy(async () => (await import("./commands/storage.ts")).default, {
+    name: "storage",
+    description:
+      "Read-only storage doctor: assets under .local and .archive against asset.json and docs/storage.md; exit 1 when any is off policy (disk-upkeep skill)",
+  }),
   "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
     name: "new-repo",
     description:
