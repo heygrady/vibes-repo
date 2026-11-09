@@ -52,8 +52,7 @@ Linked into `.agents/skills/` from `@heygrady/vibes-repo-skills` (`yarn pkg-doct
 | `split-file`        | Breaking a file over the line into named modules, as a repo job         |
 | `package-create`    | A new workspace on policy (`yarn pkg-doctor new`)                       |
 | `package-doctor`    | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)            |
-| `test-tiers`        | Fast tests on every commit; slow (a stated need) and e2e as gates       |
-| `test-doctor`       | Tests on policy, each with a design goal in the package's `docs/`       |
+| `test-doctor`       | Tests on policy; fast tests on every commit, slow and e2e as gates      |
 | `cli-feature`       | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes      |
 | `publish`           | Version and release from the changesets                                 |
 | `cross-repo`        | Packages across repos: link while developing, publish, bump, handoffs   |

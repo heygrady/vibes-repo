@@ -44,7 +44,14 @@ export default define({
     run((root) => {
       if (Boolean(values.plan) === Boolean(values.apply))
         throw usage("give exactly one of --plan or --apply <plan.json>");
-      if (values.plan) return console.log(JSON.stringify(makePlan(root), null, 2));
+      if (values.plan) {
+        const plan = makePlan(root);
+        if (plan.slow?.length)
+          console.error(
+            `warning: ${plan.slow.length} test(s) over a second (plan "slow"): ${plan.slow.join("; ")}`,
+          );
+        return console.log(JSON.stringify(plan, null, 2));
+      }
       let plan: CommitPlan;
       try {
         plan = JSON.parse(readFileSync(String(values.apply), "utf8")) as CommitPlan;

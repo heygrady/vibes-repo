@@ -105,7 +105,7 @@ One place, every workspace, both languages: a `tests/` folder at the workspace r
 up on the export path and in builds, and one consistent place is easiest for every agent to find.
 Python tests import the package by name. `pkg-doctor fix --rule tests-layout` moves stray tests into `tests/`.
 An app's browser tests are the one exception: `e2e/*.spec.ts` beside `tests/`, run by Playwright
-through the app's `test:e2e` (`test-tiers` skill). One package's command, from the root:
+through the app's `test:e2e` (`test-doctor` skill, Tiers). One package's command, from the root:
 `yarn workspace @scope/x run <script>`, `uv run pytest packages/x` (references/commands.md,
 Running a package's command).
 
@@ -137,7 +137,7 @@ focused-test recipes and what a package provides: [references/commands.md](refer
 | `yarn fmt:check` | the format check alone, fixing nothing (`vp fmt --check`, `ruff format --check`) |
 | `yarn lint`      | the linters alone, fixing nothing (`vp lint`, `ruff check`)             |
 | `yarn check`     | the gate: `vp check`, ruff, `ty check`, then code-rules and pkg-doctor  |
-| `yarn test`      | the fast tier, both languages; `yarn test:slow` and `yarn test:e2e` fan out to the packages that declare them (`test-tiers` skill) |
+| `yarn test`      | the fast tier, both languages; `yarn test:slow` and `yarn test:e2e` fan out to the packages that declare them (`test-doctor` skill, Tiers) |
 | `yarn build`     | every workspace's `build`, in dependency order                          |
 | `yarn dev`       | the app stack and the watch builds of its packages                      |
 

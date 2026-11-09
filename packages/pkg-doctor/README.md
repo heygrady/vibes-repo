@@ -50,7 +50,7 @@ The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The 
 | `deno-only`          | package | warning  | no      | `deno.json` with no `package.json`: migrate; Deno is a per-package exception |
 | `tests-layout`       | package | warning  | yes     | test files outside `tests/` (in `test/`, `__tests__/` or `src/`); fix moves them, mirroring `src/`, and rewrites relative TS imports |
 | `tests`, `readme`    | package | warning  | no      | no `tests/`, no `README.md`                                       |
-| `slow-script`        | package | warning  | no      | `*.slow.test.ts` under `tests/` and no `test:slow` script: they never run (test-tiers skill) |
+| `slow-script`        | package | warning  | no      | `*.slow.test.ts` under `tests/` and no `test:slow` script: they never run (test-doctor skill) |
 | `e2e-script`         | package | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
 | `docs`               | package | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
 | `skills-catalog`     | package | warning  | no      | a skills package (`"vibes": { "kind": "skills" }`): a skill folder its README catalog does not list, a row with no folder, or a folder with no `SKILL.md`. A skills package is content: the TS rules (ESM, exports, entry, tests, docs, build) do not apply to it |

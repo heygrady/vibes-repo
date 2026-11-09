@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
@@ -7,6 +8,7 @@ import { realShell, type Shell, tail } from "../ceremony/shell.ts";
 import { changedFiles, refuseMidOperation } from "./changes.ts";
 import { type Group, groupChanges } from "./groups.ts";
 import { messageProblems } from "./messages.ts";
+import { durationEnv, pytestSlow, slowLines, vitestSlow } from "./slow.ts";
 
 export interface GateResult {
   readonly command: string;
@@ -20,6 +22,8 @@ export interface CommitPlan {
   readonly version: 1;
   readonly head: string;
   readonly gates: readonly GateResult[];
+  /** Fast-tier tests over a second, slowest first: a warning to name, never red (test-doctor). */
+  readonly slow?: readonly string[];
   readonly groups: readonly Group[];
 }
 
@@ -40,9 +44,12 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
   refuseMidOperation(root);
   const shell = o.shell ?? realShell(o.env);
   const gates: GateResult[] = [];
+  let slow: string[] | undefined;
   if (o.gates ?? true)
     for (const args of GATES) {
-      const done = shell(root, "yarn", args);
+      const timed = args[0] === "test" ? timedTest(root, shell, o.env ?? process.env) : undefined;
+      const done = timed?.done ?? shell(root, "yarn", args);
+      if (timed) slow = timed.slow;
       gates.push({
         command: `yarn ${args.join(" ")}`,
         ok: done.status === 0,
@@ -50,7 +57,26 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
       });
     }
   const head = tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "";
-  return { version: 1, head, gates, groups: groupChanges(root, changedFiles(root)) };
+  const groups = groupChanges(root, changedFiles(root));
+  return { version: 1, head, gates, ...(slow ? { slow } : {}), groups };
+}
+
+/** `yarn test`, asking pytest and vitest for their durations, and the tests over a second. */
+function timedTest(root: string, shell: Shell, env: NodeJS.ProcessEnv) {
+  const dir = mkdtempSync(join(tmpdir(), "vibes-flow-durations-"));
+  const report = join(dir, "vitest.json");
+  try {
+    const done = shell(root, "yarn", ["test"], durationEnv(env, report));
+    let json: unknown = {};
+    try {
+      json = JSON.parse(readFileSync(report, "utf8"));
+    } catch {
+      // no report: the root vite.config.ts does not write one, or vitest did not run
+    }
+    return { done, slow: slowLines([...pytestSlow(done.output), ...vitestSlow(json, root)]) };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /**

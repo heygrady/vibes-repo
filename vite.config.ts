@@ -1,6 +1,11 @@
 import { defineConfig } from "vite-plus";
 
 const slow = process.env.SLOW_TESTS === "1";
+// vibes-flow's commit plan asks for vitest's JSON report here, to name tests over a second.
+const report = process.env.VIBES_TEST_REPORT;
+const reporters: { reporters?: ["default", ["json", { outputFile: string }]] } = report
+  ? { reporters: ["default", ["json", { outputFile: report }]] }
+  : {};
 
 const ignored = ["**/node_modules/**", "**/.yarn/**", "**/dist/**", ".local/**"];
 
@@ -23,11 +28,12 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
     overrides: [{ files: ["**/*.test.ts"], plugins: ["vitest"] }],
   },
-  // Fast tier by default; SLOW_TESTS=1 runs only the slow tier (test-tiers skill).
+  // Fast tier by default; SLOW_TESTS=1 runs only the slow tier (test-doctor skill, tiers).
   test: slow
     ? { include: ["packages/*/tests/**/*.slow.test.ts"] }
     : {
         include: ["packages/*/tests/**/*.test.ts"],
         exclude: ["**/node_modules/**", "**/*.slow.test.ts"],
+        ...reporters,
       },
 });

@@ -119,7 +119,12 @@ hold (`hold`). A refused start leaves no announce commit and no record.
 ## `commit`
 
 `commit --plan` runs `yarn fmt`, `yarn check`, `yarn test` (red is reported in `gates`, not a
-stop), then prints JSON: `{ version, head, gates, groups }`. Groups are the workspace folders, then
+stop), then prints JSON: `{ version, head, gates, slow, groups }`. `slow` names each fast-tier
+test that took a second or more, slowest first (`<test>: 1.4 s`), and stderr says how many: a
+warning, never red. The test gate asks the runners themselves: pytest through `PYTEST_ADDOPTS`
+(`--durations=0 --durations-min=1.0`, added to the caller's), and vitest through
+`VIBES_TEST_REPORT`, a temp path the root `vite.config.ts` hands to a `json` reporter beside the
+default one (vibes-repo's does; a repo whose config does not gets Python durations only). Groups are the workspace folders, then
 skills, kept changesets, `.devnotes` and the root (`repo`), each with a `scope`, a starting
 `type`, a header `stub` (`<type>(<scope>): `) and its `paths` (a rename lists both sides). The
 commit agent writes the messages on the command line, never in the file:

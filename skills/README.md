@@ -11,8 +11,8 @@ The Tier column below is what that command reads.
   directly when the task comes up.
 
 **Package policy is moving to `~/projects/vibes-package`** (owner, 2026-11-08): `package-create`,
-`package-doctor`, `code-organization`, `split-file`, `test-doctor`, `test-tiers`, `cli-feature` and
-`pkg-doctor` will be handed over; until each move lands they stay here
+`package-doctor`, `code-organization`, `split-file`, `test-doctor`, `cli-feature` and `pkg-doctor`
+will be handed over; until each move lands they stay here
 ([261108-standards-package-policy-handover](../.devnotes/tickets/open/261108-standards-package-policy-handover.md)).
 The entry skills `vibes-package` and `domain-doctor` already live there: a package task is
 delegated to a Sonnet sub-agent running the vibes-package loop.
@@ -35,8 +35,7 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `toolchain`         | core     | Vite+, Yarn, uv, ruff, ty, pytest; the command contract; storage             |
 | `package-doctor`    | core     | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)                 |
 | `package-create`    | core     | A new workspace on policy (`yarn pkg-doctor new`)                            |
-| `test-doctor`       | core     | Tests on policy, each with a design goal in the package's `docs/`            |
-| `test-tiers`        | core     | Fast tests on every commit; slow (a stated need) and e2e as gates            |
+| `test-doctor`       | core     | Tests on policy, each with a design goal; the tiers: fast on every commit, slow (a stated need) and e2e as gates |
 | `publish`           | core     | Version and release from the changesets                                      |
 | `cross-repo`        | core     | Packages across repos: link while developing, publish, bump; tickets and handoffs |
 | `gh-repo`           | core     | GitHub through gh: the gh doctor, which token does what, packages, settings, CI runs |

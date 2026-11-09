@@ -8,7 +8,7 @@ once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The po
 - **Fast.** The gates are the root `check` and fast `test` scripts (`check` covers `fmt:check`
   and `lint`, so they are not gates of their own), run in parallel within a time budget
   (60 s), and once per working tree, so a pass of many commits checks once. The slow tier never
-  runs in a hook (`test-tiers` skill).
+  runs in a hook (`test-doctor` skill, Tiers).
 - **Quiet.** One line per gate: `✓ check 4.2s` and its warning counts, or `✗ check failed`, the
   error lines and the log path. The full output stays in `.git/vibes-hooks/<gate>.log`.
 - **Formats for you.** Staged files are formatted, and the formatting follows the commit as
