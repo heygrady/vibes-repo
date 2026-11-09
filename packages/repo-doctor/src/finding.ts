@@ -1,6 +1,6 @@
 /**
  * The repo layer's rules: what holds for the repo as a whole (registration, root config, locks,
- * links, hooks, storage). pkg-doctor adds the package layer's and tags both (its `LAYERS`).
+ * links, hooks, storage, what may be committed). pkg-doctor adds the package layer's and tags both (its `LAYERS`).
  */
 export const REPO_RULES = [
   "manifest",
@@ -20,6 +20,9 @@ export const REPO_RULES = [
   "yarn-github-scope",
   "cross-repo-link",
   "repo-doctor-missing",
+  "commit-size",
+  "devnotes-content",
+  "devnotes-layout",
   "storage-bad-record",
   "storage-undesignated",
   "storage-unverified",

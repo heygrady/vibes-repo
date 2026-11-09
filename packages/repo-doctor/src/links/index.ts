@@ -8,6 +8,7 @@ export {
   STANDARD_PACKAGES,
   STANDARD_ROOT,
 } from "./find.ts";
+export { findHops, type Hop } from "./hops.ts";
 export { latestTag, readHost, remoteUrl, type Host } from "./host.ts";
 export { caretRange, indexNames } from "./index-backend.ts";
 export {

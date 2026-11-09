@@ -25,6 +25,19 @@ When to use which: the cross-repo skill.
   with "Workspace not found") is a `cross-repo-link` warning, standing links to the standard
   included, and a `warn:` line in `links`, each naming the `repo-doctor link <dir>` that links the
   set. `--json` lists the links only.
+- **Hops** (`src/links/hops.ts`, `findHops`): a linked package's own links, the second hop and
+  on. TS: the host root's `portal:`/`link:`/`file:` resolutions to folders outside the host that
+  the package or its same-checkout set (`tsSiblings`) installs (`dependencies`,
+  `optionalDependencies`, `peerDependencies`; the host's dev tooling is not reached). Python: the
+  uv `path` sources outside the host for the package's runtime dependencies, in its pyproject or
+  the host root's, and those of each host member it reaches through `{ workspace = true }`.
+  Followed breadth first, so each package is listed once with the shortest path; one the
+  consumer links itself, or a link back into the consumer, is not listed. Links into the standard
+  count here (a hop is never standing: the consumer did not choose it). Each is a
+  `cross-repo-link` warning (`hop <name>`) naming the path and the `pin` of the first link that
+  clears it, and a line in `links`: `py  hop     <name>  <absolute folder>  (via a > b;
+  <manifest> in <host>)`. `--json` lists the links only. Pins are not followed: a pinned package's
+  dependencies come from its tag.
 - **A TS pin** is refused, the link staying, when the host package is `"private": true` or has
   no `publishConfig.registry`: it cannot be on GitHub Packages.
 - **A bump** is `pin <name> --tag <new tag>` on a package already pinned: the git URL and
@@ -112,5 +125,7 @@ right. Tests: `tests/links/rename.test.ts`.
 Tests: `tests/links/` (temp host repos with tags and an optional remote, built in
 `tests/links/hosts.ts`; nothing is installed or published): `ops.test.ts` for link and pin (the
 set tests beside "pins every member"), `pin-many.test.ts` for batches and their agreement,
-`drift.test.ts` for drift, `yarnrc.test.ts` for `.yarnrc.yml`. The `cross-repo-link` warning's
+`drift.test.ts` for drift, `yarnrc.test.ts` for `.yarnrc.yml`, `hops.test.ts` for hops (a
+three-repo Python chain through a workspace sibling, once-only, a TS host's installed portals
+against its dev tooling, and the warning). The `cross-repo-link` warning's
 test is `tests/rules/links.test.ts`.

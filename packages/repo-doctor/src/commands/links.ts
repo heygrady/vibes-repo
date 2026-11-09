@@ -1,5 +1,6 @@
 import { define } from "gunshi";
 import {
+  findHops,
   findLinks,
   partialLinks,
   STANDARD_PACKAGES,
@@ -19,6 +20,8 @@ export default define({
     );
     // A TS link without its same-checkout workspace deps: `yarn` fails, so it is said either way.
     const partial = partialLinks(process.cwd());
+    // Links in a linked checkout: a dependency this repo never names.
+    const hops = findHops(process.cwd(), STANDARD_ROOT);
     if (values.json) {
       console.log(JSON.stringify(links, null, 2));
       return;
@@ -29,7 +32,7 @@ export default define({
       console.log(
         `warn: ${p.name} is linked without its workspace deps from the same checkout (${p.missing.join(", ")}): repo-doctor link ${p.dir}`,
       );
-    if (links.length === 0) {
+    if (links.length === 0 && hops.length === 0) {
       console.log("no links to other repos");
       return;
     }
@@ -40,5 +43,9 @@ export default define({
         `${l.language}  ${l.state.padEnd(6)}  ${l.name}  ${at}  (${l.manifest})${behind}`,
       );
     }
+    for (const h of hops)
+      console.log(
+        `${h.language}  hop     ${h.name}  ${h.target}  (via ${h.via.join(" > ")}; ${h.manifest} in ${h.repo})`,
+      );
   },
 });
