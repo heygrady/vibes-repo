@@ -66,21 +66,9 @@ module); `vibes-package`'s `domain-doctor` audits this.
 
 ### Hidden and shadow domains
 
-A ticket or a plan is written above the work, without the context the work brings, so it names
-the obvious parts and glosses over the rest. That is expected, not a flaw in the ticket. Part of
-landing any feature is finding what it left out and organizing it:
-
-- **A hidden domain** is two domains lumped under one name (a "dataset" that is both the paid
-  labels and the rebuildable build). Test: the parts have different versions, retention, owners
-  or failure modes.
-- **A shadow domain** is work that already happens with no owner (re-keying when ids move, job
-  admission, a review queue). Test: code for it is scattered, repeated, or lives in scratch.
-
-When you find one: name it in the domain's words, write down what it owns and its contract with
-its neighbours (inputs, outputs, versions), give it a module or package, add it to the ownership
-map, and say so in the ticket. Ask the owner only when the split changes what was asked for. As
-the feature grows, keep its internal boundaries explicit, so each part can change without the
-others.
+Tickets gloss over parts of the work. Part of landing a feature is finding what it left out: two
+domains lumped under one name (hidden), or work that happens with no owner (shadow). Name it, own
+it, map it, say so in the ticket: [the tests and the steps](references/hidden-and-shadow-domains.md).
 
 ### Ownership map
 
@@ -125,9 +113,10 @@ per command, even with one command (`cli-feature` skill); code-rules does not fl
 public surface: explicit, named re-exports of what other workspaces may use. Keep code out of
 them and name each export (rather than `export * from`), so the surface stays a deliberate list.
 A top-level `__init__.py` of imports plus `__all__` is exactly right; code-rules' `re-exports`
-warning fires only when it holds more than that.
-Everywhere else, import from the module that owns a thing rather than re-exporting it
-(`import { x }; export { x }` included): that keeps the import graph readable.
+warning fires only when it holds more than that. A function named like its module (`place`) would
+shadow it on the surface: give it its own name (`place_in_row`). Everywhere else, import from the
+module that owns a thing rather than re-exporting it (`import { x }; export { x }` included):
+that keeps the import graph readable.
 
 **Runtime and adapter splits need real differences.** Two adapters with the same behavior share one
 module. A file that only renames another module is a re-export.
