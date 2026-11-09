@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.2.0 (2026-11-09)
+
+### Features
+
+- feat(skills): fold test-tiers into test-doctor (96817a1)
+
 ## 0.1.0 (2026-11-09)
 
 ### Features
