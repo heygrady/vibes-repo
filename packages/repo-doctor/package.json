@@ -1,0 +1,39 @@
+{
+  "name": "@heygrady/repo-doctor",
+  "version": "0.0.0",
+  "description": "Repo-layer policy: workspace discovery, registration and the repo's own rules (repo-doctor)",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heygrady/vibes-repo.git",
+    "directory": "packages/repo-doctor"
+  },
+  "bin": "./src/cli.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "repo-doctor": "./dist/cli.js"
+    },
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "access": "restricted",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "vp pack"
+  },
+  "dependencies": {
+    "gunshi": "^0.37.3"
+  }
+}
