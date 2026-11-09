@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.1.5 (2026-11-08)
+
+### Fixes
+
+- fix(flow): release-first guard ignores the upstream's own pin and relink edits (055aec9)
+
 ## 0.1.4 (2026-11-08)
 
 ### Fixes
