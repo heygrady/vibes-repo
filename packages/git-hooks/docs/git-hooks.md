@@ -22,7 +22,7 @@ gets formatted and checked, nobody waits minutes, and nobody reads a wall of tes
    Full output goes to `.git/vibes-hooks/<gate>.log`.
 5. **Summarize** (`src/summary.ts`): `✓ check 4.2s` plus any "N warning(s)" lines; on failure
    `✗ check failed`, up to 20 error lines and the log path; on timeout, a pointer to speeding up
-   the slow tests (test-tiers skill).
+   the slow tests (test-doctor skill, tiers).
 6. **Exit 0**: red work is committed and reported, as the commit-everything contract says. With
    `"block": true` a failed gate stops the commit.
 
