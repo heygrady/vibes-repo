@@ -1,6 +1,6 @@
 ---
 name: test-doctor
-description: Bring a test file or a package's tests on policy and keep them there - every test has a design goal written in the package's docs/, tests mirror src/ in tests/, nothing slow, flaky, redundant or asserting nothing - without chasing coverage. Also keeps the docs/ spec the tests check against. Use when asked to "use the test-doctor skill on <package or test file>", at the finish of the work loop for the tests you changed, when a test fails for a reason that is not a goof, or when a suite gets slow. Usually handed to a Sonnet agent.
+description: Bring a test file or a package's tests on policy and keep them there - every test has a design goal written in the package's docs/, tests mirror src/ in tests/, nothing slow, flaky, redundant or asserting nothing - without chasing coverage; and the test tiers - the fast tier on every commit (the commit hooks) within seconds, the slow tier as a narrow exception (a contract test against a real model or dependency, a few wiring tests) declared by the package's own test:slow, evals, data validation and benchmarks as commands rather than tests, e2e as its own pathway (test:e2e, Playwright, its own server) for apps, and running the slow and e2e gates through a delegate. Also keeps the docs/ spec the tests check against. Use when asked to "use the test-doctor skill on <package or test file>", at the finish of the work loop for the tests you changed, when a test fails for a reason that is not a goof, when a test or suite is slow or the hooks report a gate over its time budget, when adding a test that needs a real model or big data or checks model accuracy, when adding UI tests to an app, or when the finish or a release calls for the slow or e2e gate. Usually handed to a Sonnet agent.
 ---
 
 # Test doctor
@@ -62,24 +62,59 @@ exit codes) and how to drive a command in-process.
      kept only by turning it into a test of the behavior that data drives ("never lists a dropped
      source", not "the set contains X").
    - **Fix:** slow (over a second or two: make it fast or drop it; only a stated real need
-     makes it slow-tier, `test-tiers` skill, Slow is a smell), flaky (time, order, network,
-     shared state), or in the wrong place (not mirroring `src/`). An existing slow-tier test gets
-     the same sort: one with no stated need, or a need a fixture or stub would meet, is a test
-     to fix, not to keep; one that scores a model or checks real data moves to an eval or a
+     makes it slow-tier, [references/tiers.md](references/tiers.md), Slow is a smell), flaky
+     (time, order, network, shared state), or in the wrong place (not mirroring `src/`). An
+     existing slow-tier test gets the same sort: one with no stated need, or a need a fixture or
+     stub would meet, is a test to fix, not to keep; one that scores a model or checks real data moves to an eval or a
      validation command.
 4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
    case, a past bug) with no test gets one, through the public surface. First check the branch
    can be reached that way; a branch no input reaches is dead code to flag in your report (or
    remove with its owner's say), not a test to write. Leave the rest. A real model's contract
    is the slow tier's narrow case, and an app's pages are e2e's; model quality and real data
-   are an eval or a validation command, not a test (`test-tiers` skill, Not a test). Only when
-   even that is impractical does the doc say it is untested, and why.
+   are an eval or a validation command, not a test ([references/tiers.md](references/tiers.md),
+   Not a test). Only when even that is impractical does the doc say it is untested, and why.
 5. **Green, then report.** Run the tests from the repo root and from the package folder: a test
    that passes in only one has a working-directory dependency, and a cwd-relative default path
    in `src/` is a finding (resolve it from the repo or package root). pkg-doctor's `docs` warning
    going away for the package is the done signal for the docs half. Format, check, test. Report:
    same behavior asserted, test count and time before and after, docs written or changed, and
    anything left for a ticket.
+
+## Tiers
+
+Tests that run on every commit have to be fast, or people and agents start skipping them. So
+nearly every test is in the fast tier. Two narrow pathways run outside it, each declared by the
+package that needs it and run as a gate at set times:
+
+| Tier | Runs                                                     | Who declares it                                  | Budget                       |
+| ---- | -------------------------------------------------------- | ------------------------------------------------ | ---------------------------- |
+| Fast | `yarn test`; every commit (pre-commit hook), every check | nobody: the root runs every package's `tests/`   | whole suite in seconds; each test well under a second |
+| Slow | `yarn test:slow`; the slow gate                          | the package: a `test:slow` script (TS), `@pytest.mark.slow` (Python) | minutes; the test says its need |
+| E2E  | `yarn test:e2e`; the e2e gate                            | the app: a `test:e2e` script and an `e2e/` folder | a minute or two per app     |
+
+The root `test:slow` and `test:e2e` only fan out to the packages that declare them (toolchain
+skill, `references/commands.md`, Root scripts). A package with no such script is not in that
+tier, and nothing else is.
+
+**Slow is a smell**, because a test skipped by default fails far from the change that broke it:
+make it fast, or delete it, and only then mark it slow, for one of two stated needs (a contract
+with the real dependency a stub stands in for, or a wiring test). Model quality, checking real
+data and speed are commands (an eval, a validation command, a benchmark), not tests. The rules
+and their reasons, CI fit, absent data, declaring slow tests, e2e (Playwright, its own port) and
+what to do when the hooks say "over the time budget": [references/tiers.md](references/tiers.md).
+
+**The gates.** Run the slow gate and the e2e gate for the packages concerned:
+
+- at the **finish of a ticket** that changed a package with slow tests, or an app with e2e tests
+  (work loop, finish);
+- **before a release** of that package or app;
+- during a **test-doctor** pass on a package that has them.
+
+Not on every commit and not in the commit pass. Hand it to a delegate so the output stays out of
+your context: "Use the test-doctor skill to run the slow gate (or the e2e gate) for `<package>`
+and report a summary." Its commands and report: [references/tiers.md](references/tiers.md),
+Running a gate.
 
 ## Policies
 
@@ -94,7 +129,7 @@ exit codes) and how to drive a command in-process.
   under pytest's importlib mode); a constant used by one test stays with it. When several files
   build the same input on disk, a factory fixture (`make_source(...)` returning a folder) is the
   usual shape. A test never needs big data: shrink it to a fixture, or make the check a
-  validation command (`test-tiers` skill, Not a test).
+  validation command ([references/tiers.md](references/tiers.md), Not a test).
 - **No behavior drift to go green.** Changing an expected value is a decision about the spec:
   update the doc in the same change, or it is a bug.
 - **Docs describe, tests check.** The doc is prose a person or agent reads first; the tests
@@ -106,7 +141,8 @@ exit codes) and how to drive a command in-process.
 
 The brief: "Use the test-doctor skill on `<package or test file>`." Add what changed and why if it
 follows your own work. The delegate owns the test spec for that scope: tests and the matching
-`docs/`, nothing in `src/` beyond what a fix needs (and it says so).
+`docs/`, nothing in `src/` beyond what a fix needs (and it says so). Running a gate is its own
+brief (Tiers, The gates).
 
 ## Diagnostics
 
