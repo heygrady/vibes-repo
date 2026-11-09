@@ -9,7 +9,7 @@ whether that was the wrong call.
 | What it is                                                               | Do                                                                                                                                         |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | A goof: lint, format, a long line, an unused import, a stale test        | **Fix it now**, whoever wrote it. One log line if it was someone else's.                                                                   |
-| Hot: the files are in active use (a live job loads them, a track's Now has them in flight) and the fix can wait | **Ticket it and move on.** File it on, or point it at, the track that holds the files, in that track's Now, so its agent picks it up at its own board ceremony. |
+| Hot: the files are in active use (a live job loads them, a track's Now has them in flight) and the fix can wait | **Ticket it and move on.** File it on, or point it at, the track that holds the files, in that track's Now, so its agent picks it up at its own board ceremony. Name the diagnosis ([devnotes.md](devnotes.md), Tickets). |
 | Broken for real: a regression, data at risk, a failure that blocks others | **Raise the alarm: stop and tell the operator** (the person running your session). File the ticket first, then hand them a message to pass on (below). |
 
 Then report: fixed, ticketed (which ticket, which track), or what the owner should do.
