@@ -1,8 +1,14 @@
 # Skills catalog
 
-Every skill in this folder, one line each. **Core** skills are linked into every repo
-(repo-create `references/adopting.md`, step 1). **Optional** skills are uncommon: they are advertised here and in
-each repo's AGENTS.md, not linked; read the `SKILL.md` directly when the task comes up.
+Every skill in this folder, one line each. This folder is one package,
+`@heygrady/vibes-repo-skills`, published with the tools. A repo pins it like a tool, and
+`yarn pkg-doctor skills` links its skills into `.agents/skills` (pkg-doctor `docs/skills.md`).
+The Tier column below is what that command reads.
+
+- **Core** skills are linked into every repo.
+- **Optional** skills are uncommon. They are advertised here and in each repo's AGENTS.md, and
+  linked only when a repo asks (`pkg-doctor skills --add <name>`). Otherwise read the `SKILL.md`
+  directly when the task comes up.
 
 **Package policy is moving to `~/projects/vibes-package`** (owner, 2026-11-08): `package-create`,
 `package-doctor`, `code-organization`, `split-file`, `test-doctor`, `test-tiers`, `cli-feature` and
