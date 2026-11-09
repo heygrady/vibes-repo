@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkWorkspaces, createWorkspace, namePrefix, planWorkspace } from "../src/index.ts";
+import { scanRepo } from "@heygrady/code-rules";
 import { healthyRepo } from "./fixtures.ts";
 
 describe("createWorkspace", () => {
@@ -59,6 +60,12 @@ describe("createWorkspace for CLI tools", () => {
       'app.command("report.commands.hello:hello", name="hello"',
     );
     expect(checkWorkspaces(root)).toEqual([]);
+  });
+
+  it.each(["ts-cli", "py-cli"] as const)("makes a %s whose entry has a main guard", (kind) => {
+    const root = healthyRepo();
+    createWorkspace(root, kind, "tools/report", "Reports");
+    expect(scanRepo(root).violations.filter((v) => v.rule === "main-guard")).toEqual([]);
   });
 });
 

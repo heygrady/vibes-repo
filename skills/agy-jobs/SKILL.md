@@ -11,14 +11,14 @@ model call over the whole context. A job that only needs the model to look at a 
 must be run so the agent cannot do anything else. Owner, 2026-11-07: "We need some kind of safe
 execution space for codex and agy."
 
-What went wrong the first time (football-scans, 2026-11-07), so it is not repeated: a ten-picture
-labelling batch took 21 model calls and 3 to 4 minutes, reading about 450k cached tokens, because
-the agent listed its folder, opened the pictures one tool call at a time, cropped and zoomed them
-with Python, tried `pytesseract`, wrote to `/tmp` and ran `git status`. It inherited the user's
-interactive settings (commands auto-run in the sandbox, reads outside the workspace allowed, an
-allow list that included `git commit`). Two full rounds then ran in parallel on that setup before
-anyone looked at a single call. With the fixes below the same batch is 2 model calls and 20 to
-110 seconds.
+What went wrong the first time (e.g. football-scans, 2026-11-07), so it is not repeated: a
+ten-picture labelling batch took 21 model calls and 3 to 4 minutes, reading about 450k cached
+tokens, because the agent listed its folder, opened the pictures one tool call at a time, cropped
+and zoomed them with Python, tried `pytesseract`, wrote to `/tmp` and ran `git status`. It inherited
+the user's interactive settings (commands auto-run in the sandbox, reads outside the workspace
+allowed, an allow list that included `git commit`). Two full rounds then ran in parallel on that
+setup before anyone looked at a single call. With the fixes below the same batch is 2 model calls
+and 20 to 110 seconds.
 
 **A lapse in policy, not only a bug.** Owner, 2026-11-07: "We should know how long we want it to
 take, tiptoe and watch it until we trust it ... Not checking something foundational or
@@ -33,31 +33,27 @@ is a habit, before any agy job:
 3. **Trust and move on** once it holds, with the runner's checks keeping it there. A slow or
    oversized batch is a runtime bug until shown otherwise, however good its answers look.
 
-vibes-model label-rig `references/reviewer-runtimes.md` has the general rule. vibes-model ticket
-`261107-rig-core-agy-runtime` has the SDK path (`google-antigravity`, read-only by default), which
-may be smoother than driving the CLI.
-
 ## The CLI is required (2026-11-07)
 
 agy's Python SDK (`google-antigravity` 0.1.23) authenticates only with a Gemini API key or
 Vertex AI: its `GeminiAPIEndpoint` refuses to start without `GEMINI_API_KEY`, and the docs offer
 Google-account sign-in only in the app and the CLI. Keys are never used (Quota and pace), so
 every agy job drives the CLI, with the fences below. Codex is the other way round: its SDK runs
-on the ChatGPT sign-in, so Codex jobs use the SDK (vibes-model rig-core `providers.codex`, with
-its machine fence profile), not `codex exec`. Next for agy (owner, 2026-11-07): our own job
+on the ChatGPT sign-in, so Codex jobs use the SDK with a machine fence profile (e.g. vibes-model
+rig-core's `providers.codex`), not `codex exec`. Next for agy (owner, 2026-11-07): our own job
 server over the CLI, modelled on Codex's app-server contract.
 
 ## The safe execution space (agy and codex)
 
 Every call, whichever CLI:
 
-1. **A fresh empty folder** holding only the job's files (`rig_core.providers.isolated`), as the
+1. **A fresh empty folder** holding only the job's files (e.g. rig-core's `isolated`), as the
    working directory. Never the repo, never a folder with notes, keys or other jobs' files: the
    agent reads what is next to it and the repo's own instruction files load into every call.
 2. **Keys stripped from the environment.** A signed-in account uses its cached login
    (`~/.gemini/antigravity-cli`, `~/.codex`); an API key in the environment silently switches the
    call to that key's billing. agy: `GEMINI_API_KEY`, `GOOGLE_API_KEY`,
-   `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_GENAI_USE_VERTEXAI` (rig-core `AGY_KEYS`).
+   `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_GENAI_USE_VERTEXAI`.
 3. **Per-call settings that deny every tool the job does not need**, so the user's own settings
    never decide what a job may do (they are written for interactive coding):
    - agy: `--settings` with a JSON object, never saved:
@@ -79,8 +75,8 @@ Every call, whichever CLI:
      `-c web_search="disabled"`, `--ignore-user-config`, `--ignore-rules`,
      `--skip-git-repo-check`, the schema file written outside the folder.
 4. **Audit every call** (agy): read the tool steps from `--output-format stream-json` and fail the
-   call on anything but reading a file inside its own folder (rig-core `parse_agy_events`,
-   `audit`; the reply's `tools` lists every step). A call that broke out is an error, never a
+   call on anything but reading a file inside its own folder (the reply's `tools` lists every
+   step). A call that broke out is an error, never a
    label.
 5. **AI credits off** (`useG1Credits: false`): credits are paid use past the plan's quota. Turning
    them on is spending money, on the stop list.
@@ -110,7 +106,7 @@ Every call, whichever CLI:
   answers in prose, agy still reports `SUCCESS` and hands back the **first** turn's
   `structured_output`. Compare it to the first turn's answer; take the turn's JSON from `response`
   when it is there, else ask once more for JSON only, else mark the turn an error
-  (rig-core `Agy.follow`). On 2026-11-07 this silently ate 3 of 5 diagnostic turns.
+  On 2026-11-07 this silently ate 3 of 5 diagnostic turns.
 - Usage in a stream-json session is cumulative over the session; per call in print mode.
 
 ## Model, effort and cost
@@ -118,7 +114,7 @@ Every call, whichever CLI:
 - The model slug carries the effort (`gemini-3.8-flash-low`, `-medium`, `-high`); `--effort` sets
   it too. Thinking tokens are most of the cost: medium thought 10k to 27k tokens a ten-picture
   batch. Calibrate at the lowest effort first and move up only when calibration says so
-  (label-rig, tiers).
+  (e.g. vibes-model's label-rig tiers).
 - Each print-mode call starts a process and sends agy's own system prompt and tool list, about
   10k input tokens before the packet.
 - The prompt goes on the command line (`--print`): keep it well under the OS argument limit (1 MB
@@ -148,9 +144,9 @@ per call; a job that finds credits on refuses to run.
     the session (five-hour) and weekly windows as text in `result`, and it must say "using your
     subscription". A Claude Agent SDK call also emits `RateLimitEvent`s (`utilization`,
     `rate_limit_type`; `overage` must never appear). Subagents share the session's plan.
-- vibes-model rig-core does this per run (`rig_core.quota`): it refuses to start with under 15%
-  left in any window (`FLOOR`) or with codex credits on, and appends the windows before and after
-  to the run's `quota.jsonl`.
+- A runner does this per run: it refuses to start with little left in any window (e.g. under
+  15%) or with codex credits on, and appends the windows before and after to the run's log
+  (e.g. rig-core's `rig_core.quota` and `quota.jsonl`).
 - `--print-timeout` (10m) and a process timeout on every call; a timed-out call is an error,
   never retried without a diagnosed fix.
 
@@ -175,29 +171,10 @@ shown).
 
 ## What agy keeps
 
-- **Global rules load into every call**, label jobs too: `~/.gemini/GEMINI.md` (where
-  "Gemini Added Memories" are saved), `~/.gemini/AGENTS.md`, `~/.gemini/config/GEMINI.md` and
-  `AGENTS.md`. A memory from another project in there is a machine misconfiguration (owner,
-  2026-11-07: "we need to manage that file for our purposes"). The policy:
-  - the always-on global files stay **empty**; back one up (`GEMINI.md.<date>.bak`) before
-    emptying it;
-  - memories move to **modular rules**, `~/.gemini/config/rules/<name>.md` with frontmatter
-    `trigger: model_decision` and a `description` naming the project they are for: agy injects
-    only the path and description, and the model reads the file only when its work matches;
-  - a job's own instructions travel in its prompt, never in a global file;
-  - the smoke checks the global files are empty and flags any that are not (rig-core ticket
-    `261107-rig-core-agy-runtime`). An agy memory saved later lands in `GEMINI.md` again, so the
-    check runs before each run, not once.
-- Every call is saved under `~/.gemini/antigravity-cli/` (`conversations/`, `brain/`,
-  `implicit/`), packet text and pictures included. It is agy's own history, not ours: never treat
-  it as storage, never delete it without the owner's word, and keep packets free of anything
-  that should not sit there (credentials, other people's private data).
-- The user's `settings.json` (`trustedWorkspaces`, `permissions`, `toolPermission`) is for
-  interactive work. Jobs override it per call and never write to it.
-- **A workspace agent does not restrict print mode.** `.agents/agents/<name>.md` with
-  `tools: [view_file]` and `--agent <name>` is selected, but the model still had every tool (it
-  called `manage_task`; the audit caught it, 2026-11-07). Restrict with `--settings` denies and
-  the audit, not an agent file.
+Global rule files that load into every call (kept empty; memories become modular rules), its
+own history under `~/.gemini/antigravity-cli/` (never storage, never deleted without the owner)
+and the user's interactive settings (overridden per call, never written): the policy and why,
+[references/state.md](references/state.md).
 
 ## Checklist for a new agy job
 
@@ -208,6 +185,8 @@ shown).
 5. One stream; the quota checked before and after; the round's usage in the ticket.
 6. Global rule files empty; no key, credit or overage anywhere in the path.
 
-Provider code that does all of this: vibes-model `packages/rig-core/src/rig_core/providers.py`
-(`Agy`, `Codex`, `isolated`, `clean_env`, `AGY_SETTINGS`, `parse_agy_events`, `audit`). Per-flag
+Provider code that does all of this, for example: vibes-model
+`packages/rig-core/src/rig_core/providers.py` (`Agy`, `Codex`, `isolated`, `clean_env`,
+`AGY_SETTINGS`, `parse_agy_events`, `audit`, `Agy.follow`); its SDK path for agy is vibes-model
+ticket `261107-rig-core-agy-runtime`. Per-flag
 detail from agy's own docs: [references/headless.md](references/headless.md).

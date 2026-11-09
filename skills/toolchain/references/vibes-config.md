@@ -26,7 +26,7 @@ Kept by the owner, 2026-11-07 ("good names, keep"). A repo may have several of a
 
 | Class    | What                                              | Promise                                          | Facts                                     |
 | -------- | ------------------------------------------------- | ------------------------------------------------ | ----------------------------------------- |
-| `local`  | the developer's machine                           | immediate; memory-capped; shared by sessions     | memory, budget, reserve, disk floor, hosts |
+| `local`  | the developer's machine                           | immediate; memory-capped; shared by sessions     | memory, budget, reserve, a raised disk floor, hosts |
 | `worker` | a job server you own on the tailnet               | queued, minutes                                  | host, scheduler, queue, gpu, sharedWith, lease |
 | `cloud`  | rented compute placed on demand (RunPod)          | minutes to place, billed per hour, needs a go    | provider, budgetPerWeek, `needsGo`        |
 | `ci`     | checks and gates (hooks, workflows)               | seconds; never heavy                             | runners, workflows                        |
@@ -34,10 +34,10 @@ Kept by the owner, 2026-11-07 ("good names, keep"). A repo may have several of a
 | `agent`  | hosted model calls by CLI or SDK (Codex, agy, Claude SDK) | per request; spends a quota              | providers                                 |
 
 Any entry may say `disabled: "<reason>"` (declared but off: the no-op helper refuses it with
-that reason; RunPod is disabled while the 5090 is available), and a worker `lease: true` (it
-may go away: a job that needs it gets a notice). The commit hooks run their gates with
-`VIBES_ENV=ci`. Commands that depend on the class declare what they do in each (cli-feature
-skill, Explicit no-op).
+that reason; e.g. a cloud provider disabled while a worker covers the jobs), and a worker `lease:
+true` (it may go away: a job that needs it gets a notice). The commit hooks run their gates with
+`VIBES_ENV=ci`. Commands that depend on the class declare what they do in each (cli-feature skill,
+Explicit no-op).
 
 ## Not in it
 
@@ -64,4 +64,5 @@ Slurm config. `vibes.json` names them with a `docs` pointer when a job needs to 
 ```
 
 The `$schema` path resolves once `@heygrady/vibes-config` is linked like the other standard
-tools (`docs/adopting.md`, 1a); `pkg-doctor` and `vibes-publish` need it linked anyway.
+tools (repo-create `references/adopting.md`, "Link the packages"); `pkg-doctor` and
+`vibes-publish` need it linked anyway.

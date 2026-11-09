@@ -27,10 +27,11 @@ signs off on anything.
   - credentials and access;
   - outward-facing actions the repo has not opted into (publishing, posting, pushing somewhere new).
 
-  The repo's `AGENTS.md` may add items. A floor it sets (disk free, a memory budget) is not one
-  unless it says so: keep the run under it, small if need be, and record that. Anything else:
-  decide, record, continue. Unsure? Do it as
-  a proposal (say so in the ticket) and keep going.
+  The repo's `AGENTS.md` may add items. The disk floor (15 GiB free, machine-wide: disk-upkeep)
+  and a floor a repo adds (a memory budget) are limits, not stop items, unless the repo says so:
+  keep under it and record that. Anything else: decide, record, continue. Unsure? Do it as a proposal (say so in the ticket) and keep going.
+- **What a repo declares** (the defaults it turns off, the opt-ins it takes, and where each is
+  written): [references/choices.md](references/choices.md).
 - A question that is not on the stop list goes in the ticket or the final report, not in a
   blocking prompt. The owner often gives direction first and reads reports later.
 
@@ -44,15 +45,13 @@ does it better. Hand it off with a short brief and keep going while it runs:
 | Commits                                | Haiku agent | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
 | Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`) |
 
-Each repo you touched gets its own commit pass, started from that repo's root.
-Put in the brief any fact the delegate cannot see in the files (a re-ingest you ran, a count):
-low-effort delegates do what the brief says and work from what they can read. Use low effort for
-both. Run board upkeep before the commit pass when both are due, so the notes
-land in the commits. Trust the delegate: its commits are marked as a commit pass and are good
-enough as they are, so don't re-check them or rewrite them. Read the report for anything it says
-is red or open. Small notes (one log line) you can just write. Ask a delegate for results as
-data files (TSV, JSON) and for its summary in its report: harnesses may refuse a subagent
-writing a summary `.md`.
+Each repo you touched gets its own commit pass, started from that repo's root. Put in the brief
+any fact the delegate cannot see in the files (a re-ingest you ran, a count): low-effort
+delegates do what the brief says. Use low effort for both. Run board upkeep before the commit
+pass when both are due, so the notes land in the commits. Trust the delegate: its commits are
+good enough as they are, so don't re-check or rewrite them; read its report for anything red or
+open. Small notes (one log line) you can just write. Ask a delegate for results as data files
+(TSV, JSON) and its summary in its report: harnesses may refuse a subagent writing a `.md`.
 
 ## 1. Ticket and log
 
@@ -100,12 +99,11 @@ your branch.
 - **Worktree** only for the exceptional change that cannot land in small green passes:
   `git worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in
   step 6.
-- **GitHub mode** (PR, CI, merge on green) in repos that opt in (`vibes.json`
-  `publish.prs` and a line in `AGENTS.md`): [references/github-mode.md](references/github-mode.md).
-  Where `vibes-flow` is linked (`yarn vibes-flow status`), it carries the branch and ceremony
-  steps: `vibes-flow status` to look, `vibes-flow branch <type>/<slug> "<what>"` to open or join
-  the branch, `hold`/`unhold` for a snag; the hand steps are the fallback.
-  It replaces the hot branch on `main` and the finish's merge and backup; nothing else changes.
+- **GitHub mode** (PR, CI, merge on green; opt-in: `vibes.json` `publish.prs` and a line in
+  `AGENTS.md`) replaces the local merge and backup of the finish; nothing else changes:
+  [references/github-mode.md](references/github-mode.md). Where `vibes-flow` is linked, it
+  carries the branch steps (`status`, `branch <type>/<slug> "<what>"`, `hold`/`unhold`); the
+  hand steps are the fallback.
 
 ## 2. Work
 
@@ -169,18 +167,16 @@ and carry on with the recommended path.
    commit keeps the atomic commits together), then `git worktree remove ../<repo>.<slug>` and
    `git branch -d <type>/<slug>`. If the merge refuses because of uncommitted files, run the
    commit pass first.
-6. **Publish, when the owner says something is ready to release** (in GitHub mode with `vibes-flow`
-   linked, that is `yarn vibes-flow ceremony --next <type>/<slug>`: version, PR, CI, merge, clean up
-   and the next branch in one resumable run) (a model, a corpus version,
-   a package another repo pins): the `publish` skill, after the commit pass. It versions the
-   packages from their changesets (one `chore(version)` commit and tag per package) and
+6. **Publish, when the owner says something is ready to release** (a model, a corpus version, a
+   package another repo pins): the `publish` skill, after the commit pass (in GitHub mode with
+   `vibes-flow`, `yarn vibes-flow ceremony --next <type>/<slug>` does it in one resumable run). It
+   versions the packages from their changesets (one `chore(version)` commit and tag per package) and
    releases them. Most finishes skip this; versions iterate only here and at a release ceremony,
    which versions whatever its changesets compute (owner, 2026-11-08: "Not a problem", about a
    ceremony versioning six packages).
-7. **Backup.** `git push` only if the repo's `AGENTS.md` says it backs up to a remote; with
-   `--follow-tags` once the repo has version tags. A hot-branch repo may push links to other
-   repos (`cross-repo-link` warnings); a repo with collaborators or GitHub workflows keeps them
-   off `main` (`cross-repo` skill).
+7. **Backup** (opt-in). `git push --follow-tags` only if the repo's `AGENTS.md` says it backs up
+   to a remote. Links to other repos may ride on a hot branch; a repo with collaborators or
+   GitHub workflows keeps them off `main` (`cross-repo` skill).
 
 ## 7. Final report
 

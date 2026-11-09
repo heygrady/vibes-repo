@@ -65,14 +65,15 @@ exit codes) and how to drive a command in-process.
      makes it slow-tier, `test-tiers` skill, Slow is a smell), flaky (time, order, network,
      shared state), or in the wrong place (not mirroring `src/`). An existing slow-tier test gets
      the same sort: one with no stated need, or a need a fixture or stub would meet, is a test
-     to fix, not to keep.
+     to fix, not to keep; one that scores a model or checks real data moves to an eval or a
+     validation command.
 4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
    case, a past bug) with no test gets one, through the public surface. First check the branch
    can be reached that way; a branch no input reaches is dead code to flag in your report (or
-   remove with its owner's say), not a test to write. Leave the rest. Behavior that only a real
-   model or real data can show is the slow tier's narrow case, and an app's pages are e2e's
-   (`test-tiers` skill); only when even that is impractical does the doc say it is untested,
-   and why.
+   remove with its owner's say), not a test to write. Leave the rest. A real model's contract
+   is the slow tier's narrow case, and an app's pages are e2e's; model quality and real data
+   are an eval or a validation command, not a test (`test-tiers` skill, Not a test). Only when
+   even that is impractical does the doc say it is untested, and why.
 5. **Green, then report.** Run the tests from the repo root and from the package folder: a test
    that passes in only one has a working-directory dependency, and a cwd-relative default path
    in `src/` is a finding (resolve it from the repo or package root). pkg-doctor's `docs` warning
@@ -92,8 +93,8 @@ exit codes) and how to drive a command in-process.
   (Python helpers there are fixtures, not functions to import: `from conftest import x` fails
   under pytest's importlib mode); a constant used by one test stays with it. When several files
   build the same input on disk, a factory fixture (`make_source(...)` returning a folder) is the
-  usual shape. Big data goes in `.local/data/` with a README; a test that needs it skips when
-  it is absent (and is slow-tier only for the reasons `test-tiers` gives).
+  usual shape. A test never needs big data: shrink it to a fixture, or make the check a
+  validation command (`test-tiers` skill, Not a test).
 - **No behavior drift to go green.** Changing an expected value is a decision about the spec:
   update the doc in the same change, or it is a bug.
 - **Docs describe, tests check.** The doc is prose a person or agent reads first; the tests

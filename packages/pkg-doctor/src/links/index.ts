@@ -1,4 +1,4 @@
-export { isNewer, latestFor, withDrift } from "./drift.ts";
+export { isNewer, latestFor, tsHostOf, withDrift } from "./drift.ts";
 export {
   type FindOptions,
   findLinks,
@@ -14,6 +14,7 @@ export {
   link,
   pin,
   pinDefaults,
+  pinLatest,
   pinMany,
   type LinkResult,
   type PinOptions,

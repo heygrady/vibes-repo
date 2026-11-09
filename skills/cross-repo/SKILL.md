@@ -50,9 +50,9 @@ This skill is the policy and the workflow around them.
   to ride on Yarn's links: sharing.md says why that was rejected.
 - **Before the owner has published** there is nothing to pin, so a link is the only way in;
   `pin` refuses and keeps it. Publishing it (below) is the way out.
-- **A committed link is allowed on a hot branch** (football-scans, tecmo, vibes-model and the
-  other hot-branch repos) while the integration is hot; the warning is the reminder to pin.
-- **In a repo that collaborates or runs GitHub workflows** (stock-vibes, neat-js, blog), `main`
+- **A committed link is allowed on a hot branch** in a repo with no collaborators or CI (e.g.
+  football-scans, tecmo) while the integration is hot; the warning is the reminder to pin.
+- **In a repo that collaborates or runs GitHub workflows** (e.g. stock-vibes), `main`
   never depends on a link: other people and CI cannot resolve it. Needing a link there is the
   signal to cut a branch (work-loop, GitHub mode); the branch merges when the linked packages
   are published and the link is swapped for the published version. That includes vibes-repo's
@@ -65,6 +65,16 @@ This skill is the policy and the workflow around them.
   (work-loop `references/github-mode.md`, Access for collaborators).
 - **Link a package with what it depends on in its repo** (TS: Yarn's `Workspace not found`
   trap). uv resolves a member's own workspace siblings for you.
+- **Pinning traps** (each failed a first pin):
+  - The consumer's `.yarnrc.yml` block, preapproval included: toolchain
+    [references/sharing.md](../toolchain/references/sharing.md) (`yarn-github-scope` checks it).
+  - A pinned Python package's `workspace = true` sibling (e.g. rig-core's match-core) cannot be
+    resolved by a consumer, so pin both together: `pkg-doctor pin <each> --no-sync`, then one
+    install. Pinning one at a time fails with "conflicting URLs" (uv) or "Workspace not found"
+    (Yarn, tools still on a `portal:`).
+  - A caret on a 0.x version (`^0.1.0`) never reaches the next minor, and the lock holds
+    whatever was installed: nothing moves until a bump. `pkg-doctor links` marks a pin `behind:`
+    its host checkout's newest tag, and `pkg-doctor pin --latest` bumps every one that is.
 - **Unlinking is pinning**: `pkg-doctor pin <name>` puts the published form in the link's place,
   and refuses, leaving the link, when there is none yet (no tag, no remote, not set up to
   publish). Never `yarn unlink --all`: it also drops the standing links to vibes-repo's tools.
@@ -76,12 +86,12 @@ This skill is the policy and the workflow around them.
   records its link and the pin step for later. Nobody is forced to unlink now.
 - **The name.** GitHub Packages requires the owner's namespace for npm packages
   (`@<account or org>/<name>`), so every repo's packages share one namespace and the repo goes
-  in the name: **`@heygrady/<repo>-<package>`** (`@heygrady/football-scans-corpus-units`).
+  in the name: **`@heygrady/<repo>-<package>`** (e.g. `@heygrady/football-scans-corpus-units`).
   Verbose but clear. This is a vendor constraint of the registry host, not a style: a different
   host would change it (and `publishedName` in pkg-doctor `src/links/rename.ts`). An org's repos
   use the org's scope (`@neat-evolution/...`).
 - **Renamed on the first cross-repo customer**, not before: inside its repo a workspace keeps
-  its repo-scoped name (`@football-scans/corpus-units`). `pkg-doctor rename <folder>` (owner's
+  its repo-scoped name (e.g. `@football-scans/corpus-units`). `pkg-doctor rename <folder>` (owner's
   repo, from the root) writes `@<owner>/<repo>-<folder>` (`--to` for another) into its
   `package.json`, every dependency key on it, the import specifiers and the docs (whole-name
   matches only), runs `yarn` for the lock, and prints what is left: drop `"private": true`, add
@@ -94,7 +104,7 @@ This skill is the policy and the workflow around them.
 - **Private repos get private packages.** GitHub sets a package's visibility from the repo it
   links to (`repository`); unlinked, it is private. Public is a future, explicit decision, to be
   worked out when it comes (owner, 2026-11-07); `vibes.json` `visibility` records it. The model
-  is the blog: a shared library a repo subscribes to, managing its own versions through the
+  is a shared library a repo subscribes to (e.g. the blog's), managing its own versions through the
   yarn contract (a `^` range, `yarn up`); for uv the same contract runs on git sources and tags.
   vibes-repo publishes its own tools to GitHub Packages this way, privately.
 - **Python packages are a git source pinned to the version tag** (`<folder>@<version>`, which
@@ -117,23 +127,25 @@ settles.
 
 ## Repos with no remote
 
-Remotes are for repos with cross-repo customers (owner, 2026-11-07: accepted; tecmo and
-vibes-repo get theirs). A repo with no remote, or one that opts out (`vibes.json`
-`publish.remote: "none"`), treats the remote and registry stages of publishing as no-ops, with
-the reason printed (publish skill, The stages): its versions and tags are local.
+Remotes are for repos with cross-repo customers (owner, 2026-11-07). A repo with no remote, or one
+that opts out (`vibes.json` `publish.remote: "none"`), treats the remote and registry stages of
+publishing as no-ops, with the reason printed (publish skill, The stages): its versions and tags are
+local.
 
 - **Nothing in it can be pinned from another machine.** `pkg-doctor pin` says so and keeps the
   link: TS has no registry release (the registry step needs the github stage), and Python has
   no fetchable tag. A git source at the local checkout
-  (`git = "file:///Users/heygrady/projects/<repo>"`, by hand) pins and reproduces, but only on
+  (`git = "file:///<path to its checkout>"`, by hand) pins and reproduces, but only on
   this machine; it becomes the ssh URL once the repo has a remote.
 - **A customer in another repo is the reason to add a remote**: a private GitHub remote is the
   bridge. Adding one is the owner's call (stop list: outward-facing), so it goes in the repo's
   ticket as a question.
 
 vibes-repo's own tools (code-rules, pkg-doctor, git-hooks, publish, vibes-config) are the
-standing exception: linked into every hot-branch customer (`docs/adopting.md`), not listed by
-`pkg-doctor links`. A GitHub-mode customer pins them instead (above).
+standing exception: linked into every hot-branch customer (repo-create
+[references/adopting.md](../repo-create/references/adopting.md), 1a), not listed by
+`pkg-doctor links`. A GitHub-mode customer pins them instead (above); `links` lists a pinned
+one when it is behind.
 
 ## Tickets: one home per fact
 
@@ -141,10 +153,14 @@ standing exception: linked into every hot-branch customer (`docs/adopting.md`), 
   a pointer: a ticket or a line in its own ticket saying what it waits on, the other ticket's
   id and path (`~/projects/<repo>/.devnotes/tickets/open/<id>.md`; grep the id if it moved), and
   what it does when that lands (bump, unlink). It does not copy the spec.
-- **Working in the other repo** is allowed when your task needs it, on its terms: read its
-  `AGENTS.md` and its tracks' Now, add your line to its log, file or extend its ticket, and leave
-  in-flight work alone. A repo whose `AGENTS.md` restricts who writes there (tecmo's files are
-  tecmo's) gets a message instead (below).
+- **Our reach into a consumer repo is two things** (owner, 2026-11-09: we do not maintain those
+  repos, except to fix the integration for a newly launched feature): (a) a pointer ticket, or a
+  line on one of its existing tickets, plus a log line; (b) the integration work for a feature we
+  just launched (the bump, the link, the wiring it needs). A consumer that is off spec under a
+  changed skill fixes it itself: file it, do not do it, and do not triage for it (sorting its
+  tests file by file is its agent's job). On its terms: read its `AGENTS.md` and its tracks'
+  Now, leave in-flight work alone. A repo whose `AGENTS.md` restricts who writes there (e.g.
+  tecmo: its files are its own) gets a message instead (below).
 
 ## Ceremonies across repos
 

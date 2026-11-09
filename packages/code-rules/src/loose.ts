@@ -29,6 +29,7 @@ export const RULES: readonly string[] = [
   "import-boundary",
   "dependency-direction",
   "ownership-map",
+  "main-guard",
   "agents-md",
   "root-scripts",
   "root-fanout",

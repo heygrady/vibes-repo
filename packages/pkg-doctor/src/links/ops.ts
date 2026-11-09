@@ -2,7 +2,8 @@ import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "n
 import { join } from "node:path";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { fixYarnrc, OWN_SCOPE } from "../rules/yarnrc.ts";
-import { manifests } from "./find.ts";
+import { PROJECTS, withDrift } from "./drift.ts";
+import { findLinks, manifests, STANDARD_ROOT } from "./find.ts";
 import { readHost, type Host } from "./host.ts";
 import { pinPyIndex } from "./index-backend.ts";
 import { linkedPyDir, linkPy, pinPy } from "./py.ts";
@@ -172,4 +173,23 @@ export function pinMany(
     restore();
     throw error;
   }
+}
+
+/**
+ * `pin --latest`: every pinned package (both languages, the standard's own tools included) whose
+ * host checkout has a newer `<folder>@<version>` tag is re-pinned to it, as one `pinMany`
+ * change. Read locally, no network: a host with no checkout here is left as it is. Linked
+ * packages stay linked. An empty list means everything was already current.
+ */
+export function pinLatest(
+  at: string,
+  projects: string = PROJECTS,
+  standard: string = STANDARD_ROOT,
+): LinkResult[] | string {
+  const root = realpathSync(at);
+  const behind = withDrift(findLinks(root, standard, { standingPins: true }), projects, standard);
+  const requests = new Map<string, PinRequest>();
+  for (const l of behind)
+    if (l.state === "pinned" && l.latest) requests.set(l.name, { name: l.name, tag: l.latest });
+  return requests.size === 0 ? [] : pinMany(root, [...requests.values()]);
 }

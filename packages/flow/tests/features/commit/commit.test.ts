@@ -72,9 +72,22 @@ describe("grouping", () => {
   });
 });
 
+/** `vibes.json` with the github stage's push setting: `push: true`, or GitHub mode (`prs`). */
+function optIn(root: string, publish: Record<string, unknown>) {
+  const config = {
+    kind: "library",
+    visibility: "private",
+    publish: { strategy: "tags", ...publish },
+    environments: { local: {}, ci: {} },
+  };
+  commit(root, "vibes.json", JSON.stringify(config), "chore: vibes.json");
+  sh(root, "push", "-q", "origin", "main");
+}
+
 describe("apply", () => {
-  it("makes one commit per group, only those paths, and pushes HEAD", () => {
+  it("makes one commit per group, only those paths, and pushes HEAD when the repo pushes", () => {
     const { root, bare } = tempRepo();
+    optIn(root, { push: true });
     workspace(root);
     write(root, "packages/a/x.ts", "x");
     write(root, "packages/b/y.ts", "y");
@@ -113,13 +126,30 @@ describe("apply", () => {
     });
   });
 
+  it("pushes only when the repo opts in: publish.push true or GitHub mode, not a bare remote", () => {
+    for (const [publish, pushes] of [
+      [undefined, false],
+      [{}, false],
+      [{ prs: true }, true],
+      [{ push: true, remote: "none" }, false],
+      [{ prs: true, push: false }, false],
+    ] as const) {
+      const { root, bare } = tempRepo();
+      if (publish) optIn(root, publish);
+      write(root, "a.txt", "a");
+      const r = applyPlan(root, messaged(makePlan(root, { gates: false })));
+      expect({ publish, pushed: r.pushed }).toEqual({ publish, pushed: pushes });
+      expect(sh(root, "rev-parse", "HEAD") === sh(bare, "rev-parse", "main")).toBe(pushes);
+    }
+  });
+
   it("says plainly when there is no remote to push to, after committing", () => {
     const { root } = tempRepo();
     sh(root, "remote", "remove", "origin");
     write(root, "a.txt", "a");
-    expect(() => applyPlan(root, messaged(makePlan(root, { gates: false })))).toThrow(
-      /no remote named origin/,
-    );
+    expect(() =>
+      applyPlan(root, messaged(makePlan(root, { gates: false })), { push: true }),
+    ).toThrow(/no remote named origin/);
     expect(sh(root, "log", "-1", "--format=%s")).toBe("chore(repo): change repo");
   });
 });

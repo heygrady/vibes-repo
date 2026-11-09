@@ -19,8 +19,9 @@ pushed.">
   `.devnotes/README.md` says how they work here. A track is an area of work, not an agent: any
   agent may pick one up. A ticket is open (to do), parked (waiting on something, with the reason
   in it) or closed (done, or dropped with a line saying why).
-- **Every task runs the `work-loop` skill**, from ticket to final report. The hot branch is
-  `main`: `git add` and `git commit` are all you need. Big changes (a split, a move, a rename
+- **Every task runs the `work-loop` skill**, from ticket to final report. The hot branch is the
+  one feature branch checked out (`<type>/<slug>`; `main` moves only by merge): `git add` and
+  `git commit` are all you need. Big changes (a split, a move, a rename
   across the repo) are repo jobs: log `- REPO JOB: <what>, HH:MM, about N min.`, land it in
   small green passes, log it done.
 - **Delegate the ceremony** and stay on the work: commits to a Haiku agent at low effort ("Use
@@ -32,7 +33,10 @@ pushed.">
 - **Commit scopes:** workspace folder names, `repo` for root config and this file,
   `docs(devnotes)` for `.devnotes/`.
 - **Diagnostics: on.** When a skill got in your way, end with a short report in
-  `~/projects/vibes-repo/.devnotes/reports/` (`work-loop`, step 8).
+  `~/projects/vibes-repo/.devnotes/reports/` (`work-loop`, step 8). <Or drop the line: it is
+  opt-in.>
+- <**Declared here:** the opt-ins this repo takes and the defaults it turns off, one line each
+  (work-loop `references/choices.md` lists them): GitHub mode, ADRs, a raised disk floor...>
 
 ## Skills
 
@@ -54,6 +58,10 @@ Linked from vibes-repo into `.agents/skills/`.
 | `publish`           | Version and release from the changesets                                 |
 | `cross-repo`        | Packages across repos: link while developing, publish, bump, handoffs   |
 | `agents-doctor`     | This file and any nested AGENTS.md on policy                            |
+| `gh-repo`           | GitHub through gh: the gh doctor, tokens, packages, settings, CI runs   |
+| `disk-upkeep`       | Disk floor, warnings as burndowns, a designation for every big asset    |
+| `local-upkeep`      | `.local/`: checkouts, leases, budgets, tagging and expiry               |
+| `archive-upkeep`    | The archive: official copies, publishing to HF, cleanup (if `.archive`) |
 
 Uncommon tasks have optional skills in `~/projects/vibes-repo/skills/` that are not linked here
 (catalog: `skills/README.md`): read the SKILL.md directly when the task comes up.

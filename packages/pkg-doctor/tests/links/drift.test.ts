@@ -46,10 +46,62 @@ describe("pinned Python drift", () => {
     expect(withDrift([pin("rig-core@0.1.0")], dir)[0]?.latest).toBe("rig-core@0.2.0");
   });
 
-  it("says nothing when current, with no checkout, or for a TS pin", () => {
+  it("says nothing when current or with no checkout", () => {
     expect(latestFor(pin("rig-core@0.2.0"), projects("0.1.0", "0.2.0"))).toBeUndefined();
     expect(latestFor(pin("rig-core@0.1.0"), mkdtempSync(join(tmpdir(), "none-")))).toBeUndefined();
-    const ts: Link = { ...pin("x"), language: "ts", tag: undefined, target: "^0.1.0" };
-    expect(latestFor(ts, projects("0.2.0"))).toBeUndefined();
+  });
+});
+
+/** A host repo `<projects>/<repo>` with a TS package `packages/<folder>` named `name`, tagged. */
+function tsHost(dir: string, repo: string, folder: string, name: string, ...versions: string[]) {
+  const host = join(dir, repo);
+  mkdirSync(join(host, "packages", folder), { recursive: true });
+  writeFileSync(join(host, "package.json"), JSON.stringify({ workspaces: ["packages/*"] }));
+  writeFileSync(join(host, "packages", folder, "package.json"), JSON.stringify({ name }));
+  git(host, "init", "-q", "-b", "main");
+  git(host, "add", ".");
+  git(host, "commit", "-q", "-m", "init");
+  for (const v of versions) git(host, "tag", "-a", `${folder}@${v}`, "-m", "x");
+  return host;
+}
+
+const tsPin = (name: string, target: string): Link => ({
+  language: "ts",
+  name,
+  state: "pinned",
+  target,
+  manifest: "package.json",
+});
+
+describe("pinned TS drift", () => {
+  it("finds the host checkout by the published name and names its newer tag", () => {
+    const dir = mkdtempSync(join(tmpdir(), "drift-ts-"));
+    tsHost(
+      dir,
+      "football-scans",
+      "corpus-units",
+      "@heygrady/football-scans-corpus-units",
+      "0.1.0",
+      "0.3.0",
+    );
+    const pinned = tsPin("@heygrady/football-scans-corpus-units", "^0.1.0");
+    expect(latestFor(pinned, dir)).toBe("corpus-units@0.3.0");
+    expect(latestFor({ ...pinned, target: "^0.3.0" }, dir)).toBeUndefined();
+  });
+
+  it("finds the standard's own tools in the standard's checkout", () => {
+    const dir = mkdtempSync(join(tmpdir(), "drift-std-"));
+    const standard = tsHost(
+      dir,
+      "vibes-repo",
+      "code-rules",
+      "@heygrady/code-rules",
+      "0.1.0",
+      "0.4.0",
+    );
+    const pinned = tsPin("@heygrady/code-rules", "^0.1.0");
+    expect(latestFor(pinned, mkdtempSync(join(tmpdir(), "none-")), standard)).toBe(
+      "code-rules@0.4.0",
+    );
   });
 });

@@ -38,11 +38,21 @@ When to use which: the cross-repo skill.
   packages also applies the `yarn-github-scope` fix to `.yarnrc.yml`.
 - **No tag yet**: the refusal names the missing `<folder>@<version>` tag and says the host repo's
   ceremony makes it (`noTagMessage`, `src/links/host.ts`); pin after it has run.
-- **Drift** (`links`, `src/links/drift.ts`): a pinned Python link whose host has a local checkout at
-  `~/projects/<repo from the git URL>` (the same `~/projects/<repo>` convention as the vibes-repo
-  lookup) is compared with that checkout's `latestTag`. When a newer `<folder>@<version>` tag
-  exists the line ends `  behind: <tag>` and `--json` carries `latest`. No checkout or no newer
-  tag prints nothing extra; it never warns or fails (informational). TS pins are out of scope.
+- **Drift** (`links`, `src/links/drift.ts`): a pinned link whose host has a local checkout is
+  compared with that checkout's `latestTag`. Python: the checkout at `~/projects/<repo from the
+  git URL>` (the same `~/projects/<repo>` convention as the vibes-repo lookup), against the
+  pinned tag. TS (`tsHostOf`): the standard's checkout for its own tools, else a
+  `~/projects/<repo>` whose name starts the package's (`@heygrady/<repo>-<folder>`) and has a
+  workspace by that name, against the range's base version (`^0.1.0` is `0.1.0`; the lock may
+  hold a newer patch, so this reads the pin, not the install). When a newer `<folder>@<version>`
+  tag exists the line ends `  behind: <tag>` and `--json` carries `latest`. The standard's tools,
+  pinned from GitHub Packages in a GitHub-mode repo (`findLinks(..., { standingPins: true })`),
+  are listed only when behind. No checkout or no newer tag prints nothing extra; it never warns
+  or fails (informational), and it reads nothing from the network.
+- **Bump-all** (`pin --latest`, `pinLatest` in `src/links/ops.ts`): every pinned link that drift
+  says is behind is re-pinned to that tag through `pinMany` (one change, one install per
+  language). Ranges stay Yarn's caret (owner, 2026-11-09): the lockfile decides what installs,
+  so the bump is what matters, and this makes it one command. `pin --latest <name>` does one.
 - **The standing links** to the standard's own tools (anything inside the vibes-repo checkout
   pkg-doctor runs from, and their `"*"` devDependencies) are not listed by default: they are
   exempt only where they cannot reach CI. `findLinks(root, standard, { includeStanding: true })`

@@ -64,7 +64,7 @@ session triages it. Each report ends one of four ways, and is then **deleted** i
 - **fixed:** the skill changed;
 - **ticketed:** a vibes-repo ticket holds the work and states the finding itself (do not link the
   report; it will be gone);
-- **folded:** a lesson seen in two or more reports goes in `docs/field-notes.md`;
+- **folded:** a lesson seen in two or more reports goes in the repo's field notes (vibes-repo keeps `docs/field-notes.md`);
 - **no change:** the log line says why.
 
 The log line or commit says which, so the trail stays in the history.

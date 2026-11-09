@@ -9,7 +9,7 @@ import { findWorkspaceDirs, readText } from "../workspaces.ts";
  * The vibes-repo checkout: the folder above this module whose `package.json` is vibes-repo's
  * root, or, when pkg-doctor runs from a published install in `node_modules`, the usual
  * `~/projects/vibes-repo`. Links into it are the standing links to the standard's own tools
- * (`docs/adopting.md`), not links to list.
+ * (repo-create skill, `references/adopting.md`, 1a), not links to list.
  */
 export const STANDARD_ROOT = findStandardRoot(dirname(fileURLToPath(import.meta.url)));
 
@@ -42,7 +42,7 @@ export interface Link {
   readonly target: string;
   /** Pinned Python: the tag. */
   readonly tag?: string;
-  /** Pinned Python, `links` only: the host checkout's newer tag, when the pin is behind it. */
+  /** Pinned, `links` only: the host checkout's newer tag, when the pin is behind it. */
   readonly latest?: string;
   /** The repo-relative manifest that holds it. */
   readonly manifest: string;
@@ -107,6 +107,11 @@ export interface FindOptions {
    * `vibes-flow status` set this, so they are pinned for the PR and relinked on the next branch.
    */
   readonly includeStanding?: boolean;
+  /**
+   * List the standard's own tools where they are pinned from GitHub Packages (a GitHub-mode
+   * repo), so `links` can say when one is behind and `pin --latest` can bump it.
+   */
+  readonly standingPins?: boolean;
 }
 
 /** Every manifest a link can sit in: the root's and each workspace's. */
@@ -130,6 +135,7 @@ function nodeLinks(
   scopes: string[],
   standard: string,
   includeStanding: boolean,
+  standingPins: boolean,
 ): Link[] {
   const text = readText(root, path);
   if (!text) return [];
@@ -150,7 +156,7 @@ function nodeLinks(
       if (
         key !== "resolutions" &&
         scope &&
-        !STANDARD_PACKAGES.includes(name) &&
+        (standingPins || !STANDARD_PACKAGES.includes(name)) &&
         scopes.includes(scope) &&
         !spec.startsWith("workspace:")
       )
@@ -206,7 +212,9 @@ export function findLinks(
   const scopes = githubScopes(root);
   const { node, python } = manifests(root);
   const all = [
-    ...node.flatMap((p) => nodeLinks(root, p, scopes, standard, includeStanding)),
+    ...node.flatMap((p) =>
+      nodeLinks(root, p, scopes, standard, includeStanding, options.standingPins === true),
+    ),
     ...python.flatMap((p) => pythonLinks(root, p, standard, includeStanding)),
   ];
   // A local resolution wins over a range for the same package: a link listed as linked, a

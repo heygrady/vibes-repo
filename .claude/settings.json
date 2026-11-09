@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "allow": ["Bash(yarn vibes-flow ceremony)", "Bash(yarn vibes-flow ceremony:*)"]
+  }
+}

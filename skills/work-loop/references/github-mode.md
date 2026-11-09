@@ -95,8 +95,8 @@ starts it. It is a repo job:
 2. **Board upkeep**, then a **commit pass** (the whole tree, everyone's changes).
 3. **Pin** every cross-repo link: `yarn pkg-doctor links`, then `yarn pkg-doctor pin <name>` for
    each, commit as `chore(repo): pin <name>`. `main` never holds a link; `vibes-publish release`
-   refuses a PR branch that does. football-scans' ticket `261108-release-branch-ci-publishing`,
-   "Links to other repos", is the worked example.
+   refuses a PR branch that does (e.g. football-scans' ticket
+   `261108-release-branch-ci-publishing`, "Links to other repos").
 4. **Version**, when something is ready to hand out: `yarn vibes-publish version` on the branch
    (the `chore(version)` commits ride in the PR; the tags are made after the merge). `vibes-flow ceremony` does this by default for every package its changesets bump; `--no-version` skips it and names the pending packages.
 5. **PR description** from the template, `yarn check` and `yarn test` green locally.
@@ -193,12 +193,12 @@ place of the local merge (5) and the backup push (7):
 
 ## Access for collaborators
 
-A private repo in GitHub mode lists what each collaborator needs in its own docs (stock-vibes:
-`docs/accounts.md`, GitHub). The usual set:
+A private repo in GitHub mode lists what each collaborator needs in its own docs (e.g.
+stock-vibes' `docs/accounts.md`). The usual set:
 
 - **write** on the repo;
 - **read** on vibes-repo, cloned next to the repo: the skills and the standing tools are
-  relative links into `../vibes-repo` (`docs/adopting.md`), and the published tools inherit the
+  relative links into `../vibes-repo` (repo-create skill, `references/adopting.md`), and the published tools inherit the
   repo's access;
 - **read** on any other private repo whose packages it pins;
 - a **classic token** with `read:packages` in `~/.yarnrc.yml` (toolchain `references/sharing.md`);

@@ -19,16 +19,19 @@ says how long they stay and who may remove them.
 
 ## The floor
 
-The repo's AGENTS.md sets it. football-scans keeps 15 GiB free on the internal drive. Check with
-`df -h /` before heavy work and after any big run. Below the floor, stop starting new heavy jobs
-and burn down.
+**15 GiB free on the internal drive**, on every machine and for every repo on it (owner,
+2026-11-09: "No repo can operate on a dev machine that is crashing due to a full disk"). It is
+one machine-wide floor, not a repo setting: a repo's `AGENTS.md` cannot lower it or opt out, and
+may raise it for its own jobs (a job that writes tens of GiB says how much headroom it needs).
+Check with `df -h /` before heavy work and after any big run. Below the floor, stop starting new
+heavy jobs and burn down.
 
 ## On a disk warning
 
 1. **Measure unique bytes.** `df -h /`, then one `du -sk a b c ...` over the known spots
    (Survey, below, and the repo's storage doc), sorted. One call, because `du` counts a
    hard-linked file once per call: separate calls count it in every folder that links it
-   (tecmo's hard-linked model copies read 1.7 GiB and were 0 unique bytes). Do not walk the
+   (e.g. tecmo's hard-linked model copies read 1.7 GiB and were 0 unique bytes). Do not walk the
    whole disk.
 2. **One burndown ticket** on the owning track (or the holding track), with a TSV of one row per
    item over policy: path, unique GiB, designation (or a suggested one), action, evidence (the
@@ -88,7 +91,7 @@ will ever read or restore" (owner, 2026-10-25, tecmo). Most of the work is findi
 1. **Find every reader by content, not by full path.** Code builds paths from segments
    (`local_path("research", "project-50", "claim-heal-v1")`), so grep for the folder's last
    segment too, and read the newest build and release manifests. A folder a current manifest
-   names is `keep` (tecmo's span builder read the paid ledgers of a folder only a status page
+   names is `keep` (e.g. tecmo's span builder read the paid ledgers of a folder only a status page
    seemed to cite).
 2. **Copy and verify** (`storage.md`).
 3. **Repoint every reader** to the archive through the repo's archive-path helper: code
@@ -137,11 +140,12 @@ Headless agent runs grow `~/.codex` (`sessions/`, `state_*.sqlite`, `thread_hist
 
 Clean these as you finish, and when a warning names them:
 
-- **Your scratchpad** (`/private/tmp/claude-501/<project>/<session>/scratchpad`). Delete large
-  files you made when the job ends. Other sessions' scratchpads are theirs: a row, not a delete.
-- **`/private/tmp/claude-501/<project>/`**: session folders accumulate (1 GB per busy session).
+- **Your scratchpad** (Claude Code's is `/private/tmp/claude-<uid>/<project>/<session>/scratchpad`).
+  Delete large files you made when the job ends. Other sessions' scratchpads are theirs: a row, not
+  a delete.
+- **`/private/tmp/claude-<uid>/<project>/`**: session folders accumulate (1 GB per busy session).
   Old ones, with no live session, are the owner's to clear; suggest it.
-- **`$TMPDIR`** (`/var/folders/.../T/`): tools leak folders here (rig-core's `rig-reviewer-*`,
+- **`$TMPDIR`** (`/var/folders/.../T/`): tools leak folders here (e.g. rig-core's `rig-reviewer-*`,
   about 900 MB on 2026-11-07). Folders a finished tool left behind are scratch.
 - **uv cache.** `UV_CACHE_DIR=<cache> uv cache prune --force`, once per cache (a repo may set
   its own). A uv job nearly always holds the lock, and the forced prune is still safe (owner:
@@ -155,7 +159,7 @@ Clean these as you finish, and when a warning names them:
 ## Never touched without the owner
 
 - the corpus and anything reached through a symlink (`realpath` first); `.archive/` deletes follow `archive-upkeep` (a proven duplicate, superseded or dead folder, never a sole copy)
-- another repo's data (tecmo's files are tecmo's)
+- another repo's data (its files are its own; e.g. tecmo's)
 - anything undesignated that is not your scratch or a cheap documented cache
 - model weights and checkpoints, label ledgers, databases that are the only copy
 - an app's live database (Agent-CLI state)
@@ -166,7 +170,7 @@ A survey is read-only: the one `du` call plus a TSV of `repo, path, unique size,
 suggested, rebuild cost, shared by, owner/track, newest file, note`. A cache shared by several
 repos gets one row naming them all, never ranked as one repo's cruft. Spots to measure: each
 repo's `.local/` and its subfolders, `~/.cache`, `~/Library/Caches`, `~/.npm`, the agent-CLI
-state above, `/private/tmp/claude-501/*`, `$TMPDIR`.
+state above, `/private/tmp/claude-<uid>/*`, `$TMPDIR`.
 
 ## Prior art
 

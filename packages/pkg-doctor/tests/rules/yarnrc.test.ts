@@ -39,4 +39,12 @@ describe("yarn-github-scope", () => {
       expect(readFileSync(join(root, ".yarnrc.yml"), "utf8")).toContain("a/*");
     }
   });
+
+  it("reads past a comment line inside the block list (no false positive, no duplicate)", () => {
+    const yml = `${SCOPE}npmPreapprovedPackages:\n  - "a/*"\n  # our own packages\n\n  - "@heygrady/*"\n`;
+    const root = repo({ "package.json": pinned, ".yarnrc.yml": yml });
+    expect(checkYarnrc(root)).toEqual([]);
+    const commented = `${SCOPE}npmPreapprovedPackages:\n  - "a/*"\n  # - "@heygrady/*"\n`;
+    expect(checkYarnrc(repo({ "package.json": pinned, ".yarnrc.yml": commented }))).toHaveLength(1);
+  });
 });

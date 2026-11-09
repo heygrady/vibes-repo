@@ -1,9 +1,9 @@
 ---
 title: "main by PR only in every repo: default pre-push guard, gh protect, slug refusal"
-status: open
+status: closed
 track: standards
 created: 2026-11-08
-updated: 2026-11-08
+updated: 2026-11-09
 ---
 
 Found 2026-11-08 (football-scans lead): a pkg-doctor bump went straight to vibes-package `main`
@@ -43,3 +43,7 @@ feature-branch hot branch at their next ceremony: `261108-standards-local-repos-
 - [x] `pkg-doctor gh protect [--apply]`, idempotent, stub-`gh` tests, `packages/pkg-doctor/docs/gh.md`; new-repo lists it.
 - [x] The slug refusal names its rule (exit 2); dots allowed (`chore/pkg-doctor-0.6`).
 - [x] Skills: work-loop 1a and github-mode, repo-create, gh-repo.
+
+## Log
+
+- 2026-11-09: all five done-when boxes ticked (boxes read, code not re-verified). Closed; board row removed.

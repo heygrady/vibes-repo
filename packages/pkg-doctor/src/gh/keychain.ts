@@ -33,6 +33,11 @@ function inKeychain(run: Runner, name: string): boolean {
 export function runSecrets(run: Runner, ctx: Context, apply: boolean): SecretsOutcome {
   const names = neededSecrets(ctx);
   const lines = [`${ctx.repo}: ${apply ? "apply" : "dry run"} (Keychain service ${SERVICE})`];
+  // A private git source needs a clone token that reaches its repo; name every one it must reach.
+  if (ctx.gitHosts.length > 0)
+    lines.push(
+      `  git sources pin ${ctx.gitHosts.join(", ")}: the token CI clones them with needs Contents: read on every one (else uv sync gets 403)`,
+    );
   if (names.length === 0) return { lines: [...lines, "  no workflow reads a secret"], code: 0 };
   const have = storeNames(run, ctx.repo, "actions");
   let code: 0 | 1 = 0;

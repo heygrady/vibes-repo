@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.2.0 (2026-11-09)
+
+### Features
+
+- feat(flow): commit pushes only when the repo opts in (17f91ac)
+
 ## 0.1.6 (2026-11-08)
 
 ### Fixes

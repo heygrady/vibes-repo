@@ -38,28 +38,25 @@ separately").
 "published" by being **deployed**, from its tag, to a host; which host is CI configuration
 (`apps`), never a registry upload. An app uses the repo's packages through Yarn workspaces.
 
-## App hosts in the family (2026-11-07)
+## App hosts
 
-| Repo | App | Host | How it deploys |
-| --- | --- | --- | --- |
-| blog | `apps/blog-app` | Firebase Hosting | `.github/workflows/firebase-hosting-merge.yml` on a push to `main` whose message has "Version Packages" (the release); `yarn build`, then `FirebaseExtended/action-hosting-deploy` with a service-account secret |
-| hexagonoids | the app | Vercel | Vercel's Git integration, no workflow: `vercel.json` and a `vercel-build` script that runs `scripts/inject-npm-auth.sh` to give the host a registry token |
-| neat-js | none | none | libraries only (GitHub Packages, beachball) |
-| stock-vibes | `apps/dashboard`, `apps/api` | `none` | local dev only: a private research app, not on the internet |
+Each app declares its host in `vibes.json` `apps` (opt-in; no entry, or `host: "none"`, is local
+only). What each host's deploy looks like so far (2026-11-07):
 
-**Cloudflare** (Pages or Workers, free tier) is the likely host for the next public site,
-probably in a repo of its own. Nothing in the family deploys there yet. When an app gets a
-deployment strategy, it gets `host: "cloudflare"`, a `project`, and a deploy job on release in
-CI (`wrangler deploy` with a `CLOUDFLARE_API_TOKEN` secret); write the recipe here then, from the
-first real one.
+| Host | How it deploys | Example |
+| --- | --- | --- |
+| Firebase Hosting | a workflow on the release: `yarn build`, then `FirebaseExtended/action-hosting-deploy` with a service-account secret | e.g. the blog |
+| Vercel | Vercel's Git integration, no workflow: `vercel.json` and a `vercel-build` script; the host needs a registry token | e.g. hexagonoids |
+| Cloudflare (Pages or Workers) | none yet: `host: "cloudflare"`, a `project`, and a deploy job on release (`wrangler deploy` with a `CLOUDFLARE_API_TOKEN` secret); write the recipe here from the first real one | — |
+| `none` | local dev only | e.g. stock-vibes' research app |
 
 Two shadow domains the hosts show, each to settle when an app first deploys:
 
 - **The host's registry token.** A host that installs the repo's private packages needs a
   `read:packages` token. Prefer the host's environment variable `YARN_NPM_AUTH_TOKEN`, which is
-  what CI uses, over a script that rewrites `.yarnrc.yml` (hexagonoids).
+  what CI uses, over a script that rewrites `.yarnrc.yml` (e.g. hexagonoids' `inject-npm-auth.sh`).
 - **What triggers a deploy.** Key it on the release (the app's tag, or the release job's
-  outcome), not on a commit message (the blog's "Version Packages" match).
+  outcome), not on a commit message (e.g. the blog's "Version Packages" match).
 
 ## When a release goes wrong
 
@@ -91,6 +88,6 @@ upload). Merge the version PR when a human is around to watch the run.
 **The version PR's own CI.** GitHub does not start workflows for a PR opened with the
 workflow's `GITHUB_TOKEN`, so the changesets action's "version packages" PR shows no checks.
 That is fine: it only changes versions and changelogs, and `main` already passed CI. It merges
-with the plain merge button, as in blog and hexagonoids, which is why `main` has **no required
+with the plain merge button, which is why `main` has **no required
 status checks** (gh-repo skill, Settings by mode). Never add a token or a bypass step to work
-around a required check: drop the check. neat-js (beachball) has no version PR.
+around a required check: drop the check.

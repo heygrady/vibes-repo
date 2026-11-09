@@ -15,3 +15,5 @@ Open: when the host's package declares a workspace dependency on another package
 ## Done when
 
 - `pin <name>` for a package with a workspace-dependent sibling pins both at one tag, or says why not; test beside "pins every member".
+
+- 2026-11-09 (from a deleted flow report): a second tecmo snag. `embeddings@0.1.0` was tagged with `match-core = { git, tag = "rig-core@0.3.0" }` in its own pyproject (a wrong tag for match-core), so pinning it with `match-core@0.2.0` gave uv "conflicting URLs for match-core"; the producer needed `embeddings@0.1.1`. Suggest the pin step, or a release-first guard, check that a tagged link's own source pins agree with the batch being pinned. (`sameTags` ignoring the host repo is fixed.)

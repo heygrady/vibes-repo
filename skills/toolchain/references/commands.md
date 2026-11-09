@@ -10,7 +10,8 @@ good patterns for one package, one file and one test, and those are what we teac
 **Deno**, then **Cargo**, then **Yarn, uv, ty, ruff and tsc**. They already broadly agree; the
 order settles the rest. These are naming conventions only: the stack is Vite+, then Yarn, then uv,
 and Deno is a per-package exception (The package contract, below), not a root tool.
-So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that fixes nothing (`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as the gate
+So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that fixes nothing
+(`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as the gate
 (`vp check` runs format, lint and types; `deno check` and `cargo check` and `ty check` and
 `tsc --noEmit` are the type half), `lint` for the linter alone (`vp lint`, `deno lint`, clippy,
 `ruff check`), `test` run once (`vp test`), `build` and `dev` as Vite+ means them.
@@ -115,7 +116,8 @@ const ignored = [
   "**/.astro/**",
   ".local/**",
   ".archive/**",
-  // Skill links into vibes-repo (adopting.md): another repo's files, never formatted from here.
+  // Skill links into vibes-repo (repo-create `references/adopting.md`): another repo's
+  // files, never formatted from here.
   ".agents/**",
   ".claude/**",
 ];
@@ -144,7 +146,7 @@ export default defineConfig({
   prose, formatted by hand like the linked ones.
 - **Data JSON** is anything a program writes (`JSON.stringify(x, null, 2)`, `json.dump(indent=2)`,
   `code-rules.baseline.json`): oxfmt collapses short arrays, so each regeneration would churn
-  (+17k/-56k lines in tecmo). Hand-written config JSON beside it (`code-rules.json`,
+  (e.g. +17k/-56k lines in tecmo). Hand-written config JSON beside it (`code-rules.json`,
   `.changeset/config.json`) is left as written too; that costs nothing.
 - **Captured bytes** (`**/fixtures/**` of scraped HTML or recorded JSON) and folders that are not
   code (an experiments tree, an archived `docs/`) are added per repo, with a comment.
@@ -155,8 +157,8 @@ export default defineConfig({
 
 ## The CI contract
 
-Most of the owner's repos run no CI: they push for backup only. A repo that does (stock-vibes,
-neat-js, the blog) runs exactly these lines, in this order, and nothing else, so any CI script
+CI is opt-in: most repos push for backup only. A repo that runs it (e.g. stock-vibes) runs
+exactly these lines, in this order, and nothing else, so any CI script
 (GitHub Actions or another) is these lines plus setting up Node and uv:
 
 ```sh
@@ -177,8 +179,8 @@ slowest step, and each app's Playwright `webServer` builds and serves the app it
 
 `fmt:check` and `lint` run on their own first so a red job names what failed; `check` repeats
 them, which costs seconds. A repo drops the lines it has no tool for (no Python: no `uv sync`;
-no build: no `build`) and adds none. Extra checks a repo has (stock-vibes' `check:workspaces`,
-each workspace's own `check`) go inside its `check`, not as CI lines. The release workflow is
+no build: no `build`) and adds none. Extra checks a repo has (e.g. a `check:workspaces`
+over each workspace's own `check`) go inside its `check`, not as CI lines. The release workflow is
 not CI: it is the publish skill's changesets action, and `release:destinations` is the one root
 script outside this table that the contract allows (the registry step).
 
@@ -195,7 +197,7 @@ script outside this table that the contract allows (the registry step).
 
 **What the commit hooks run.** The hooks (`packages/git-hooks`) format the staged files, then run
 `check` and `test` in parallel within their time budget, and surface rather than block
-(toolchain skill, Git hooks). `check` already contains `fmt:check` and `lint`, so the hooks add
+(toolchain skill, Git hooks and versions). `check` already contains `fmt:check` and `lint`, so the hooks add
 no gate for them: a tree whose hooks are green passes CI's `fmt:check`, `lint`, `check` and
 `test`. CI adds only the installs, `test:slow`, `build` and `test:e2e`, the parts too slow for a commit.
 
@@ -211,7 +213,8 @@ vibes-repo's tools reach such a repo only once they are published.
 
 **Caching.** Every run installs the same locked dependencies, so the downloads are cached.
 `yarn install --immutable` and `uv sync --locked` check whatever a cache restores against the
-locks, so a stale cache costs time, never correctness. Measured on stock-vibes (2026-11-07):
+locks, so a stale cache costs time, never correctness. Measured on one repo's CI (stock-vibes,
+2026-11-07):
 
 | Cache | How | Saves |
 | --- | --- | --- |
@@ -220,11 +223,10 @@ locks, so a stale cache costs time, never correctness. Measured on stock-vibes (
 | the installed `node_modules` and `.yarn/install-state.gz` | `actions/cache`, keyed on `.node-version`, `.yarnrc.yml`, `yarn.lock` | Yarn's link step: about 5 s, minus about 4 s to restore |
 
 The `.venv` is not cached: uv builds it from its cache in well under a second. What is left after
-caching is the work itself (on stock-vibes, a pytest suite that takes 7 s on 14 cores and 30-50 s
+caching is the work itself (e.g. a pytest suite that takes 7 s on 14 cores and 30-50 s
 on the runner's 4): make the fast tier fast (test-tiers skill) rather than reach for more caches.
 
-A GitHub Actions job, as a reference. vibes-repo itself runs no CI; stock-vibes' `ci.yml` is
-this job:
+A GitHub Actions job, as a reference (e.g. stock-vibes' `ci.yml`):
 
 ```yaml
 name: CI
@@ -265,8 +267,11 @@ jobs:
       - run: yarn test:e2e
 ```
 
-- **No Corepack.** The repo commits its Yarn release (`yarnPath` in `.yarnrc.yml`), so the
-  runner's `yarn` hands off to it; blog and neat-js still run `corepack enable` and can drop it.
+- **No Corepack, when `yarnPath` is committed.** The repo commits its Yarn release (`yarnPath`
+  in `.yarnrc.yml`), so the runner's `yarn` hands off to it and needs no `corepack enable`. A
+  repo with `packageManager: yarn@4` and no committed
+  `yarnPath` needs `corepack enable` before `actions/setup-node` with `cache: yarn`, or setup-node
+  dies on the runner's global Yarn 1.22 (e.g. tecmo's first PR).
 - **Pin actions to a release** (`@v7`, `@v10.3.3`) at least a week old, as the dependency age
   gate does for packages.
 - `*/*/node_modules` covers workspaces that keep their own (`installConfig.hoistingLimits`).
@@ -464,8 +469,8 @@ files, and `vibes-hooks install --runner node` runs its hooks.
 
 **When lint moves from `deno lint` to `vp lint`:** `deno lint` reaches only workspace members;
 oxlint reaches every TS file, so expect findings deno never saw. Turn on deno's recommended rules
-that oxlint's correctness category lacks (tecmo's `vite.config.ts` has the list: `no-explicit-any`,
-`ban-ts-comment`, `no-var`, `prefer-const`, `require-await`...) so nothing regresses, and baseline
-what `--fix` cannot fix (adopting.md, The lint baseline). Do not take
-`unicorn/no-useless-spread`'s fix on typed arrays: `[...u8.slice()]` to `u8.slice()` turns an
-array into a `Uint8Array`. The reformat itself is a repo job: [reformat.md](reformat.md).
+that oxlint's correctness category lacks (e.g. tecmo's `vite.config.ts` has the list:
+`no-explicit-any`, `ban-ts-comment`, `no-var`, `prefer-const`, `require-await`...) so nothing
+regresses, and baseline what `--fix` cannot fix ([lint-baseline.md](lint-baseline.md)). Do not take
+`unicorn/no-useless-spread`'s fix on typed arrays: `[...u8.slice()]` to `u8.slice()` turns an array
+into a `Uint8Array`. The reformat itself is a repo job: [reformat.md](reformat.md).

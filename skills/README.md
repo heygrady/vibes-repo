@@ -1,7 +1,7 @@
 # Skills catalog
 
 Every skill in this folder, one line each. **Core** skills are linked into every repo
-(`docs/adopting.md` step 1). **Optional** skills are uncommon: they are advertised here and in
+(repo-create `references/adopting.md`, step 1). **Optional** skills are uncommon: they are advertised here and in
 each repo's AGENTS.md, not linked; read the `SKILL.md` directly when the task comes up.
 
 **Package policy is moving to `~/projects/vibes-package`** (owner, 2026-11-08): `package-create`,
@@ -10,6 +10,11 @@ each repo's AGENTS.md, not linked; read the `SKILL.md` directly when the task co
 ([261108-standards-package-policy-handover](../.devnotes/tickets/open/261108-standards-package-policy-handover.md)).
 The entry skills `vibes-package` and `domain-doctor` already live there: a package task is
 delegated to a Sonnet sub-agent running the vibes-package loop.
+
+**What a repo chooses.** Every rule is a default (turned off by a declaration), an opt-in
+(off until declared) or a repo's own (kept in that repo). The one list of the defaults and
+opt-ins, with where each is declared, is
+[work-loop/references/choices.md](work-loop/references/choices.md).
 
 An optional skill gets an account-level link (`~/.claude/skills/<name>`) only when it is needed
 outside a repo. `repo-create` has one because a new repo is started from outside any repo.

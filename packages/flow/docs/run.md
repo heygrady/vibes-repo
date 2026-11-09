@@ -13,7 +13,7 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
 | `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty, PR state, links, next step |
 | `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN |
-| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages, then push HEAD `--follow-tags` |
+| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages, then push HEAD `--follow-tags` when the repo opts in |
 | `finish [--json]`                             | 4 (done) | The scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`) |
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
 | `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge                  |
@@ -89,8 +89,10 @@ skills, kept changesets, `.devnotes` and the root (`repo`), each with a `scope`,
 `commit --apply <plan.json>` refuses a group without a conventional message (`plan-invalid`) and
 a merge, rebase or cherry-pick in progress (`mid-merge`), then does one `git commit -m <message>
 -- <paths>` per group (hooks run), drops paths that have no changes left, reports changed paths the
-plan did not know, and pushes HEAD with `--follow-tags` (`--no-push` skips; no `origin` is an error
-after the commits). A case-only rename on a case-insensitive checkout commits plainly when nothing
+plan did not know, and pushes HEAD with `--follow-tags` when the repo opts in: `vibes.json`
+`publish.push: true` or GitHub mode (`publish.prs: true`), unless `publish.remote: "none"` or
+`publish.push: false`; no `vibes.json`, no push. `--no-push` skips; no `origin` is an error after
+the commits. A case-only rename on a case-insensitive checkout commits plainly when nothing
 outside the group is staged.
 
 ## Streams, `--json`, exit codes

@@ -17,3 +17,5 @@ Found by tecmo's first ceremony (report `.devnotes/reports/2026-11-08-publish-ta
 ## Log
 
 - 2026-11-08: filed by the football-scans documents lead; tecmo runs its first ceremony with `--no-version` meanwhile and renames its folders as a repo job (tecmo ticket 261108-repo-unique-workspace-folders).
+
+- 2026-11-08 (tecmo PR #1 ceremony, `--no-version`): the release step still pushed 7 tags (`scouting-ml-api@0.1.0`, `player-appearance@0.1.0`, `span-models@0.1.0`, ...), the untagged current versions of packages with unique folder names. Decide and document: does `--no-version` mean "tag nothing", or "tag current versions that lack a tag" (then say so in `docs/run.md` and skip any folder name that collides)? Today it is undeclared behavior.
