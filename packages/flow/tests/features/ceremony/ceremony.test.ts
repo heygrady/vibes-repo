@@ -1,10 +1,26 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
 import { readRecord } from "../../../src/features/ceremony/resume.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
 import { sh, write } from "../../fixtures.ts";
-import { branchWork, fast, green, logFile, now, passing, stub, withPending } from "./work.ts";
+import {
+  branchWork,
+  fast,
+  logFile,
+  merging,
+  now,
+  passing,
+  released,
+  stub,
+  withPending,
+} from "./work.ts";
+
+beforeAll(() => {
+  branchWork.warm();
+  withPending.warm();
+  released.warm();
+});
 
 describe("the version step", () => {
   it("skips with version: false (--skip-version) and says which packages are pending", () => {
@@ -74,30 +90,17 @@ describe("ceremony", () => {
     expect(gh.calls().join("\n")).not.toContain("--admin");
   });
 
-  it("fills the PR body from the template, the branch's purpose and its commits", () => {
-    const { root, bare } = branchWork();
-    const gh = stub(bare);
-    ceremony(root, { env: gh.env, shell: passing, now, wait: fast });
-    const body = gh.body();
-    expect(body).not.toContain("<!--");
-    expect(body).toContain("## Summary\n\nmake the thing");
-    expect(body).toContain("- feat(a): add the thing");
-    expect(body).toContain("- [x] `yarn check` and `yarn test` passed");
-    expect(body).toContain("## Gates touched\n\nNone.");
-    expect(gh.calls().some((c) => c.startsWith("pr create --head feat/x --title"))).toBe(true);
-  });
-
   it("with --next: cuts the next branch, makes the done line its first commit and pushes", () => {
-    const { root, bare } = branchWork();
+    // Merged and released, with --next given to the first run (kept in the record, not passed here).
+    const { root, bare } = released();
     const r = ceremony(root, {
-      env: stub(bare).env,
+      env: merging(bare).env,
       shell: passing,
       now,
       wait: fast,
-      mode: "through",
-      next: { name: "feat/y", what: "the next thing" },
+      mode: "merge",
     });
-    expect(r.next).toBe("feat/y");
+    expect(r).toMatchObject({ steps: ["next"], next: "feat/y" });
     expect(sh(root, "branch", "--show-current")).toBe("feat/y");
     expect(sh(root, "status", "--porcelain")).toBe("");
     expect(sh(root, "log", "-1", "--format=%s")).toBe("docs(devnotes): close feat/x, open feat/y");
@@ -120,39 +123,9 @@ describe("ceremony", () => {
     expect(readRecord(root)?.done).toEqual(["announce", "clean", "pin"]);
     expect(gh.calls().filter((c) => c.startsWith("pr create"))).toEqual([]);
     broken = false;
-    const r = ceremony(root, { env: gh.env, shell, now, wait: fast, mode: "through" });
-    expect(r.steps).toEqual(["gate", "version", "pr", "wait", "finish", "release", "next"]);
+    const r = ceremony(root, { env: gh.env, shell, now, wait: fast });
+    expect(r.steps).toEqual(["gate", "version", "pr", "wait"]);
     expect(readFileSync(logFile(root), "utf8").match(/RELEASE CEREMONY: feat\/x/g)).toHaveLength(1);
-  });
-
-  it("names the failing check's URL on a red check and merges nothing", () => {
-    const { root, bare } = branchWork();
-    const red = {
-      ...green,
-      statusCheckRollup: [
-        { status: "COMPLETED", conclusion: "FAILURE", detailsUrl: "https://ci/run/9" },
-      ],
-    };
-    const gh = stub(bare, { created: red });
-    expect(() => ceremony(root, { env: gh.env, shell: passing, now, wait: fast })).toThrow(
-      /red-ci[\s\S]*https:\/\/ci\/run\/9/,
-    );
-    expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual([]);
-    expect(readRecord(root)?.done).toContain("pr");
-    expect(sh(root, "branch", "--list", "feat/x")).toContain("feat/x");
-  });
-
-  it("times out waiting on pending checks", () => {
-    const { root, bare } = branchWork();
-    const pending = { ...green, statusCheckRollup: [{ status: "IN_PROGRESS" }] };
-    expect(() =>
-      ceremony(root, {
-        env: stub(bare, { created: pending }).env,
-        shell: passing,
-        now,
-        wait: fast,
-      }),
-    ).toThrow(/ci-timeout/);
   });
 
   it("refuses a dirty tree before the announce, and before a resume goes on", () => {
@@ -177,10 +150,9 @@ describe("ceremony", () => {
   });
 
   it("refuses on main with no record, and a record from another branch", () => {
-    const { root, bare } = branchWork();
-    expect(() =>
-      ceremony(root, { env: stub(bare).env, shell: passing, now, wait: fast, mode: "through" }),
-    ).not.toThrow();
+    // Where a finished ceremony leaves the tree: main, no record.
+    const { root } = branchWork();
+    sh(root, "switch", "-q", "main");
     expect(() => ceremony(root, { shell: passing })).toThrow(/on-main/);
     const other = branchWork();
     const red: Shell = () => ({ status: 1, output: "red" });

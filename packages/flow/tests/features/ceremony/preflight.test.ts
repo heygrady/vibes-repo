@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
 import { readRecord } from "../../../src/features/ceremony/resume.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
 import { commit, sh, tempRepo, write } from "../../fixtures.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 const now = new Date(2026, 10, 8, 16, 0);
 const passing: Shell = () => ({ status: 0, output: "" });

@@ -1,47 +1,49 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { main } from "../../../src/cli.ts";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
 import { progressLines } from "../../../src/features/ceremony/progress.ts";
 import { readRecord, writeRecord } from "../../../src/features/ceremony/resume.ts";
 import { formatStatus, status } from "../../../src/status.ts";
 import { sh, tempRepo } from "../../fixtures.ts";
-import { branchWork, fast, logFile, now, passing, stub } from "./work.ts";
+import { branchWork, checkpointed, fast, logFile, merging, now, passing, stub } from "./work.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+  branchWork.warm();
+  checkpointed.warm();
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe("the ready-to-merge checkpoint", () => {
-  it("stops after the CI wait with nothing merged; --merge then merges, releases and clears", () => {
+  it("stops after the CI wait with nothing merged, and a rerun without --merge does nothing", () => {
     const { root, bare } = branchWork();
     const gh = stub(bare);
-    const first = ceremony(root, { env: gh.env, shell: passing, now, wait: fast });
+    const next = { name: "feat/y", what: "the next thing" };
+    const first = ceremony(root, { env: gh.env, shell: passing, now, wait: fast, next });
     expect(first).toMatchObject({ branch: "feat/x", pr: 21, merged: false, checkpoint: true });
     expect(first.steps).toEqual(["announce", "clean", "pin", "gate", "version", "pr", "wait"]);
     expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual([]);
     expect(sh(root, "branch", "--show-current")).toBe("feat/x");
-    expect(readRecord(root)?.done).toContain("wait");
+    // --next is kept in the record for the merge run (ceremony.test.ts merges from such a record).
+    expect(readRecord(root)).toMatchObject({ done: expect.arrayContaining(["wait"]), next });
 
-    // A rerun without --merge stays at the checkpoint and does nothing.
     expect(ceremony(root, { env: gh.env, shell: passing, now, wait: fast }).steps).toEqual([]);
+  });
 
+  it("--merge goes on from the checkpoint: merges, releases and clears", () => {
+    const { root, bare } = checkpointed();
+    const gh = merging(bare);
     const second = ceremony(root, { env: gh.env, shell: passing, now, wait: fast, mode: "merge" });
     expect(second).toMatchObject({ merged: true, checkpoint: false });
     expect(second.steps).toEqual(["finish", "release", "next"]);
+    expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual(["pr merge 21 --merge"]);
     expect(sh(root, "branch", "--show-current")).toBe("main");
     expect(readFileSync(logFile(root), "utf8")).toContain("RELEASE CEREMONY done: feat/x");
     expect(readRecord(root)).toBeUndefined();
-  });
-
-  it("keeps --next from the first run for the merge", () => {
-    const { root, bare } = branchWork();
-    const gh = stub(bare);
-    const next = { name: "feat/y", what: "the next thing" };
-    ceremony(root, { env: gh.env, shell: passing, now, wait: fast, next });
-    const r = ceremony(root, { env: gh.env, shell: passing, now, wait: fast, mode: "merge" });
-    expect(r.next).toBe("feat/y");
-    expect(sh(root, "branch", "--show-current")).toBe("feat/y");
   });
 
   it("refuses --merge before the checkpoint is reached", () => {

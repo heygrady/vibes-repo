@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { carriedDoneLine, dirtyGroups, formatDirty } from "../../../src/features/finish/dirty.ts";
 import { formatStatus, status } from "../../../src/status.ts";
 import { commit, sh, stubGh, tempRepo, write } from "../../fixtures.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 const DONE = "- RELEASE CEREMONY done: feat/x -> main (PR #3, merge abc1234), 12:00.\n";
 

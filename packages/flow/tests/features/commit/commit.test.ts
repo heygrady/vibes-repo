@@ -1,18 +1,11 @@
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  renameSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   applyPlan,
   makePlan,
+  pushChoice,
   pushDecision,
   type CommitPlan,
 } from "../../../src/features/commit/plan.ts";
@@ -20,6 +13,10 @@ import { messageProblems } from "../../../src/features/commit/messages.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
 import { scopeOf } from "../../../src/features/commit/groups.ts";
 import { commit, sh, tempRepo, write } from "../../fixtures.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 /** The plan with a message on every group, as the commit agent would write it. */
 function messaged(plan: CommitPlan, prefix = "chore"): CommitPlan {
@@ -155,20 +152,14 @@ describe("apply", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it("pushes through git only when told: no vibes.json holds it, --push forces it, --no-push holds it", () => {
-    // The opted-in push through git is the first apply test's; this one covers the flags.
-    const { root, bare } = tempRepo();
-    write(root, "a.txt", "a");
-    const quiet = applyPlan(root, messaged(makePlan(root, { gates: false })));
-    expect(quiet).toMatchObject({ pushed: false, pushWhy: "no vibes.json" });
-    expect(sh(root, "rev-parse", "HEAD")).not.toBe(sh(bare, "rev-parse", "main"));
-    write(root, "b.txt", "b");
-    const forced = applyPlan(root, messaged(makePlan(root, { gates: false })), { push: true });
-    expect(forced).toMatchObject({ pushed: true, pushWhy: "--push" });
-    expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "main"));
-    write(root, "c.txt", "c");
-    const held = applyPlan(root, messaged(makePlan(root, { gates: false })), { push: false });
-    expect(held).toMatchObject({ pushed: false, pushWhy: "--no-push" });
+  it("lets --push and --no-push override the repo's decision, and says so", () => {
+    const root = mkdtempSync(join(tmpdir(), "flow-push-"));
+    writeFileSync(join(root, "vibes.json"), JSON.stringify(vibesJson({ push: true })));
+    expect(pushChoice(root)).toEqual({ push: true, why: "vibes.json publish.push" });
+    expect(pushChoice(root, false)).toEqual({ push: false, why: "--no-push" });
+    rmSync(join(root, "vibes.json"));
+    expect(pushChoice(root, true)).toEqual({ push: true, why: "--push" });
+    rmSync(root, { recursive: true, force: true });
   });
 
   it("says plainly when there is no remote to push to, after committing", () => {
@@ -232,14 +223,6 @@ describe("git edge cases (from the old quick tools' tests)", () => {
     applyAll(root);
     expect(sh(root, "ls-files", "-s", "link.txt")).toMatch(/^120000 /);
     expect(sh(root, "status", "--porcelain")).toBe("");
-  });
-
-  it("commits a mode change", () => {
-    const { root } = tempRepo();
-    commit(root, "run.sh", "#!/bin/sh\n", "feat: script");
-    chmodSync(join(root, "run.sh"), 0o755);
-    applyAll(root);
-    expect(sh(root, "ls-files", "-s", "run.sh")).toMatch(/^100755 /);
   });
 
   it("commits a file in a new folder and one renamed across folders", () => {

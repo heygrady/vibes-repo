@@ -20,13 +20,21 @@ export interface CeremonyRecord {
   readonly next?: { readonly name: string; readonly what: string };
 }
 
+/** The record's file per checkout: its git dir does not move, so ask git once, not per read. */
+const recordPaths = new Map<string, string>();
+
 /** Inside the git dir: never committed, never dirty, shared by every worktree-less agent. */
 function recordPath(root: string): string {
-  return resolve(
-    root,
-    tryGit(root, ["rev-parse", "--git-path", "vibes-flow-ceremony.json"]) ??
-      ".git/vibes-flow-ceremony.json",
-  );
+  let path = recordPaths.get(root);
+  if (path === undefined) {
+    path = resolve(
+      root,
+      tryGit(root, ["rev-parse", "--git-path", "vibes-flow-ceremony.json"]) ??
+        ".git/vibes-flow-ceremony.json",
+    );
+    recordPaths.set(root, path);
+  }
+  return path;
 }
 
 export function readRecord(root: string): CeremonyRecord | undefined {

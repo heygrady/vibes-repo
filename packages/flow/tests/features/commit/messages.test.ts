@@ -1,10 +1,14 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { main } from "../../../src/cli.ts";
 import { messageProblems, withMessages } from "../../../src/features/commit/messages.ts";
 import { makePlan } from "../../../src/features/commit/plan.ts";
 import { sh, tempRepo, write } from "../../fixtures.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 /** A repo with a workspace and a devnotes change: two groups. */
 function twoGroups() {

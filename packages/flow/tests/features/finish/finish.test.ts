@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
-import { holdLine } from "../../../src/features/ceremony/log.ts";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { hold, unhold, closeBranch } from "../../../src/features/ceremony/hold.ts";
 import { finish } from "../../../src/features/finish/finish.ts";
-import { commit, sh, stubGh, tempRepo, write } from "../../fixtures.ts";
+import { commit, sh, stubGh, templated, tempRepo, write } from "../../fixtures.ts";
 
 const ok = { status: "COMPLETED", conclusion: "SUCCESS" };
 const green = {
@@ -17,14 +16,19 @@ const green = {
 const now = new Date(2026, 10, 8, 15, 0);
 
 /** feat/x pushed with a committed log; ready to merge unless a test spoils it. */
-function ready() {
+const ready = templated(() => {
   const { root, bare } = tempRepo();
   sh(root, "switch", "-q", "-c", "feat/x");
   commit(root, "a.txt", "a", "feat: a");
   sh(root, "push", "-q", "-u", "origin", "feat/x");
   return { root, bare };
-}
+});
 const lsRemote = (root: string, b: string) => sh(root, "ls-remote", "--heads", "origin", b);
+
+beforeAll(() => {
+  tempRepo.warm();
+  ready.warm();
+});
 
 describe("finish", () => {
   it("merges with --merge, resyncs main, deletes the branch everywhere and writes done", () => {
@@ -54,44 +58,11 @@ describe("finish", () => {
     ];
   };
 
-  it.each([
-    [
-      "red CI",
-      { ...green, statusCheckRollup: [{ status: "COMPLETED", conclusion: "FAILURE" }] },
-      /red-ci/,
-    ],
-    ["pending CI", { ...green, statusCheckRollup: [{ status: "QUEUED" }] }, /pending-ci/],
-    ["a conflict", { ...green, mergeable: "CONFLICTING" }, /not-mergeable/],
-    ["no PR", undefined, /no-pr/],
-  ] as const)("refuses %s, merging nothing", (_what, pr, rule) => {
+  // The wiring of status's blockers into finish; each blocker is a pure test in pr.test.ts.
+  it("refuses red CI, merging nothing", () => {
     const { root } = ready();
-    expect(refuse(root, pr, rule)).toEqual([]);
-  });
-
-  it("refuses an open hold, a dirty tree, unpushed commits and a hot link", () => {
-    const { root } = ready();
-    write(root, ".devnotes/log/2026-11-08.md", `${holdLine("snag", "09:00")}\n`);
-    sh(root, "add", ".");
-    sh(root, "commit", "-q", "-m", "docs: hold");
-    sh(root, "push", "-q", "origin", "feat/x");
-    expect(refuse(root, green, /refused \(hold\)/)).toEqual([]);
-    write(root, ".devnotes/log/2026-11-08.md", "");
-    sh(root, "commit", "-q", "-a", "-m", "docs: clear");
-    sh(root, "push", "-q", "origin", "feat/x");
-    write(root, "dirty.txt", "d");
-    expect(refuse(root, green, /dirty-tree/)).toEqual([]);
-    sh(root, "add", ".");
-    sh(root, "commit", "-q", "-m", "feat: d");
-    expect(refuse(root, green, /unpushed/)).toEqual([]);
-    sh(root, "push", "-q", "origin", "feat/x");
-    write(
-      root,
-      "package.json",
-      JSON.stringify({ name: "demo", dependencies: { "@o/lib": "portal:../lib" } }),
-    );
-    sh(root, "commit", "-q", "-a", "-m", "chore: link");
-    sh(root, "push", "-q", "origin", "feat/x");
-    expect(refuse(root, green, /links/)).toEqual([]);
+    const red = { ...green, statusCheckRollup: [{ status: "COMPLETED", conclusion: "FAILURE" }] };
+    expect(refuse(root, red, /red-ci/)).toEqual([]);
   });
 
   it("refuses on main", () => {

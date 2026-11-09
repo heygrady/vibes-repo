@@ -1,10 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { branchNameProblem } from "../../../src/features/branch/name.ts";
 import { openBranch } from "../../../src/features/branch/open.ts";
 import { commit, sh, tempRepo, write } from "../../fixtures.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 const now = new Date(2026, 10, 8, 14, 30);
 const log = (root: string) => join(root, ".devnotes/log/2026-11-08.md");
