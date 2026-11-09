@@ -28,7 +28,8 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
 1. **What the repo is**, in two to four lines, and its backup (a remote to push, or none).
 2. **How work moves:** tracks and tickets in `.devnotes/` (the board, a track's Now, the log), the
    `work-loop` skill for every task, the hot branch and repo jobs, the subagent policy (Haiku
-   commits, Sonnet board upkeep, delegated sweeps and doctors), `Diagnostics: on`.
+   commits, Sonnet board upkeep, delegated sweeps and doctors), and the opt-ins and opt-outs
+   the repo declares (`Diagnostics: on`, GitHub mode...; work-loop `references/choices.md`).
 3. **Skills:** a table of the linked skills, one line each saying what it is for, then the optional-skills line from the template
    (uncommon tasks have optional skills in `~/projects/vibes-repo/skills/`, not linked; catalog
    `skills/README.md`).
@@ -67,7 +68,7 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
 **Budget.** The root file stays under **150 lines** (aim for about 120), a nested one under
 **60**, lines wrapped at 100 columns. Past budget is a signal to move detail out, not to
 compress prose into fragments. `code-rules` warns past budget (rule `agents-md`). Tables count:
-the skills table alone is about 17 lines, so a repo near budget moves rules out, not the table.
+the skills table alone is about 20 lines, so a repo near budget moves rules out, not the table.
 
 **Writing.** Imperative and present tense; one fact per bullet; the reason in a clause beside a
 caution ("never re-OCR a finished source: tuning runs use new sources"). Bold the one phrase
