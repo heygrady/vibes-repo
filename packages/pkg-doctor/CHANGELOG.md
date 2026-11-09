@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.10.0 (2026-11-09)
+
+### Features
+
+- feat(pkg-doctor): folder-name rule; workspace folders are unique (60c174b)
+
 ## 0.9.0 (2026-11-09)
 
 ### Features
