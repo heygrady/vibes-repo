@@ -42,6 +42,14 @@ corpus on .archive`), and skips cleanly when that thing is absent (a model, data
 `.local/data/`, a mounted drive). A slow test whose comment names only a duration is the dumping
 ground: fix it or delete it.
 
+**CI fit is the filter.** A test that needs a heavy integration (an ML stack such as torch,
+transformers or spacy, a model download, a GPU), an external service or anything else that would
+be expensive or meaningless to run on a CI runner is not a fast test, and usually not a test at
+all: stub the boundary and test the plumbing, or keep it slow-tier with its stated need. CI never
+installs ML stacks or models; the type check lists such imports as allowed-unresolved, by module,
+with the reason (owner, 2026-11-08: "a good filter for tests generally"; changeable for a
+compelling reason).
+
 **Absent data.** A test that reads data a clone may not have must not run in the fast tier, which
 has to pass on any clone. Usually the fix is a small fixture; when the real data is the point, it
 is slow-tier and says so.
