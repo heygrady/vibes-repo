@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.7.0 (2026-11-09)
+
+### Features
+
+- feat(flow): commit groups: a skill's own scope, the skills package (d64a848)
+
 ## 0.6.0 (2026-11-09)
 
 ### Features
