@@ -9,7 +9,7 @@ import { groupChanges } from "../commit/groups.ts";
 export interface DirtyGroup {
   readonly id: string;
   readonly paths: readonly string[];
-  /** Open tickets (file names without `.md`) that mention a path, or are one; at most three. */
+  /** Open tickets (file names without `.md`) that claim a path (see `claims`); at most three. */
   readonly owners: readonly string[];
 }
 
@@ -43,10 +43,43 @@ export function carriedDoneLine(root: string): string | undefined {
     : undefined;
 }
 
+/** The path and its folders of two or more segments, most specific first. */
+function claimable(path: string): string[] {
+  const parts = path.split("/");
+  const out = [path];
+  for (let n = parts.length - 1; n >= 2; n--) out.push(parts.slice(0, n).join("/"));
+  return out;
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The open tickets that claim `path`: the ticket file itself, else the tickets naming the most
+ * specific of the path or its folders (`packages/flow` claims `packages/flow/src/x.ts` unless a
+ * ticket names the file or a deeper folder). A name counts only as a whole path, not a prefix
+ * (`packages/ab` is not `packages/a`).
+ */
+function claims(path: string, tickets: readonly Ticket[]): string[] {
+  const own = tickets.find((t) => t.path === path);
+  if (own) return [own.name];
+  for (const target of claimable(path)) {
+    const re = new RegExp(`(^|[^\\w./-])${escape(target)}(?![\\w-]|[./]\\w)`);
+    const named = tickets.filter((t) => re.test(t.text)).map((t) => t.name);
+    if (named.length > 0) return named;
+  }
+  return [];
+}
+
+interface Ticket {
+  readonly name: string;
+  readonly path: string;
+  readonly text: string;
+}
+
 /** The tree's dirty paths by commit group, each with its owners (the carried done line left out). */
 export function dirtyGroups(root: string): DirtyGroup[] {
   if (carriedDoneLine(root)) return [];
-  const tickets = existsSync(join(root, TICKETS))
+  const tickets: Ticket[] = existsSync(join(root, TICKETS))
     ? readdirSync(join(root, TICKETS))
         .filter((f) => f.endsWith(".md"))
         .map((f) => ({
@@ -58,10 +91,7 @@ export function dirtyGroups(root: string): DirtyGroup[] {
   return groupChanges(root, changedFiles(root)).map((g) => ({
     id: g.id,
     paths: g.paths,
-    owners: tickets
-      .filter((t) => g.paths.some((p) => p === t.path || t.text.includes(p)))
-      .map((t) => t.name)
-      .slice(0, 3),
+    owners: [...new Set(g.paths.flatMap((p) => claims(p, tickets)))].slice(0, 3),
   }));
 }
 

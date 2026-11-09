@@ -16,7 +16,7 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 | `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in |
 | `finish [--json]`                             | 4 (done) | The scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`) |
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
-| `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge                  |
+| `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge. `unhold` takes the snag text or an unambiguous start of it (case ignored) and writes the full text; none or several matching is `no-hold` with the open holds listed |
 | `ceremony [--next <type>/<slug> "<what>"]`    | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, opens the PR from the template, waits for CI, merges when green with no hold, deletes the branch locally and on origin and verifies it, switches to `main` and pulls, runs publish's release, cuts the next branch and relinks, writes the done and BRANCH OPEN lines. Resumable from the step it stopped at |
 
 Built: all of them. Every step prints what
@@ -39,7 +39,9 @@ message and a fix; `status` already lists the ones a merge would hit.
 5. **Never switch, stash, reset or force-push.** `branch` on a feature branch joins it.
 6. **A dirty tree or unpushed commits** stop a ceremony (`dirty-tree`, `unpushed`); `on-main`
    and `no-pr` say where the work should be. `dirty-tree` names each dirty path by commit group and
-   the open tickets that mention it (`unclaimed` when none does), so the right agent commits it.
+   the open tickets that claim it (`unclaimed` when none does), so the right agent commits it. A
+   ticket claims a path by naming it, or a folder above it of two or more segments
+   (`packages/flow`); the most specific claim wins, and a ticket file claims itself.
 7. **No LLM in the tool.** Commit messages, PR text beyond the template and snags are the agent's
    judgment; everything between is one command.
 
@@ -103,7 +105,7 @@ a merge, rebase or cherry-pick in progress (`mid-merge`), then does one `git com
 -- <paths>` per group (hooks run), drops paths that have no changes left, reports changed paths the
 plan did not know, and pushes HEAD with `--follow-tags` when the repo opts in: `vibes.json`
 `publish.push: true` or GitHub mode (`publish.prs: true`), unless `publish.remote: "none"` or
-`publish.push: false`; no `vibes.json`, no push. `--push` pushes anyway, `--no-push` skips; no `origin` is an error after
+`publish.push: false`; no `vibes.json`, no push. `--push` pushes anyway, `--no-push` skips; the last line says which decided (`pushed HEAD with tags (vibes.json publish.prs (GitHub mode))`, `not pushed (no vibes.json)`, `--push`, `--no-push`); no `origin` is an error after
 the commits. A case-only rename on a case-insensitive checkout commits plainly when nothing
 outside the group is staged.
 

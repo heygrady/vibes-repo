@@ -33,6 +33,36 @@ describe("dirty paths and their owners", () => {
   });
 });
 
+describe("folder claims", () => {
+  it("lets a ticket naming a folder claim the files under it; the most specific claim wins", () => {
+    const { root } = tempRepo();
+    for (const [name, text] of [
+      ["261109-a-folder", "Work in `packages/a` and `packages`."],
+      ["261109-a-file", "Fix packages/a/src/x.ts first."],
+      ["261109-ab", "Only packages/ab."],
+    ])
+      commit(
+        root,
+        `.devnotes/tickets/open/${name}.md`,
+        `---\ntitle: t\n---\n\n${text}\n`,
+        "docs: t",
+      );
+    write(root, "packages/a/package.json", `{ "name": "@d/a", "version": "0.0.0" }\n`);
+    write(root, "packages/ab/package.json", `{ "name": "@d/ab", "version": "0.0.0" }\n`);
+    sh(root, "add", ".");
+    sh(root, "commit", "-q", "-m", "chore: workspaces");
+    write(root, "packages/a/src/x.ts", "x");
+    write(root, "packages/a/src/y.ts", "y");
+    write(root, "packages/ab/z.ts", "z");
+    write(root, "packages/c.txt", "c");
+    expect(dirtyGroups(root).map((g) => [g.id, g.owners])).toEqual([
+      ["packages/a", ["261109-a-file", "261109-a-folder"]],
+      ["packages/ab", ["261109-ab"]],
+      ["repo", []],
+    ]);
+  });
+});
+
 describe("the done line carried on main", () => {
   it("is expected, not dirt: status says so and counts nothing dirty", () => {
     const { root } = tempRepo();

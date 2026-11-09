@@ -120,21 +120,33 @@ describe("apply", () => {
     });
   });
 
-  it("pushes only when the repo opts in: publish.push true or GitHub mode, not a bare remote", () => {
-    for (const [publish, pushes] of [
-      [undefined, false],
-      [{}, false],
-      [{ prs: true }, true],
-      [{ push: true, remote: "none" }, false],
-      [{ prs: true, push: false }, false],
+  it("pushes only when the repo opts in, and says why it pushed or not", () => {
+    for (const [publish, pushes, why] of [
+      [undefined, false, "no vibes.json"],
+      [{}, false, "vibes.json sets neither publish.push nor publish.prs"],
+      [{ prs: true }, true, "vibes.json publish.prs (GitHub mode)"],
+      [{ push: true }, true, "vibes.json publish.push"],
+      [{ push: true, remote: "none" }, false, 'vibes.json publish.remote "none"'],
+      [{ prs: true, push: false }, false, "vibes.json publish.push false"],
     ] as const) {
       const { root, bare } = tempRepo();
       if (publish) optIn(root, publish);
       write(root, "a.txt", "a");
       const r = applyPlan(root, messaged(makePlan(root, { gates: false })));
-      expect({ publish, pushed: r.pushed }).toEqual({ publish, pushed: pushes });
+      expect({ publish, pushed: r.pushed, why: r.pushWhy }).toEqual({
+        publish,
+        pushed: pushes,
+        why,
+      });
       expect(sh(root, "rev-parse", "HEAD") === sh(bare, "rev-parse", "main")).toBe(pushes);
     }
+    const { root } = tempRepo();
+    write(root, "a.txt", "a");
+    const forced = applyPlan(root, messaged(makePlan(root, { gates: false })), { push: true });
+    expect(forced).toMatchObject({ pushed: true, pushWhy: "--push" });
+    write(root, "b.txt", "b");
+    const held = applyPlan(root, messaged(makePlan(root, { gates: false })), { push: false });
+    expect(held).toMatchObject({ pushed: false, pushWhy: "--no-push" });
   });
 
   it("says plainly when there is no remote to push to, after committing", () => {
