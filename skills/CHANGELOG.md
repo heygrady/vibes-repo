@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.6.0 (2026-11-09)
+
+### Features
+
+- feat(work-loop): jobs reap what they spawn; finish kills repo orphans (10f847b)
+- feat(repo-create): new and adopting repos link the operator primer (b68fc00)
+- feat(agents-doctor): template points humans at the operator primer (65a9376)
+
 ## 0.5.0 (2026-11-09)
 
 ### Features
