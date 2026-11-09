@@ -1,6 +1,7 @@
 import { applyVersions, planVersions, releaseAfterMerge } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, dirtyCount, git, tryGit } from "../../git.ts";
+import { currentBranch, git, tryGit } from "../../git.ts";
+import { dirtyGroups, formatDirty } from "../finish/dirty.ts";
 import { openBranch } from "../branch/open.ts";
 import { finish } from "../finish/finish.ts";
 import { createPr } from "../finish/create-pr.ts";
@@ -22,7 +23,7 @@ export interface CeremonyOptions {
   /** Runs `yarn check`, `yarn test` and the pin installs; tests inject a stub. */
   readonly shell?: Shell;
   readonly wait?: WaitOptions;
-  /** Version what the changesets compute (default true); false is `--no-version`. */
+  /** Version what the changesets compute (default true); false is `--skip-version`. */
   readonly version?: boolean;
 }
 
@@ -75,7 +76,12 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   };
   const todo = (step: string) => !record!.done.includes(step);
 
+  // Every refusal that needs no network comes before anything is written or committed, on a
+  // resume too (until the merge: after it the tree is main's, with the carried done line).
+  if (todo("finish")) refuseDirty(root);
   if (todo("announce")) {
+    const holds = openState(readEvents(root)).holds;
+    if (holds.length > 0) throw new RefusalError(["hold"], holds.map((h) => h.text).join("; "));
     if (!ceremonyOpen(openState(readEvents(root)), branch)) {
       appendLine(root, ceremonyLine(branch, clockOf(now), 15), now);
       const rel = `${LOG_DIR}/${dayOf(now)}.md`;
@@ -94,8 +100,7 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   }
 
   if (todo("clean")) {
-    if (dirtyCount(root) > 0)
-      throw new RefusalError(["dirty-tree"], "commit with `vibes-flow commit --plan`, then rerun");
+    refuseDirty(root);
     save({}, "clean");
   }
 
@@ -136,7 +141,7 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     if (plan.length === 0) say("version: nothing pending");
     else if (o.version === false)
       say(
-        `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --no-version to version them)`,
+        `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --skip-version to version them)`,
       );
     else for (const line of applyVersions(root, plan)) say(`version: ${line}`);
     save({}, "version");
@@ -210,3 +215,13 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
 }
 
 export { STEPS };
+
+/** `dirty-tree`, naming each dirty path by group and the open ticket that mentions it. */
+function refuseDirty(root: string): void {
+  const dirty = dirtyGroups(root);
+  if (dirty.length > 0)
+    throw new RefusalError(
+      ["dirty-tree"],
+      `commit with \`vibes-flow commit --plan\`, then rerun:\n${formatDirty(dirty).join("\n")}`,
+    );
+}

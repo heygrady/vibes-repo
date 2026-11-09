@@ -6,12 +6,22 @@ import { blockers, type FlowFacts, nextStep } from "./features/finish/next-step.
 import { readPr, type PrFacts } from "./features/finish/pr.ts";
 import { staleBranches, type StaleBranch } from "./features/finish/stale.ts";
 import type { Refusal } from "./features/finish/refusals.ts";
-import { aheadOfMain, currentBranch, dirtyCount, hasUpstream, unpushedCount } from "./git.ts";
+import {
+  carriedDoneLine,
+  type DirtyGroup,
+  dirtyGroups,
+  formatDirty,
+} from "./features/finish/dirty.ts";
+import { aheadOfMain, currentBranch, hasUpstream, unpushedCount } from "./git.ts";
 
 export interface StatusReport {
   readonly branch: string | null;
   readonly upstream: boolean;
   readonly dirty: number;
+  /** The dirty paths by commit group, with the open tickets that name them. */
+  readonly dirtyPaths: readonly DirtyGroup[];
+  /** On main: the day file carrying only the done line (expected; the next branch carries it). */
+  readonly carried: string | null;
   readonly unpushed: number;
   readonly openBranches: readonly LogEvent[];
   readonly openCeremonies: readonly LogEvent[];
@@ -41,9 +51,10 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const reusedBranch = pr.state === "merged" && (ahead ?? 0) > 0;
   const all = crossRepoLinks(root);
   const linked = all.filter((l) => l.state === "linked");
+  const dirtyPaths = dirtyGroups(root);
   const facts: FlowFacts = {
     branch,
-    dirty: dirtyCount(root),
+    dirty: dirtyPaths.reduce((n, g) => n + g.paths.length, 0),
     unpushed: unpushedCount(root),
     pr,
     reusedBranch,
@@ -55,6 +66,8 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     branch: branch ?? null,
     upstream: hasUpstream(root),
     dirty: facts.dirty,
+    dirtyPaths,
+    carried: carriedDoneLine(root) ?? null,
     unpushed: facts.unpushed,
     openBranches: log.branches,
     openCeremonies: log.ceremonies,
@@ -75,7 +88,12 @@ export function formatStatus(r: StatusReport): string[] {
   const lines = [
     `branch: ${r.branch ?? "(detached)"}${r.branch && !r.upstream ? " (no upstream)" : ""}`,
     `tree: ${r.dirty} dirty, ${r.unpushed} unpushed`,
+    ...formatDirty(r.dirtyPaths).map((l) => `dirty: ${l}`),
   ];
+  if (r.carried)
+    lines.push(
+      `carried: ${r.carried}: the RELEASE CEREMONY done line (expected; the next vibes-flow branch carries it)`,
+    );
   const open = [
     ...r.openBranches.map((e) => `BRANCH OPEN ${e.text} (${where(e)})`),
     ...r.openCeremonies.map((e) => `RELEASE CEREMONY ${e.text} (${where(e)})`),

@@ -83,4 +83,41 @@ describe("the command line", () => {
       process.chdir(here);
     }
   });
+
+  it("gives every flag its own help line (no gunshi `no-` key borrowing another's)", async () => {
+    for (const cmd of [
+      "branch",
+      "ceremony",
+      "commit",
+      "finish",
+      "hold",
+      "log",
+      "status",
+      "unhold",
+    ]) {
+      const lines = (await run(cmd, "--help")).out.split("\n");
+      const borrowed = lines.filter(
+        (l) => /Display this version/.test(l) && !/--version\b/.test(l),
+      );
+      expect({ cmd, borrowed }).toEqual({ cmd, borrowed: [] });
+    }
+    const commit = (await run("commit", "--help")).out;
+    expect(commit).toMatch(/--push\s+With --apply: push/);
+    expect(commit).toMatch(/--no-push\s+Negatable of --push/);
+    const ceremony = (await run("ceremony", "--help")).out;
+    expect(ceremony).toMatch(/--skip-version\s+Skip the version step/);
+    expect(ceremony).not.toContain("--no-version");
+  });
+
+  it("still takes --no-version (hidden alias of --skip-version)", async () => {
+    const here = process.cwd();
+    process.chdir(tempRepo().root);
+    try {
+      // On main the ceremony refuses (exit 1), so the flag itself parsed (a usage error is 2).
+      expect((await run("ceremony", "--no-version")).code).toBe(1);
+      expect((await run("ceremony", "--skip-version")).code).toBe(1);
+    } finally {
+      process.chdir(here);
+    }
+  });
 });

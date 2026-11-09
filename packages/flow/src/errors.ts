@@ -17,5 +17,5 @@ export class RefusalError extends Error {
 
 /** A usage problem a command finds itself: exit 2 (gunshi's own handling takes an AggregateError). */
 export function usage(message: string): AggregateError {
-  return new AggregateError([new Error(message)]);
+  return new AggregateError([new Error(message)], message);
 }

@@ -6,6 +6,7 @@ import { git, tryGit } from "../../git.ts";
 import { realShell, type Shell, tail } from "../ceremony/shell.ts";
 import { changedFiles, refuseMidOperation } from "./changes.ts";
 import { type Group, groupChanges } from "./groups.ts";
+import { messageProblems } from "./messages.ts";
 
 export interface GateResult {
   readonly command: string;
@@ -69,20 +70,6 @@ function commitPaths(root: string, message: string, paths: readonly string[]): v
     if (staged.some((p) => !mine.has(p.toLowerCase()))) throw error;
     git(root, ["commit", "-q", "-m", message]);
   }
-}
-
-const HEADER =
-  /^(feat|fix|refactor|perf|test|docs|style|build|chore|ci|revert)(\([^)\s]+\))?!?: \S.{0,70}$/;
-
-/** What is wrong with the plan's messages, one line each; empty means it can be applied. */
-export function messageProblems(plan: CommitPlan): string[] {
-  return plan.groups.flatMap((g) => {
-    if (!g.message?.trim()) return [`${g.id}: no message`];
-    const header = g.message.split("\n")[0]!;
-    return HEADER.test(header)
-      ? []
-      : [`${g.id}: "${header}" is not a conventional header of at most 72 characters`];
-  });
 }
 
 export interface ApplyOptions {

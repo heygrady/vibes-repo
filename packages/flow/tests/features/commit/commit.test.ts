@@ -1,17 +1,11 @@
 import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  applyPlan,
-  makePlan,
-  messageProblems,
-  type CommitPlan,
-} from "../../../src/features/commit/plan.ts";
+import { applyPlan, makePlan, type CommitPlan } from "../../../src/features/commit/plan.ts";
+import { messageProblems } from "../../../src/features/commit/messages.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
 import { scopeOf } from "../../../src/features/commit/groups.ts";
 import { commit, sh, tempRepo, write } from "../../fixtures.ts";
-
-const green: Shell = () => ({ status: 0, output: "" });
 
 /** The plan with a message on every group, as the commit agent would write it. */
 function messaged(plan: CommitPlan, prefix = "chore"): CommitPlan {
@@ -238,7 +232,14 @@ describe("git edge cases (from the old quick tools' tests)", () => {
       head: "",
       gates: [],
       groups: [
-        { id: "repo", scope: "repo", type: "feat", paths: ["f.txt"], message: "feat(repo): x" },
+        {
+          id: "repo",
+          scope: "repo",
+          type: "feat",
+          stub: "feat(repo): ",
+          paths: ["f.txt"],
+          message: "feat(repo): x",
+        },
       ],
     };
     expect(() => applyPlan(root, fake, { push: false })).toThrow(/mid-merge/);

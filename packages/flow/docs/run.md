@@ -11,9 +11,9 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 
 | Command                                       | Pass | Does                                                                                          |
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
-| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty, PR state, links, next step |
+| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, the done line carried on `main` (expected, not dirt), PR state, links, next step |
 | `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN |
-| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages, then push HEAD `--follow-tags` when the repo opts in |
+| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in |
 | `finish [--json]`                             | 4 (done) | The scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`) |
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
 | `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge                  |
@@ -38,7 +38,8 @@ message and a fix; `status` already lists the ones a merge would hit.
    (`pkg-doctor`) before the merge and links again on the next branch.
 5. **Never switch, stash, reset or force-push.** `branch` on a feature branch joins it.
 6. **A dirty tree or unpushed commits** stop a ceremony (`dirty-tree`, `unpushed`); `on-main`
-   and `no-pr` say where the work should be.
+   and `no-pr` say where the work should be. `dirty-tree` names each dirty path by commit group and
+   the open tickets that mention it (`unclaimed` when none does), so the right agent commits it.
 7. **No LLM in the tool.** Commit messages, PR text beyond the template and snags are the agent's
    judgment; everything between is one command.
 
@@ -47,10 +48,16 @@ exits 1.
 
 ## The ceremony, step by step
 
-`vibes-flow ceremony [--no-version] [--next <type>/<slug> "<what>"]` runs these in order and records each one
+`vibes-flow ceremony [--skip-version] [--next <type>/<slug> "<what>"]` runs these in order and records each one
 that succeeds in `.git/vibes-flow-ceremony.json` (never committed). A refusal stops it with the
 record in place; fix the cause and run the same command again: it resumes at the step that
 stopped. A record for another branch is refused (`ceremony-state`), never overwritten.
+(`--no-version` still works, hidden: gunshi reads a `no-` key as the negation of its own
+`--version` and printed that flag's help for it.)
+
+Before anything is written, and again on every rerun until the merge, the refusals that need no
+network run first: a dirty tree (`dirty-tree`, with the paths) and, on a fresh start, an open
+hold (`hold`). A refused start leaves no announce commit and no record.
 
 1. **announce:** the RELEASE CEREMONY line, unless one is open for the branch; committed on its own.
 2. **clean:** a dirty tree is refused (`dirty-tree`); the fix is the commit flow.
@@ -59,7 +66,7 @@ stopped. A record for another branch is refused (`ceremony-state`), never overwr
    host) is pinned at the depending package's tag, so both resolve to one version. Only within one host repo: a tag is never handed across repos.
    Release first: a link whose host folder changed since its tag refuses (`pin-failed`, "Release <repo> first"); manifest link lines (`[tool.uv.sources]` path or git entries, `portal:` resolutions, version ranges) are not code, so the upstream's own pins and relinks never trigger it.
 4. **gate:** `yarn check`, then `yarn test`; either failing is `gate-failed` with the output's tail.
-5. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--no-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --no-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold.
+5. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--skip-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --skip-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold.
 6. **pr:** push the branch with tags; reuse the open PR or open one. The body is
    `.github/pull_request_template.md` with Summary (the BRANCH OPEN text), Changes (the
    commit subjects), Validation and Artifacts filled; the other sections keep the template's text.
@@ -71,7 +78,7 @@ stopped. A record for another branch is refused (`ceremony-state`), never overwr
    is bounded like the first-check wait (12 looks), then `ci-timeout`. `finish` and `status` read
    the PR the same way.
 8. **finish:** the command above. Its done line is written on `main` and left uncommitted
-   (main takes PRs only).
+   (main takes PRs only); `status` reports it as `carried:`, not as dirt.
 9. **release:** publish's tail for a merged PR (`releaseAfterMerge`): tag the version commits that
    rode in, push exactly those tags, run the registry step unless a tags workflow does. Each is a
    run or a stated no-op.
@@ -85,13 +92,18 @@ stopped. A record for another branch is refused (`ceremony-state`), never overwr
 `commit --plan` runs `yarn fmt`, `yarn check`, `yarn test` (red is reported in `gates`, not a
 stop), then prints JSON: `{ version, head, gates, groups }`. Groups are the workspace folders, then
 skills, kept changesets, `.devnotes` and the root (`repo`), each with a `scope`, a starting
-`type` and its `paths` (a rename lists both sides). The commit agent adds a `message` to each.
-`commit --apply <plan.json>` refuses a group without a conventional message (`plan-invalid`) and
+`type`, a header `stub` (`<type>(<scope>): `) and its `paths` (a rename lists both sides). The
+commit agent writes the messages on the command line, never in the file:
+`commit --apply <plan.json> --message <group>=<message>` (repeatable; `<group>` is the id, or the
+scope when only one group has it; an unknown one is a usage error naming the groups) and
+`--trailer "<text>"` (added after a blank line to every message that lacks it). `--check` checks
+every message (present, conventional, a header of at most 72 characters, naming the length) and
+commits nothing. `commit --apply <plan.json>` refuses a group without a conventional message (`plan-invalid`) and
 a merge, rebase or cherry-pick in progress (`mid-merge`), then does one `git commit -m <message>
 -- <paths>` per group (hooks run), drops paths that have no changes left, reports changed paths the
 plan did not know, and pushes HEAD with `--follow-tags` when the repo opts in: `vibes.json`
 `publish.push: true` or GitHub mode (`publish.prs: true`), unless `publish.remote: "none"` or
-`publish.push: false`; no `vibes.json`, no push. `--no-push` skips; no `origin` is an error after
+`publish.push: false`; no `vibes.json`, no push. `--push` pushes anyway, `--no-push` skips; no `origin` is an error after
 the commits. A case-only rename on a case-insensitive checkout commits plainly when nothing
 outside the group is staged.
 

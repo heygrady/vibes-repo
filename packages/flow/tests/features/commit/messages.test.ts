@@ -1,0 +1,117 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { main } from "../../../src/cli.ts";
+import { messageProblems, withMessages } from "../../../src/features/commit/messages.ts";
+import { makePlan } from "../../../src/features/commit/plan.ts";
+import { sh, tempRepo, write } from "../../fixtures.ts";
+
+/** A repo with a workspace and a devnotes change: two groups. */
+function twoGroups() {
+  const { root, bare } = tempRepo();
+  write(root, "packages/a/package.json", `{ "name": "@d/a", "version": "0.0.0" }\n`);
+  sh(root, "add", ".");
+  sh(root, "commit", "-q", "-m", "chore: workspace");
+  write(root, "packages/a/x.ts", "x");
+  write(root, ".devnotes/log/2026-11-09.md", "# 2026-11-09\n");
+  return { root, bare };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("messages without editing the plan", () => {
+  it("proposes a header stub per group from its type and scope", () => {
+    const { root } = twoGroups();
+    const plan = makePlan(root, { gates: false });
+    expect(plan.groups.map((g) => [g.id, g.stub])).toEqual([
+      ["packages/a", "feat(a): "],
+      ["devnotes", "docs(devnotes): "],
+    ]);
+  });
+
+  it("fills messages by group id or scope, and refuses an unknown group by name", () => {
+    const { root } = twoGroups();
+    const plan = withMessages(makePlan(root, { gates: false }), [
+      "packages/a=feat(a): add x",
+      "devnotes=docs(devnotes): log",
+    ]);
+    expect(plan.groups.map((g) => g.message)).toEqual(["feat(a): add x", "docs(devnotes): log"]);
+    expect(withMessages(plan, ["a=fix(a): by scope"]).groups[0]!.message).toBe("fix(a): by scope");
+    expect(() => withMessages(plan, ["nope=feat: x"])).toThrow(
+      /no group nope.*packages\/a, devnotes/,
+    );
+    expect(() => withMessages(plan, ["no equals sign"])).toThrow(/<group>=<message>/);
+  });
+
+  it("appends one trailer to every message, once", () => {
+    const { root } = twoGroups();
+    const trailer = "Committed-by: haiku (low), commit pass";
+    const plan = withMessages(
+      makePlan(root, { gates: false }),
+      ["a=feat(a): add x", `devnotes=docs(devnotes): log\n\n${trailer}`],
+      trailer,
+    );
+    expect(plan.groups.map((g) => g.message)).toEqual([
+      `feat(a): add x\n\n${trailer}`,
+      `docs(devnotes): log\n\n${trailer}`,
+    ]);
+  });
+
+  it("names the length of a header over 72 characters", () => {
+    const { root } = twoGroups();
+    const long = `feat(a): ${"x".repeat(70)}`;
+    const plan = withMessages(makePlan(root, { gates: false }), [`packages/a=${long}`]);
+    expect(messageProblems(plan)).toEqual([
+      `packages/a: "${long}" is 79 characters; a conventional header is at most 72`,
+      "devnotes: no message",
+    ]);
+  });
+});
+
+describe("commit --apply --message and --check", () => {
+  async function run(root: string, ...argv: string[]) {
+    const out: string[] = [];
+    const err: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => void out.push(a.join(" ")));
+    vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void err.push(a.join(" ")));
+    const here = process.cwd();
+    process.chdir(root);
+    try {
+      const code = await main(argv);
+      return { code, out: out.join("\n"), err: err.join("\n") };
+    } finally {
+      process.chdir(here);
+    }
+  }
+
+  it("checks the messages without committing, then applies them, no JSON edit", async () => {
+    const { root } = twoGroups();
+    const file = join(root, "..", `plan-${Date.now()}.json`);
+    writeFileSync(file, JSON.stringify(makePlan(root, { gates: false })));
+    const head = sh(root, "rev-parse", "HEAD");
+
+    const bad = await run(root, "commit", "--apply", file, "--check", "--message", "a=feat(a): x");
+    expect(bad.code).toBe(1);
+    expect(bad.err).toContain("devnotes: no message");
+
+    const msgs = [
+      "--message",
+      "a=feat(a): add x",
+      "--message",
+      "devnotes=docs(devnotes): log",
+      "--trailer",
+      "Committed-by: test (low), commit pass",
+    ];
+    const ok = await run(root, "commit", "--apply", file, "--check", ...msgs);
+    expect(ok).toMatchObject({ code: 0 });
+    expect(ok.out).toContain("ready: 2 groups");
+    expect(sh(root, "rev-parse", "HEAD")).toBe(head);
+
+    const applied = await run(root, "commit", "--apply", file, "--no-push", ...msgs);
+    expect(applied.code).toBe(0);
+    expect(sh(root, "log", "-2", "--format=%s")).toBe("docs(devnotes): log\nfeat(a): add x");
+    expect(sh(root, "log", "-1", "--format=%b")).toBe("Committed-by: test (low), commit pass");
+  });
+});

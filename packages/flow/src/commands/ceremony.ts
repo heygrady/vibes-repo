@@ -11,10 +11,13 @@ export default define({
       required: false,
       description: "With --next: what the next branch is for",
     },
-    "no-version": {
+    "skip-version": {
       type: "boolean",
       description: "Skip the version step (it versions what the changesets compute by default)",
     },
+    // The old spelling, kept working. Hidden: gunshi reads a `no-` key as the negation of
+    // `version` (its own --version flag) and would print that flag's help on this line.
+    "no-version": { type: "boolean", hidden: true },
     json: { type: "boolean", description: "Print the result as JSON, for programs" },
   },
   run: ({ values }) =>
@@ -25,7 +28,7 @@ export default define({
         );
       if (values.what && !values.next) throw usage("a description needs --next <type>/<slug>");
       const r = ceremony(root, {
-        version: !values["no-version"],
+        version: !(values["skip-version"] || values["no-version"]),
         next: values.next ? { name: values.next, what: String(values.what) } : undefined,
         say: values.json ? undefined : (l) => console.log(l),
       });
