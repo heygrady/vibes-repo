@@ -57,6 +57,11 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
   printing it: `curl -sI -H "Authorization: token $T" https://api.github.com/user | grep -i
   x-oauth-scopes` with `$T` read from `~/.yarnrc.yml`. A classic token's scopes can be widened
   on github.com/settings/tokens and its value stays the same, so nothing local changes.
+- **A uv git source from another private repo** (CI) needs git to authenticate to it: a git
+  `url.<base>.insteadOf` rewrite that puts a fine-grained token (`contents: read` on the host
+  repos) in the https URL, set in the job from a secret, plus the registry token above for TS.
+  Name every host repo the repo's links point at, or `uv sync` gets a 403 (tecmo to
+  football-scans).
 - `gh auth refresh -s <scope>` adds scopes to gh's own token only. It never fixes an npm 403.
 - Tokens are the owner's. Never write one into a repo file, a ticket, a log or a PR.
 
