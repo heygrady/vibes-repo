@@ -66,16 +66,15 @@ This skill is the policy and the workflow around them.
 - **Link a package with what it depends on in its repo** (TS: Yarn's `Workspace not found`
   trap). uv resolves a member's own workspace siblings for you.
 - **Pinning traps** (each failed a first pin):
-  - The consumer's `.yarnrc.yml` needs the `npmScopes` block and
-    `npmPreapprovedPackages: ["@heygrady/*"]` first, or Yarn's age gate quarantines our fresh
-    versions (pkg-doctor writes the scope block, not the preapproval; its `yarn-github-scope`
-    rule names both).
+  - The consumer's `.yarnrc.yml` block, preapproval included: toolchain
+    [references/sharing.md](../toolchain/references/sharing.md) (`yarn-github-scope` checks it).
   - A pinned Python package's `workspace = true` sibling (e.g. rig-core's match-core) cannot be
     resolved by a consumer, so pin both together: `pkg-doctor pin <each> --no-sync`, then one
     install. Pinning one at a time fails with "conflicting URLs" (uv) or "Workspace not found"
     (Yarn, tools still on a `portal:`).
-  - A caret on a 0.x version (`^0.1.0`) never reaches the next minor: bump a pinned tool with
-    `--tag` or `yarn up`, not by waiting.
+  - A caret on a 0.x version (`^0.1.0`) never reaches the next minor, and the lock holds
+    whatever was installed: nothing moves until a bump. `pkg-doctor links` marks a pin `behind:`
+    its host checkout's newest tag, and `pkg-doctor pin --latest` bumps every one that is.
 - **Unlinking is pinning**: `pkg-doctor pin <name>` puts the published form in the link's place,
   and refuses, leaving the link, when there is none yet (no tag, no remote, not set up to
   publish). Never `yarn unlink --all`: it also drops the standing links to vibes-repo's tools.
@@ -143,8 +142,10 @@ local.
   ticket as a question.
 
 vibes-repo's own tools (code-rules, pkg-doctor, git-hooks, publish, vibes-config) are the
-standing exception: linked into every hot-branch customer (`docs/adopting.md`), not listed by
-`pkg-doctor links`. A GitHub-mode customer pins them instead (above).
+standing exception: linked into every hot-branch customer (repo-create
+[references/adopting.md](../repo-create/references/adopting.md), 1a), not listed by
+`pkg-doctor links`. A GitHub-mode customer pins them instead (above); `links` lists a pinned
+one when it is behind.
 
 ## Tickets: one home per fact
 
