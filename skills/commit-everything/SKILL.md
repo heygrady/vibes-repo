@@ -36,7 +36,8 @@ steps of the happy path below are one command each, and only the messages are yo
    `yarn check` and `yarn test`, then prints the changed paths grouped by package, `.devnotes`,
    kept changesets, skills and the root, with a starting `type` and header `stub` for each. Red
    gates are listed in `gates` and do not stop it (red work is committed as it is; name it in
-   your report). A merge, rebase or cherry-pick in progress is refused.
+   your report). `slow` lists fast tests over a second: name them in your report too, as a
+   warning (test-doctor skill, Tiers). A merge, rebase or cherry-pick in progress is refused.
 2. Read the diff of each group and write its message on the command line, never in the JSON:
    `--message <group>=<message>` per group (the group's `id`, or its `scope` when only one
    group has it), starting from the group's `stub` (`feat(flow): `) with the summary from the
@@ -135,8 +136,8 @@ or cut it short.
   say what is still red in your report. The hooks do not block unless the repo opted in; if one
   does, fix and commit again.
 - **A hook says a gate went over its time budget:** the fast tests got slow. Speed up the slow
-  test (`test-tiers` skill; marking it slow needs a stated real need) if it is quick; otherwise
-  report it.
+  test (`test-doctor` skill, Tiers; marking it slow needs a stated real need) if it is quick;
+  otherwise report it.
 - **A commit came out grouped wrong** (two packages in one): leave it, say so in your report, and
   carry on, push included. That is within "good enough"; nobody rewrites it.
 - **`.git/index.lock` exists, or `cannot lock ref 'HEAD'`:** someone is mid-commit. Try again in
