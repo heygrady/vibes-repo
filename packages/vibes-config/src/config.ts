@@ -68,6 +68,16 @@ export interface VibesConfig {
   };
   readonly archive?: { readonly root: string; readonly target?: string; readonly docs?: string };
   readonly index?: { readonly models?: readonly ModelEntry[] };
+  readonly committed?: CommittedConfig;
+}
+
+/** What may be committed: the per-file limit and the repo's exemptions beyond the defaults. */
+export interface CommittedConfig {
+  /** MiB per tracked file; default 1. */
+  readonly maxMB?: number;
+  /** Repo-relative globs added to the default exemptions (lockfiles, `.yarn/releases`). */
+  readonly exempt?: readonly string[];
+  readonly docs?: string;
 }
 
 /** What reading found: the config, or why it is not usable; `missing` when there is no file. */
