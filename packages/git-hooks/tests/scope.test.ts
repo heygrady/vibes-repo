@@ -7,6 +7,7 @@ describe("scopeOf", () => {
     expect(scopeOf("tools/rented-gpu/x.py")).toBe("rented-gpu");
     expect(scopeOf(".devnotes/log/2026-11-06.md")).toBe("devnotes");
     expect(scopeOf("skills/work-loop/SKILL.md")).toBe("work-loop");
+    expect(scopeOf("skills/package.json")).toBe("skills");
     expect(scopeOf("package.json")).toBe("repo");
   });
 

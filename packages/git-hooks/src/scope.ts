@@ -3,7 +3,8 @@ export function scopeOf(path: string): string {
   const [top, name] = path.split("/");
   if ((top === "apps" || top === "packages" || top === "tools") && name) return name;
   if (top === ".devnotes") return "devnotes";
-  if (top === "skills" && name) return name;
+  // A skill's own scope; the skills package's files (package.json, README.md) are `skills`.
+  if (top === "skills" && name) return path.split("/").length > 2 ? name : "skills";
   return "repo";
 }
 
