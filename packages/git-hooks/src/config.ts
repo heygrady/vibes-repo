@@ -27,6 +27,12 @@ export interface HookConfig {
    * default in every repo; an explicit `[]` in `vibes-hooks.json` opts out.
    */
   readonly protectedBranches: readonly string[];
+  /**
+   * The commit-msg hook, an opt-in: `true` is the built-in conventional-header check (blocking),
+   * `{ "command": "yarn commitlint --edit" }` runs the repo's own linter on the message file.
+   * `false` (the default) installs no commit-msg hook.
+   */
+  readonly commitMsg: false | true | { readonly command: string };
 }
 
 /** The default branch is protected in every repo, `prs` or not (feature-branch ceremony is the baseline). */
@@ -68,6 +74,7 @@ export function loadConfig(root: string): HookConfig {
     block: false,
     skip: [String.raw`\.md$`, String.raw`^\.devnotes/`],
     protectedBranches: DEFAULT_PROTECTED,
+    commitMsg: false,
   };
   const path = join(root, "vibes-hooks.json");
   if (!existsSync(path)) return defaults;
