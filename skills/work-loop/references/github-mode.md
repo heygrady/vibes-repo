@@ -162,8 +162,8 @@ has it: `yarn test:slow`, `yarn build`, `yarn test:e2e`, each through a delegate
 
 ## Finish (step 6)
 
-Steps 1-4 (docs, test doctor, board upkeep, commit pass) run on the branch as usual. Then, in
-place of the local merge (5) and the backup push (7):
+Steps 1-5 (docs, test doctor, leftovers, board upkeep, commit pass) run on the branch as usual.
+Then, in place of the local merge (6) and the backup push (8):
 
 1. **Push and open the PR.** `yarn vibes-publish release` does it from a branch when
    `publish.prs` is on: push, open or reuse the PR, wait for its checks, merge, resync `main`,

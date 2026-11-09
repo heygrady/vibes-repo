@@ -29,7 +29,8 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
 2. **How work moves:** tracks and tickets in `.devnotes/` (the board, a track's Now, the log), the
    `work-loop` skill for every task, the hot branch and repo jobs, the subagent policy (Haiku
    commits, Sonnet board upkeep, delegated sweeps and doctors), and the opt-ins and opt-outs
-   the repo declares (`Diagnostics: on`, GitHub mode...; work-loop `references/choices.md`).
+   the repo declares (`Diagnostics: on`, GitHub mode...; work-loop `references/choices.md`),
+   and, for the humans, the operator's primer by its GitHub URL (the template's line).
 3. **Skills:** a table of the linked skills, one line each saying what it is for, then the optional-skills line from the template
    (uncommon tasks have optional skills in the skills package, not linked: `pkg-doctor skills
    --add <name>`; the catalog is the package's `README.md`).

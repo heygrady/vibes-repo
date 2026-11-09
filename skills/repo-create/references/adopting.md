@@ -102,7 +102,9 @@ then on post-commit keeps them (toolchain skill, Git hooks and versions; `publis
 Use the `agents-doctor` skill: it holds the policy (what the root `AGENTS.md` says and in which
 order, nested files, `CLAUDE.md` as `@AGENTS.md`, the line budget) and the template. Rename any
 root script that is off the command contract (toolchain skill, `references/commands.md`) in the
-same pass, everywhere it is named.
+same pass, everywhere it is named. The template's "Humans running a session" line points the
+people driving sessions at the operator's primer; a repo with a page of its own for that
+(its `docs/operating.md`) shrinks it to what is only true there and links the primer.
 
 ## 3. Devnotes
 

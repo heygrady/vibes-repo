@@ -21,7 +21,9 @@ to date as commits land. Publishing applies what is already there. The flow is t
 
 When there is something to hand to a consumer: a model, a corpus version, a package another
 repo pins. There is no schedule; the owner's word ("ready to release") is the moment. Not every
-finish publishes.
+finish publishes. Versions iterate only here and at a release ceremony, and a ceremony versions
+whatever its changesets compute, one package or six (owner, 2026-11-08: "Not a problem", about a
+ceremony versioning six packages).
 
 ## The happy path (local)
 

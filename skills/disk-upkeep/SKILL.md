@@ -153,6 +153,8 @@ Clean these as you finish, and when a warning names them:
   "uv is always blocked. use force. this has been done before").
 - **Time Machine local snapshots.** `tmutil thinlocalsnapshots / <bytes> 4` can free a lot, but
   it is the owner's call: suggest it, never run it.
+- **Processes.** Pools and servers a job left running hold memory, not disk; the orphan test and
+  the kill are in work-loop [references/processes.md](../work-loop/references/processes.md).
 - **A delete the harness refuses** (a permission layer such as Claude Code's auto mode may
   refuse deletes outside the repo, even of designated scratch): do not work around it. Put the
   exact command in the report for the owner to run.

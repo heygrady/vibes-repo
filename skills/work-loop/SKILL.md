@@ -96,9 +96,10 @@ job, and noted in the log. Your track and ticket are your branch.
 - **A long job writing a shared local store** (a SQLite database, a cache other jobs read) is a
   heavy-local job: log `- BUSY <store>: <what>, HH:MM, about N min.` and its done line, check for an
   open one before starting yours, and give writers a long busy timeout (minutes, not 30 s).
-- **Worktree** only for the exceptional change that cannot land in small green passes:
-  `git worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in
-  step 6.
+- **A job reaps what it spawns**: pools and servers stop on exit and on a signal (context
+  managers, process groups, `atexit`): [references/processes.md](references/processes.md).
+- **Worktree** only for the exceptional change that cannot land in small green passes: `git
+  worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in step 6.
 - **GitHub mode** (PR, CI, merge on green; opt-in: `vibes.json` `publish.prs` and a line in
   `AGENTS.md`) replaces the local merge and backup of the finish; nothing else changes:
   [references/github-mode.md](references/github-mode.md). Where `vibes-flow` is linked, it
@@ -157,24 +158,23 @@ and carry on with the recommended path.
    design goal the docs state; nothing slow, redundant or asserting nothing. Packages with slow
    tests get the slow gate, and apps you changed that have e2e tests get the e2e gate
    (`test-doctor` skill, Tiers), each through a delegate that reports a summary.
-3. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
+3. **Leftovers** (a default): stop what your session started, then kill this repo's orphans by
+   the orphan test, and log one line ([references/processes.md](references/processes.md)).
+4. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
    board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
    words), what surprised you, what is open.
-4. **Commit everything** (Haiku): "Use the commit-everything skill to get everything committed
+5. **Commit everything** (Haiku): "Use the commit-everything skill to get everything committed
    using atomic conventional commits by package". The whole tree, everyone's changes. With `vibes-flow` linked the skill
    runs `vibes-flow commit --plan` and `--apply` (the agent only writes the messages).
-5. **Worktree branch, if any.** In the main tree: `git merge --no-ff <type>/<slug>` (the merge
+6. **Worktree branch, if any.** In the main tree: `git merge --no-ff <type>/<slug>` (the merge
    commit keeps the atomic commits together), then `git worktree remove ../<repo>.<slug>` and
    `git branch -d <type>/<slug>`. If the merge refuses because of uncommitted files, run the
    commit pass first.
-6. **Publish, when the owner says something is ready to release** (a model, a corpus version, a
-   package another repo pins): the `publish` skill, after the commit pass (in GitHub mode with
-   `vibes-flow`, `yarn vibes-flow ceremony`, then `--merge` from the main session, does it). It
-   versions the packages from their changesets (one `chore(version)` commit and tag per package) and
-   releases them. Most finishes skip this; versions iterate only here and at a release ceremony,
-   which versions whatever its changesets compute (owner, 2026-11-08: "Not a problem", about a
-   ceremony versioning six packages).
-7. **Backup** (opt-in). `git push --follow-tags` only if the repo's `AGENTS.md` says it backs up
+7. **Publish, when the owner says something is ready to release** (a model, a corpus version, a
+   package another repo pins): the `publish` skill, after the commit pass; in GitHub mode with
+   `vibes-flow`, `yarn vibes-flow ceremony`, then `--merge` from the main session. Most finishes
+   skip this: versions iterate only here and at a release ceremony (`publish` skill, When).
+8. **Backup** (opt-in). `git push --follow-tags` only if the repo's `AGENTS.md` says it backs up
    to a remote. Links to other repos may ride on a hot branch; a repo with collaborators or
    GitHub workflows keeps them off `main` (`cross-repo` skill).
 

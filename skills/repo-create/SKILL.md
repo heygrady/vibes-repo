@@ -49,7 +49,11 @@ The report lists the lines that still name a dropped example or a removed script
    - check the backup line (a remote to push to, or none);
    - fix the listed lines: commands rows, the focused-test examples, the Toolchain notes for
      dropped apps;
-   - name the tracks in `.devnotes/` for the repo's own work.
+   - name the tracks in `.devnotes/` for the repo's own work;
+   - point the humans at the operator's primer: the template's "Humans running a session" line
+     (agents-doctor `references/template.md`), by its GitHub URL, which works on any machine with
+     access to vibes-repo. What is true only here (extra stop items, shared data, the other
+     humans) goes in a short `docs/operating.md`, linked from that line; nothing more.
    - **`vibes.json`**: set `kind` (it starts as `library`), `visibility` (private unless the
      owner says public), `publish`, and the environments the repo supports (toolchain
      `references/vibes-config.md`).
