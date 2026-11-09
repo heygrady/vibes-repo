@@ -5,7 +5,7 @@ import { git } from "./git.ts";
 /**
  * Links to another repo's checkout that `main` must not hold (a TS `portal:` or `link:` in the
  * root `resolutions`, a uv `path` source that leaves the repo). Each entry names the file and
- * the link. A PR branch with any is not ready: `pkg-doctor pin` them first (cross-repo skill).
+ * the link. A PR branch with any is not ready: `repo-doctor pin` them first (cross-repo skill).
  */
 export function linksToOtherRepos(root: string): string[] {
   const found: string[] = [];

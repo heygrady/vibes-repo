@@ -87,7 +87,7 @@ function localStage(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say) 
     const links = linksToOtherRepos(root);
     if (links.length > 0)
       throw new Error(
-        `main never holds a link to another repo; pin first (pkg-doctor pin, cross-repo skill):\n  ${links.join("\n  ")}`,
+        `main never holds a link to another repo; pin first (repo-doctor pin, cross-repo skill):\n  ${links.join("\n  ")}`,
       );
     say(`  branch: no-op: ${f.branch} goes through its PR (github)`);
   } else {
