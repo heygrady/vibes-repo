@@ -25,6 +25,7 @@ a line for a default it keeps.
 | A Python pin is a git source at the version tag | `vibes.json` `crossRepo.pin.backend: "index"` (not yet set up) | cross-repo |
 | No ML stacks, models or GPUs in the fast tier or CI | none; a test that needs them is slow-tier with its stated need, or an eval | test-doctor |
 | The operator owns the dev servers | none | toolchain `references/commands.md` |
+| A job reaps the processes it spawns; the finish kills this repo's orphans by the orphan test | `AGENTS.md` Rules names a process kept on purpose, or turns the sweep off | work-loop `references/processes.md` |
 | Approval by default, stopping only for the stop list | the repo's `AGENTS.md` adds stop-list items; a floor it sets (memory, a raised disk floor) is a limit, not a stop | work-loop |
 | CI secrets come from the Keychain (`repo-doctor gh secrets`) | none for a repo with CI secrets; a repo without CI has nothing to set | gh-repo |
 
@@ -32,7 +33,7 @@ a line for a default it keeps.
 
 | Opt-in | Declared in | Owner |
 | --- | --- | --- |
-| Pushing to a remote as a backup | the backup line in `AGENTS.md` (and `vibes.json` `publish.push`) | work-loop (6.7) |
+| Pushing to a remote as a backup | the backup line in `AGENTS.md` (and `vibes.json` `publish.push`) | work-loop (6.8) |
 | GitHub mode: PRs, CI, merge on green | `vibes.json` `publish.prs: true` and a line in `AGENTS.md`; the shared hot PR branch is that line's variant | work-loop `references/github-mode.md` |
 | CI | `.github/workflows/`; it runs the CI contract and nothing more | toolchain `references/commands.md` |
 | Versioning from changesets | `.changeset/config.json` | publish |
