@@ -36,6 +36,7 @@
     "build": "vp pack"
   },
   "dependencies": {
+    "@heygrady/repo-doctor": "workspace:*",
     "@heygrady/vibes-config": "workspace:*",
     "gunshi": "^0.37.3"
   },

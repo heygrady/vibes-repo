@@ -1,7 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-
-const ROOTS = ["apps", "packages", "tools"] as const;
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { findWorkspaceDirs } from "@heygrady/repo-doctor";
 
 /** A workspace with a version: a node package or a uv member. */
 export interface Versioned {
@@ -20,19 +19,15 @@ export interface Versioned {
 const NODE_VERSION = /("version"\s*:\s*")([^"]*)(")/;
 const PY_VERSION = /^(version\s*=\s*")([^"]*)(")/m;
 
-/** Every workspace under apps/, packages/ and tools/ whose manifest has a plain version. */
+/**
+ * Every workspace whose manifest has a plain version: the folders under apps/, packages/ and
+ * tools/, and any the root names by path (such as `skills`), as repo-doctor finds them.
+ */
 export function findPackages(root: string): Versioned[] {
-  const found: Versioned[] = [];
-  for (const top of ROOTS) {
-    if (!existsSync(join(root, top))) continue;
-    for (const folder of readdirSync(join(root, top)).toSorted()) {
-      const dir = `${top}/${folder}`;
-      if (folder.startsWith(".") || !statSync(join(root, dir)).isDirectory()) continue;
-      const pkg = readPackage(root, dir, folder);
-      if (pkg) found.push(pkg);
-    }
-  }
-  return found;
+  return findWorkspaceDirs(root).flatMap(({ dir }) => {
+    const pkg = readPackage(root, dir, basename(dir));
+    return pkg ? [pkg] : [];
+  });
 }
 
 function readPackage(root: string, dir: string, folder: string): Versioned | undefined {
