@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.5.1 (2026-11-09)
+
+### Fixes
+
+- fix(publish): link refusal names repo-doctor pin (47b2eb9)
+
 ## 0.5.0 (2026-11-09)
 
 ### Features
