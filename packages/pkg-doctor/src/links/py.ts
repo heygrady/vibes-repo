@@ -2,7 +2,14 @@ import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { externalSources, pyDeclared } from "../deps/declared.ts";
 import { normalize } from "../deps/py-dists.ts";
-import { formatArray, requirementName, section, stringArray } from "../toml.ts";
+import {
+  appendArrayItem,
+  formatArray,
+  removeArrayItems,
+  requirementName,
+  section,
+  stringArray,
+} from "../toml.ts";
 import { findWorkspaceDirs, readText } from "../workspaces.ts";
 import { field, uvSources } from "./find.ts";
 import { latestTag, noTagMessage, remoteUrl, tagExists, type Host } from "./host.ts";
@@ -15,9 +22,13 @@ export function setSource(toml: string, name: string, table: string): string {
   const sec = section(toml, "tool.uv.sources");
   if (!sec) return `${toml.trimEnd()}\n\n[tool.uv.sources]\n${line}\n`;
   const body = toml.slice(sec.start, sec.end);
-  const old = new RegExp(`^"?${name.replaceAll(".", "\\.")}"?\\s*=\\s*\\{[^}\\n]*\\}[ \\t]*$`, "m");
+  // A trailing comment on the old line stays with the new one.
+  const old = new RegExp(
+    `^"?${name.replaceAll(".", "\\.")}"?\\s*=\\s*\\{[^}\\n]*\\}([ \\t]*#.*)?[ \\t]*$`,
+    "m",
+  );
   const next = old.test(body)
-    ? body.replace(old, line)
+    ? body.replace(old, (_m, comment: string | undefined) => `${line}${comment ?? ""}`)
     : `${body.trimEnd()}\n${line}\n${sec.end < toml.length ? "\n" : ""}`;
   return toml.slice(0, sec.start) + next + toml.slice(sec.end);
 }
@@ -54,11 +65,7 @@ function addDependency(toml: string, name: string): string {
     if (!sec) return `[project]\n${formatArray("dependencies", [name])}\n\n${toml}`;
     return `${toml.slice(0, sec.end).trimEnd()}\n${formatArray("dependencies", [name])}\n\n${toml.slice(sec.end).trimStart()}`;
   }
-  return (
-    toml.slice(0, found.span.start) +
-    formatArray("dependencies", [...found.items, name]) +
-    toml.slice(found.span.end)
-  );
+  return appendArrayItem(toml, "dependencies", found, name);
 }
 
 /** The root's own line for `name` dropped: its non-workspace source, and a dependency that is not a member. */
@@ -77,11 +84,7 @@ function dropFromRoot(root: string, name: string): string[] {
   const deps = stringArray(toml, "project", "dependencies");
   const member = findWorkspaceDirs(root).some((d) => d.hasPyproject && d.name === name);
   if (deps && !member && deps.items.map(requirementName).includes(name)) {
-    const kept = deps.items.filter((d) => requirementName(d) !== name);
-    toml =
-      toml.slice(0, deps.span.start) +
-      formatArray("dependencies", kept) +
-      toml.slice(deps.span.end);
+    toml = removeArrayItems(toml, "dependencies", deps, (d) => requirementName(d) === name);
     lines.push(`pyproject.toml: dependencies - ${name} (the member declares it)`);
   }
   if (lines.length > 0) writeFileSync(join(root, ROOT), toml);
