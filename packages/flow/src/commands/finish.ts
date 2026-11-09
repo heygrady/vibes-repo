@@ -17,7 +17,7 @@ export default define({
           ["ceremony-state"],
           `a ceremony is open for ${record.branch}: merge with \`vibes-flow ceremony --merge\`, which also runs the release steps and --next`,
         );
-      const r = finish(root, { say: values.json ? undefined : (l) => console.log(l) });
+      const r = finish(root, { say: values.json ? undefined : (l) => console.error(l) });
       if (values.json) console.log(JSON.stringify(r));
       else
         console.log("next: you are on a fresh main; open the next branch with `vibes-flow branch`");

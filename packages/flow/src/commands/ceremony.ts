@@ -40,7 +40,7 @@ export default define({
       if (values.what && !values.next) throw usage("a description needs --next <type>/<slug>");
       if (values.merge && values.through) throw usage("give --merge or --through, not both");
       const mode: CeremonyMode = values.merge ? "merge" : values.through ? "through" : "checkpoint";
-      const say = values.json ? undefined : (l: string) => console.log(l);
+      const say = values.json ? undefined : (l: string) => console.error(l);
       let r;
       try {
         r = ceremony(root, {
@@ -56,7 +56,7 @@ export default define({
       }
       if (values.json) return console.log(JSON.stringify(r));
       const done = r.merged ? STEPS : (readRecord(root)?.done ?? []);
-      for (const line of progressLines(done, mode)) console.log(line);
+      for (const line of progressLines(done, mode)) console.error(line);
       console.log(
         r.merged
           ? `done: ${r.branch} merged as PR #${r.pr}${r.next ? `; now on ${r.next}` : ""}`
