@@ -104,8 +104,8 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   },
   "ceremony-state": {
     id: "ceremony-state",
-    message: "a ceremony is already in progress for another branch",
-    fix: "finish it from its branch, or delete .git/vibes-flow-ceremony.json if it was abandoned",
+    message: "the ceremony's record (.git/vibes-flow-ceremony.json) does not fit this run",
+    fix: "run the command the detail names; delete the record only if that ceremony was abandoned",
   },
   "plan-invalid": {
     id: "plan-invalid",

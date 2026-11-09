@@ -1,62 +1,10 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
 import { readRecord } from "../../../src/features/ceremony/resume.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
-import { commit, sh, stubGh, tempRepo, write } from "../../fixtures.ts";
-
-const now = new Date(2026, 10, 8, 16, 0);
-const ok = { status: "COMPLETED", conclusion: "SUCCESS" };
-const green = {
-  state: "OPEN",
-  number: 21,
-  url: "https://github.com/o/r/pull/21",
-  mergeable: "MERGEABLE",
-  statusCheckRollup: [ok],
-};
-const passing: Shell = () => ({ status: 0, output: "" });
-const fast = { pollSeconds: 0, polls: 3, emptyPolls: 0 };
-const logFile = (root: string) => join(root, ".devnotes/log/2026-11-08.md");
-
-const TEMPLATE =
-  "<!-- note -->\n\n## Summary\n\nWhat this does.\n\n## Changes\n\n- Area: what.\n\n## Validation\n\n- [ ] checks\n\n## Gates touched\n\nNone.\n\n## Artifacts and cross-repo links\n\nNone.\n";
-
-/** feat/x with a BRANCH OPEN line, a PR template, one feature commit, pushed. */
-function branchWork() {
-  const { root, bare } = tempRepo();
-  write(root, ".github/pull_request_template.md", TEMPLATE);
-  sh(root, "add", ".");
-  sh(root, "commit", "-q", "-m", "chore: template");
-  sh(root, "push", "-q", "origin", "main");
-  sh(root, "switch", "-q", "-c", "feat/x");
-  write(
-    root,
-    ".devnotes/log/2026-11-08.md",
-    "# 2026-11-08\n\n- BRANCH OPEN: feat/x, make the thing, 09:00; agents commit here, release ceremony announced before merge.\n",
-  );
-  sh(root, "add", ".");
-  sh(root, "commit", "-q", "-m", "docs(devnotes): open feat/x");
-  commit(root, "a.txt", "a", "feat(a): add the thing");
-  sh(root, "push", "-q", "-u", "origin", "feat/x");
-  return { root, bare };
-}
-
-const stub = (bare: string, extra: object = {}) =>
-  stubGh(undefined, { created: green, merge: { branch: "feat/x", bare }, ...extra });
-
-/** feat/x with a kept changeset that makes @d/a a pending minor bump. */
-function withPending() {
-  const w = branchWork();
-  write(w.root, "package.json", `{ "name": "demo", "private": true }\n`);
-  write(w.root, ".changeset/config.json", "{}\n");
-  write(w.root, "packages/a/package.json", `{ "name": "@d/a", "version": "0.1.0" }\n`);
-  sh(w.root, "add", ".");
-  sh(w.root, "commit", "-q", "-m", "chore: init a");
-  commit(w.root, "packages/a/x.ts", "x", "feat(a): add x");
-  sh(w.root, "push", "-q", "origin", "feat/x");
-  return w;
-}
+import { sh, write } from "../../fixtures.ts";
+import { branchWork, fast, green, logFile, now, passing, stub, withPending } from "./work.ts";
 
 describe("the version step", () => {
   it("skips with version: false (--skip-version) and says which packages are pending", () => {
@@ -101,6 +49,7 @@ describe("ceremony", () => {
       shell: passing,
       now,
       wait: fast,
+      mode: "through",
       say: (l) => said.push(l),
     });
     expect(r.steps).toEqual([
@@ -145,6 +94,7 @@ describe("ceremony", () => {
       shell: passing,
       now,
       wait: fast,
+      mode: "through",
       next: { name: "feat/y", what: "the next thing" },
     });
     expect(r.next).toBe("feat/y");
@@ -170,7 +120,7 @@ describe("ceremony", () => {
     expect(readRecord(root)?.done).toEqual(["announce", "clean", "pin"]);
     expect(gh.calls().filter((c) => c.startsWith("pr create"))).toEqual([]);
     broken = false;
-    const r = ceremony(root, { env: gh.env, shell, now, wait: fast });
+    const r = ceremony(root, { env: gh.env, shell, now, wait: fast, mode: "through" });
     expect(r.steps).toEqual(["gate", "version", "pr", "wait", "finish", "release", "next"]);
     expect(readFileSync(logFile(root), "utf8").match(/RELEASE CEREMONY: feat\/x/g)).toHaveLength(1);
   });
@@ -229,7 +179,7 @@ describe("ceremony", () => {
   it("refuses on main with no record, and a record from another branch", () => {
     const { root, bare } = branchWork();
     expect(() =>
-      ceremony(root, { env: stub(bare).env, shell: passing, now, wait: fast, next: undefined }),
+      ceremony(root, { env: stub(bare).env, shell: passing, now, wait: fast, mode: "through" }),
     ).not.toThrow();
     expect(() => ceremony(root, { shell: passing })).toThrow(/on-main/);
     const other = branchWork();

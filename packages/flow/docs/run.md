@@ -11,13 +11,13 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 
 | Command                                       | Pass | Does                                                                                          |
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
-| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, the done line carried on `main` (expected, not dirt), PR state, links, next step |
+| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, the done line carried on `main` (expected, not dirt), PR state, links, the open ceremony's check boxes, next step |
 | `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN |
 | `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in |
-| `finish [--json]`                             | 4 (done) | The scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`) |
+| `finish [--json]`                             | 4 (done) | The scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge`, which also runs the release steps and `--next` |
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
 | `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge. `unhold` takes the snag text or an unambiguous start of it (case ignored) and writes the full text; none or several matching is `no-hold` with the open holds listed |
-| `ceremony [--next <type>/<slug> "<what>"]`    | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, opens the PR from the template, waits for CI, merges when green with no hold, deletes the branch locally and on origin and verifies it, switches to `main` and pulls, runs publish's release, cuts the next branch and relinks, writes the done and BRANCH OPEN lines. Resumable from the step it stopped at |
+| `ceremony [--merge \| --through] [--next <type>/<slug> "<what>"]` | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, versions, opens the PR from the template, waits for CI, then stops at the ready-to-merge checkpoint (exit 0). `--merge`, from the session that holds the owner's approval: merges when green with no hold, deletes the branch locally and on origin and verifies it, switches to `main` and pulls, runs publish's release, cuts the next branch and relinks, writes the done and BRANCH OPEN lines. `--through` runs both halves in one go. Resumable from the step it stopped at |
 
 Built: all of them. Every step prints what
 it did and the next step.
@@ -50,10 +50,37 @@ exits 1.
 
 ## The ceremony, step by step
 
-`vibes-flow ceremony [--skip-version] [--next <type>/<slug> "<what>"]` runs these in order and records each one
-that succeeds in `.git/vibes-flow-ceremony.json` (never committed). A refusal stops it with the
-record in place; fix the cause and run the same command again: it resumes at the step that
-stopped. A record for another branch is refused (`ceremony-state`), never overwritten.
+`vibes-flow ceremony [--skip-version] [--next <type>/<slug> "<what>"]` runs steps 1-7 in order,
+then stops at the **ready-to-merge checkpoint** (exit 0): the PR is green and nothing is merged.
+`vibes-flow ceremony --merge` runs steps 8-10. It belongs to the session that holds the owner's
+approval: in an auto mode a subagent cannot inherit it (owner approved the split, 2026-11-09). A
+delegate may run the first half and report. `--merge` before the checkpoint is refused
+(`ceremony-state`). `--through` runs all ten in one go, for a person or a session that holds the
+approval itself. A `--next` given to the first half is kept for the merge.
+
+Each step that succeeds is recorded in `.git/vibes-flow-ceremony.json` (never committed). A
+refusal stops it with the record in place; fix the cause and run the same command again: it
+resumes at the step that stopped. A record for another branch is refused (`ceremony-state`),
+never overwritten.
+
+Every stop prints the progress as check boxes: the checkpoint and the end on stdout, a refusal
+or failure on stderr before its message, and `status` while a record is open. The first open
+step carries the command that goes on:
+
+```text
+[x] announce
+[x] clean
+[x] pin
+[x] gate
+[x] version
+[x] pr
+[x] wait
+--- ready to merge (the session that holds the owner's approval runs --merge)
+[ ] merge     <- next: yarn vibes-flow ceremony --merge
+[ ] release
+[ ] next
+ready to merge: PR #21 is green. Next, in the session that holds the owner's approval: yarn vibes-flow ceremony --merge
+```
 (`--no-version` still works, hidden: gunshi reads a `no-` key as the negation of its own
 `--version` and printed that flag's help for it.)
 

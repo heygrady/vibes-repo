@@ -9,6 +9,7 @@ import { readPr } from "../finish/pr.ts";
 import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
 import { appendLine, ceremonyLine, clockOf, LOG_DIR, dayOf, readEvents } from "./log.ts";
 import { hotLinks, pinAll, relinkAll } from "./pin.ts";
+import type { CeremonyMode } from "./progress.ts";
 import { prBody } from "./pr-body.ts";
 import { type CeremonyRecord, clearRecord, readRecord, writeRecord } from "./resume.ts";
 import { realShell, type Shell, tail } from "./shell.ts";
@@ -23,6 +24,8 @@ export interface CeremonyOptions {
   /** Runs `yarn check`, `yarn test` and the pin installs; tests inject a stub. */
   readonly shell?: Shell;
   readonly wait?: WaitOptions;
+  /** Where to stop: at the ready-to-merge checkpoint (default), from it (`merge`), or nowhere. */
+  readonly mode?: CeremonyMode;
   /** Version what the changesets compute (default true); false is `--skip-version`. */
   readonly version?: boolean;
 }
@@ -30,27 +33,18 @@ export interface CeremonyOptions {
 export interface CeremonyResult {
   readonly branch: string;
   readonly pr: number;
-  readonly mergeCommit: string;
+  /** False at the checkpoint: the PR is green and waits for `--merge`. */
+  readonly merged: boolean;
+  readonly checkpoint: boolean;
+  readonly mergeCommit?: string;
   /** The steps this run did, in order (a resumed run lists only the rest). */
   readonly steps: readonly string[];
   readonly next?: string;
 }
 
-const STEPS = [
-  "announce",
-  "clean",
-  "pin",
-  "gate",
-  "version",
-  "pr",
-  "wait",
-  "finish",
-  "release",
-  "next",
-] as const;
-
 /**
- * The release ceremony, whole (docs/run.md). Each step is recorded in `.git/vibes-flow-ceremony.json`
+ * The release ceremony (docs/run.md). By default it stops at the ready-to-merge checkpoint after
+ * the CI wait; `mode: "merge"` goes on from there, `"through"` runs every step. Each step is recorded in `.git/vibes-flow-ceremony.json`
  * when it succeeds; a refusal or failure stops with the record in place and a rerun resumes at the
  * step that stopped. A record from another branch is refused, never overwritten.
  */
@@ -59,12 +53,21 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   const shell = o.shell ?? realShell(o.env);
   const now = o.now ?? new Date();
   const here = currentBranch(root);
+  const mode = o.mode ?? "checkpoint";
   let record = readRecord(root);
+  if (mode === "merge" && !record?.done.includes("wait"))
+    throw new RefusalError(
+      ["ceremony-state"],
+      "not at its ready-to-merge checkpoint: run `vibes-flow ceremony` first; it stops there",
+    );
   if (!record) {
     if (here === undefined || here === "main") throw new RefusalError(["on-main"]);
     record = { branch: here, done: [], pinned: [], next: o.next };
   } else if (here !== undefined && here !== "main" && here !== record.branch) {
-    throw new RefusalError(["ceremony-state"], `${record.branch}, but the tree is on ${here}`);
+    throw new RefusalError(
+      ["ceremony-state"],
+      `a ceremony is open for ${record.branch}, but the tree is on ${here}: finish it from its branch`,
+    );
   }
   if (o.next && !record.next) record = { ...record, next: o.next };
   const branch = record.branch;
@@ -178,6 +181,10 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     save({ pr: pr.number }, "wait");
   }
 
+  // The checkpoint: the merge belongs to the session that holds the owner's approval.
+  if (mode === "checkpoint" && todo("finish"))
+    return { branch, pr: record.pr!, merged: false, checkpoint: true, steps };
+
   if (todo("finish")) {
     const r = finish(root, { env: o.env, now, say: (l) => say(`finish: ${l}`) });
     save({ pr: r.pr, mergeCommit: r.mergeCommit }, "finish");
@@ -209,12 +216,18 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     save({}, "next");
   }
 
-  const result = { branch, pr: record.pr!, mergeCommit: record.mergeCommit!, steps, next };
+  const result = {
+    branch,
+    pr: record.pr!,
+    merged: true,
+    checkpoint: false,
+    mergeCommit: record.mergeCommit,
+    steps,
+    next,
+  };
   clearRecord(root);
   return result;
 }
-
-export { STEPS };
 
 /** `dirty-tree`, naming each dirty path by group and the open ticket that mentions it. */
 function refuseDirty(root: string): void {
