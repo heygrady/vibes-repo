@@ -65,6 +65,17 @@ This skill is the policy and the workflow around them.
   (work-loop `references/github-mode.md`, Access for collaborators).
 - **Link a package with what it depends on in its repo** (TS: Yarn's `Workspace not found`
   trap). uv resolves a member's own workspace siblings for you.
+- **Pinning traps** (each failed a first pin):
+  - The consumer's `.yarnrc.yml` needs the `npmScopes` block and
+    `npmPreapprovedPackages: ["@heygrady/*"]` first, or Yarn's age gate quarantines our fresh
+    versions (pkg-doctor writes the scope block, not the preapproval; its `yarn-github-scope`
+    rule names both).
+  - A pinned Python package's `workspace = true` sibling (rig-core to match-core) cannot be
+    resolved by a consumer, so pin both together: `pkg-doctor pin <each> --no-sync`, then one
+    install. Pinning one at a time fails with "conflicting URLs" (uv) or "Workspace not found"
+    (Yarn, tools still on a `portal:`).
+  - A caret on a 0.x version (`^0.1.0`) never reaches the next minor: bump a pinned tool with
+    `--tag` or `yarn up`, not by waiting.
 - **Unlinking is pinning**: `pkg-doctor pin <name>` puts the published form in the link's place,
   and refuses, leaving the link, when there is none yet (no tag, no remote, not set up to
   publish). Never `yarn unlink --all`: it also drops the standing links to vibes-repo's tools.
@@ -141,10 +152,14 @@ standing exception: linked into every hot-branch customer (`docs/adopting.md`), 
   a pointer: a ticket or a line in its own ticket saying what it waits on, the other ticket's
   id and path (`~/projects/<repo>/.devnotes/tickets/open/<id>.md`; grep the id if it moved), and
   what it does when that lands (bump, unlink). It does not copy the spec.
-- **Working in the other repo** is allowed when your task needs it, on its terms: read its
-  `AGENTS.md` and its tracks' Now, add your line to its log, file or extend its ticket, and leave
-  in-flight work alone. A repo whose `AGENTS.md` restricts who writes there (tecmo's files are
-  tecmo's) gets a message instead (below).
+- **Our reach into a consumer repo is two things** (owner, 2026-11-09: we do not maintain those
+  repos, except to fix the integration for a newly launched feature): (a) a pointer ticket, or a
+  line on one of its existing tickets, plus a log line; (b) the integration work for a feature we
+  just launched (the bump, the link, the wiring it needs). A consumer that is off spec under a
+  changed skill fixes it itself: file it, do not do it, and do not triage for it (sorting its
+  tests file by file is its agent's job). On its terms: read its `AGENTS.md` and its tracks'
+  Now, leave in-flight work alone. A repo whose `AGENTS.md` restricts who writes there (tecmo's
+  files are tecmo's) gets a message instead (below).
 
 ## Ceremonies across repos
 
