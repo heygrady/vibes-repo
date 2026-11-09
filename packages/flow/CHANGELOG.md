@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.1.4 (2026-11-08)
+
+### Fixes
+
+- fix(flow): a resumed ceremony pins again at the newest tag and refuses early when the upstream is unreleased (9314b76)
+
 ## 0.1.3 (2026-11-08)
 
 ### Fixes
