@@ -12,6 +12,8 @@ export interface Group {
   readonly type: string;
   /** Paths for `git commit --`: new paths and, for renames, the old ones. */
   readonly paths: readonly string[];
+  /** The header's start, `<type>(<scope>): `: the agent adds what changed (`--message`). */
+  readonly stub: string;
   /** The agent's commit message; `--apply` refuses a plan where one is missing. */
   readonly message?: string;
 }
@@ -70,16 +72,14 @@ export function groupChanges(root: string, changes: readonly Change[]): Group[] 
             : 0;
   return [...byId]
     .toSorted(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([id, g]) => ({
-      id,
-      scope: g.scope,
-      type: g.changeset
+    .map(([id, g]) => {
+      const type = g.changeset
         ? "chore"
         : g.docsOnly
           ? "docs"
           : LOCKFILES.has(g.paths[0] ?? "")
             ? "chore"
-            : "feat",
-      paths: g.paths.toSorted(),
-    }));
+            : "feat";
+      return { id, scope: g.scope, type, stub: `${type}(${g.scope}): `, paths: g.paths.toSorted() };
+    });
 }

@@ -32,6 +32,7 @@ export {
 export { prBody } from "./features/ceremony/pr-body.ts";
 export { sameTags, hotLinks } from "./features/ceremony/pin.ts";
 export { waitForChecks } from "./features/finish/wait.ts";
-export { applyPlan, makePlan, messageProblems, type CommitPlan } from "./features/commit/plan.ts";
+export { applyPlan, makePlan, type CommitPlan } from "./features/commit/plan.ts";
+export { messageProblems, withMessages } from "./features/commit/messages.ts";
 export { groupChanges, scopeOf, type Group } from "./features/commit/groups.ts";
 export { changedFiles, midOperation } from "./features/commit/changes.ts";

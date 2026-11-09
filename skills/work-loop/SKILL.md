@@ -45,13 +45,13 @@ does it better. Hand it off with a short brief and keep going while it runs:
 | Commits                                | Haiku agent | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
 | Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`) |
 
-Each repo you touched gets its own commit pass, started from that repo's root. Put in the brief
-any fact the delegate cannot see in the files (a re-ingest you ran, a count): low-effort
-delegates do what the brief says. Use low effort for both. Run board upkeep before the commit
-pass when both are due, so the notes land in the commits. Trust the delegate: its commits are
-good enough as they are, so don't re-check or rewrite them; read its report for anything red or
-open. Small notes (one log line) you can just write. Ask a delegate for results as data files
-(TSV, JSON) and its summary in its report: harnesses may refuse a subagent writing a `.md`.
+Each repo you touched gets its own commit pass, from that repo's root. Put in the brief any fact
+the delegate cannot see in the files (a re-ingest you ran, a count): low-effort delegates do
+what the brief says; use low effort for both. Board upkeep goes before the commit pass, so the
+notes land in the commits. Trust the delegate: its commits are good as they are, so don't
+re-check or rewrite them; read its report for anything red or open. Small notes you can write. Ask a delegate for results as data files (TSV, JSON):
+harnesses may refuse a subagent writing a `.md`. **The merge is not delegated**: under an auto
+mode a delegate cannot inherit the owner's approval; the main session runs it (github-mode).
 
 ## 1. Ticket and log
 

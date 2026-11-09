@@ -59,7 +59,7 @@ function withPending() {
 }
 
 describe("the version step", () => {
-  it("skips with version: false (--no-version) and says which packages are pending", () => {
+  it("skips with version: false (--skip-version) and says which packages are pending", () => {
     const { root, bare } = withPending();
     const said: string[] = [];
     ceremony(root, {
@@ -71,7 +71,7 @@ describe("the version step", () => {
       say: (l) => said.push(l),
     });
     expect(said.find((l) => l.startsWith("version:"))).toBe(
-      "version: skipped (pending: @d/a minor; drop --no-version to version them)",
+      "version: skipped (pending: @d/a minor; drop --skip-version to version them)",
     );
     expect(sh(root, "log", "--format=%s", "main").includes("chore(version)")).toBe(false);
   });
@@ -205,14 +205,25 @@ describe("ceremony", () => {
     ).toThrow(/ci-timeout/);
   });
 
-  it("refuses a dirty tree at the clean step", () => {
+  it("refuses a dirty tree before the announce, and before a resume goes on", () => {
     const { root, bare } = branchWork();
     write(root, "dirty.txt", "x");
     sh(root, "add", "dirty.txt");
     expect(() => ceremony(root, { env: stub(bare).env, shell: passing, now, wait: fast })).toThrow(
       /dirty-tree/,
     );
-    expect(readRecord(root)?.done).toEqual(["announce"]);
+    expect(readRecord(root)).toBeUndefined();
+    sh(root, "stash", "-q");
+    const red: Shell = () => ({ status: 1, output: "red" });
+    expect(() => ceremony(root, { env: stub(bare).env, shell: red, now, wait: fast })).toThrow(
+      /gate-failed/,
+    );
+    sh(root, "stash", "pop", "-q");
+    const head = sh(root, "rev-parse", "HEAD");
+    expect(() => ceremony(root, { env: stub(bare).env, shell: passing, now, wait: fast })).toThrow(
+      /dirty-tree/,
+    );
+    expect(sh(root, "rev-parse", "HEAD")).toBe(head);
   });
 
   it("refuses on main with no record, and a record from another branch", () => {
@@ -222,10 +233,10 @@ describe("ceremony", () => {
     ).not.toThrow();
     expect(() => ceremony(root, { shell: passing })).toThrow(/on-main/);
     const other = branchWork();
-    write(other.root, "d.txt", "d");
+    const red: Shell = () => ({ status: 1, output: "red" });
     expect(() =>
-      ceremony(other.root, { env: stub(other.bare).env, shell: passing, now, wait: fast }),
-    ).toThrow(/dirty-tree/);
+      ceremony(other.root, { env: stub(other.bare).env, shell: red, now, wait: fast }),
+    ).toThrow(/gate-failed/);
     sh(other.root, "switch", "-q", "-c", "feat/z");
     expect(() => ceremony(other.root, { shell: passing })).toThrow(/ceremony-state/);
   });

@@ -64,7 +64,10 @@ comes from the template (toolchain `references/sharing.md`).
 these in one pass; each has its home in the skills:
 
 - `vibes-flow` linked or pinned (it runs branch, commit, finish and the release ceremony), and
-  `vibes.json` `publish.prs`;
+  `vibes.json` `publish.prs`. In Claude Code, an allow rule for `yarn vibes-flow ceremony` in
+  `.claude/settings.json` helps outside auto mode; in auto mode the main session runs the
+  ceremony, since a subagent cannot inherit the owner's approval (work-loop `references/github-mode.md`,
+  The release ceremony);
 - `vibes-hooks.json` `protectedBranches` and the pre-push hook (`yarn vibes-hooks install`);
 - CI (toolchain `references/commands.md`, The CI contract) and the `main` ruleset
   (`pkg-doctor gh protect`, `gh-repo` skill);
