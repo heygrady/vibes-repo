@@ -51,5 +51,5 @@ signal that would tip it), or keep.
    cross-repo customer, publishing, the pin), and the standing links into vibes-repo are
    re-pointed. A skill that moved is linked from its new repo.
 5. **Tell the customers.** A log line naming the behavior change, the skills catalog and
-   `docs/adopting.md` updated, and an `agents-doctor` pass on each customer whose skill links
+   repo-create's `references/adopting.md` updated, and an `agents-doctor` pass on each customer whose skill links
    or commands changed.
