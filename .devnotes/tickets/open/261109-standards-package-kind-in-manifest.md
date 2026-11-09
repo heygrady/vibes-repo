@@ -20,3 +20,4 @@ pyproject `[tool.vibes] kind = "py-cli"`. `new` writes it; a rule warns when it 
 ## Log
 
 - 2026-11-09: filed from the layer-model decision.
+- 2026-11-09: first kind in use. `skills` (vibes-repo's `skills/package.json`) is read by repo-doctor (`WorkspaceDir.kind`), and pkg-doctor keys `checkSkills` and the publish build check on it. `new`, the missing-kind warning and `fix` inference are still to do.

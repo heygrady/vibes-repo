@@ -47,7 +47,8 @@ export function checkPublish(
         "no publishConfig (GitHub Packages: access restricted, registry https://npm.pkg.github.com, built exports and bin)",
       ),
     );
-  if (!pkg.scripts?.build)
+  // A skills package ships its folders as they are: nothing to build.
+  if (!pkg.scripts?.build && w.kind !== "skills")
     out.push(warn("build", 'no "build" script: a library is built to dist ("build": "vp pack")'));
   return out;
 }

@@ -4,6 +4,21 @@ import { describe, expect, it } from "vite-plus/test";
 import { findPackages, syncChangesets } from "../src/index.ts";
 import { commit, read, sh, tempRepo, write } from "./fixtures.ts";
 
+describe("findPackages", () => {
+  it("finds a workspace the root names by path, such as skills/, with its folder as the tag", () => {
+    const root = tempRepo();
+    write(root, "package.json", JSON.stringify({ workspaces: ["packages/*", "skills"] }));
+    write(root, "skills/package.json", JSON.stringify({ name: "@demo/skills", version: "0.1.0" }));
+    expect(findPackages(root).find((p) => p.dir === "skills")).toMatchObject({
+      folder: "skills",
+      name: "@demo/skills",
+    });
+    const c = commit(root, "skills/work-loop/SKILL.md", "x", "feat(work-loop): x");
+    expect(syncChangesets(root, findPackages(root))).toContain(".changeset/skills.md");
+    expect(read(root, ".changeset/skills.md")).toContain(c.slice(0, 7));
+  });
+});
+
 describe("syncChangesets", () => {
   it("writes one changeset per package from its bumping commits", () => {
     const root = tempRepo();

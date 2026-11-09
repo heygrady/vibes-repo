@@ -10,6 +10,7 @@ import {
   checkPublish,
   checkPython,
   checkRegistration,
+  checkSkills,
   checkVibesConfig,
   checkYarnrc,
 } from "./rules/index.ts";
@@ -32,7 +33,8 @@ export function checkWorkspaces(
     ...checkRegistration(root, dirs),
     ...dirs.flatMap((w) => [
       ...checkPython(root, w),
-      ...checkNode(root, w, internal),
+      // A skills package is content: its own rule instead of the TS ones.
+      ...(w.kind === "skills" ? checkSkills(root, w) : checkNode(root, w, internal)),
       ...checkDeno(root, w),
       ...checkPublish(root, w, strategy),
     ]),

@@ -88,8 +88,13 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 - **Publishing a hot-branch repo's packages** (e.g. vibes-repo): `.github/workflows/publish.yml` on
   pushed `<folder>@<version>` tags or `gh workflow run publish.yml`, with `GITHUB_TOKEN`. The
   owner's Mac token stays read-only.
-- **A collaborator installing it:** read access to the owner repo, and their own classic
-  `read:packages` token in their `~/.yarnrc.yml`.
+- **A collaborator installing it:** access to the owner repo, and their own classic
+  `read:packages` token (the keychain section below). On a **user-owned repo there is no Read
+  role**: `PUT .../collaborators/<login> -f permission=pull` is refused ("Cannot assign ...
+  permission of read") and a collaborator gets write. Write is the only level there, and the
+  "main by PR only" ruleset (Protecting `main`, below) is what keeps it safe. Whether a
+  collaborator can read the private packages is provable only with their own token: they run
+  `yarn npm info @heygrady/pkg-doctor`; the owner's token cannot show it.
 
 ## Settings by mode
 

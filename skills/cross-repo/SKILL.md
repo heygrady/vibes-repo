@@ -23,6 +23,7 @@ after, `--no-sync` prints it instead):
 | `yarn pkg-doctor pin <name>` (or `unlink`) | the portal dropped; `^<version>` from GitHub Packages | a git source at the host's newest `<folder>@<version>` tag |
 | `yarn pkg-doctor pin <name> --tag <folder>@<version>` | that version | that tag: the bump |
 | `yarn pkg-doctor links` | linked and pinned packages from other repos, both languages | |
+| `yarn pkg-doctor skills [--add <name>]` | `.agents/skills/<name>` linked relatively into `@heygrady/vibes-repo-skills` (pinned like a tool): the core skills, plus `--add` optional ones; repairs absolute links | — |
 | `yarn pkg-doctor rename <folder>` (owner repo) | `@<owner>/<repo>-<folder>` everywhere in the repo | — (names stay) |
 
 What each writes and when it refuses: pkg-doctor `docs/links.md`. The config files, auth and

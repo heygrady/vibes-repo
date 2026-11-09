@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/repo-doctor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Repo-layer policy: workspace discovery, registration and the repo's own rules (repo-doctor)",
   "license": "UNLICENSED",
   "repository": {

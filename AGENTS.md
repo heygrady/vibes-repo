@@ -17,7 +17,8 @@ by linking its skills ([docs/adopting.md](docs/adopting.md)). This repo follows 
 ## Layout
 
 ```text
-skills/<name>/SKILL.md     the skills, each self-contained (references/ for detail)
+skills/<name>/SKILL.md     the skills, each self-contained (references/ for detail); skills/ is
+                           one package, @heygrady/vibes-repo-skills (catalog: skills/README.md)
 docs/                      principles and adoption, for people and for refining the skills
 .agents/skills/<name>      links to ../../skills/<name>, so agents here use the skills too
 .claude/skills             link to ../.agents/skills (Claude Code)
@@ -57,9 +58,10 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | `packages/repo-doctor` | The repo layer: what holds for the repo as a whole, below any one package: workspace discovery, manifest TOML, registration; gains pkg-doctor's repo-layer commands pass by pass (`repo-doctor`) | — |
 | `packages/flow`      | The workflow ceremonies: branch, commit, finish and release steps with the policy in code, state in the log's BRANCH OPEN / RELEASE CEREMONY / HOLD lines (`vibes-flow`) | pkg-doctor, repo-doctor |
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | publish |
-| `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | vibes-config |
+| `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | repo-doctor, vibes-config |
 | `packages/vibes-config` | The `vibes.json` contract: schema, reader, natural-homes check, environment classes, the explicit no-op helper | — |
 | `packages/vibes-config-py` | The Python twin: reading `vibes.json` and the no-op helper for Python commands | — |
+| `skills`             | The skills as one package, `@heygrady/vibes-repo-skills` (`"vibes": { "kind": "skills" }`); customers pin it and run `pkg-doctor skills` | — |
 
 Shared packages reach customers through `yarn link` as standing links (`docs/adopting.md`);
 other repos' packages follow the `cross-repo` skill.
@@ -69,11 +71,14 @@ other repos' packages follow the `cross-repo` skill.
 - **Skills are the product.** A rule lives in exactly one skill; others link to it. Customers read
   only the skills (through their links), so a skill may not depend on `docs/`.
 - **Keep skills short.** `SKILL.md` under 200 lines; detail in `references/`. The description says
-  when to use it, in words an agent will match.
+  when to use it, in words an agent will match. A trim to fit the budget that drops a rule or its
+  reason is a content change: move the detail to `references/` instead, or flag it. Put both this
+  and the end-to-end read in a delegate's brief for a skill edit (`docs/field-notes.md`, 2026-11-09).
 - **Practice what we preach.** Work here runs the work loop, ceremony delegated. What works and
   what does not goes in `docs/field-notes.md`, and a lesson that changes a skill says so.
 - **Trust the agent.** Skills lead with the happy path and give the reason beside each caution.
-- **Changing a skill changes every customer at once.** Note behavior changes in the log, and in
+- **Changing a skill changes every customer at its next pin** (`pkg-doctor pin --latest`; a
+  repo linking the checkout at once). Note behavior changes in the log, and in
   the ticket of any customer they affect (a pointer, not work in their tree: they fix their own
   repo). A change to the command contract or the workflow also means an `agents-doctor` pass on
   each customer.

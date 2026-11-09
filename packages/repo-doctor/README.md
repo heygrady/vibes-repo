@@ -11,8 +11,9 @@ yarn repo-doctor --help
 
 ## What's here
 
-- `src/workspaces.ts`: finding workspace folders (`findWorkspaceDirs`, `WorkspaceDir`) and reading
-  their files.
+- `src/workspaces.ts`: finding workspace folders (`findWorkspaceDirs`, `WorkspaceDir`): those under
+  apps/, packages/ and tools/, plus any the root `workspaces` names by plain path (`skills`), with
+  the kind a manifest records (`"vibes": { "kind": ... }`); and reading their files.
 - `src/toml.ts`: just enough TOML for workspace manifests: sections, string arrays, table keys,
   and array edits that keep comments.
 - `src/register.ts`: registering a workspace with uv (`registerPython`, `unregisterPython`,

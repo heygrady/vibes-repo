@@ -44,6 +44,7 @@ export const LAYERS = {
   "e2e-script": "package",
   "dependency-unused": "package",
   "dependency-undeclared": "package",
+  "skills-catalog": "package",
 } as const satisfies Record<string, "repo" | "package">;
 
 export type RuleId = keyof typeof LAYERS;

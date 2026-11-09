@@ -1,0 +1,41 @@
+# @heygrady/vibes-repo-skills
+
+## 0.1.0 (2026-11-09)
+
+### Features
+
+- feat(skills): publish the skills as @heygrady/vibes-repo-skills (3f29e85)
+- feat(skills): asset record, local-upkeep and archive-upkeep; disk-upkeep points at them (2d4c14f)
+- feat(flow): the ceremony versions by default; --no-version skips (3c66516)
+- feat(flow): make the ceremony's version step opt-in with --version (7ed1ffa)
+- feat(skills): features doctrine in code-organization, split-file and package-create (26d18b8)
+- feat(pkg-doctor): add the py-model-package template (53d885a)
+- feat(pkg-doctor): gh, a read-only doctor for the repo's GitHub side (4fc0062)
+- feat(gh-repo): add the gh-repo skill (edacf76)
+- feat(record-decision): add the record-decision skill (b8a6f0a)
+- feat(disk-upkeep): add the disk-upkeep skill (e8636c2)
+- feat(agy-jobs): add the agy-jobs skill (288b138)
+- feat(cross-repo): add the cross-repo skill (8fca128)
+- feat(repo-create): add repo-create skill (184c20e)
+- feat(agents-doctor): add the agents-doctor skill (0dafd7c)
+- feat(cli-feature): add the cli-feature skill (51dd9dd)
+- feat(publish): add vibes-publish, versions from conventional commits (a734459)
+- feat(test-tiers): add slow test tier as a gate with a skill (326660f)
+- feat(git-hooks): add commit hooks that format, check and test quietly (cd61b82)
+- feat(test-doctor): add skill for tests on policy with design goals (2325a6e)
+- feat(work-loop): triage red work by fixing, ticketing or alarming (a089d16)
+- feat(package-create): add skill for starting a new workspace (d1183bf)
+- feat(package-doctor): add skill for bringing a workspace on policy (105159b)
+- feat(split-file): add the skill for files past the line (6415366)
+- feat(board-upkeep): add the devnotes upkeep skill for sonnet agents (f5574d8)
+- feat(toolchain): add the vite+, yarn and uv monorepo toolchain skill (0a71378)
+- feat(code-organization): add domain ownership and file size rules (23059bb)
+- feat(commit-everything): add the commit-the-whole-tree finish skill (b65d38e)
+- feat(work-loop): add the ticket-to-report work loop skill (60bf534)
+
+### Fixes
+
+- fix(commit-everything): stop after one pass instead of polling (15954f5)
+- fix(board-upkeep): check ticket links and record owner questions (a079f80)
+- fix(commit-everything): name the repo's own check and test commands (d934525)
+- fix(work-loop): name the diagnostic report in delegate briefs (c19c41f)

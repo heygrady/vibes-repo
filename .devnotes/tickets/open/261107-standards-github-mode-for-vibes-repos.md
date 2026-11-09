@@ -16,8 +16,56 @@ Original ask, kept (owner, 2026-11-07): vibes-repo and vibes-model "have private
 
 - [x] PR ceremony for vibes-repo and vibes-model (decided and running: PRs, shared hot PR branch, release ceremony).
 - [x] The release job gates its own publish (`yarn check` and `yarn test` before publishing).
-- [ ] Research: the options for pinning the skills, with what each costs a customer; the owner picks one (recorded in the owner's words in the log).
-- [ ] The pin is documented in repo-create `references/adopting.md` and the cross-repo skill; customers get a pointer ticket (reach rule), not work in their trees.
+- [x] Research: the options for pinning the skills, with what each costs a customer; the owner picks one (recorded in the owner's words in the log).
+- [x] `skills/` is the package `@heygrady/vibes-repo-skills`. It is a workspace named in the
+      root `workspaces`, with kind `skills`. pkg-doctor checks it as content (`skills-catalog`),
+      and publish versions it as the `skills` folder (tag `skills@<version>`).
+- [x] `pkg-doctor skills` writes relative `.agents/skills` links into the package, core by
+      default and `--add`/`--drop` for the rest. It repairs absolute and checkout links. It runs
+      after `pin`, `link` and `pin --latest` of the package, and `links` reports the work left.
+      vibes-repo links its own `skills/`.
+- [ ] First release of the package (`skills@0.1.0`, from a `feat(skills)` commit) in the next
+      ceremony.
+- [x] The pin is documented in repo-create `references/adopting.md` (add, `pkg-doctor skills`, `pin --latest`, `link`) and the cross-repo skill's verb table.
+- [ ] Customers get a pointer ticket (reach rule), not work in their trees, once `skills@0.1.0` is out.
+
+## Research (2026-11-09; from the session's scratchpad, which ends with the session)
+
+**Pinning: four ways to pin the skills (Opus).** The skills describe the tools: a skill that says
+`ceremony --merge`, read beside a pinned flow 0.4, is wrong. So the skills should version and pin
+with the tools, through the same verbs. Today each customer commits `.agents/skills/<name>`
+symlinks into the vibes-repo checkout. football-scans, vibes-model and tecmo link by absolute
+path; stock-vibes' adoption branch links relatively. stock-vibes already pins third-party skills
+with the `skills` CLI (`skills-lock.json`: source, path, hash, vendored copies).
+
+- A, a tagged checkout or worktree per version: worktrees pile up, links are repointed at every
+  bump, and it needs a new verb.
+- B, a published package (`@heygrady/vibes-repo-skills`): the tools' verbs
+  (`pin`/`pin --latest`/`link`/`links`), released in the same ceremony; the links point into
+  `node_modules`. Costs: a workspace outside apps/packages/tools, a link-writing step, adoption
+  docs, and nothing for a repo without Yarn. **Recommended, and approved.**
+- C, a git submodule at a tag: the submodule footguns, and they clash with "never switch or stash".
+- D, a `skills@<v>` tag plus vendored copies and a lock: works without an install, but agents edit
+  the copies, every bump is a big diff, and it needs a new link mode. The runner-up, for repos
+  without Yarn.
+
+**Distribution: how agents ship skills (Sonnet).**
+- The Agent Skills spec defines a folder with `SKILL.md` and no distribution.
+- A Claude Code plugin is `.claude-plugin/plugin.json` plus `skills/<name>/`. It is installed from
+  a marketplace whose sources include `npm` (package, version, registry). It is namespaced
+  (`/plugin:skill`), cached under `~/.claude/plugins/cache`, and authenticates with the user's git
+  or npm client config.
+- Codex reads `.agents/skills` from the cwd up to the repo root and follows symlinks. Its plugins
+  are a root `plugin.json` plus `skills/`, and it falls back to `.claude-plugin/marketplace.json`.
+- The `skills` CLI pins one skill per lock row; its `experimental_sync` links skills shipped by npm
+  dependencies.
+- Granularity: one package. The skills cross-link by relative path, follow
+  one-home-per-rule, and describe tools that release together. Core and optional are chosen at
+  link time, not split into packages. Brand repos ship their own package by the same recipe.
+- A plugin manifest in the same package comes later. Plugin installs read `~/.npmrc`, not
+  `~/.yarnrc.yml`, so plugin users need a second token file. Not verified: whether a plugin
+  manifest can point its `skills` path somewhere other than `skills/`. The design below does not
+  depend on it.
 
 ## Log
 
@@ -60,3 +108,19 @@ Original ask, kept (owner, 2026-11-07): vibes-repo and vibes-model "have private
 - 2026-11-09: reworked per the rubric review: retitled to the one open half (customers pinning the skills); mechanism left open for the owner; the PR-ceremony boxes are done.
 - 2026-11-09, owner on Opus's comparison (B, a published skills package, recommended): "Yes. I think so. This is needed. The current skill linking probably isn't scalable. stock-vibes has external collaborators so they may not want to have to download all of these repos to get their machine set up properly. Probably decide if skills are individual packages or one overloaded package with all skills. Not sure how claude and codex recommend distributable skills be bundled and shipped." Next: research how Claude Code and Codex distribute skills (plugins, marketplaces, the skills CLI), then decide the bundling. The absolute-path skill links fix folds into this (the new link command repairs them), so no customer pointers for it now.
 - 2026-11-09: owner approved ("go ahead"): one package for all of vibes-repo's skills (`@heygrady/vibes-repo-skills`, `skills/` as the package root), published to GitHub Packages (private, the same `@heygrady` registry as the tools; installed with Yarn like any `@heygrady` package), released by the same ceremony as the tools; `pin` writes relative `.agents/skills/*` links into `node_modules` (repairing the absolute-link drift), `pin --latest` / `links` behind / `link` as for tools. A Claude Code / Codex plugin from the same package comes later (its installer uses the npm client, so plugin users would need an `~/.npmrc` token for GitHub Packages; Yarn users need nothing new). vibes-model and vibes-package follow the same pattern. Research: Sonnet, scratchpad skill-distribution.md (Agent Skills spec, Claude Code plugins and marketplaces, Codex plugins, the skills CLI). Build queued after repo-doctor passes 0-2 (both touch pkg-doctor pin/link).
+- 2026-11-09: built on `feat/skills-package` (Opus; gates green). The shape:
+  - `skills/` stays where it is and becomes a workspace that the root `workspaces` names by path.
+    repo-doctor finds such entries, and so does publish, which now uses repo-doctor.
+  - `"vibes": { "kind": "skills" }` marks it as content, so pkg-doctor runs `checkSkills` instead
+    of the TS rules.
+  - Why in place: moving it to `packages/skills` would break every `skills/<name>` link to save
+    one rule. Leaving it outside Yarn would need a second publish path.
+  - Commit scopes stay one per skill (flow and git-hooks). The package's own files take `skills`.
+  - `pkg-doctor skills` writes the links. The tiers come from `skills/README.md`, the one home.
+  - vibes-repo itself lacks three core links: `gh-repo`, `test-doctor` and `test-tiers`. Running
+    `pkg-doctor skills` here would add them; left for the owner.
+  - The plugin layout was not verified; the design does not depend on it.
+  - Docs: pkg-doctor `docs/skills.md` and `docs/run.md`, a cross-repo table row, and the
+    `skills/README.md` intro. repo-create `references/adopting.md` is Sonnet's, in parallel.
+  - Customers get pointer tickets after the first release.
+- 2026-11-09: adopting reference, agents-doctor (policy and template) and github-mode's Access for collaborators updated to the package: `yarn add -D @heygrady/vibes-repo-skills`, `yarn pkg-doctor skills`, `pin --latest`, `link`. Customer pointers wait for the first release.

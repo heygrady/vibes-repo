@@ -23,10 +23,11 @@ pkg-doctor link ~/projects/other/packages/rig-core   # use another repo's packag
 pkg-doctor link ~/projects/other/packages/rig-core --to packages/x   # ... when none declares it yet
 pkg-doctor pin rig-core          # switch to the portable form (unlink is the same command)
 pkg-doctor links                 # what this repo takes from other repos, linked and pinned
+pkg-doctor skills --add agy-jobs # .agents/skills links into the skills package: core, plus optional ones
 pkg-doctor rename packages/x     # its published name, @heygrady/<repo>-x, on a first cross-repo customer
 ```
 
-The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill).
+The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill). Skills packages and their links: [docs/skills.md](docs/skills.md).
 
 | Rule                 | Layer   | Severity | Fixable | What                                                              |
 | -------------------- | ------- | -------- | ------- | ----------------------------------------------------------------- |
@@ -52,6 +53,7 @@ The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The 
 | `slow-script`        | package | warning  | no      | `*.slow.test.ts` under `tests/` and no `test:slow` script: they never run (test-tiers skill) |
 | `e2e-script`         | package | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
 | `docs`               | package | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
+| `skills-catalog`     | package | warning  | no      | a skills package (`"vibes": { "kind": "skills" }`): a skill folder its README catalog does not list, a row with no folder, or a folder with no `SKILL.md`. A skills package is content: the TS rules (ESM, exports, entry, tests, docs, build) do not apply to it |
 | `dependency-level`   | repo    | warning  | no      | a root dependency or source (not a member) that one member uses, or none ([docs/dependencies.md](docs/dependencies.md)) |
 | `lock-stale`         | repo    | warning  | no      | `uv.lock` or `yarn.lock` out of date with the manifests (checked offline, under a second) |
 | `dependency-unused`  | package | warning  | no      | declared, but nothing in the workspace imports it, runs its bin or names it in a config |

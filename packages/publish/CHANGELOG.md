@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.5.0 (2026-11-09)
+
+### Features
+
+- feat(publish): pending changesets include the skills package (3157c9c)
+
 ## 0.4.0 (2026-11-09)
 
 ### Features

@@ -1,5 +1,6 @@
 import { define } from "gunshi";
 import { findLinks, STANDARD_PACKAGES, STANDARD_ROOT, withDrift } from "../links/index.ts";
+import { skillsStatus } from "../skills/link.ts";
 
 export default define({
   args: {
@@ -14,6 +15,8 @@ export default define({
       console.log(JSON.stringify(links, null, 2));
       return;
     }
+    const skills = skillsStatus(process.cwd());
+    if (skills) console.log(skills);
     if (links.length === 0) {
       console.log("no links to other repos");
       return;

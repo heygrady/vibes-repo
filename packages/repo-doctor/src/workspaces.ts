@@ -14,6 +14,11 @@ export interface WorkspaceDir {
   readonly hasDenoJson?: boolean;
   /** Distribution or package name from its manifest, when it has one. */
   readonly name?: string;
+  /**
+   * The kind its manifest records (`package.json` `"vibes": { "kind": ... }`), such as `skills`
+   * for a package of agent skills: content, not code, so the code rules do not apply to it.
+   */
+  readonly kind?: string;
 }
 
 export function readText(root: string, path: string): string {
@@ -21,6 +26,11 @@ export function readText(root: string, path: string): string {
   return existsSync(full) ? readFileSync(full, "utf8") : "";
 }
 
+/**
+ * Every workspace folder: each folder under apps/, packages/ and tools/, then each folder the
+ * root `package.json` `workspaces` names by plain path elsewhere (such as `skills`, a package of
+ * agent skills at the repo's top level) when it has a manifest.
+ */
 export function findWorkspaceDirs(root: string): WorkspaceDir[] {
   const found: WorkspaceDir[] = [];
   for (const top of WORKSPACE_ROOTS) {
@@ -28,20 +38,48 @@ export function findWorkspaceDirs(root: string): WorkspaceDir[] {
     for (const entry of readdirSync(join(root, top)).toSorted()) {
       const dir = `${top}/${entry}`;
       if (entry.startsWith(".") || !statSync(join(root, dir)).isDirectory()) continue;
-      const hasPackageJson = existsSync(join(root, dir, "package.json"));
-      const hasPyproject = existsSync(join(root, dir, "pyproject.toml"));
-      const hasDenoJson = existsSync(join(root, dir, "deno.json"));
-      const name = hasPackageJson
-        ? (JSON.parse(readText(root, `${dir}/package.json`)) as { name?: string }).name
-        : hasPyproject
-          ? stringValue(readText(root, `${dir}/pyproject.toml`), "project", "name")
-          : hasDenoJson
-            ? (JSON.parse(readText(root, `${dir}/deno.json`)) as { name?: string }).name
-            : undefined;
-      found.push({ dir, hasPackageJson, hasPyproject, hasDenoJson, name });
+      found.push(readWorkspace(root, dir));
     }
   }
+  for (const dir of namedWorkspaces(root)) {
+    const w = readWorkspace(root, dir);
+    if (w.hasPackageJson || w.hasPyproject) found.push(w);
+  }
   return found;
+}
+
+/** The root's `workspaces` entries that are plain paths outside apps/, packages/ and tools/. */
+function namedWorkspaces(root: string): string[] {
+  const text = readText(root, "package.json");
+  if (!text) return [];
+  const raw = (JSON.parse(text) as { workspaces?: string[] | { packages?: string[] } }).workspaces;
+  const globs = Array.isArray(raw) ? raw : (raw?.packages ?? []);
+  return globs
+    .map((g) => g.replace(/^\.\//, "").replace(/\/+$/, ""))
+    .filter((g) => g && !/[*?[{]/.test(g) && !WORKSPACE_ROOTS.includes(g.split("/")[0] ?? ""))
+    .filter((g) => existsSync(join(root, g)) && statSync(join(root, g)).isDirectory())
+    .toSorted();
+}
+
+function readWorkspace(root: string, dir: string): WorkspaceDir {
+  const hasPackageJson = existsSync(join(root, dir, "package.json"));
+  const hasPyproject = existsSync(join(root, dir, "pyproject.toml"));
+  const hasDenoJson = existsSync(join(root, dir, "deno.json"));
+  const pkg = hasPackageJson
+    ? (JSON.parse(readText(root, `${dir}/package.json`)) as {
+        name?: string;
+        vibes?: { kind?: unknown };
+      })
+    : undefined;
+  const name = pkg
+    ? pkg.name
+    : hasPyproject
+      ? stringValue(readText(root, `${dir}/pyproject.toml`), "project", "name")
+      : hasDenoJson
+        ? (JSON.parse(readText(root, `${dir}/deno.json`)) as { name?: string }).name
+        : undefined;
+  const kind = typeof pkg?.vibes?.kind === "string" ? pkg.vibes.kind : undefined;
+  return { dir, hasPackageJson, hasPyproject, hasDenoJson, name, ...(kind ? { kind } : {}) };
 }
 
 /** The folders named on the command line that do not exist (a typo, usually). */

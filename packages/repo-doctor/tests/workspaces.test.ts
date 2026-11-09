@@ -63,6 +63,21 @@ describe("findWorkspaceDirs", () => {
     ]);
   });
 
+  it("also finds a workspace the root names by path, outside apps, packages and tools", () => {
+    write("package.json", JSON.stringify({ workspaces: ["packages/*", "skills", "missing"] }));
+    write("skills/package.json", JSON.stringify({ name: "@x/skills", vibes: { kind: "skills" } }));
+    write("packages/ts/package.json", '{ "name": "@x/ts" }');
+    expect(findWorkspaceDirs(root).map((w) => [w.dir, w.kind])).toEqual([
+      ["packages/ts", undefined],
+      ["skills", "skills"],
+    ]);
+  });
+
+  it("reads the kind a manifest records (package.json vibes.kind)", () => {
+    write("tools/cli/package.json", JSON.stringify({ name: "@x/cli", vibes: { kind: "ts-cli" } }));
+    expect(findWorkspaceDirs(root)[0]?.kind).toBe("ts-cli");
+  });
+
   it("finds nothing in a repo with no workspace folders", () => {
     expect(findWorkspaceDirs(root)).toEqual([]);
   });
