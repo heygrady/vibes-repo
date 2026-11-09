@@ -1,5 +1,11 @@
 # @heygrady/code-rules
 
+## 0.3.0 (2026-11-09)
+
+### Features
+
+- feat(code-rules): fan-out rule for a runner called by its own name (a21df2f)
+
 ## 0.2.0 (2026-11-09)
 
 ### Features
