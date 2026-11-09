@@ -44,8 +44,8 @@ Out of flow's scope, noted:
 
 ## Done when
 
-- [ ] #1-#4 landed, each test-first (flow tests use temp repos and a stub `gh`); `docs/run.md` updated.
-- [ ] #5-#7 landed.
+- [x] #1, #3, #4, #6, #7 landed, each test-first (flow tests use temp repos and a stub `gh`); `docs/run.md` updated.
+- [ ] #2 and #5: waiting on the owner's nod.
 - [ ] #8 after the brand extension point exists.
 - [ ] work-loop, publish and the adoption checklist say the main session runs the merge (#2): a skill change, so read the open reports that name those skills first.
 - [ ] One ceremony run delegated end to end, with only the merge in the main session, and its turns logged against this run's.
@@ -53,3 +53,9 @@ Out of flow's scope, noted:
 ## Log
 
 - 2026-11-09: filed from the ceremony dogfood (PR #22) effort log, F1-F8. Not started.
+- 2026-11-09: #1, #3, #4, #6, #7 done (Opus dev agent), fast tests only, with flow `docs/run.md` and commit-everything steps 1-3 updated:
+  - **#1:** groups carry a `stub` (`<type>(<scope>): `); `commit --apply` takes `--message <group>=<message>` (by id, or by scope when it is unique), `--trailer` and `--check`, which checks every message (the 72-character check names the length) and commits nothing (`features/commit/messages.ts`).
+  - **#3:** before anything is written, the ceremony refuses a dirty tree, and again on every rerun until the merge; on a fresh start it also refuses an open hold. A refused start leaves no announce commit and no record. Not done: a `gh` auth precheck (the test stub has no `auth`; a missing `gh` still fails at the pr step), and a pin dry run.
+  - **#4:** `dirty-tree` and `status` list the dirty paths by commit group, with the open tickets that name them, or `unclaimed` (`features/finish/dirty.ts`).
+  - **#6:** `commit --push`/`--no-push` is a negatable flag with real help. `ceremony --skip-version` replaces `--no-version`, which still works as a hidden alias; skills that name `--no-version` (work-loop `references/github-mode.md`) still work, and should move to `--skip-version` on their next edit.
+  - **#7:** on `main`, a day file whose only change is the done line is reported as `carried:` and not counted as dirty.
