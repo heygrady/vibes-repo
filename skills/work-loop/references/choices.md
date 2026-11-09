@@ -21,12 +21,12 @@ a line for a default it keeps.
 | The "main by PR only" ruleset on every GitHub repo | none: a repo without GitHub has nothing to protect | gh-repo |
 | Repos and packages are private | `vibes.json` `visibility: "public"` (a future, explicit decision) | cross-repo |
 | Every workspace outside `apps/` is a versioned library | `vibes.json` `publish.strategy: "none"` (never versioned) | publish `references/contract.md` |
-| Another repo's package is pinned to its published version | `pkg-doctor link` per package while developing (no declaration; the `cross-repo-link` warning keeps it in view) | cross-repo |
+| Another repo's package is pinned to its published version | `repo-doctor link` per package while developing (no declaration; the `cross-repo-link` warning keeps it in view) | cross-repo |
 | A Python pin is a git source at the version tag | `vibes.json` `crossRepo.pin.backend: "index"` (not yet set up) | cross-repo |
 | No ML stacks, models or GPUs in the fast tier or CI | none; a test that needs them is slow-tier with its stated need, or an eval | test-doctor |
 | The operator owns the dev servers | none | toolchain `references/commands.md` |
 | Approval by default, stopping only for the stop list | the repo's `AGENTS.md` adds stop-list items; a floor it sets (memory, a raised disk floor) is a limit, not a stop | work-loop |
-| CI secrets come from the Keychain (`pkg-doctor gh secrets`) | none for a repo with CI secrets; a repo without CI has nothing to set | gh-repo |
+| CI secrets come from the Keychain (`repo-doctor gh secrets`) | none for a repo with CI secrets; a repo without CI has nothing to set | gh-repo |
 
 ## Opt-ins, and where a repo declares them
 
