@@ -8,6 +8,7 @@ import {
   checkDependencies,
   checkEntryFiles,
   checkImports,
+  checkMainGuard,
   checkOwnership,
   checkRootFanout,
   checkRootScripts,
@@ -46,6 +47,7 @@ export function scanRepo(root: string, config: CodeRulesConfig = loadConfig(root
     ...checkImports(files, workspaces),
     ...checkDependencies(workspaces),
     ...checkOwnership(workspaces, doc, docPath),
+    ...checkMainGuard(root, found),
     ...checkAgentsFiles(root, findAgentsFiles(root, gitVisible(root))),
     ...checkRootScripts(root),
     ...checkRootFanout(
