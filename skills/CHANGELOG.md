@@ -1,8 +1,8 @@
----
-"@heygrady/vibes-repo-skills": minor
----
+# @heygrady/vibes-repo-skills
 
-Commits to skills since the start, kept by vibes-publish:
+## 0.1.0 (2026-11-09)
+
+### Features
 
 - feat(skills): publish the skills as @heygrady/vibes-repo-skills (3f29e85)
 - feat(skills): asset record, local-upkeep and archive-upkeep; disk-upkeep points at them (2d4c14f)
@@ -17,13 +17,9 @@ Commits to skills since the start, kept by vibes-publish:
 - feat(agy-jobs): add the agy-jobs skill (288b138)
 - feat(cross-repo): add the cross-repo skill (8fca128)
 - feat(repo-create): add repo-create skill (184c20e)
-- fix(commit-everything): stop after one pass instead of polling (15954f5)
-- fix(board-upkeep): check ticket links and record owner questions (a079f80)
 - feat(agents-doctor): add the agents-doctor skill (0dafd7c)
-- fix(commit-everything): name the repo's own check and test commands (d934525)
 - feat(cli-feature): add the cli-feature skill (51dd9dd)
 - feat(publish): add vibes-publish, versions from conventional commits (a734459)
-- fix(work-loop): name the diagnostic report in delegate briefs (c19c41f)
 - feat(test-tiers): add slow test tier as a gate with a skill (326660f)
 - feat(git-hooks): add commit hooks that format, check and test quietly (cd61b82)
 - feat(test-doctor): add skill for tests on policy with design goals (2325a6e)
@@ -36,3 +32,10 @@ Commits to skills since the start, kept by vibes-publish:
 - feat(code-organization): add domain ownership and file size rules (23059bb)
 - feat(commit-everything): add the commit-the-whole-tree finish skill (b65d38e)
 - feat(work-loop): add the ticket-to-report work loop skill (60bf534)
+
+### Fixes
+
+- fix(commit-everything): stop after one pass instead of polling (15954f5)
+- fix(board-upkeep): check ticket links and record owner questions (a079f80)
+- fix(commit-everything): name the repo's own check and test commands (d934525)
+- fix(work-loop): name the diagnostic report in delegate briefs (c19c41f)
