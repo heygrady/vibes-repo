@@ -1,7 +1,7 @@
 # Skills catalog
 
 Every skill in this folder, one line each. **Core** skills are linked into every repo
-(`docs/adopting.md` step 1). **Optional** skills are uncommon: they are advertised here and in
+(repo-create `references/adopting.md`, step 1). **Optional** skills are uncommon: they are advertised here and in
 each repo's AGENTS.md, not linked; read the `SKILL.md` directly when the task comes up.
 
 **Package policy is moving to `~/projects/vibes-package`** (owner, 2026-11-08): `package-create`,
