@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.4.0 (2026-11-09)
+
+### Features
+
+- feat(flow): unhold short form; claims name the owning ticket (5640ebf)
+
 ## 0.3.0 (2026-11-09)
 
 ### Features
