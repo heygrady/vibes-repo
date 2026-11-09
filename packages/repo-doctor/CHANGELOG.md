@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.5.0 (2026-11-09)
+
+### Features
+
+- feat(repo-doctor): repo-doctor-missing warning; hints name repo-doctor (7ee90d1)
+
 ## 0.4.0 (2026-11-09)
 
 ### Features
