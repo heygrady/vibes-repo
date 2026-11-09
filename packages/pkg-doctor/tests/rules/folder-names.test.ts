@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { checkFolderNames } from "../../src/rules/manifest.ts";
-import type { WorkspaceDir } from "../../src/workspaces.ts";
+import type { WorkspaceDir } from "@heygrady/repo-doctor";
 
 const ws = (dir: string): WorkspaceDir => ({ dir, hasPackageJson: true, hasPyproject: false });
 

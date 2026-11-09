@@ -1,6 +1,8 @@
+import type { RuleId } from "./layers.ts";
+
 /** One way a workspace is off policy. `fixable` findings are repaired by `pkg-doctor fix`. */
 export interface Finding {
-  readonly rule: string;
+  readonly rule: RuleId;
   readonly severity: "error" | "warning";
   /** Repo-relative folder of the workspace, or `.` for the root. */
   readonly path: string;

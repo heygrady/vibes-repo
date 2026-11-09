@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import type { WorkspaceDir } from "./workspaces.ts";
+import type { WorkspaceDir } from "@heygrady/repo-doctor";
 
 /**
  * The repo's naming convention, read from its existing workspaces: the prefix their names put

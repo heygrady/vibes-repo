@@ -1,7 +1,12 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatArray, requirementName, stringArray } from "../toml.ts";
-import { findWorkspaceDirs, readText } from "../workspaces.ts";
+import {
+  findWorkspaceDirs,
+  formatArray,
+  readText,
+  requirementName,
+  stringArray,
+} from "@heygrady/repo-doctor";
 import { latestTag, tagVersion, type Host } from "./host.ts";
 import { setSource, sourceManifest } from "./py.ts";
 

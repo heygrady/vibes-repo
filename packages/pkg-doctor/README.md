@@ -28,37 +28,45 @@ pkg-doctor rename packages/x     # its published name, @heygrady/<repo>-x, on a 
 
 The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill).
 
-| Rule                 | Severity | Fixable | What                                                              |
-| -------------------- | -------- | ------- | ----------------------------------------------------------------- |
-| `manifest`           | error    | no      | no manifest, or `pyproject.toml` beside `package.json` or `deno.json` |
-| `folder-name`        | error    | no      | a workspace folder name used twice across apps/, packages/ and tools/ (the folder is the tag `<folder>@<version>`, the changeset and the commit scope; rename, a repo job) |
-| `yarn-workspace`     | error    | no      | not covered by the root `workspaces` globs                        |
-| `uv-member`          | error    | yes     | missing from (or stale in) `[tool.uv.workspace].members`          |
-| `uv-root-dependency` | error    | yes     | not a root dependency, so `uv sync` skips it (only a root with a `[project]`: a virtual root syncs every member) |
-| `uv-source`          | error    | yes     | no `{ workspace = true }` in `[tool.uv.sources]`                  |
-| `node-esm`           | error    | yes     | `package.json` without `"type": "module"`                         |
-| `node-internal-dep`  | error    | yes     | a dependency on another workspace not written `workspace:*`       |
-| `python-layout`      | warning  | no      | no `src/<module>/__init__.py`                                     |
-| `python-build`       | error    | no      | no `[build-system]` and not `[tool.uv] package = false`           |
-| `python-virtual`     | warning  | no      | a virtual member: fine for scripts, not for a package             |
-| `python-requires`    | warning  | no      | no `requires-python`                                              |
-| `node-exports`       | warning  | no      | `exports "."` is not `./src/index.ts` (packages and tools)        |
-| `node-entry`         | warning  | no      | no `src/index.ts` (packages and tools)                            |
-| `deno-only`          | warning  | no      | `deno.json` with no `package.json`: migrate; Deno is a per-package exception |
-| `tests-layout`       | warning  | yes     | test files outside `tests/` (in `test/`, `__tests__/` or `src/`); fix moves them, mirroring `src/`, and rewrites relative TS imports |
-| `tests`, `readme`    | warning  | no      | no `tests/`, no `README.md`                                       |
-| `slow-script`        | warning  | no      | `*.slow.test.ts` under `tests/` and no `test:slow` script: they never run (test-tiers skill) |
-| `e2e-script`         | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
-| `docs`               | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
-| `dependency-level`   | warning  | no      | a root dependency or source (not a member) that one member uses, or none ([docs/dependencies.md](docs/dependencies.md)) |
-| `lock-stale`         | warning  | no      | `uv.lock` or `yarn.lock` out of date with the manifests (checked offline, under a second) |
-| `dependency-unused`  | warning  | no      | declared, but nothing in the workspace imports it, runs its bin or names it in a config |
-| `dependency-undeclared` | warning | no     | imported, but not declared (tests and configs may lean on the root's dev tooling) |
-| `publish`            | warning  | no      | only when `vibes.json` `publish.strategy` is `registry`: a TS workspace outside `apps/` with `"private": true`, no `publishConfig` or no `build` script, or an app without `"private": true` (publish skill, `references/contract.md`; Python members are released by tag) |
-| `yarn-github-scope`  | error    | yes     | a repo that takes an `@heygrady` package from the registry without `npmScopes.heygrady` and `npmPreapprovedPackages: ["@heygrady/*"]` in `.yarnrc.yml` (Yarn's age gate would call a fresh version "quarantined"); [rules.md](docs/rules.md) |
-| `cross-repo-link`    | warning  | no      | a package linked from another repo; `pkg-doctor pin <name>` once its host publishes ([docs/links.md](docs/links.md)) |
-| `vibes-config`       | both     | no      | the root `vibes.json`: missing or off its schema (error), a cross-check (warning: an app or model folder, a registry destination with no script), or a `pin` left in `pkg-doctor.json` (error) ([docs/vibes-config.md](docs/vibes-config.md)) |
-| `vibes-home`         | error    | no      | `vibes.json` copies a key with a natural home (package.json, pyproject, tsconfig, Slurm...); a `docs` pointer that resolves to nothing is a warning |
+| Rule                 | Layer   | Severity | Fixable | What                                                              |
+| -------------------- | ------- | -------- | ------- | ----------------------------------------------------------------- |
+| `manifest`           | repo    | error    | no      | no manifest, or `pyproject.toml` beside `package.json` or `deno.json` |
+| `folder-name`        | repo    | error    | no      | a workspace folder name used twice across apps/, packages/ and tools/ (the folder is the tag `<folder>@<version>`, the changeset and the commit scope; rename, a repo job) |
+| `yarn-workspace`     | repo    | error    | no      | not covered by the root `workspaces` globs                        |
+| `uv-member`          | repo    | error    | yes     | missing from (or stale in) `[tool.uv.workspace].members`          |
+| `uv-root-dependency` | repo    | error    | yes     | not a root dependency, so `uv sync` skips it (only a root with a `[project]`: a virtual root syncs every member) |
+| `uv-source`          | repo    | error    | yes     | no `{ workspace = true }` in `[tool.uv.sources]`                  |
+| `node-name`          | package | error    | no      | `package.json` has no `name`                                      |
+| `node-esm`           | package | error    | yes     | `package.json` without `"type": "module"`                         |
+| `node-internal-dep`  | repo    | error    | yes     | a dependency on another workspace not written `workspace:*`       |
+| `python-layout`      | package | warning  | no      | no `src/<module>/__init__.py`                                     |
+| `python-build`       | package | error    | no      | no `[build-system]` and not `[tool.uv] package = false`           |
+| `python-virtual`     | repo    | warning  | no      | a virtual member: fine for scripts, not for a package             |
+| `python-requires`    | package | warning  | no      | no `requires-python`                                              |
+| `python-name`        | package | warning  | no      | `pyproject.toml` has no `[project]` name                          |
+| `node-exports`       | package | warning  | no      | `exports "."` is not `./src/index.ts` (packages and tools)        |
+| `node-entry`         | package | warning  | no      | no `src/index.ts` (packages and tools)                            |
+| `deno-only`          | package | warning  | no      | `deno.json` with no `package.json`: migrate; Deno is a per-package exception |
+| `tests-layout`       | package | warning  | yes     | test files outside `tests/` (in `test/`, `__tests__/` or `src/`); fix moves them, mirroring `src/`, and rewrites relative TS imports |
+| `tests`, `readme`    | package | warning  | no      | no `tests/`, no `README.md`                                       |
+| `slow-script`        | package | warning  | no      | `*.slow.test.ts` under `tests/` and no `test:slow` script: they never run (test-tiers skill) |
+| `e2e-script`         | package | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
+| `docs`               | package | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
+| `dependency-level`   | repo    | warning  | no      | a root dependency or source (not a member) that one member uses, or none ([docs/dependencies.md](docs/dependencies.md)) |
+| `lock-stale`         | repo    | warning  | no      | `uv.lock` or `yarn.lock` out of date with the manifests (checked offline, under a second) |
+| `dependency-unused`  | package | warning  | no      | declared, but nothing in the workspace imports it, runs its bin or names it in a config |
+| `dependency-undeclared` | package | warning | no     | imported, but not declared (tests and configs may lean on the root's dev tooling) |
+| `publish`            | package | warning  | no      | only when `vibes.json` `publish.strategy` is `registry`: a TS workspace outside `apps/` with `"private": true`, no `publishConfig` or no `build` script, or an app without `"private": true` (publish skill, `references/contract.md`; Python members are released by tag) |
+| `yarn-github-scope`  | repo    | error    | yes     | a repo that takes an `@heygrady` package from the registry without `npmScopes.heygrady` and `npmPreapprovedPackages: ["@heygrady/*"]` in `.yarnrc.yml` (Yarn's age gate would call a fresh version "quarantined"); [rules.md](docs/rules.md) |
+| `cross-repo-link`    | repo    | warning  | no      | a package linked from another repo; `pkg-doctor pin <name>` once its host publishes ([docs/links.md](docs/links.md)) |
+| `vibes-config`       | repo    | both     | no      | the root `vibes.json`: missing or off its schema (error), a cross-check (warning: an app or model folder, a registry destination with no script), or a `pin` left in `pkg-doctor.json` (error) ([docs/vibes-config.md](docs/vibes-config.md)) |
+| `vibes-home`         | repo    | error    | no      | `vibes.json` copies a key with a natural home (package.json, pyproject, tsconfig, Slurm...); a `docs` pointer that resolves to nothing is a warning |
+| `hooks`              | repo    | warning  | no      | no `.githooks/pre-push` (`yarn vibes-hooks install`), or `core.hooksPath` pointing elsewhere so the hooks do not run |
+| `config`             | repo    | both     | no      | `pkg-doctor.json` itself: an `off` entry or baseline that is malformed, or a baseline over its ceiling ([docs/loose-mode.md](docs/loose-mode.md)) |
+
+Layer is the layer that owns the rule ([src/layers.ts](src/layers.ts), where every rule id is
+registered; a finding with an unregistered id fails the type check): `repo` for the workspace
+as a whole, `package` for one workspace's own shape. The repo rules are moving to repo-doctor.
 
 A workspace is TS or Python: `package.json` or `pyproject.toml`. A `deno.json` beside a
 `package.json` is that package's Deno exception (it needs WebGPU or another web API Node lacks;
@@ -88,9 +96,10 @@ workspaces show a filled-in package of each kind.
   `python`, `node`, `deno`); `src/loose.ts`: `off` and the baseline, on code-rules' primitives.
 - `src/storage/`: `pkg-doctor storage` (`asset.ts` the record, `table.ts` the tracked table, `check.ts` the walk and the findings).
 - `src/gh/`: `pkg-doctor gh` (`runner.ts` the one injectable door to `gh`; one module per family of rows).
-- `src/fix.ts`, `src/register.ts`: the fixes; `src/create.ts`, `src/names.ts`: `new`, with one
+- `src/fix.ts`: the fixes (registration itself is repo-doctor's `register`); `src/create.ts`, `src/names.ts`: `new`, with one
   module per kind in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`; `context.ts` shared).
 - `src/repo/`: `new-repo` (`create.ts` runs it; `copy`, `prune`, `rename`, `reset`; the
   template's examples in `examples.ts`).
 - `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
-- `src/toml.ts`: just enough TOML; `src/workspaces.ts`: finding workspace folders.
+- Finding workspace folders, just enough TOML and registration come from `@heygrady/repo-doctor`
+  (the repo layer this package builds on).

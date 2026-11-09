@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { blockers, nextStep, type FlowFacts } from "../../../src/features/finish/next-step.ts";
 import { checksState, prFromGh, readPr } from "../../../src/features/finish/pr.ts";
 import { formatRefusal, REFUSALS } from "../../../src/features/finish/refusals.ts";
 import { sh, stubGh, tempRepo } from "../../fixtures.ts";
 import { waitForChecks } from "../../../src/features/finish/wait.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 const ok = { status: "COMPLETED", conclusion: "SUCCESS" };
 
@@ -92,6 +96,23 @@ describe("checks on the PR's current head", () => {
       waitForChecks(root, "feat/x", { env: gh.env, pollSeconds: 0, polls: 20, emptyPolls: 2 }),
     ).toThrow(/ci-timeout/);
     expect(gh.calls()).toHaveLength(3);
+  });
+
+  it("refuses red CI naming each failing check's URL", () => {
+    const { root, head } = pushed();
+    const red = prAt(head, [{ ...failed, detailsUrl: "https://ci/run/9" }]);
+    expect(() =>
+      waitForChecks(root, "feat/x", { env: stubGh(red).env, pollSeconds: 0, polls: 3 }),
+    ).toThrow(/red-ci[\s\S]*https:\/\/ci\/run\/9/);
+  });
+
+  it("times out on checks that stay pending", () => {
+    const { root, head } = pushed();
+    const pending = stubGh(prAt(head, [{ status: "IN_PROGRESS" }]));
+    expect(() =>
+      waitForChecks(root, "feat/x", { env: pending.env, pollSeconds: 0, polls: 3 }),
+    ).toThrow(/ci-timeout/);
+    expect(pending.calls()).toHaveLength(3);
   });
 });
 

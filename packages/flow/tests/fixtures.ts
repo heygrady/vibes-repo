@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -16,8 +16,34 @@ export function write(root: string, path: string, text: string): void {
   writeFileSync(join(root, path), text);
 }
 
-/** A repo on `main` with one commit and a bare `origin` it has pushed to. */
-export function tempRepo(): { root: string; bare: string } {
+/**
+ * Copy a repo and its bare remote built once (per test file) by `build`, pointing the copy's
+ * `origin` at the copied remote. Building a repo is a dozen git processes; copying is none.
+ */
+export function copied(template: { root: string; bare: string }): { root: string; bare: string } {
+  const root = mkdtempSync(join(tmpdir(), "vibes-flow-"));
+  const bare = mkdtempSync(join(tmpdir(), "vibes-flow-remote-"));
+  cpSync(template.root, root, { recursive: true });
+  cpSync(template.bare, bare, { recursive: true });
+  const config = join(root, ".git/config");
+  writeFileSync(config, readFileSync(config, "utf8").replaceAll(template.bare, bare));
+  return { root, bare };
+}
+
+/**
+ * Build a template once per test file and hand each test its own copy. `warm` builds it ahead
+ * (call it in `beforeAll`), so the build is the file's setup, not its first test's.
+ */
+export function templated(
+  build: () => { root: string; bare: string },
+): (() => { root: string; bare: string }) & { warm: () => void } {
+  let template: { root: string; bare: string } | undefined;
+  const get = () => (template ??= build());
+  return Object.assign(() => copied(get()), { warm: () => void get() });
+}
+
+/** A repo on `main` with one commit and a bare `origin` it has pushed to (built fresh). */
+export function buildRepo(): { root: string; bare: string } {
   const root = mkdtempSync(join(tmpdir(), "vibes-flow-"));
   const bare = mkdtempSync(join(tmpdir(), "vibes-flow-remote-"));
   sh(bare, "init", "-q", "--bare", "-b", "main");
@@ -31,6 +57,9 @@ export function tempRepo(): { root: string; bare: string } {
   sh(root, "push", "-q", "origin", "main");
   return { root, bare };
 }
+
+/** A repo on `main` with one commit and a bare `origin` it has pushed to (a copy of a template). */
+export const tempRepo = templated(buildRepo);
 
 export function commit(root: string, path: string, text: string, message: string): void {
   write(root, path, text);
@@ -47,6 +76,9 @@ export interface GhStub {
   readonly created?: object;
 }
 
+/** The one stub `gh` script (tests/bin/gh); each call of `stubGh` gives it its own answers. */
+const GH_BIN = join(import.meta.dirname, "bin");
+
 /**
  * A stub `gh` on PATH. `pr view` prints `pr` (JSON) and exits 0, or, when `pr` is undefined,
  * says "no pull requests found" and exits 1. `pr list` prints `merged`. It logs its arguments.
@@ -55,28 +87,29 @@ export function stubGh(
   pr: object | undefined,
   more: GhStub = {},
 ): { env: NodeJS.ProcessEnv; calls: () => string[]; body: () => string } {
-  const bin = mkdtempSync(join(tmpdir(), "vibes-flow-gh-"));
-  const log = join(bin, "gh.log");
-  writeFileSync(log, "");
-  const view =
-    pr === undefined
-      ? `echo 'no pull requests found for branch "x"' >&2; exit 1`
-      : `echo '${JSON.stringify(pr)}'; exit 0`;
-  const merge = more.merge
-    ? `d=$(mktemp -d); git clone -q "${more.merge.bare}" "$d" && cd "$d" && git -c user.email=t@e -c user.name=T merge -q --no-ff "origin/${more.merge.branch}" -m "Merge pull request" && git push -q origin HEAD:main; exit 0`
-    : "exit 1";
-  if (more.created) writeFileSync(join(bin, "created.json"), JSON.stringify(more.created));
-  const create = more.created
-    ? `prev=""; for a in "$@"; do [ "$prev" = "--body-file" ] && cp "$a" "${bin}/body.md"; prev="$a"; done; cp "${bin}/created.json" "${bin}/state.json"; echo "https://github.com/o/r/pull/${(more.created as { number?: number }).number ?? 1}"; exit 0`
-    : "exit 1";
-  writeFileSync(
-    join(bin, "gh"),
-    `#!/bin/sh\necho "$*" >> "${log}"\ncase "$1 $2" in\n  "pr view") if [ -f "${bin}/state.json" ]; then cat "${bin}/state.json"; exit 0; fi; ${view};;\n  "pr create") ${create};;\n  "pr list") echo '${JSON.stringify(more.merged ?? [])}'; exit 0;;\n  "pr merge") ${merge};;\nesac\nexit 1\n`,
-  );
-  chmodSync(join(bin, "gh"), 0o755);
+  const dir = mkdtempSync(join(tmpdir(), "vibes-flow-gh-"));
+  writeFileSync(join(dir, "gh.log"), "");
+  if (pr !== undefined) writeFileSync(join(dir, "pr.json"), JSON.stringify(pr));
+  writeFileSync(join(dir, "merged.json"), JSON.stringify(more.merged ?? []));
+  if (more.merge) {
+    writeFileSync(join(dir, "merge-bare"), more.merge.bare);
+    writeFileSync(join(dir, "merge-branch"), more.merge.branch);
+  }
+  if (more.created) {
+    writeFileSync(join(dir, "created.json"), JSON.stringify(more.created));
+    writeFileSync(
+      join(dir, "created-number"),
+      String((more.created as { number?: number }).number ?? 1),
+    );
+  }
   return {
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, VIBES_HOOKS: "off" },
-    calls: () => readFileSync(log, "utf8").trim().split("\n").filter(Boolean),
-    body: () => readFileSync(join(bin, "body.md"), "utf8"),
+    env: {
+      ...process.env,
+      PATH: `${GH_BIN}:${process.env.PATH}`,
+      GH_STUB_DIR: dir,
+      VIBES_HOOKS: "off",
+    },
+    calls: () => readFileSync(join(dir, "gh.log"), "utf8").trim().split("\n").filter(Boolean),
+    body: () => readFileSync(join(dir, "body.md"), "utf8"),
   };
 }

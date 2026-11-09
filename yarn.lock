@@ -53,6 +53,7 @@ __metadata:
   dependencies:
     "@heygrady/pkg-doctor": "workspace:*"
     "@heygrady/publish": "workspace:*"
+    "@heygrady/repo-doctor": "workspace:*"
     "@heygrady/vibes-config": "workspace:*"
     gunshi: "npm:^0.37.3"
   bin:
@@ -76,6 +77,7 @@ __metadata:
   resolution: "@heygrady/pkg-doctor@workspace:packages/pkg-doctor"
   dependencies:
     "@heygrady/code-rules": "workspace:*"
+    "@heygrady/repo-doctor": "workspace:*"
     "@heygrady/vibes-config": "workspace:*"
     gunshi: "npm:^0.37.3"
   bin:
@@ -94,6 +96,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@heygrady/repo-doctor@workspace:*, @heygrady/repo-doctor@workspace:packages/repo-doctor":
+  version: 0.0.0-use.local
+  resolution: "@heygrady/repo-doctor@workspace:packages/repo-doctor"
+  dependencies:
+    gunshi: "npm:^0.37.3"
+  bin:
+    repo-doctor: ./src/cli.ts
+  languageName: unknown
+  linkType: soft
+
 "@heygrady/vibes-config@workspace:*, @heygrady/vibes-config@workspace:packages/vibes-config":
   version: 0.0.0-use.local
   resolution: "@heygrady/vibes-config@workspace:packages/vibes-config"
@@ -109,6 +121,7 @@ __metadata:
     "@heygrady/git-hooks": "workspace:*"
     "@heygrady/pkg-doctor": "workspace:*"
     "@heygrady/publish": "workspace:*"
+    "@heygrady/repo-doctor": "workspace:*"
     "@types/node": "npm:^24"
     typescript: "npm:~7.0.2"
     vite-plus: "npm:~1.1.0"

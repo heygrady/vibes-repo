@@ -4,7 +4,7 @@ import type { Finding } from "../finding.ts";
 import { githubScopes } from "../links/find.ts";
 import { addScope } from "../links/ts.ts";
 import { manifests } from "../links/find.ts";
-import { readText } from "../workspaces.ts";
+import { readText } from "@heygrady/repo-doctor";
 
 /** The scope whose packages this standard publishes to GitHub Packages and installs fresh. */
 export const OWN_SCOPE = "heygrady";

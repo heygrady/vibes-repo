@@ -28,7 +28,7 @@ export default define({
     const root = process.cwd();
     const dirs = values.folders ?? [];
     const rules = values.rule ?? [];
-    const unknown = rules.filter((r) => !RULES.includes(r));
+    const unknown = rules.filter((r) => !(RULES as readonly string[]).includes(r));
     if (unknown.length > 0)
       throw new AggregateError(unknown.map((r) => new Error(`no such rule: ${r}`)));
     if (refuseMissing(root, dirs, values.config)) return;

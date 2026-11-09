@@ -1,8 +1,9 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
+import type { RuleId } from "../layers.ts";
 import { denoNamedTests, hasTestsFolder, strayTests } from "../tests-layout.ts";
-import { readText, type WorkspaceDir } from "../workspaces.ts";
+import { readText, type WorkspaceDir } from "@heygrady/repo-doctor";
 
 export interface PackageJson {
   name?: string;
@@ -66,7 +67,7 @@ export function checkNode(root: string, w: WorkspaceDir, internal: ReadonlySet<s
   const pkg = JSON.parse(readText(root, `${w.dir}/package.json`)) as PackageJson;
   const out: Finding[] = [];
   const push = (
-    rule: string,
+    rule: RuleId,
     message: string,
     severity: Finding["severity"],
     fixable = false,

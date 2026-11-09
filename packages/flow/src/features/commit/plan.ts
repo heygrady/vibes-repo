@@ -92,6 +92,12 @@ export function pushDecision(root: string): { push: boolean; why: string } {
   return { push: false, why: "vibes.json sets neither publish.push nor publish.prs" };
 }
 
+/** The push for this pass: `--push` / `--no-push` when given, else the repo's `pushDecision`. */
+export function pushChoice(root: string, flag?: boolean): { push: boolean; why: string } {
+  if (flag === undefined) return pushDecision(root);
+  return { push: flag, why: flag ? "--push" : "--no-push" };
+}
+
 export interface ApplyResult {
   readonly committed: readonly { group: string; commit: string }[];
   /** Groups whose paths had no changes left (a hook or another agent committed them). */
@@ -135,10 +141,7 @@ export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}):
   const leftover = changedFiles(root)
     .map((c) => c.path)
     .filter((p) => !known.has(p));
-  const decision =
-    o.push === undefined
-      ? pushDecision(root)
-      : { push: o.push, why: o.push ? "--push" : "--no-push" };
+  const decision = pushChoice(root, o.push);
   let pushed = false;
   if (decision.push) {
     if (tryGit(root, ["remote", "get-url", "origin"]) === undefined)

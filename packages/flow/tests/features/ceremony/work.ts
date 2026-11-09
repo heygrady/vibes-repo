@@ -1,7 +1,9 @@
 /** Shared setup for the ceremony tests: a feature branch pushed to a bare remote, and a stub gh. */
 import { join } from "node:path";
+import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
+import { readRecord, writeRecord } from "../../../src/features/ceremony/resume.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
-import { commit, sh, stubGh, tempRepo, write } from "../../fixtures.ts";
+import { commit, sh, stubGh, templated, tempRepo, write } from "../../fixtures.ts";
 
 export const now = new Date(2026, 10, 8, 16, 0);
 export const ok = { status: "COMPLETED", conclusion: "SUCCESS" };
@@ -19,8 +21,8 @@ export const logFile = (root: string) => join(root, ".devnotes/log/2026-11-08.md
 export const TEMPLATE =
   "<!-- note -->\n\n## Summary\n\nWhat this does.\n\n## Changes\n\n- Area: what.\n\n## Validation\n\n- [ ] checks\n\n## Gates touched\n\nNone.\n\n## Artifacts and cross-repo links\n\nNone.\n";
 
-/** feat/x with a BRANCH OPEN line, a PR template, one feature commit, pushed. */
-export function branchWork() {
+/** feat/x with a BRANCH OPEN line, a PR template, one feature commit, pushed (built fresh). */
+function buildBranchWork() {
   const { root, bare } = tempRepo();
   write(root, ".github/pull_request_template.md", TEMPLATE);
   sh(root, "add", ".");
@@ -42,9 +44,9 @@ export function branchWork() {
 export const stub = (bare: string, extra: object = {}) =>
   stubGh(undefined, { created: green, merge: { branch: "feat/x", bare }, ...extra });
 
-/** feat/x with a kept changeset that makes @d/a a pending minor bump. */
-export function withPending() {
-  const w = branchWork();
+/** feat/x with a kept changeset that makes @d/a a pending minor bump (built fresh). */
+function buildWithPending() {
+  const w = buildBranchWork();
   write(w.root, "package.json", `{ "name": "demo", "private": true }\n`);
   write(w.root, ".changeset/config.json", "{}\n");
   write(w.root, "packages/a/package.json", `{ "name": "@d/a", "version": "0.1.0" }\n`);
@@ -54,3 +56,38 @@ export function withPending() {
   sh(w.root, "push", "-q", "origin", "feat/x");
   return w;
 }
+
+/** feat/x with a BRANCH OPEN line, a PR template, one feature commit, pushed. */
+export const branchWork = templated(buildBranchWork);
+
+/** feat/x with a kept changeset that makes @d/a a pending minor bump. */
+export const withPending = templated(buildWithPending);
+
+/** feat/x run to the ready-to-merge checkpoint: announced, gated, PR #21 green, record at `wait`. */
+function buildCheckpointed() {
+  const w = buildBranchWork();
+  ceremony(w.root, { env: stub(w.bare).env, shell: passing, now, wait: fast });
+  return w;
+}
+
+/** feat/x at the ready-to-merge checkpoint (run `ceremony --merge` from here with `merging`). */
+export const checkpointed = templated(buildCheckpointed);
+
+/** The stub gh for a copy of `checkpointed`: PR #21 is open and green, and merges on the bare. */
+export const merging = (bare: string) => stubGh(green, { merge: { branch: "feat/x", bare } });
+
+/**
+ * feat/x merged and released, on main with the done line uncommitted and the record open at the
+ * `next` step: what `ceremony --merge` leaves just before it cuts the `--next` branch.
+ */
+function buildReleased() {
+  const w = buildCheckpointed();
+  const record = readRecord(w.root)!;
+  ceremony(w.root, { env: merging(w.bare).env, shell: passing, now, wait: fast, mode: "merge" });
+  const done = record.done.concat(["finish", "release"]);
+  writeRecord(w.root, { ...record, done, next: { name: "feat/y", what: "the next thing" } });
+  return w;
+}
+
+/** At the `next` step with `--next feat/y` recorded (see `buildReleased`). */
+export const released = templated(buildReleased);

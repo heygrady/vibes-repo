@@ -1,0 +1,42 @@
+#!/bin/sh
+# The stub gh for flow's tests (fixtures.ts stubGh). One file for every test: macOS checks a new
+# executable on its first run (100-200 ms, serialized across workers), so the stub is not written
+# per test. Each test's answers live in $GH_STUB_DIR.
+d="$GH_STUB_DIR"
+echo "$*" >> "$d/gh.log"
+case "$1 $2" in
+  "pr view")
+    if [ -f "$d/state.json" ]; then cat "$d/state.json"; exit 0; fi
+    if [ -f "$d/pr.json" ]; then cat "$d/pr.json"; exit 0; fi
+    echo 'no pull requests found for branch "x"' >&2
+    exit 1
+    ;;
+  "pr create")
+    [ -f "$d/created.json" ] || exit 1
+    prev=""
+    for a in "$@"; do
+      [ "$prev" = "--body-file" ] && cp "$a" "$d/body.md"
+      prev="$a"
+    done
+    cp "$d/created.json" "$d/state.json"
+    echo "https://github.com/o/r/pull/$(cat "$d/created-number")"
+    exit 0
+    ;;
+  "pr list")
+    cat "$d/merged.json"
+    exit 0
+    ;;
+  "pr merge")
+    [ -f "$d/merge-bare" ] || exit 1
+    bare=$(cat "$d/merge-bare")
+    branch=$(cat "$d/merge-branch")
+    # Merge in the bare repo itself, as GitHub would: no clone, no push.
+    g="git --git-dir=$bare -c user.email=t@e -c user.name=T"
+    if tree=$($g merge-tree --write-tree main "$branch" 2>/dev/null); then
+      c=$($g commit-tree "$tree" -p main -p "$branch" -m "Merge pull request") &&
+        $g update-ref refs/heads/main "$c"
+    fi
+    exit 0
+    ;;
+esac
+exit 1

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
+import type { RuleId } from "../layers.ts";
 import { parseAsset, parseSize, type Asset } from "./asset.ts";
 import { readTable } from "./table.ts";
 
@@ -46,7 +47,7 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
   const counts: Record<string, number> = {};
   const soleCopies: string[] = [];
   const skipped: string[] = [];
-  const add = (rule: string, path: string, message: string, key?: string) =>
+  const add = (rule: RuleId, path: string, message: string, key?: string) =>
     findings.push({ rule, severity: "error", path, message, fixable: false, key });
 
   const { rows, problems } = readTable(join(repo, doc));

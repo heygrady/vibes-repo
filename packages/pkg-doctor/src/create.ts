@@ -2,15 +2,21 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { PROJECTS } from "./links/drift.ts";
 import { namePrefix } from "./names.ts";
-import { registerBin, registerPython } from "./register.ts";
+import {
+  findWorkspaceDirs,
+  moduleName,
+  readText,
+  registerBin,
+  registerPython,
+  sectionText,
+  stringValue,
+} from "@heygrady/repo-doctor";
 import type { PlannedFile, TemplateContext } from "./templates/context.ts";
 import { pyCli } from "./templates/py-cli.ts";
 import { pyModelPackage } from "./templates/py-model-package.ts";
 import { pyLibrary } from "./templates/py.ts";
 import { tsCli } from "./templates/ts-cli.ts";
 import { tsLibrary } from "./templates/ts.ts";
-import { sectionText, stringValue } from "./toml.ts";
-import { findWorkspaceDirs, moduleName, readText } from "./workspaces.ts";
 
 /** The kinds `new` can make, for `pkg-doctor new --list`. */
 export const TEMPLATES = {

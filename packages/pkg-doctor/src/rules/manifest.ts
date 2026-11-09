@@ -1,5 +1,5 @@
 import type { Finding } from "../finding.ts";
-import type { WorkspaceDir } from "../workspaces.ts";
+import type { WorkspaceDir } from "@heygrady/repo-doctor";
 
 /**
  * Every workspace folder is TS or Python: package.json (with or without a deno.json beside it),

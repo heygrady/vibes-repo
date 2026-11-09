@@ -14,7 +14,7 @@ import {
   checkYarnrc,
 } from "./rules/index.ts";
 import { readVibesConfig } from "@heygrady/vibes-config";
-import { findWorkspaceDirs } from "./workspaces.ts";
+import { findWorkspaceDirs } from "@heygrady/repo-doctor";
 
 /** Every finding for the repo at `root`, optionally narrowed to some workspace folders. */
 export function checkWorkspaces(

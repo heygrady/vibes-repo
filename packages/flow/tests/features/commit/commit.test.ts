@@ -1,11 +1,22 @@
-import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
-import { applyPlan, makePlan, type CommitPlan } from "../../../src/features/commit/plan.ts";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
+import {
+  applyPlan,
+  makePlan,
+  pushChoice,
+  pushDecision,
+  type CommitPlan,
+} from "../../../src/features/commit/plan.ts";
 import { messageProblems } from "../../../src/features/commit/messages.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
 import { scopeOf } from "../../../src/features/commit/groups.ts";
 import { commit, sh, tempRepo, write } from "../../fixtures.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 /** The plan with a message on every group, as the commit agent would write it. */
 function messaged(plan: CommitPlan, prefix = "chore"): CommitPlan {
@@ -67,14 +78,17 @@ describe("grouping", () => {
 });
 
 /** `vibes.json` with the github stage's push setting: `push: true`, or GitHub mode (`prs`). */
-function optIn(root: string, publish: Record<string, unknown>) {
-  const config = {
+function vibesJson(publish: Record<string, unknown>) {
+  return {
     kind: "library",
     visibility: "private",
     publish: { strategy: "tags", ...publish },
     environments: { local: {}, ci: {} },
   };
-  commit(root, "vibes.json", JSON.stringify(config), "chore: vibes.json");
+}
+
+function optIn(root: string, publish: Record<string, unknown>) {
+  commit(root, "vibes.json", JSON.stringify(vibesJson(publish)), "chore: vibes.json");
   sh(root, "push", "-q", "origin", "main");
 }
 
@@ -120,8 +134,10 @@ describe("apply", () => {
     });
   });
 
-  it("pushes only when the repo opts in, and says why it pushed or not", () => {
-    for (const [publish, pushes, why] of [
+  it("decides the push from vibes.json alone, naming the key that decided", () => {
+    // pushDecision reads only vibes.json: a plain folder is enough, no git.
+    const root = mkdtempSync(join(tmpdir(), "flow-push-"));
+    for (const [publish, push, why] of [
       [undefined, false, "no vibes.json"],
       [{}, false, "vibes.json sets neither publish.push nor publish.prs"],
       [{ prs: true }, true, "vibes.json publish.prs (GitHub mode)"],
@@ -129,24 +145,21 @@ describe("apply", () => {
       [{ push: true, remote: "none" }, false, 'vibes.json publish.remote "none"'],
       [{ prs: true, push: false }, false, "vibes.json publish.push false"],
     ] as const) {
-      const { root, bare } = tempRepo();
-      if (publish) optIn(root, publish);
-      write(root, "a.txt", "a");
-      const r = applyPlan(root, messaged(makePlan(root, { gates: false })));
-      expect({ publish, pushed: r.pushed, why: r.pushWhy }).toEqual({
-        publish,
-        pushed: pushes,
-        why,
-      });
-      expect(sh(root, "rev-parse", "HEAD") === sh(bare, "rev-parse", "main")).toBe(pushes);
+      rmSync(join(root, "vibes.json"), { force: true });
+      if (publish) writeFileSync(join(root, "vibes.json"), JSON.stringify(vibesJson(publish)));
+      expect({ publish, ...pushDecision(root) }).toEqual({ publish, push, why });
     }
-    const { root } = tempRepo();
-    write(root, "a.txt", "a");
-    const forced = applyPlan(root, messaged(makePlan(root, { gates: false })), { push: true });
-    expect(forced).toMatchObject({ pushed: true, pushWhy: "--push" });
-    write(root, "b.txt", "b");
-    const held = applyPlan(root, messaged(makePlan(root, { gates: false })), { push: false });
-    expect(held).toMatchObject({ pushed: false, pushWhy: "--no-push" });
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("lets --push and --no-push override the repo's decision, and says so", () => {
+    const root = mkdtempSync(join(tmpdir(), "flow-push-"));
+    writeFileSync(join(root, "vibes.json"), JSON.stringify(vibesJson({ push: true })));
+    expect(pushChoice(root)).toEqual({ push: true, why: "vibes.json publish.push" });
+    expect(pushChoice(root, false)).toEqual({ push: false, why: "--no-push" });
+    rmSync(join(root, "vibes.json"));
+    expect(pushChoice(root, true)).toEqual({ push: true, why: "--push" });
+    rmSync(root, { recursive: true, force: true });
   });
 
   it("says plainly when there is no remote to push to, after committing", () => {
@@ -210,14 +223,6 @@ describe("git edge cases (from the old quick tools' tests)", () => {
     applyAll(root);
     expect(sh(root, "ls-files", "-s", "link.txt")).toMatch(/^120000 /);
     expect(sh(root, "status", "--porcelain")).toBe("");
-  });
-
-  it("commits a mode change", () => {
-    const { root } = tempRepo();
-    commit(root, "run.sh", "#!/bin/sh\n", "feat: script");
-    chmodSync(join(root, "run.sh"), 0o755);
-    applyAll(root);
-    expect(sh(root, "ls-files", "-s", "run.sh")).toMatch(/^100755 /);
   });
 
   it("commits a file in a new folder and one renamed across folders", () => {

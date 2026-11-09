@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { pyLevel, tsLevel } from "../../src/deps/level.ts";
-import { findWorkspaceDirs } from "../../src/index.ts";
+import { findWorkspaceDirs } from "@heygrady/repo-doctor";
 import { ALPHA_PYPROJECT, healthyRepo, ROOT_PYPROJECT } from "../fixtures.ts";
 
 const SOURCE =

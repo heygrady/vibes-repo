@@ -1,10 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import manifest from "../package.json" with { type: "json" };
 import { main } from "../src/cli.ts";
 import { tempRepo } from "./fixtures.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 /** Run the CLI in-process and keep what it printed. */
 async function run(...argv: string[]): Promise<{ code: number; out: string; err: string }> {

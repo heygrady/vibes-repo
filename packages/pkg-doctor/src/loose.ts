@@ -15,14 +15,15 @@ import {
 } from "@heygrady/code-rules";
 import { checkWorkspaces } from "./check.ts";
 import type { Finding } from "./finding.ts";
-import { findWorkspaceDirs, manifestsOf } from "./workspaces.ts";
+import type { RuleId } from "./layers.ts";
+import { findWorkspaceDirs, manifestsOf } from "@heygrady/repo-doctor";
 
 export const CONFIG_FILE = "pkg-doctor.json";
 export const BASELINE_FILE = "pkg-doctor.baseline.json";
 const ENTRIES_KEY = "workspaces";
 
 /** The rules an `off` entry may name (the README's table). */
-export const RULES: readonly string[] = [
+export const RULES: readonly RuleId[] = [
   "manifest",
   "folder-name",
   "yarn-workspace",

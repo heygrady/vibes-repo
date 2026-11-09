@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-import { findWorkspaceDirs } from "../workspaces.ts";
+import { findWorkspaceDirs } from "@heygrady/repo-doctor";
 import { STANDARD_ROOT, type Link } from "./find.ts";
 import { latestTag, tagVersion } from "./host.ts";
 

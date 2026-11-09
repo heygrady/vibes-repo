@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { findWorkspaceDirs } from "@heygrady/pkg-doctor";
+import { findWorkspaceDirs } from "@heygrady/repo-doctor";
 import { tryGit } from "../../git.ts";
 import type { Change } from "./changes.ts";
 

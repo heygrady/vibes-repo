@@ -2,11 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkHomes, CONFIG_FILE, readVibesConfig, type VibesConfig } from "@heygrady/vibes-config";
 import type { Finding } from "../finding.ts";
+import type { RuleId } from "../layers.ts";
 
 const SPEC = "toolchain skill, references/vibes-config.md";
 
 function finding(
-  rule: string,
+  rule: RuleId,
   severity: Finding["severity"],
   key: string,
   message: string,

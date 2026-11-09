@@ -1,14 +1,15 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
-import { moduleName, readText, type WorkspaceDir } from "../workspaces.ts";
+import type { RuleId } from "../layers.ts";
+import { moduleName, readText, type WorkspaceDir } from "@heygrady/repo-doctor";
 import { nodeDeclared, pyDeclared, readNodeManifest } from "./declared.ts";
 import { excepted, type DependencyException } from "./exceptions.ts";
 import { distributionsOf, installedModules, normalize } from "./py-dists.ts";
 import { pyImports } from "./py-imports.ts";
 import { tsImports } from "./ts-imports.ts";
 
-const warning = (rule: string, path: string, key: string, message: string): Finding => ({
+const warning = (rule: RuleId, path: string, key: string, message: string): Finding => ({
   rule,
   severity: "warning",
   path,

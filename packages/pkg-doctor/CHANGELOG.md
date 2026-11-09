@@ -1,5 +1,12 @@
 # @heygrady/pkg-doctor
 
+## 0.11.0 (2026-11-09)
+
+### Features
+
+- feat(repo-doctor): new workspace: registration, toml, workspaces (4829b90)
+- feat(pkg-doctor): hand the repo rules and commands to repo-doctor (8118538)
+
 ## 0.10.0 (2026-11-09)
 
 ### Features

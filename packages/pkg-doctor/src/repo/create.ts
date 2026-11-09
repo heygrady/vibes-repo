@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { readText } from "../workspaces.ts";
+import { readText } from "@heygrady/repo-doctor";
 import { extractTemplate, templateHead } from "./copy.ts";
 import {
   EXAMPLE_KINDS,

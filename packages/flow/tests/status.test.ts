@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { formatStatus, status } from "../src/status.ts";
 import { commit, sh, stubGh, tempRepo, write } from "./fixtures.ts";
+
+beforeAll(() => {
+  tempRepo.warm();
+});
 
 const ok = { status: "COMPLETED", conclusion: "SUCCESS" };
 

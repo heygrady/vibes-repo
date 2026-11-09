@@ -1,6 +1,5 @@
 import type { Finding } from "../finding.ts";
-import { requirementName, stringArray } from "../toml.ts";
-import { readText, type WorkspaceDir } from "../workspaces.ts";
+import { readText, requirementName, stringArray, type WorkspaceDir } from "@heygrady/repo-doctor";
 import { externalSources, nodeDeclared, pyDeclared, readNodeManifest } from "./declared.ts";
 import { excepted, type DependencyException } from "./exceptions.ts";
 import { normalize } from "./py-dists.ts";

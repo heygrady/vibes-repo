@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { findWorkspaceDirs, readText } from "../workspaces.ts";
+import { findWorkspaceDirs, readText } from "@heygrady/repo-doctor";
 import { githubScopes } from "./find.ts";
 import { latestTag, noTagMessage, tagVersion, type Host } from "./host.ts";
 

@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { findWorkspaceDirs } from "../workspaces.ts";
+import { findWorkspaceDirs } from "@heygrady/repo-doctor";
 import { edit } from "./prune.ts";
 
 /** The placeholder the `repo-create` skill fills: what the new repo is. */

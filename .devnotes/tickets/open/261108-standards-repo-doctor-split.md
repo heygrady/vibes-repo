@@ -31,20 +31,68 @@ ops skills' tool. Only optional package rules leave, as a brand.
 
 About 1,000 lines in `src/repo/` and `src/gh/`. `repo-doctor` uses pkg-doctor as a library for `new` (the examples it keeps) and for reading workspaces, so it needs a small exported surface from pkg-doctor first (workspace reading, `dropWorkspaces` inputs: `register.ts`, `workspaces.ts`, `toml.ts`).
 
-## Plan: small green passes (a repo job each; `split-file`)
+## Plan (owner approved passes 0-2, 2026-11-09; supersedes the earlier step list)
 
-Wait for `standards` to be quiet and log `- REPO JOB: ...` per pass. `pkg-doctor new-repo` and `pkg-doctor gh` keep working throughout.
+**Shape.** The direction is **pkg-doctor → repo-doctor**: the package layer depends on the repo layer, which defines its slot.
+- `repo-doctor` owns:
+  - workspace discovery and registration (`workspaces.ts`, `toml.ts`, `register.ts`);
+  - the repo rules: `manifest`, `folder-name`, `yarn-workspace`, `uv-*`, `python-virtual`, `node-internal-dep`, `dependency-level`, `lock-stale`, `hooks`, `vibes-*`, `config`, `yarn-github-scope`, `cross-repo-link`;
+  - the commands `links`, `link`, `pin`, `unlink`, `rename`, `gh`, `new-repo` and `storage`.
+- `pkg-doctor` keeps:
+  - the core package rules: `node-*` shape, `python-*` shape, `deno-only`, `tests-layout`, `tests`, `readme`, `docs`, `publish`, `dependency-unused` and `-undeclared`;
+  - `new` with its kinds;
+  - `check`, `fix` and `baseline` as the **umbrella**: they run repo-doctor's checks as a library and merge the findings.
+- **Two corrections to the ticket:**
+  - **No cycle.** `new-repo` needs only `register`, `toml` and `workspaces`, not the templates (checked in `src/repo/*.ts`). Once those move, repo-doctor needs nothing from pkg-doctor.
+  - **No customer script changes.** `yarn pkg-doctor` stays the one check, so the ticket's step 6 edit to every customer's `check` script is not needed.
 
-1. Done: fix the new-repo AGENTS.md defect first (prose naming `yarn check:workspaces`, `yarn dev:py`, `yarn dev` after the examples are dropped). Landed with a test.
-2. Export from pkg-doctor the surface repo-doctor needs (`workspaces`, `register`, `toml`); no behavior change.
-3. `pkg-doctor new ts-cli repo-doctor`-style scaffold: new workspace `packages/repo-doctor` with the CLI shell (`repo-doctor`, gunshi, `cli-feature`), ownership row, README; empty of commands except `--version`.
-4. Move `gh` (smaller, no template coupling) with its tests and doc; callers in the same commit; `pkg-doctor gh` becomes an alias that prints where it went and runs it.
-5. Move `new-repo` the same way; `pkg-doctor new-repo` an alias.
-6. Move the `vibes.json` rule; `yarn check` runs `repo-doctor` beside `pkg-doctor`; the repo's own and customers' `check` scripts get the added step (customers: one line in each `check:packages`, tracked per repo).
-7. Re-point `repo-create` and `gh-repo` skills, `docs/adopting.md`, AGENTS.md rows; release (`publish`).
-8. One release later, remove the two aliases (no shims beyond that).
+**Today's consumers of pkg-doctor:** flow only, in four files:
+- `links.ts` and `status.ts`: `findLinks`, `Link`;
+- `features/commit/groups.ts`: `findWorkspaceDirs`;
+- `features/ceremony/pin.ts`: `latestTag`, `link`, `pinMany`, `readHost`.
+
+Each move updates those imports in the same commit. There are no re-export shims.
+
+### Passes (each a repo job: `- REPO JOB:` log line, green at the end, shippable)
+
+| # | Pass | Tests | Release |
+| - | ---- | ----- | ------- |
+| 0 | **Layer tags.** A `RULES` map of rule to `repo` or `package` (it replaces the plain list in `loose.ts`); a Layer column in the README table. No behavior change. | Every finding's rule is in the map, and every map entry has a layer (a registry test). | with 1 |
+| 1 | **Scaffold** `packages/repo-doctor` (`pkg-doctor new ts-cli`): CLI shell, `--version`, ownership row, README, `docs/run.md`. Named `@heygrady/repo-doctor`, like the standard's other tools. | The CLI's help, version and usage. | R1 |
+| 2 | **Foundation**: move `workspaces.ts`, `toml.ts` and `register.ts`, with their tests. pkg-doctor and flow import them from repo-doctor. | The moved tests; pkg-doctor's suite unchanged and green. | R1 (minor bumps: pkg-doctor, flow, repo-doctor) |
+| 3 | **`gh`**, with its tests and `docs/gh.md`. `pkg-doctor gh` becomes an alias that calls it **in-process** and prints `moved: yarn repo-doctor gh`. | The moved tests; the alias's line and exit code. | R2 |
+| 4 | **`new-repo`**, the same way. Fix its logged snags in the same pass, each test-first: `--keep none`, the app text left in AGENTS.md, and the `yarn dev` mention that the leftover-names report missed. | The moved tests plus the snag tests. | R2 |
+| 5 | **The links group** (`links`, `link`, `pin`, `unlink`, `rename`, `links/`, the `cross-repo-link` and `yarn-github-scope` rules, `fixYarnrc`), each with an alias. flow's `pin.ts` and `links.ts` import from repo-doctor. | The moved `tests/links/*`; flow's pin and status tests unchanged. | R3 |
+| 6 | **Repo rules**, moved into repo-doctor's `checkRepo()` / `fixRepo()`. `pkg-doctor check` and `fix` call them and merge, so the output and rule ids are unchanged. `repo-doctor check` runs the repo half alone. The baseline keeps one file, keyed by rule (`pkg-doctor.baseline.json`). | A golden test: `pkg-doctor check` on a fixture repo gives the same findings before and after. Plus `repo-doctor check` alone. | R4 |
+| 7 | **`storage`**: to repo-doctor for now (repo-layer ops; about 360 lines), with an alias. It gets its own tool only if the disk, local and archive ceremonies grow one. | The moved `tests/storage`. | R4 |
+| 8 | **Repoint the docs and skills** in one pass: cross-repo, toolchain, repo-create (+ `references/adopting.md`), gh-repo, package-doctor, work-loop `choices.md`, `docs/adopting.md`, the AGENTS.md package rows. Read the open reports that name each skill first. | Links resolve; skills under 200 lines. | R4 |
+| 9 | **Customers:** a pointer ticket each, "add `@heygrady/repo-doctor` as a devDependency (or a standing `portal:`) before the aliases go". Optional: a pkg-doctor warning `repo-doctor-missing` when the bin is not a direct dependency. | the warning, if built | R4 |
+| 10 | **Remove the aliases**, one release after R4. | Each alias route is gone (usage, exit 2). | R5 |
+
+### What customers see
+
+- **R1-R4:** nothing changes. `yarn pkg-doctor`, `fix` and `baseline` give the same findings, and the moved commands still work through pkg-doctor with one `moved:` line.
+- **R4 onward:** a pointer ticket to add `@heygrady/repo-doctor`. Yarn exposes only direct dependencies' bins, so the alias runs the code in-process until then.
+- **R5:** `pkg-doctor gh`, `links` and the rest are gone; they run under `repo-doctor`. Customers pinned at `^0.x` stay on the old minor until they bump: the caret on 0.x does not cross a minor.
+
+### Kept shippable
+
+- Every pass ends green and is released or releasable by the ceremony.
+- Moves of code and tests come with their callers in the same commit, and no behavior changes until R5.
+- flow, pkg-doctor and repo-doctor bump in the same release whenever an import moves.
+
+### Decision left for the owner (later)
+
+Today the umbrella is `pkg-doctor`, because the package layer depends on the repo layer. When the brand extension point lands, flip it: `repo-doctor check` becomes the entry and loads pkg-doctor's core rules as its built-in rule set. That is the layer model's "repo defines the slot, package plugs in", and `pkg-doctor check` then becomes the alias.
+
+Earlier step list, kept for its record: pass 1 of it (the new-repo AGENTS.md defect) landed
+2026-11-08 with a test; the rest is the table above.
 
 ## Done when
+
+- [x] Pass 0: layer tags and the registry test.
+- [x] Pass 1: `packages/repo-doctor` scaffolded.
+- [x] Pass 2: the foundation (`workspaces`, `toml`, `register`) in repo-doctor; flow repointed.
 
 - [x] new-repo AGENTS.md defect fixed first, with a test.
 - [ ] `packages/repo-doctor` owns `new-repo`, `gh` and the `vibes.json` rule; pkg-doctor has none of them and its tests stay green.
@@ -62,3 +110,4 @@ Wait for `standards` to be quiet and log `- REPO JOB: ...` per pass. `pkg-doctor
 - 2026-11-09: recommended (owner call pending, domain-split watch): links group with repo-doctor in this split.
 - 2026-11-09: revised to the layer-model decision: the repo half plus the registration and manifest rules go to repo-doctor; the core package rules stay in vibes-repo; the demux is 261109-standards-pkg-doctor-demux.
 - 2026-11-09: reworked per the rubric review: merged with 261109-standards-pkg-doctor-demux (older id kept); diagnosis named, the demux's layer-tag and customer-check boxes carried over; the new-repo snags above belong to the new-repo pass.
+- 2026-11-09: passes 0-2 built on `feat/repo-doctor-foundation`, gates green. Pass 0: `src/layers.ts` maps every rule id to `repo` or `package`, `Finding.rule` is typed by it (an unregistered id fails the type check), `RULES` (the `off` list) is unchanged; the README table has a Layer column and rows for `node-name`, `python-name`, `hooks`, `config`. Pass 1: `packages/repo-doctor` from `pkg-doctor new ts-cli` (the template omits `license` and `repository`; added by hand). Pass 2: `workspaces`, `toml`, `register` moved; pkg-doctor and flow import them from `@heygrady/repo-doctor`; pkg-doctor no longer re-exports them (nothing outside vibes-repo imported them). repo-doctor must be tagged in the same release as pkg-doctor and flow, since the published pkg-doctor now depends on it.

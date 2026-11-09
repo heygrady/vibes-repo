@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { stringValue } from "../toml.ts";
+import { stringValue } from "@heygrady/repo-doctor";
 
 /** A package in another repo (the host), as a link or a pin needs to know it. */
 export interface Host {
