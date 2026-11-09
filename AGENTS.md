@@ -73,8 +73,9 @@ other repos' packages follow the `cross-repo` skill.
   what does not goes in `docs/field-notes.md`, and a lesson that changes a skill says so.
 - **Trust the agent.** Skills lead with the happy path and give the reason beside each caution.
 - **Changing a skill changes every customer at once.** Note behavior changes in the log, and in
-  the ticket of any customer they affect. A change to the command contract or the workflow also
-  means an `agents-doctor` pass on each customer.
+  the ticket of any customer they affect (a pointer, not work in their tree: they fix their own
+  repo). A change to the command contract or the workflow also means an `agents-doctor` pass on
+  each customer.
 - **General here, specific there.** What holds for every repo goes in a skill. What is true of one
   repo (its ownership map, its GPU protocol, its extra stop-list items) stays in that repo's
   `AGENTS.md`.
