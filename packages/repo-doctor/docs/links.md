@@ -92,7 +92,7 @@ When to use which: the cross-repo skill.
   `yarn install`) and relinks them on the next branch, and `status` counts them. Inside
   vibes-repo itself nothing is a link: its tools are in the repo. `links` and the `check` warning
   keep the default (not listed).
-- **`check`** (pkg-doctor's, until the repo rules move here) warns `cross-repo-link` once per
+- **`check`** (a repo rule here, which `pkg-doctor check` runs too) warns `cross-repo-link` once per
   linked package, never as an error, so the plan to pin stays in view; `baseline --init` does
   not record it. Its `yarn-github-scope` rule reads `yarnrcMissing` and its fix is `fixYarnrc`
   (`src/links/yarnrc.ts`), which `pinMany` also applies.
@@ -113,4 +113,4 @@ Tests: `tests/links/` (temp host repos with tags and an optional remote, built i
 `tests/links/hosts.ts`; nothing is installed or published): `ops.test.ts` for link and pin (the
 set tests beside "pins every member"), `pin-many.test.ts` for batches and their agreement,
 `drift.test.ts` for drift, `yarnrc.test.ts` for `.yarnrc.yml`. The `cross-repo-link` warning's
-test is pkg-doctor's `tests/rules/links.test.ts`.
+test is `tests/rules/links.test.ts`.
