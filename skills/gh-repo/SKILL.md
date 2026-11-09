@@ -51,7 +51,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 | gh's OAuth token (`gho_`) | `gh auth login`; `gh auth token` | git over https, the API, PRs, issues, runs | **npm on GitHub Packages**: it is refused (403 "does not match expected scopes") even with `write:packages` |
 | a classic token (`ghp_`) | `~/.yarnrc.yml` `npmRegistries` (user level, never a repo) | install (`read:packages`) and publish (`write:packages`, plus `repo` for a package linked to a private repo) | fine-grained tokens do not work for npm on GitHub Packages |
 | the workflow's `GITHUB_TOKEN` | Actions, `YARN_NPM_AUTH_TOKEN` in the job's `env` | install and publish **this repo's** packages (`permissions: packages: write` to publish) | another repo's private package, unless that package grants this repo Actions access |
-| a repo secret holding a classic token | `gh secret set <NAME> -R $R` (the owner's step) | CI reading another repo's private packages (tone-studio's `HEYGRADY_TOKEN`, `read:packages`) | — |
+| a repo secret holding a classic token | `gh secret set <NAME> -R $R` (the owner's step) | CI reading another repo's private packages (e.g. `HEYGRADY_TOKEN`, `read:packages`) | — |
 
 - **An npm 403 "does not match expected scopes": read the token's scopes first**, without
   printing it: `curl -sI -H "Authorization: token $T" https://api.github.com/user | grep -i
@@ -60,32 +60,32 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 - **A uv git source from another private repo** (CI) needs git to authenticate to it: a git
   `url.<base>.insteadOf` rewrite that puts a fine-grained token (`contents: read` on the host
   repos) in the https URL, set in the job from a secret, plus the registry token above for TS.
-  Name every host repo the repo's links point at, or `uv sync` gets a 403 (tecmo to
-  football-scans).
+  The token must reach every host repo the git sources pin, or `uv sync` gets a 403 (e.g. tecmo
+  pinning a football-scans package); `pkg-doctor gh secrets` names them.
 - `gh auth refresh -s <scope>` adds scopes to gh's own token only. It never fixes an npm 403.
 - Tokens are the owner's. Never write one into a repo file, a ticket, a log or a PR.
 
 ## Private packages on GitHub Packages
 
-- **Publishing:** from CI with `GITHUB_TOKEN` (`permissions: packages: write`; tone-studio's
-  `release.yml`, the publish skill's GitHub mode) needs no personal token. From a machine, the
+- **Publishing:** from CI with `GITHUB_TOKEN` (`permissions: packages: write`; the publish
+  skill's GitHub mode) needs no personal token. From a machine, the
   owner's classic token with `write:packages` (publish skill, the github stage).
 - **Visibility** follows the repo the package names in `repository`; a private repo gives a
   private package. Toolchain `references/sharing.md` has the manifest.
 - **Another repo's CI installing it:** the consumer keeps a repo secret `HEYGRADY_TOKEN`, a
   classic token with `read:packages` only, and its workflow sets
-  `YARN_NPM_AUTH_TOKEN: ${{ secrets.HEYGRADY_TOKEN }}` for installs (tone-studio, stock-vibes).
+  `YARN_NPM_AUTH_TOKEN: ${{ secrets.HEYGRADY_TOKEN }}` for installs (e.g. tone-studio).
   One secret covers every package; it expires, so the consumer's docs say how to renew it. The
   alternative, a per-package Actions grant (package settings, web UI only), is not used.
 - **Dependabot** has its own secret store: a consumer whose lockfile has private packages sets
   the same token as a Dependabot secret (`gh secret set HEYGRADY_TOKEN --app dependabot -R $R`)
   and names the registry in `.github/dependabot.yml` (`registries`, `type: npm-registry`,
   `url: https://npm.pkg.github.com`). Without it, Dependabot's npm job fails. Its `cooldown`
-  matches the repo's age gate (7 days in stock-vibes), with our own `@heygrady/*` excluded.
+  matches the repo's age gate (e.g. 7 days), with our own `@heygrady/*` excluded.
 - **A repo that both installs another repo's packages and publishes its own** sets the secret
   for the job and overrides `YARN_NPM_AUTH_TOKEN` with `GITHUB_TOKEN` on the publish step
-  (stock-vibes' `release.yml`).
-- **Publishing a hot-branch repo's packages** (vibes-repo): `.github/workflows/publish.yml` on
+  (e.g. stock-vibes' `release.yml`).
+- **Publishing a hot-branch repo's packages** (e.g. vibes-repo): `.github/workflows/publish.yml` on
   pushed `<folder>@<version>` tags or `gh workflow run publish.yml`, with `GITHUB_TOKEN`. The
   owner's Mac token stays read-only.
 - **A collaborator installing it:** read access to the owner repo, and their own classic
@@ -93,7 +93,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 
 ## Settings by mode
 
-| Setting | GitHub mode (stock-vibes) | Backup only (vibes-repo, football-scans) |
+| Setting | GitHub mode | Backup only |
 | --- | --- | --- |
 | Merge methods | merge commits only; delete branch on merge | defaults are fine |
 | `main` ruleset | **"main by PR only" in every repo, standard** (`pkg-doctor gh protect --apply`): target the default branch (`~DEFAULT_BRANCH`), no deletion, no force push, a PR with 0 approvals, **no bypass actors**, no required status checks (a required check blocks the version PR, whose CI never runs). Never bypass it, never `--admin` | same: backup-only repos on GitHub get it too |
@@ -132,11 +132,11 @@ The standard (owner, 2026-11-08): the owner files each CI token once in the logi
 lists what the repo needs (the `secrets.NAME` in its workflows) against the Keychain and the
 repo; `--apply` pipes each into `gh secret set` on stdin. Never paste a secret in the GitHub UI
 and never put a value in a command line. The first `--apply` per repo is the owner's go-ahead.
-See `packages/pkg-doctor/docs/gh.md`.
+See pkg-doctor `docs/gh.md`.
 
 ## Protecting `main` (`pkg-doctor gh protect`)
 
 Owner, 2026-11-08: feature-branch ceremony is the baseline for every repo. `yarn pkg-doctor gh
 protect [owner/repo]` is a dry run that says whether the "main by PR only" ruleset exists or
 differs; `--apply` creates it (POST), or updates a same-named one (PUT), never a duplicate. Run it
-for every new GitHub repo, and once per existing one. Details: `packages/pkg-doctor/docs/gh.md`.
+for every new GitHub repo, and once per existing one. Details: pkg-doctor `docs/gh.md`.
