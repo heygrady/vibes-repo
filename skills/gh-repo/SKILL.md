@@ -49,13 +49,13 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 | Token | Where | Does | Does not |
 | --- | --- | --- | --- |
 | gh's OAuth token (`gho_`) | `gh auth login`; `gh auth token` | git over https, the API, PRs, issues, runs | **npm on GitHub Packages**: it is refused (403 "does not match expected scopes") even with `write:packages` |
-| a classic token (`ghp_`) | `~/.yarnrc.yml` `npmRegistries` (user level, never a repo) | install (`read:packages`) and publish (`write:packages`, plus `repo` for a package linked to a private repo) | fine-grained tokens do not work for npm on GitHub Packages |
+| a classic token (`ghp_`) | the keychain, named in `~/.yarnrc.yml` `npmRegistries` as `${GITHUB_PACKAGES_TOKEN:-}` (below; user level, never a repo) | install (`read:packages`) and publish (`write:packages`, plus `repo` for a package linked to a private repo) | fine-grained tokens do not work for npm on GitHub Packages |
 | the workflow's `GITHUB_TOKEN` | Actions, `YARN_NPM_AUTH_TOKEN` in the job's `env` | install and publish **this repo's** packages (`permissions: packages: write` to publish) | another repo's private package, unless that package grants this repo Actions access |
 | a repo secret holding a classic token | `gh secret set <NAME> -R $R` (the owner's step) | CI reading another repo's private packages (e.g. `HEYGRADY_TOKEN`, `read:packages`) | — |
 
 - **An npm 403 "does not match expected scopes": read the token's scopes first**, without
   printing it: `curl -sI -H "Authorization: token $T" https://api.github.com/user | grep -i
-  x-oauth-scopes` with `$T` read from `~/.yarnrc.yml`. A classic token's scopes can be widened
+  x-oauth-scopes` with `$T` from `$GITHUB_PACKAGES_TOKEN` (or the keychain). A classic token's scopes can be widened
   on github.com/settings/tokens and its value stays the same, so nothing local changes.
 - **A uv git source from another private repo** (CI) needs git to authenticate to it: a git
   `url.<base>.insteadOf` rewrite that puts a fine-grained token (`contents: read` on the host
@@ -124,6 +124,34 @@ slow `test` is a test-tiers matter, not a cache one.
 
 If the repo's `AGENTS.md` says `Diagnostics: on`, end with the diagnostic turn
 ([work-loop/references/diagnostics.md](../work-loop/references/diagnostics.md)).
+
+## The local registry token lives in the keychain
+
+The standard (owner, 2026-11-09): a person's classic token for GitHub Packages is a keychain item,
+not a line in a file. `~/.yarnrc.yml` names it and the shell profile exports it; Yarn fills
+`${NAME:-}` from the environment (documented Yarn interpolation; unset gives "No authentication
+configured", not a crash).
+
+```yaml
+# ~/.yarnrc.yml (no secret in it)
+npmRegistries:
+  "https://npm.pkg.github.com/":
+    npmAuthToken: "${GITHUB_PACKAGES_TOKEN:-}"
+```
+
+- **macOS:** `security add-generic-password -U -s vibes-local -a GITHUB_PACKAGES_TOKEN -w`
+  (prompts), and in `~/.zprofile`:
+  `export GITHUB_PACKAGES_TOKEN="$(security find-generic-password -s vibes-local -a GITHUB_PACKAGES_TOKEN -w 2>/dev/null)"`.
+  Moving an existing literal token: pipe `add-generic-password ... -w "<token>"` into
+  `security -i` (stdin, so the value is never in argv), check the read-back, then swap the line.
+- **Linux with a desktop keyring** (libsecret, `libsecret-tools`):
+  `secret-tool store --label="GitHub Packages (yarn)" service vibes-local account GITHUB_PACKAGES_TOKEN`,
+  and `secret-tool lookup ...` in `~/.profile`.
+- **Headless Linux** (WSL, servers; no keyring running): the literal token in `~/.yarnrc.yml`,
+  `chmod 600`. CI uses a repo secret (below), never this.
+- Service `vibes-local` holds the person's own tokens for their machine; `vibes-ci` holds what the
+  owner pushes to repos (next section). Programs that skip the login profile (GUI git clients,
+  launchd) get no token; only installs need it.
 
 ## Repo secrets come from the Keychain
 
