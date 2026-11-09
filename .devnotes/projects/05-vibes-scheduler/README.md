@@ -2,7 +2,15 @@
 
 Track: [standards](../../tracks/standards.md). Ticket:
 [261108-standards-vibes-scheduler](../../tickets/open/261108-standards-vibes-scheduler.md).
-Status: **draft policy and plan, waiting on the owner's read.** No scheduler code until then.
+Status: **phase 1 started 2026-11-08 on the owner's word; the seven decisions are provisional.**
+Owner, 2026-11-08: "This makes sense. I think we start on it. I have not reviewed the seven
+decisions and we should proceed provisionally and check if things seem fishy or short-sighted.
+This is the same principle as interpreting intent because the task writer was by nature not
+investigating the domain space and hidden and shadow and mixed domain issues should be expected
+and corrected." Each decision below takes the plan's recommendation provisionally, with a note
+on whether the work held it or changed it, and why. Phase 1 runs in football-scans
+(`.devnotes/tickets/open/261108-repo-scheduler-phase-1.md`); what it found is in
+[phase-1.md](phase-1.md).
 
 ## Why
 
@@ -80,8 +88,10 @@ gives it system packages, `shared/` keeps venvs and weights warm, and 30-odd foo
 finished there this week. What is missing is everything *around* the job. The corpus got there
 by one hand rsync on 2026-11-07 with no manifest; the block store (27 GB SQLite on the Mac's
 internal disk) has no versioned copy anywhere a job could read; embeddings products, label
-datasets and model weights are on the archive with no replica rule, and none are on Hugging Face
-although the policy says weights and label datasets should be. So three model packages declare
+datasets and model weights are on the archive with no replica rule, and only one model is on
+Hugging Face (`heygrady/best-blocks-model`: judge v5 and dataset v3, the 2026-11-08 pilot;
+corrected after the draft said none) although the policy says every model's weights and label
+datasets should be. So three model packages declare
 `worker: "no-op: reads the block store and the archive on the owner's machine"`: honest no-ops,
 but each one names a hidden domain. The Mac has a memory budget in `vibes.json` and no tool in
 football-scans that enforces it (tecmo has one). And there are two copies of `gpu_host.py`
@@ -127,6 +137,19 @@ Phase detail, with done-when for each step: [roadmap.md](roadmap.md).
 
 ## Owner decisions this needs
 
+**Provisional status (2026-11-08 phase 1, owner: "proceed provisionally and check if things seem
+fishy or short-sighted"):**
+
+| # | Taken provisionally | Held or changed |
+| --- | --- | --- |
+| 1 | prefer the 5090 over 15 min, over 4 GiB peak, or any GPU job | **Held.** |
+| 2 | the Mac stays the store's single writer; full rebuilds run on the 5090 from versioned inputs | **Held, weaker.** Rebuilds there still need OCR run roots as assets (1c, not done). And the store's WAL took the internal disk under its floor twice today (22.6 GB: long readers held checkpoints). That argues for the alternative (the store's home on the 5090) more than the draft knew. |
+| 3 | one shared asset root on the host | **Changed:** `~/gpu-jobs/assets/<asset>/<version>/`, not `<owner>/<asset>/<version>`. The owner lives in the registry (`assets.json` `owner`), not the path. Reason: ownership moves. The corpus moved to football-scans on 2026-10-28 while its files stayed in tecmo's cache, so a path keyed by owner would move every replica and break every job at each hand-over. Also found: `~/gpu-jobs` itself is tecmo's job root (its `runs/` and `shared/` sit there), a mixed domain. `assets/` sits beside them as a host convention. |
+| 4 | HF for weights and label datasets now; the owner's call on a second copy of the rest | **Held, with a correction:** HF is not unused (best-blocks is there). The 5090 replicas (corpus, keyed pages, a store snapshot) are not a backup: the host's AGENTS.md says "No backups". |
+| 5 | the background queue moves to the host as a self-resubmitting Slurm job | **Held, more urgent.** The Mac loop has held store connections for 6 h, one of the readers in the WAL red. Not done in phase 1. |
+| 6 | `packages/scheduler` in vibes-repo | **Held.** Phase 1 code sits in football-scans `tools/rented-gpu` (`assets.py`, `job_spec.py`), a shadow of the scheduler until 2a moves it. |
+| 7 | local budget: heavy at 2 GiB, two heavy slots, 6 GiB memory and 15 GiB disk free, 75% cores | **Held, short-sighted in one place:** job admission alone cannot keep the disk floor. The floor broke because a hot store's WAL grew, not because of a job's declared output. Added: a store-level WAL alarm, and a rule against long transactions ([job-contract.md](job-contract.md)). |
+
 1. **The default rule.** "Prefer the 5090" as a threshold: proposed over 15 min, over 4 GiB peak,
    or any GPU work, unless the agent has a reason (interactive, needs the hot store's latest
    write, the 5090 is down). Or no threshold, and agents judge.
@@ -159,8 +182,10 @@ Phase detail, with done-when for each step: [roadmap.md](roadmap.md).
   block store is 27 GB plus a 1.4 GB WAL, and `.local/work` holds 22 GB of staging.
 - The archive is a **single copy** of most of the record, and the newest block-store backup on
   it is from 2026-11-06, before the keyed load.
-- **No model or label dataset is on Hugging Face** yet, against the `model-package` skill
-  (vibes-model: "one model repo and one dataset repo per model, a tag per version"). Off policy,
-  not urgent, but it is the only off-site copy the policy provides.
+- **Only best-blocks is on Hugging Face** (`heygrady/best-blocks-model`, model tag v5, dataset
+  tag v3, verified round trip 2026-11-08; the draft said none, wrongly). page-skip,
+  block-type-model, ad-mask-model and region-model have no HF repos, against the `model-package`
+  skill (vibes-model: "one model repo and one dataset repo per model, a tag per version"). Off
+  policy, not urgent, but it is the only off-site copy the policy provides.
 - Two `gpu_host.py` copies (tecmo, football-scans) and tecmo's ledger moved from `GPU busy` to
   `heavy busy` lines while football-scans' `AGENTS.md` still names the old forms.

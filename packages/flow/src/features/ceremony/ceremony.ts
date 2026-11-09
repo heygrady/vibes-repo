@@ -39,8 +39,8 @@ const STEPS = [
   "announce",
   "clean",
   "pin",
-  "version",
   "gate",
+  "version",
   "pr",
   "wait",
   "finish",
@@ -112,17 +112,6 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     if (!repin) save({}, "pin");
   }
 
-  if (todo("version")) {
-    const plan = planVersions(root);
-    if (plan.length === 0) say("version: nothing pending");
-    else if (o.version === false)
-      say(
-        `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --no-version to version them)`,
-      );
-    else for (const line of applyVersions(root, plan)) say(`version: ${line}`);
-    save({}, "version");
-  }
-
   if (todo("gate")) {
     for (const args of [["check"], ["test"]]) {
       const done = shell(root, "yarn", args);
@@ -138,6 +127,19 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
       say(`gate: yarn ${args.join(" ")} passed`);
     }
     save({}, "gate");
+  }
+
+  // Version after the gate: a gate failure and resume re-pins, and tags cut before it would keep
+  // the old pins (football-scans embeddings@0.1.0 held rig-core@0.3.0 that way).
+  if (todo("version")) {
+    const plan = planVersions(root);
+    if (plan.length === 0) say("version: nothing pending");
+    else if (o.version === false)
+      say(
+        `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --no-version to version them)`,
+      );
+    else for (const line of applyVersions(root, plan)) say(`version: ${line}`);
+    save({}, "version");
   }
 
   if (todo("pr")) {
