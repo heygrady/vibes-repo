@@ -36,7 +36,12 @@ package. Yarn's lockfile does not record workspace versions, so it does not chan
 - It refuses to start when any file it would write (manifests, CHANGELOGs, hand-written changesets,
   `uv.lock`) has uncommitted changes: run the commit pass first. Kept changesets are derived, so
   they may be dirty.
-- It refuses when a tag it would make already exists.
+- It plans every tag before it writes anything, and refuses (naming each) when a planned
+  package's folder name is shared by another workspace (the folder is the tag's identity; also
+  pkg-doctor's `folder-name` rule) or when any tag it would make already exists. Nothing is
+  written or committed on a refusal.
+- A failure partway (a hook, `uv lock`) leaves the packages already done committed and tagged,
+  each whole; a rerun plans only the rest, since a versioned package has no commits since its tag.
 - It commits with `--only` and its own paths, so others' staged work is untouched, and with
   `--no-verify` (nothing to format or check in a version bump).
 - A concurrent commit simply lands in the next version: everything comes from commits.
