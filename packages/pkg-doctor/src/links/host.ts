@@ -89,3 +89,12 @@ export function remoteUrl(repo: string): string | undefined {
 export function tagVersion(tag: string): string {
   return tag.slice(tag.lastIndexOf("@") + 1);
 }
+
+/**
+ * Why a link cannot be pinned for want of a version tag: names the tag it needs
+ * (`<folder>@<version>`) and the repo whose ceremony (`vibes-flow ceremony`, or `publish` there)
+ * makes it. Nothing is pinned until that repo has released.
+ */
+export function noTagMessage(name: string, host: Pick<Host, "repo" | "folder">): string {
+  return `${name} has no ${host.folder}@<version> tag in ${host.repo} yet: that repo's ceremony (vibes-flow ceremony, publish skill) makes the tag. Pin after it has run, or pass --tag. The link stays.`;
+}

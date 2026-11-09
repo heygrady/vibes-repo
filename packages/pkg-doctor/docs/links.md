@@ -29,6 +29,15 @@ When to use which: the cross-repo skill.
 - **The install** runs after a change: `yarn`; for Python `uv lock` (link) or
   `uv lock --upgrade-package <name>` (pin), then `uv sync --inexact` (inexact, so extras other agents installed stay). `--no-sync` prints
   the commands instead. A refusal changes nothing; a failed install keeps the manifest change.
+- **Several at once** (`pinMany`, what the flow ceremony calls): links that need each other cannot be
+  pinned and installed one at a time (a still-portal tool needs a `workspace:*` sibling; rig-core
+  needs match-core, and uv refuses "conflicting URLs"). `pinMany` pins them all without an
+  install, then returns one install per language: `yarn`, and `uv lock --upgrade-package <each>`
+  with one `uv sync --inexact`. All or nothing: a refused link (no remote, no tag) puts every
+  manifest, `.yarnrc.yml` included, back as it was and names the link. A TS pin of `@heygrady`
+  packages also applies the `yarn-github-scope` fix to `.yarnrc.yml`.
+- **No tag yet**: the refusal names the missing `<folder>@<version>` tag and says the host repo's
+  ceremony makes it (`noTagMessage`, `src/links/host.ts`); pin after it has run.
 - **Drift** (`links`, `src/links/drift.ts`): a pinned Python link whose host has a local checkout at
   `~/projects/<repo from the git URL>` (the same `~/projects/<repo>` convention as the vibes-repo
   lookup) is compared with that checkout's `latestTag`. When a newer `<folder>@<version>` tag

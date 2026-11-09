@@ -1,5 +1,8 @@
-import { realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
+import { fixYarnrc, OWN_SCOPE } from "../rules/yarnrc.ts";
+import { manifests } from "./find.ts";
 import { readHost, type Host } from "./host.ts";
 import { pinPyIndex } from "./index-backend.ts";
 import { linkedPyDir, linkPy, pinPy } from "./py.ts";
@@ -100,4 +103,73 @@ export function pin(at: string, name: string, given: PinOptions = {}): LinkResul
           ["uv", "sync", "--inexact"],
         ],
       };
+}
+
+/** One link for `pinMany`: its name and, optionally, the tag to pin it at. */
+export interface PinRequest {
+  readonly name: string;
+  readonly tag?: string;
+}
+
+/**
+ * Pin several links as one change: each is pinned without an install, then one install covers
+ * them all (`yarn` once; `uv lock --upgrade-package` for every Python link, then one
+ * `uv sync --inexact`). Links that depend on each other (a still-portal tool needing a
+ * `workspace:*` sibling, rig-core on match-core) cannot be installed one at a time, so this is
+ * the way to pin more than one. A TS pin of `@heygrady` packages also gets the `.yarnrc.yml`
+ * the `yarn-github-scope` rule asks for. All or nothing: when any link is refused (no tag, no
+ * remote), every manifest is put back as it was and the refusal is returned.
+ */
+export function pinMany(
+  at: string,
+  requests: readonly PinRequest[],
+  given: PinOptions = {},
+): LinkResult[] | string {
+  const root = realpathSync(at);
+  const files = [...manifests(root).node, ...manifests(root).python, ".yarnrc.yml"];
+  const before = new Map(
+    files.map((f) => [f, existsSync(join(root, f)) ? readFileSync(join(root, f), "utf8") : null]),
+  );
+  const restore = (): void => {
+    for (const [f, text] of before)
+      if (text === null) rmSync(join(root, f), { force: true });
+      else writeFileSync(join(root, f), text);
+  };
+  const results: LinkResult[] = [];
+  try {
+    for (const { name, tag } of requests) {
+      const done = pin(root, name, { ...given, ...(tag ? { tag } : {}) });
+      if (typeof done === "string") {
+        restore();
+        return `${name}: ${done} Nothing was pinned.`;
+      }
+      results.push(done);
+    }
+    const ts = results.filter((r) => r.language === "ts");
+    const py = results.filter((r) => r.language === "py");
+    const out: LinkResult[] = [];
+    if (ts.length > 0) {
+      const extra = ts.some((r) => r.name.startsWith(`@${OWN_SCOPE}/`)) ? fixYarnrc(root) : [];
+      out.push({
+        language: "ts",
+        name: ts.map((r) => r.name).join(", "),
+        changed: [...ts.flatMap((r) => r.changed), ...extra],
+        sync: [["yarn"]],
+      });
+    }
+    if (py.length > 0)
+      out.push({
+        language: "py",
+        name: py.map((r) => r.name).join(", "),
+        changed: py.flatMap((r) => r.changed),
+        sync: [
+          ["uv", "lock", ...py.flatMap((r) => ["--upgrade-package", r.name])],
+          ["uv", "sync", "--inexact"],
+        ],
+      });
+    return out;
+  } catch (error) {
+    restore();
+    throw error;
+  }
 }

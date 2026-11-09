@@ -10,6 +10,7 @@ import {
   checkPython,
   checkRegistration,
   checkVibesConfig,
+  checkYarnrc,
 } from "./rules/index.ts";
 import { readVibesConfig } from "@heygrady/vibes-config";
 import { findWorkspaceDirs } from "./workspaces.ts";
@@ -36,6 +37,7 @@ export function checkWorkspaces(
     ...checkLinks(root),
     ...checkVibesConfig(root),
     ...checkHooks(root),
+    ...checkYarnrc(root),
     // The root-level ones (level, locks) only when the whole repo or the root is asked for.
     ...checkDependencies(root, dirs, {
       ...options,
