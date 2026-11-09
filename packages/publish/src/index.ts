@@ -20,7 +20,15 @@ export { findPackages, versionIn, writeVersion } from "./packages.ts";
 export type { Versioned } from "./packages.ts";
 export { commitLine, keptChangeset, pendingFor, syncChangesets } from "./pending.ts";
 export type { Pending } from "./pending.ts";
-export { BUMP_BY_TYPE, bumpOf, effectiveBump, highest, nextVersion } from "./policy.ts";
+export {
+  BUMP_BY_TYPE,
+  bumpOf,
+  CONTENT_KINDS,
+  effectiveBump,
+  highest,
+  isContentKind,
+  nextVersion,
+} from "./policy.ts";
 export type { Bump } from "./policy.ts";
 export { deleteMergedBranch, mergePullRequest, onRemote } from "./merge.ts";
 export type { MergeOptions } from "./merge.ts";

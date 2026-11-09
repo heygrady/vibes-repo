@@ -15,45 +15,19 @@ import {
 } from "@heygrady/code-rules";
 import { checkWorkspaces } from "./check.ts";
 import type { Finding } from "./finding.ts";
-import type { RuleId } from "./layers.ts";
+import { LAYERS, type RuleId } from "./layers.ts";
 import { findWorkspaceDirs, manifestsOf } from "@heygrady/repo-doctor";
 
 export const CONFIG_FILE = "pkg-doctor.json";
 export const BASELINE_FILE = "pkg-doctor.baseline.json";
 const ENTRIES_KEY = "workspaces";
 
-/** The rules an `off` entry may name (the README's table). */
-export const RULES: readonly RuleId[] = [
-  "manifest",
-  "folder-name",
-  "yarn-workspace",
-  "uv-member",
-  "uv-root-dependency",
-  "uv-source",
-  "node-name",
-  "node-esm",
-  "node-internal-dep",
-  "node-exports",
-  "node-entry",
-  "deno-only",
-  "python-name",
-  "python-layout",
-  "python-build",
-  "python-virtual",
-  "python-requires",
-  "tests-layout",
-  "tests",
-  "readme",
-  "docs",
-  "publish",
-  "cross-repo-link",
-  "dependency-level",
-  "dependency-unused",
-  "dependency-undeclared",
-  "lock-stale",
-  "vibes-config",
-  "vibes-home",
-];
+/**
+ * The rules an `off` entry or `fix --rule` may name: every rule in the README's table, as
+ * `LAYERS` registers them (a hand-kept list here once missed `repo-doctor-missing`, whose fix
+ * hint names `--rule`).
+ */
+export const RULES: readonly RuleId[] = Object.keys(LAYERS) as RuleId[];
 
 const FOLDER_KINDS: Readonly<Record<string, string>> = {
   apps: "app",

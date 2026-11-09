@@ -1,6 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { preapproved, withPreapproval } from "../links/yarnrc.ts";
+import {
+  globOf,
+  npmRoutedScopes,
+  preapprovedGlobs,
+  routedScopes,
+  withPreapproval,
+} from "../age-gate/index.ts";
 import { addIniList, getIni, getIniList, setIni } from "./npmrc.ts";
 import { NPMRC, REGISTRY, tokenSource, YARNRC } from "./policy.ts";
 import { getYaml, setYaml } from "./yaml.ts";
@@ -50,9 +56,10 @@ export function planYarnrc(home: string): FilePlan {
   if (token === "literal") kept.push(`${YARN.token.join(".")} ${LITERAL_KEPT}`);
   else set(YARN.token, `"\${${REGISTRY.tokenEnv}:-}"`, `\${${REGISTRY.tokenEnv}:-}`);
   set(YARN.gate, `"${REGISTRY.ageDays}d"`, `${REGISTRY.ageDays}d`);
-  if (!preapproved(after)) {
-    after = withPreapproval(after, REGISTRY.exempt);
-    changes.push(`npmPreapprovedPackages: ${REGISTRY.exempt}`);
+  for (const glob of routedScopes(after).map(globOf)) {
+    if (preapprovedGlobs(after).includes(glob)) continue;
+    after = withPreapproval(after, glob);
+    changes.push(`npmPreapprovedPackages: ${glob}`);
   }
   return { file: `~/${YARNRC}`, before, after, changes, kept };
 }
@@ -73,9 +80,10 @@ export function planNpmrc(home: string): FilePlan {
     kept.push(`${NPM.token} ${LITERAL_KEPT}`);
   else set(NPM.token, `\${${REGISTRY.tokenEnv}}`);
   set(NPM.gate, String(REGISTRY.ageDays));
-  if (!getIniList(after, NPM.exempt).includes(REGISTRY.exempt)) {
-    after = addIniList(after, NPM.exempt, REGISTRY.exempt);
-    changes.push(`${NPM.exempt}[]=${REGISTRY.exempt}`);
+  for (const glob of npmRoutedScopes(after).map(globOf)) {
+    if (getIniList(after, NPM.exempt).includes(glob)) continue;
+    after = addIniList(after, NPM.exempt, glob);
+    changes.push(`${NPM.exempt}[]=${glob}`);
   }
   return { file: `~/${NPMRC}`, before, after, changes, kept };
 }

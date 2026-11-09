@@ -9,6 +9,7 @@ and leave it at that. ... use breaking as the major."
 | `feat`                                            | minor | something new a consumer can use                         |
 | `fix`, `perf`, `revert`                           | patch | same surface, behaves better (a revert undoes a change)  |
 | `!` after the type or scope, or a `BREAKING CHANGE:` (or `BREAKING-CHANGE:`) footer, any type | major | a consumer has to change something |
+| `docs` in a content package (`"vibes": { "kind": "skills" }`)  | patch | the content is the product: a consumer reads it |
 | `docs`, `refactor`, `test`, `chore`, `style`, `build`, `ci`, anything else | none | nothing a consumer runs changed |
 
 - **Highest wins.** A package's bump is the highest of its commits since its last version.
@@ -16,8 +17,15 @@ and leave it at that. ... use breaking as the major."
   bumped a patch for any change to a package; we don't, because a version that changes nothing a
   consumer runs is noise. `refactor` is "no behavior change" by definition; `build` (a dependency
   or build change) that a consumer would notice is a `fix` and should be committed as one.
-- **Docs.** The package's `docs/` is its spec, but a doc change alone changes no code. It rides
-  along in the next version that has a bumping commit.
+- **Docs.** A code package's `docs/` is its spec, but a doc change alone changes no code. It
+  rides along in the next version that has a bumping commit.
+- **Content packages bump on docs.** A package whose product is its content (a package.json
+  with no code, `"vibes": { "kind": ... }` one of `CONTENT_KINDS` in `src/policy.ts`; today only
+  `skills`) gets a patch for a `docs` commit that touches it, and its CHANGELOG lists them under
+  Docs. Otherwise a customer who pins it never sees a prose change. Owner (2026-11-09): "Yes.
+  It's confusing otherwise." The rule follows the kind, not a list of names; code packages are
+  unchanged. Skill prose is committed `docs(<skill>)`; `feat(<skill>)` is for a change customers
+  act on.
 - **0.x, lerna's way.** Below 1.0.0, a breaking change bumps the minor (`0.3.1` -> `0.4.0`);
   feat and fix are unchanged. Going to 1.0.0 is a choice, never automatic: a hand-written
   changeset with `major` (`changeset add`, or a file by hand) is how to ask for it.

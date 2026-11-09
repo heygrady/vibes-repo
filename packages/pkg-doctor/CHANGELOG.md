@@ -1,5 +1,15 @@
 # @heygrady/pkg-doctor
 
+## 0.14.3 (2026-11-09)
+
+### Fixes
+
+- fix(pkg-doctor): fix --rule and off accept every rule; age-gate rows (b6b7bcb)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.7.0, vibes-config 0.3.0
+
 ## 0.14.2 (2026-11-09)
 
 ### Notes

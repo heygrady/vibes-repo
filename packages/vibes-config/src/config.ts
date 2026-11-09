@@ -69,6 +69,14 @@ export interface VibesConfig {
   readonly archive?: { readonly root: string; readonly target?: string; readonly docs?: string };
   readonly index?: { readonly models?: readonly ModelEntry[] };
   readonly committed?: CommittedConfig;
+  readonly ageGate?: AgeGateConfig;
+}
+
+/** The age gate's opt-out: a default in every repo, so only turning it off is declared. */
+export interface AgeGateConfig {
+  /** Why the repo's `.yarnrc.yml` does not set the 7-day gate. */
+  readonly disabled: string;
+  readonly docs?: string;
 }
 
 /** What may be committed: the per-file limit and the repo's exemptions beyond the defaults. */

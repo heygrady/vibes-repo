@@ -56,6 +56,22 @@ describe("repo-doctor registry", () => {
     expect(registryDrift(dir)).toEqual([]);
   });
 
+  it("exempts every scope each file routes to its own registry, a collaborator's too", () => {
+    const dir = home({
+      ".yarnrc.yml": `npmScopes:\n  friend:\n    npmRegistryServer: "https://npm.example.com"\n`,
+      ".npmrc": "@friend:registry=https://npm.example.com\n",
+    });
+    expect(registryDrift(dir)).toContain("not exempt: ~/.yarnrc.yml routes @friend/*");
+    expect(registryDrift(dir)).toContain("not exempt: ~/.npmrc routes @friend/*");
+    runRegistry(dir, true);
+    expect(text(dir, ".yarnrc.yml")).toContain(
+      'npmPreapprovedPackages: ["@friend/*", "@heygrady/*"]',
+    );
+    expect(text(dir, ".npmrc")).toContain("min-release-age-exclude[]=@friend/*");
+    expect(text(dir, ".npmrc")).toContain("min-release-age-exclude[]=@heygrady/*");
+    expect(registryDrift(dir)).toEqual([]);
+  });
+
   it("never overwrites or prints a literal token: it is kept, with the ceremony named", () => {
     const dir = home({ ".npmrc": `//npm.pkg.github.com/:_authToken=${SECRET}\n` });
     const out = runRegistry(dir, true).lines.join("\n");

@@ -28,7 +28,7 @@ approve. Secrets are listed by name; no token or value is read or printed. The t
 | `gh auth` | logged in; the token has `repo`, and `workflow` if the repo has workflows | both |
 | `registry token` | `yarn npm whoami --scope <owner>` works (Yarn's classic token, not gh's) | `publish.strategy` is `registry` |
 | `home secrets` | `~/.yarnrc.yml` and `~/.npmrc` name their tokens (`${NAME}`); none holds one literally or is world-readable while it does ([registry.md](registry.md)) | both |
-| `registry config` | the two files agree on our scope's route, the token's source, the age gate and the exemption (`repo-doctor registry --apply` writes both) | both |
+| `registry config` | the two files agree on our scope's route, the token's source and the age gate, and each exempts every scope it routes to its own registry (`repo-doctor registry --apply` writes both) | both |
 | `repo settings` | visibility matches `vibes.json`; merge commits only and delete-on-merge | the merge rules in GitHub mode |
 | `main ruleset` | active rulesets on `main` forbid deletion and force push (the PR rule comes from `gh protect`) | both |
 | `required checks` | no `required_status_checks` rule on `main` (off policy: it blocks the version PR, whose CI never runs) | both |

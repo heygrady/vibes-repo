@@ -1,5 +1,11 @@
 # @heygrady/vibes-config
 
+## 0.3.0 (2026-11-09)
+
+### Features
+
+- feat(vibes-config): ageGate opt-out in vibes.json (7a81d0b)
+
 ## 0.2.0 (2026-11-09)
 
 ### Features

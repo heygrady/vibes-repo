@@ -21,7 +21,10 @@ export function checkHomeSecrets(home: string): Row {
   return warn("home secrets", detail, `${chmod}move each to the keychain (${CEREMONY})`);
 }
 
-/** `registry config`: the two clients' files agree on our scope, its token, the age gate and the exemption. */
+/**
+ * `registry config`: the two clients' files agree on our scope, its token and the age gate, and
+ * each exempts every scope it routes to its own registry.
+ */
 export function checkRegistryConfig(home: string): Row {
   const drift = registryDrift(home);
   if (drift.length === 0) return ok("registry config", "~/.yarnrc.yml and ~/.npmrc agree");

@@ -187,6 +187,8 @@ cross repos linked while you develop (`yarn link`; a uv editable path source) an
 (GitHub Packages for TS, the `.yarnrc.yml` `npmScopes` block in every repo; a git source pinned
 to the version tag for Python). The recipes, registry setup, auth and traps:
 [references/sharing.md](references/sharing.md); when to link or publish: the `cross-repo` skill.
+Every repo and machine also holds third-party versions back 7 days against supply-chain attacks,
+our own routed scopes exempt (references/sharing.md, The age gate).
 
 ## Diagnostics
 

@@ -11,8 +11,9 @@ skills are linked into `.agents/skills`; the optional ones are uncommon and stay
 ([skills/README.md](../../README.md) is the catalog, and its Tier column is what the command
 reads). It installs from GitHub Packages like the tools, so it needs a few things first:
 
-- the `.yarnrc.yml` `npmScopes.heygrady` block and `npmPreapprovedPackages: ["@heygrady/*"]`
-  (cross-repo skill, Pinning traps);
+- the `.yarnrc.yml` `npmScopes.heygrady` block, `npmMinimalAgeGate: 7d` and
+  `npmPreapprovedPackages: ["@heygrady/*"]` (cross-repo skill, Pinning traps; toolchain
+  `references/sharing.md`, The age gate);
 - a `read:packages` token (toolchain `references/sharing.md`);
 - a `pkg-doctor` that has the `skills` command (1a).
 
@@ -89,8 +90,9 @@ these in one pass; each has its home in the skills:
 - `vibes-hooks.json` `protectedBranches` and the pre-push hook (`yarn vibes-hooks install`);
 - CI (toolchain `references/commands.md`, The CI contract) and the `main` ruleset
   (`repo-doctor gh protect`, `gh-repo` skill);
-- `.yarnrc.yml` with the `npmScopes.heygrady` block and `npmPreapprovedPackages: ["@heygrady/*"]`
-  before the first pin (cross-repo skill, Pinning traps);
+- `.yarnrc.yml` with the `npmScopes.heygrady` block, the age gate and
+  `npmPreapprovedPackages: ["@heygrady/*"]` before the first pin (cross-repo skill, Pinning
+  traps; `yarn pkg-doctor fix --rule age-gate` writes the gate and exemptions);
 - `docs/storage.md`, since `repo-doctor storage` errors without it (`disk-upkeep` skill).
 
 Versions (opt in): copy `.changeset/config.json` and `.changeset/README.md` from vibes-repo,

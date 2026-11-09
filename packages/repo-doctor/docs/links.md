@@ -56,7 +56,8 @@ When to use which: the cross-repo skill.
   install, then returns one install per language: `yarn`, and `uv lock --upgrade-package <each>`
   with one `uv sync --inexact`. All or nothing: a refused link (no remote, no tag) puts every
   manifest, `.yarnrc.yml` included, back as it was and names the link. A TS pin of `@heygrady`
-  packages also applies the `yarn-github-scope` fix to `.yarnrc.yml`.
+  packages also applies the `yarn-github-scope` fix to `.yarnrc.yml` (the route, and every routed
+  scope's exemption from the age gate).
 - **A host release pins as a set** (`pin <name>`, `pinNamed` and `pinSet` in
   `src/links/py-set.ts`; ticket 261108-standards-pin-same-tag-for-workspace-deps). A Python
   package's workspace siblings in its host come from the same commit: rig-core on match-core,

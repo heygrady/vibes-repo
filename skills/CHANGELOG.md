@@ -1,5 +1,18 @@
 # @heygrady/vibes-repo-skills
 
+## 0.7.0 (2026-11-09)
+
+### Features
+
+- feat(toolchain): the age gate, one home; content packages bump on docs (9748fb4)
+- feat(gh-repo): age gate links to toolchain; routed scopes exempt (c972ba1)
+
+### Docs
+
+- docs(work-loop): link the age gate (0b8737b)
+- docs(repo-create): link the age gate (9d4b512)
+- docs(cross-repo): link the age gate (d5bd804)
+
 ## 0.6.0 (2026-11-09)
 
 ### Features

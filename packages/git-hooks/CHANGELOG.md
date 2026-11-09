@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.6.2 (2026-11-09)
+
+### Notes
+
+- Dependency bumps: publish 0.7.0
+
 ## 0.6.1 (2026-11-09)
 
 ### Notes

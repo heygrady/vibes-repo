@@ -38,9 +38,12 @@ GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). New repos:
   `dropMembers`) and a CLI's bin with the root (`registerBin`).
 - `src/check.ts`: `checkRepo` and `fixRepo`, the repo layer's findings and fixes, over
   `src/rules/` (one file per family: `manifest`, `registration`, `members`, `hooks`, `links`,
-  `repo-doctor-dep`, `vibes`, `yarnrc`, `committed`: what may be committed) and `src/deps/` (`level`, `locks`; the exceptions, declared names and TS
+  `repo-doctor-dep`, `vibes`, `yarnrc`, `age-gate`, `committed`: what may be committed) and `src/deps/` (`level`, `locks`; the exceptions, declared names and TS
   import scan pkg-doctor's orphan rules share). `src/finding.ts`: `REPO_RULES`, the `Finding`
   shape both doctors report, and its format.
+- `src/age-gate/`: the age gate both levels share (`policy.ts` the days and floors, `scopes.ts`
+  the routed scopes and exemptions, `yarn.ts` the repo's Yarn version, `dependabot.ts` the
+  cooldown, `repo.ts` the repo's state and its fix).
 - `src/registry/`: `registry` (`policy.ts` the one source; `plan.ts` the two files' plans and the
   write; `home.ts` the literal-token and drift reads the gh doctor's machine rows use; `yaml.ts`,
   `npmrc.ts` just enough of each format).

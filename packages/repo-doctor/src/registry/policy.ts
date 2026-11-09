@@ -1,18 +1,19 @@
+import { AGE_GATE } from "../age-gate/policy.ts";
 import { OWN_SCOPE } from "../links/yarnrc.ts";
 
 /**
  * The machine's registry config, the one source both clients' files are written from (gh-repo
  * skill, `references/local-secrets.md`): our scope's registry, its token by the name of the
- * keychain item the login profile exports, and the age gate with our own scope exempt (our fresh
- * versions are trusted; a third party's wait out the gate).
+ * keychain item the login profile exports, and the age gate. Exempt from the gate is every scope
+ * each file routes to its own registry (ours, a collaborator's), derived from the file, never
+ * listed here (`age-gate/scopes.ts`): our fresh versions are trusted; a third party's wait.
  */
 export const REGISTRY = {
   scope: OWN_SCOPE,
   server: "https://npm.pkg.github.com",
   /** The env var (and `vibes-local` keychain account) that holds the token. */
   tokenEnv: "GITHUB_PACKAGES_TOKEN",
-  ageDays: 7,
-  exempt: `@${OWN_SCOPE}/*`,
+  ageDays: AGE_GATE.days,
 } as const;
 
 /** `~/.yarnrc.yml` and `~/.npmrc`, under `home`. */

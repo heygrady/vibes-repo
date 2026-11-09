@@ -34,6 +34,23 @@ describe("the changeset pass (post-commit)", () => {
     expect(log(root)).toBe("docs(web): a\nchore: init");
   });
 
+  it("commits a changeset for a docs commit in a content package (kind skills)", () => {
+    const root = tempRepo();
+    write(root, "package.json", JSON.stringify({ workspaces: ["packages/*", "skills"] }));
+    write(
+      root,
+      "skills/package.json",
+      JSON.stringify({ name: "@demo/skills", version: "0.1.0", vibes: { kind: "skills" } }),
+    );
+    sh(root, "add", ".");
+    sh(root, "commit", "-q", "-m", "chore: add skills");
+    const sha = commit(root, "skills/work-loop/SKILL.md", "x", "docs(work-loop): x");
+    expect(changesetPass(root, sha)).toEqual([
+      expect.stringMatching(/chore\(skills\): update changeset \(\.changeset\/skills\.md\)$/),
+    ]);
+    expect(sh(root, "log", "-1", "--format=%b")).toContain("@demo/skills patch from 1 commit(s)");
+  });
+
   it("does nothing in a repo without .changeset/config.json", () => {
     const root = tempRepo();
     sh(root, "rm", "-q", ".changeset/config.json");

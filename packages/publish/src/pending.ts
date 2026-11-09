@@ -18,8 +18,9 @@ export interface Pending {
 
 export function pendingFor(root: string, pkg: Versioned): Pending | undefined {
   const base = lastBump(root, pkg);
-  const commits = commitsSince(root, pkg, base).filter((c) => bumpOf(c));
-  const bump = highest(commits.map(bumpOf));
+  const content = pkg.content === true;
+  const commits = commitsSince(root, pkg, base).filter((c) => bumpOf(c, content));
+  const bump = highest(commits.map((c) => bumpOf(c, content)));
   if (!bump) return undefined;
   return { pkg, base, commits, bump: effectiveBump(pkg.version, bump) };
 }

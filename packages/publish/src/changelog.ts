@@ -10,6 +10,8 @@ const GROUPS: readonly [string, (c: Commit) => boolean][] = [
   ["Fixes", (c) => !c.breaking && c.type === "fix"],
   ["Performance", (c) => !c.breaking && c.type === "perf"],
   ["Reverts", (c) => !c.breaking && c.type === "revert"],
+  // Only a content package's pending commits include docs (policy.ts, CONTENT_KINDS).
+  ["Docs", (c) => !c.breaking && c.type === "docs"],
 ];
 
 /**

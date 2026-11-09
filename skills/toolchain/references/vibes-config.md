@@ -19,6 +19,7 @@ its `docs/vibes-config.md`); `pkg-doctor` validates the file on every `yarn chec
 | `archive`      | the archive `root` (`.archive`) and its `target` ([storage.md](storage.md))             |
 | `index`        | entries other skills read: `models` (the model-package skill)                           |
 | `committed`    | what may be committed: `maxMB` (default 1) and `exempt` globs beyond lockfiles ([storage.md](storage.md)) |
+| `ageGate`      | the age gate's opt-out: `disabled` (the reason), `docs`; a default, so only turning it off is written ([sharing.md](sharing.md), The age gate) |
 
 ## Environment classes
 

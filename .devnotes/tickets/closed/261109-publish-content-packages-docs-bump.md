@@ -1,6 +1,6 @@
 ---
 title: "A content package's docs commits bump a patch (the skills package first)"
-status: open
+status: closed
 track: tooling
 created: 2026-11-09
 updated: 2026-11-09
@@ -21,10 +21,11 @@ Decided: the rule follows the package's kind, not a list of names. A content kin
 
 ## Done when
 
-- [ ] publish's plan bumps a content-kind package a patch for `docs` commits touching it; test
+- [x] publish's plan bumps a content-kind package a patch for `docs` commits touching it; test
       beside the bump table tests; `docs/policy.md` and toolchain Versions say so.
-- [ ] The commit guidance stops recommending `feat(<skill>)` for prose (field notes line amended).
+- [x] The commit guidance stops recommending `feat(<skill>)` for prose (field notes line amended).
 
 ## Log
 
 - 2026-11-09: filed from the owner's answer (board, Waiting on the owner).
+- 2026-11-09: built on `feat/age-gate-and-docs-bumps`, tests first (beside the bump table: `tests/policy.test.ts`; also `pending.test.ts`, `hook.test.ts`, `changelog.test.ts`), gates green. publish `src/policy.ts`: `CONTENT_KINDS = ["skills"]`, the one list, and `bumpOf(commit, content)` gives `docs` a patch in a content package; `findPackages` marks a node package whose `"vibes": { "kind" }` is a content kind (`content: true`); `pendingFor` and the post-commit changeset pass use it, so a `docs(<skill>)` commit in `skills/` writes and commits `.changeset/skills.md` (verified by test); code packages are unchanged. The CHANGELOG lists such commits under Docs. `docs/policy.md` and toolchain `references/hooks-and-versions.md` (Versions) say so; `docs/field-notes.md` "A commit's type is its release" amended: skill prose is `docs(<skill>)` again. Closed (completed).

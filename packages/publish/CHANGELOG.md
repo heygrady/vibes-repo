@@ -1,5 +1,15 @@
 # @heygrady/publish
 
+## 0.7.0 (2026-11-09)
+
+### Features
+
+- feat(publish): content packages bump a patch on docs (7c4205c)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.7.0, vibes-config 0.3.0
+
 ## 0.6.0 (2026-11-09)
 
 ### Features
