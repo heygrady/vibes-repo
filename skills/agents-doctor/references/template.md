@@ -37,6 +37,9 @@ pushed.">
   opt-in.>
 - <**Declared here:** the opt-ins this repo takes and the defaults it turns off, one line each
   (work-loop `references/choices.md` lists them): GitHub mode, ADRs, a raised disk floor...>
+- **Humans running a session:** the operator's primer,
+  https://github.com/heygrady/vibes-repo/blob/main/docs/operating.md<, and
+  `docs/operating.md` for what is only true here>.
 
 ## Skills
 
