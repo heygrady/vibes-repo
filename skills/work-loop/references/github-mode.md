@@ -98,7 +98,7 @@ starts it. It is a repo job:
    refuses a PR branch that does (e.g. football-scans' ticket
    `261108-release-branch-ci-publishing`, "Links to other repos").
 4. **Version**, when something is ready to hand out: `yarn vibes-publish version` on the branch
-   (the `chore(version)` commits ride in the PR; the tags are made after the merge). `vibes-flow ceremony` does this by default for every package its changesets bump; `--no-version` skips it and names the pending packages.
+   (the `chore(version)` commits ride in the PR; the tags are made after the merge). `vibes-flow ceremony` does this by default for every package its changesets bump; `--skip-version` skips it and names the pending packages.
 5. **PR description** from the template, `yarn check` and `yarn test` green locally.
 6. **`yarn vibes-publish release`**: push, open or reuse the PR, wait for its checks, merge with a
    merge commit, switch the tree to the new `main` and pull, delete the branch, tag the merged
