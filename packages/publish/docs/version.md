@@ -12,7 +12,12 @@ shows the plan and writes nothing.
   bump is not adjusted for 0.x: writing `major` is how a package goes to 1.0.0). A name no
   workspace has is an error, as in changesets.
 
-Per package the highest bump wins; next version by plain semver.
+Per package the highest bump wins; next version by plain semver. Then dependents
+(`src/dependents.ts`, [policy.md](policy.md)): every published package that depends on a bumped
+one through `workspace:` (dependencies, optional, peer; a uv member's runtime requirements) gets
+at least a patch, transitively. `status` names them: `flow 0.8.3 -> 0.8.4 (patch) from
+dependency bumps: publish 0.6.0`. The plan runs dependencies first, so a dependent's version
+commit and tag come after its dependencies'.
 
 ## What it writes, per package
 
@@ -20,7 +25,8 @@ Per package the highest bump wins; next version by plain semver.
    in a node package's `deno.json` when it has a `version` too, so Deno and Node agree;
 2. a section at the top of `<folder>/CHANGELOG.md`: `## 0.2.0 (2026-11-06)` (the local date), then
    Breaking changes, Features, Fixes, Performance, Reverts (one line per commit,
-   `- feat(x): ... (sha)`), then Notes (the hand-written summaries);
+   `- feat(x): ... (sha)`), then Notes (the hand-written summaries, then
+   `Dependency bumps: <folder> <version>, ...` when workspace dependencies moved);
 3. `uv.lock` for a uv member (`uv lock --offline`, then online; if both fail it says so and the
    lock is left to the commit pass);
 4. removes the changeset files it used (a hand-written one naming several packages goes with the
@@ -36,7 +42,7 @@ package. Yarn's lockfile does not record workspace versions, so it does not chan
 - It refuses to start when any file it would write (manifests, CHANGELOGs, hand-written changesets,
   `uv.lock`) has uncommitted changes: run the commit pass first. Kept changesets are derived, so
   they may be dirty.
-- It plans every tag before it writes anything, and refuses (naming each) when a planned
+- It plans every tag, dependents' included, before it writes anything, and refuses (naming each) when a planned
   package's folder name is shared by another workspace (the folder is the tag's identity; also
   pkg-doctor's `folder-name` rule) or when any tag it would make already exists. Nothing is
   written or committed on a refusal.
@@ -49,3 +55,10 @@ package. Yarn's lockfile does not record workspace versions, so it does not chan
 
 `--no-commit` writes the same files without committing or tagging: for CI, where the changesets
 action makes the commit (`docs/release.md`).
+
+## Tests
+
+`tests/dependents.test.ts` is the dependent-bump policy as a pure function, graph in and bumps
+out (this repo's graph, transitive, a higher own bump kept, private, 0.0.0, a cycle).
+`tests/version.test.ts` has the one wiring test: node dependencies, peer and dev ranges and a uv
+member read from manifests, planned, applied, the CHANGELOG note and the tag order.

@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.6.0 (2026-11-09)
+
+### Features
+
+- feat(publish): bump a package's published dependents with it (8371ca2)
+
 ## 0.5.1 (2026-11-09)
 
 ### Fixes

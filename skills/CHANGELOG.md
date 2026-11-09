@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.5.0 (2026-11-09)
+
+### Features
+
+- feat(toolchain): dependents bump with their workspace dependencies (cb6e95a)
+
 ## 0.4.0 (2026-11-09)
 
 ### Features

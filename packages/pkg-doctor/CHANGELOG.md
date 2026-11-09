@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.14.2 (2026-11-09)
+
+### Notes
+
+- Depends on repo-doctor 0.6.0 and vibes-config 0.2.0, so `pkg-doctor check` runs the committed-file and link-hop rules.
+
 ## 0.14.1 (2026-11-09)
 
 ### Fixes

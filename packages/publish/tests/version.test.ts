@@ -62,6 +62,56 @@ describe("the version step", () => {
     expect(planVersions(root)).toEqual([]);
   });
 
+  it("patches the published dependents of a bumped package and says which dependency moved", () => {
+    const root = tempRepo();
+    const manifest = (name: string, deps: string) =>
+      `{\n  "name": "@demo/${name}",\n  "version": "1.2.3",\n  ${deps}\n}\n`;
+    write(
+      root,
+      "packages/cli/package.json",
+      manifest("cli", `"dependencies": { "@demo/web": "workspace:*" }`),
+    );
+    write(
+      root,
+      "packages/kit/package.json",
+      manifest("kit", `"peerDependencies": { "@demo/cli": "workspace:^" }`),
+    );
+    write(
+      root,
+      "packages/dev/package.json",
+      manifest("dev", `"devDependencies": { "@demo/web": "workspace:*" }`),
+    );
+    write(
+      root,
+      "packages/lab/pyproject.toml",
+      `[project]\nname = "lab"\nversion = "0.3.0"\ndependencies = ["store>=0.1"]\n`,
+    );
+    sh(root, "add", ".");
+    sh(root, "commit", "-q", "-m", "chore: more packages");
+    commit(root, "packages/web/a.ts", "a", "feat(web): a");
+    commit(root, "packages/store/s.py", "s", "fix(store): s");
+    expect(planVersions(root).map(describePlan)).toEqual([
+      "web 0.0.0 -> 0.1.0 (minor) from 1 commit(s) since the start",
+      "cli 1.2.3 -> 1.2.4 (patch) from dependency bumps: web 0.1.0",
+      "kit 1.2.3 -> 1.2.4 (patch) from dependency bumps: cli 1.2.4",
+      "store 0.0.0 -> 0.1.0 (minor) from 1 commit(s) since the start",
+      "lab 0.3.0 -> 0.3.1 (patch) from dependency bumps: store 0.1.0",
+    ]);
+    applyVersions(root, planVersions(root), DATE);
+    expect(read(root, "packages/kit/CHANGELOG.md")).toBe(
+      "# @demo/kit\n\n## 1.2.4 (2026-11-06)\n\n### Notes\n\n- Dependency bumps: cli 1.2.4\n",
+    );
+    expect(sh(root, "tag", "--list").split("\n")).toEqual([
+      "cli@1.2.4",
+      "kit@1.2.4",
+      "lab@0.3.1",
+      "store@0.1.0",
+      "web@0.1.0",
+    ]);
+    expect(sh(root, "merge-base", "--is-ancestor", "web@0.1.0", "cli@1.2.4")).toBe("");
+    expect(planVersions(root)).toEqual([]);
+  });
+
   it("refuses to write over uncommitted work", () => {
     const root = tempRepo();
     commit(root, "packages/web/a.ts", "a", "feat(web): a");
