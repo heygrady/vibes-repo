@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.12.1 (2026-11-09)
+
+### Fixes
+
+- fix(pkg-doctor): node rules read the manifest's own fields (43618c7)
+
 ## 0.12.0 (2026-11-09)
 
 ### Features
