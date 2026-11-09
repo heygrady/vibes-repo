@@ -87,6 +87,20 @@ standard grows. The cost is that a lesson can arrive still shaped like the repo 
 skill that names a customer's paths or packages as the rule, not as an example, has a lesson to
 elevate.
 
+## A ticket is a symptom, not a plan
+
+Tickets are filed by agents hitting a snag or translating the owner's intent; by the nature of
+filing instead of doing, they are not researched plans unless research is attached. So before
+the work, a ticket is reframed in domain terms (owner, 2026-11-09): usually it has met **missing
+policy, bad policy, an existing footgun rule, or a domain violation** (mixed, hidden or shadow
+domains). The fix that follows:
+
+- is not a narrow footgun rule that sweeps in many false positives;
+- applies broadly and is stable and reliable, not a short-sighted hack or workaround.
+
+When the reframing changes the fix, the ticket is reworked to keep the intent and fit the
+principles, or dropped.
+
 ## Domains grow into repos
 
 Some domains outgrow a workspace here and get their own repo, as vibes-model and vibes-package
