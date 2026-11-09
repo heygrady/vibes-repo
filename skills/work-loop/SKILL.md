@@ -45,13 +45,14 @@ does it better. Hand it off with a short brief and keep going while it runs:
 | Commits                                | Haiku agent | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
 | Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`) |
 
-Each repo you touched gets its own commit pass, from that repo's root. Put in the brief any fact
-the delegate cannot see in the files (a re-ingest you ran, a count): low-effort delegates do
-what the brief says; use low effort for both. Board upkeep goes before the commit pass, so the
-notes land in the commits. Trust the delegate: its commits are good as they are, so don't
-re-check or rewrite them; read its report for anything red or open. Small notes you can write. Ask a delegate for results as data files (TSV, JSON):
-harnesses may refuse a subagent writing a `.md`. **The merge is not delegated**: under an auto
-mode a delegate cannot inherit the owner's approval; the main session runs it (github-mode).
+Each repo you touched gets its own commit pass, from that repo's root. Put in the brief any fact the
+delegate cannot see in the files (a re-ingest you ran, a count): low-effort delegates do what the
+brief says; use low effort for both. Board upkeep goes before the commit pass, so the notes land in
+the commits. Trust the delegate: its commits are good as they are, so don't re-check or rewrite
+them; read its report for anything red or open. Small notes you can write. Ask a delegate for
+results as data files (TSV, JSON): harnesses may refuse a subagent writing a `.md`. **The merge is
+not delegated**: a delegate runs `vibes-flow ceremony` to its checkpoint, the main session runs
+`--merge` (in auto mode a delegate cannot inherit the owner's approval; github-mode).
 
 ## 1. Ticket and log
 
@@ -79,9 +80,8 @@ agent. **The baseline in every repo, GitHub or local-only, is a feature-branch h
 (`<type>/<slug>`, `vibes-flow branch`), with `main` moving only by merge**: a merged PR in GitHub
 mode, a local `--no-ff` merge at the release ceremony in a local-only repo. The pre-push guard
 (`vibes-hooks`) refuses a push to `main` by default. A repo that still works on `main` adopts this
-at its next ceremony. When it is cut, merged to `main`
-and pushed is agreed and scheduled like any job, and noted in the log. Your track and ticket are
-your branch.
+at its next ceremony. When it is cut, merged to `main` and pushed is agreed and scheduled like any
+job, and noted in the log. Your track and ticket are your branch.
 
 - Other agents' files live in this tree too, so `git add` and `git commit` are all you need here.
   Branch switching, stashes and resets would move everyone's files.
@@ -169,7 +169,7 @@ and carry on with the recommended path.
    commit pass first.
 6. **Publish, when the owner says something is ready to release** (a model, a corpus version, a
    package another repo pins): the `publish` skill, after the commit pass (in GitHub mode with
-   `vibes-flow`, `yarn vibes-flow ceremony --next <type>/<slug>` does it in one resumable run). It
+   `vibes-flow`, `yarn vibes-flow ceremony`, then `--merge` from the main session, does it). It
    versions the packages from their changesets (one `chore(version)` commit and tag per package) and
    releases them. Most finishes skip this; versions iterate only here and at a release ceremony,
    which versions whatever its changesets compute (owner, 2026-11-08: "Not a problem", about a

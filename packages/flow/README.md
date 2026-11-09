@@ -13,11 +13,11 @@ yarn vibes-flow status --json
 
 - `status`: read only. The branch, the open BRANCH OPEN / RELEASE CEREMONY lines, open holds,
   unpushed commits, dirty files, the PR as a state machine, cross-repo links and the next step.
-- `src/features/ceremony/`: the log lines (parse, write, "what is open") and holds.
+- `src/features/ceremony/`: the log lines (parse, write, "what is open"), holds, the steps and their check-box progress.
 - `src/features/finish/`: the PR state machine, the typed refusals and the next step.
 - `branch`, `finish`, `hold`, `unhold`, `log close`: open or join, the scripted merge tail, holds, the late done line.
 - `src/features/branch/`: the name validator and open or join.
-- `ceremony`: the resumable release ceremony; `commit --plan` / `--apply`: the commit flow.
+- `ceremony`: the resumable release ceremony, stopping ready to merge for `--merge` (the main session); `commit --plan` / `--apply`: the commit flow.
   Both are in [docs/run.md](docs/run.md).
 
 How it works: [docs/run.md](docs/run.md).

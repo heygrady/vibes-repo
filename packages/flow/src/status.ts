@@ -2,6 +2,8 @@ import type { Link } from "@heygrady/pkg-doctor";
 import { crossRepoLinks } from "./links.ts";
 import { openState } from "./features/ceremony/state.ts";
 import { readEvents, type LogEvent } from "./features/ceremony/log.ts";
+import { progressLines } from "./features/ceremony/progress.ts";
+import { readRecord } from "./features/ceremony/resume.ts";
 import { blockers, type FlowFacts, nextStep } from "./features/finish/next-step.ts";
 import { readPr, type PrFacts } from "./features/finish/pr.ts";
 import { staleBranches, type StaleBranch } from "./features/finish/stale.ts";
@@ -31,6 +33,8 @@ export interface StatusReport {
   readonly pr: PrFacts;
   readonly reusedBranch: boolean;
   readonly links: { readonly linked: readonly Link[]; readonly pinned: number };
+  /** The open ceremony's record: its branch and the steps done (`.git/vibes-flow-ceremony.json`). */
+  readonly ceremony: { readonly branch: string; readonly done: readonly string[] } | null;
   /** What a merge would be refused for right now; empty means it could go. */
   readonly blockers: readonly Refusal[];
   readonly next: string;
@@ -50,6 +54,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const ahead = aheadOfMain(root);
   const reusedBranch = pr.state === "merged" && (ahead ?? 0) > 0;
   const all = crossRepoLinks(root);
+  const record = readRecord(root);
   const linked = all.filter((l) => l.state === "linked");
   const dirtyPaths = dirtyGroups(root);
   const facts: FlowFacts = {
@@ -76,6 +81,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     pr,
     reusedBranch,
     links: { linked, pinned: all.length - linked.length },
+    ceremony: record ? { branch: record.branch, done: record.done } : null,
     blockers: blockers(facts),
     next: nextStep(facts),
   };
@@ -111,6 +117,7 @@ export function formatStatus(r: StatusReport): string[] {
   lines.push(
     `links: ${r.links.linked.length} hot${r.links.linked.length ? ` (${[...new Set(r.links.linked.map((l) => l.name))].join(", ")})` : ""}, ${r.links.pinned} pinned`,
   );
+  if (r.ceremony) lines.push(`ceremony: ${r.ceremony.branch}`, ...progressLines(r.ceremony.done));
   lines.push(`next: ${r.next}`);
   return lines;
 }

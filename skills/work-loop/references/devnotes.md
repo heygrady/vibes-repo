@@ -92,6 +92,13 @@ Two optional shapes, only when they earn their lines:
   ticketed.
 
 - Every ticket names one track.
+- **A ticket is a symptom, not a plan.** It is filed mid-snag or while translating the owner's
+  intent, so it is unresearched unless research is attached. Name the diagnosis in the intro:
+  missing policy, bad policy, a footgun rule, a mixed, hidden or shadow domain
+  (code-organization `references/hidden-and-shadow-domains.md`), or a plain bug. Whoever picks it
+  up checks that framing first, because the fix follows from it: broad and stable, never a narrow
+  rule that sweeps in false positives or a workaround that hides the cause. When the framing
+  changes the fix, rework the ticket (keep the intent) or close it as cancelled, then start.
 - **Reuse first.** Before filing, grep the open and parked tickets for the subject
   (`grep -ril <word> .devnotes/tickets/open .devnotes/tickets/parked`) and extend a match rather
   than file a parallel ticket.

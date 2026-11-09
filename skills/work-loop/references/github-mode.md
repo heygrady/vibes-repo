@@ -17,8 +17,8 @@ not a request for permission.
 With `vibes-flow` linked (`yarn vibes-flow --help`), the steps below are commands: `status` (where
 the work stands, read only), `branch <type>/<slug> "<what>"` (open or join, BRANCH OPEN line,
 push), `commit --plan` / `--apply <plan>` (the commit pass), `hold` / `unhold` (a known snag blocks
-the merge), `finish` (merge, resync, delete the branch everywhere) and `ceremony --next <branch>`
-(the whole release ceremony). The hand steps stay as the fallback and as the description of what
+the merge), `finish` (merge, resync, delete the branch everywhere), `ceremony` (the release
+ceremony up to its ready-to-merge checkpoint) and `ceremony --merge` (the merge and what follows). The hand steps stay as the fallback and as the description of what
 the tool does.
 
 - **`main` is guarded by CI, not a hot branch.** Every change reaches it through a PR from a
@@ -81,9 +81,15 @@ work-loop step 1a), merged to `main` locally with `--no-ff` at its release cerem
 
 ### The release ceremony
 
-**With `vibes-flow`: `yarn vibes-flow ceremony --next <type>/<slug>`** does steps 1-7 below in one
-resumable run (a rerun picks up at the step that stopped), and calls the agent back only for a
-red check, a warning or a hold. The steps are the hand fallback.
+**With `vibes-flow`, two commands.** `yarn vibes-flow ceremony [--next <type>/<slug> "<what>"]`
+does steps 1, 3, 4 and 5 and step 6 up to green CI, then stops at the **ready-to-merge checkpoint**
+(exit 0). `yarn vibes-flow ceremony --merge`, run by the session that holds the owner's approval,
+does the rest: merge, resync, clean-up, the done line, the release stages and `--next` (step 7).
+Both resume from the step that stopped. Every stop (the checkpoint, a refusal, `vibes-flow
+status`) prints the steps as check boxes with the next command on the first open one. The tool
+calls the agent back only at the checkpoint, for a red check, a warning or a hold. `--through`
+runs it all in one go, for a session that holds the approval itself. The steps are the hand
+fallback.
 
 The agent whose work reaches a milestone (a version to hand to a consumer, or the feature done)
 starts it. It is a repo job:
@@ -120,10 +126,11 @@ with the command and stop.
 
 **The main session runs the merge; delegates take everything before it.** In Claude Code's auto
 mode (one harness; others may differ) an action is judged against the conversation it runs in, so
-a subagent cannot inherit the owner's approval, and `yarn vibes-flow ceremony` (it merges the PR)
-is denied to a delegate even with an allow rule. Delegate board upkeep, the commit pass and the
-checks; run the ceremony yourself, in the conversation that holds the owner's go. An allow rule
-for the command helps outside auto mode.
+a subagent cannot inherit the owner's approval, and a command that merges the PR is denied to a
+delegate even with an allow rule. Delegate board upkeep, the commit pass and `yarn vibes-flow
+ceremony` (it stops before the merge); at the checkpoint, run `yarn vibes-flow ceremony --merge`
+yourself, in the conversation that holds the owner's go, at once (Merge without asking, above). An
+allow rule for the command helps outside auto mode.
 
 CI that fails because of something outside the repo (a missing secret) is documented in the PR
 and the ticket and does not block holding agents longer than the ceremony.

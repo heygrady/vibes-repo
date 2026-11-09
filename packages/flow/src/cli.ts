@@ -23,12 +23,12 @@ const commands = {
   ceremony: lazy(async () => (await import("./commands/ceremony.ts")).default, {
     name: "ceremony",
     description:
-      "The whole release ceremony, resumable: pin, version, check, PR, CI, merge, clean up, next branch",
+      "The release ceremony, resumable: pin, check, version, PR, CI, then stop ready to merge; --merge (the session with the owner's approval) merges, cleans up, releases, opens --next",
   }),
   finish: lazy(async () => (await import("./commands/finish.ts")).default, {
     name: "finish",
     description:
-      "Merge the green PR, resync main, delete the branch everywhere (verified), log done",
+      "Merge the green PR, resync main, delete the branch everywhere (verified), log done; the main session runs it (with an open ceremony, use ceremony --merge)",
   }),
   hold: lazy(async () => (await import("./commands/hold.ts")).default, {
     name: "hold",

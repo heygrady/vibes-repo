@@ -72,7 +72,7 @@ opts a repo out of GitHub fully, even with a remote (by default repos use GitHub
 orchestration). In CI (the changesets action) the waits and the resync are no-ops: it does not
 wait on itself. A red CI run stops the release after the push, with `gh`'s message.
 
-**Shared hot PR branch** (work-loop `references/github-mode.md`): the ceremony runs `version` on the branch, then `release`; the changesets action below is optional there.
+**Shared hot PR branch** (work-loop `references/github-mode.md`): the ceremony runs `version` on the branch, then `release`; the changesets action below is optional there. With `vibes-flow`, `ceremony` versions and stops at the ready-to-merge checkpoint, and `ceremony --merge` (the main session) merges and runs the release stages.
 
 **GitHub mode** (PR repos) keeps the changesets action on `main`; the workflow is in vibes-repo
 `packages/publish/docs/release.md`: `vibes-publish changeset`, then `changesets/action` with
