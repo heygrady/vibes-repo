@@ -87,9 +87,30 @@ target; the same `run` line works on the Mac, the 5090 and a pod.
   in CI on a fixture where the job's inputs allow it.
 - **Outputs come home by the asset rules**: pulled per `done` part, sha256-checked, written to
   their `home` on the archive with a manifest, then the target's copy is cleaned by retention.
+- **Checkpoint is required** (owner, 2026-11-08: "We must save output as we go along. Losing
+  two hours of output is a big waste"; the block-type LiLT run lost 960,128 of 985,246 cards at
+  its time bound because it wrote only at the end). A long job writes whole, atomic parts as it
+  goes (temp folder, receipt last, rename), each pulled as it lands. A rerun reuses whole parts
+  made under the same inputs key and refuses parts made under others; the finish merges them and
+  raises on a gap. A job without a checkpoint declares why: `short: <why>` (at most 30 min) or
+  `end-only: <why, the ticket>` (runs with an off-policy warning). Anything else is refused.
+  `--resume` continues a killed or timed-out job over its parts (the host may also requeue a
+  job after a reboot, from scratch, so the skip matters there too). Built in phase 1:
+  football-scans `tools/rented-gpu/job_spec.py`; reference part writer:
+  `block_type_model/lilt_gpu/shards.py`.
 - **Resumable by receipt**: a job that is killed and rerun skips what has a receipt (Marker
   parity and embeddings already do this). Leaving the command never stops the job; rerunning
   reattaches.
+- **No long transactions on a shared store.** A reader or writer of a hot SQLite store opens a
+  transaction per item (a source, a page), never one for the whole run. One long read pins the
+  WAL: no checkpoint gets past it, and the WAL grows by every write meanwhile (2026-11-08: a
+  scratch reader held one for about 2 h and the WAL reached 22.6 GB, under the disk floor). The
+  store warns when its WAL passes 4 GiB (`block_store.db.wal_alarm`), and a snapshot is cut
+  right after a checkpoint, never over a big WAL. Jobs that need the whole store at once read a
+  snapshot instead.
+- **Inputs as built in phase 1:** `"assets": {"<name>": "<version>"}` gives `$ASSET_<NAME>`;
+  the runner refuses a job whose replica is not verified on the target, and mounts the asset
+  home read-only in containers. The phase-1 names: `corpus`, `keyed-pages`, `block-store`.
 - **`why` is required off the Mac.** It is today's `authorization` string: the owner's go,
   quoted with a date. Pods also need the owner's go per run (the stop list).
 
