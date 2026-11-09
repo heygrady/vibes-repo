@@ -32,6 +32,8 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `cli-feature`       | core     | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes           |
 | `agents-doctor`     | core     | A repo's AGENTS.md files on policy                                           |
 | `disk-upkeep`       | core     | Disk floor, warnings as ticket burndowns, designation and retention for big assets |
+| `local-upkeep`     | core     | The local folder ceremony: checkout, lease, budget, tag, expire; `.local/AGENTS.md` |
+| `archive-upkeep`   | core     | The archive ceremony: official copies, publish to HF, migrate, clean up; `.archive/AGENTS.md` |
 | `agy-jobs`          | optional | agy (Gemini) and codex as headless workers: safe space, audit, quota  |
 | `record-decision`   | optional | ADRs in repos that keep them: decided when written, superseded not edited (linked there) |
 | `repo-create`       | optional | A new repo from the text-geometry template (account-level link, too)         |
