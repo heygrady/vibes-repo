@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.6.0 (2026-11-09)
+
+### Features
+
+- feat(flow): depend on repo-doctor for the commit groups (69c3e85)
+
 ## 0.5.0 (2026-11-09)
 
 ### Features
