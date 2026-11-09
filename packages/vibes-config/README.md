@@ -17,4 +17,5 @@ root, the index other skills read). Its Python twin is `packages/vibes-config-py
 
 Docs: [docs/vibes-config.md](docs/vibes-config.md) (the contract),
 [docs/no-op.md](docs/no-op.md) (the helper). Customers link it like the other standard tools
-(`docs/adopting.md`, 1a); `pkg-doctor` and `publish` depend on it.
+(vibes-repo `skills/repo-create/references/adopting.md`, 1a); `pkg-doctor` and `publish`
+depend on it.
