@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.6.0 (2026-11-09)
+
+### Features
+
+- feat(git-hooks): hook summary and the time-budget message (e7da256)
+
 ## 0.5.0 (2026-11-09)
 
 ### Features
