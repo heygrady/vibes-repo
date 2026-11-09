@@ -14,10 +14,14 @@ preconditions, is the publish skill's (The stages). This is how the code does it
    default true with a `vibes.json` and no push without one); `.github/workflows`; CI
    (`GITHUB_ACTIONS`, `CI`, or `VIBES_ENV=ci`); the registry gate (needs the github stage,
    `strategy: "registry"` and a `release:destinations` script); the root `build` script; `apps`
-   with a host other than `none`.
+   with a host other than `none`. `releaseFacts` only gathers (git, `vibes.json`, `package.json`,
+   the workflows folder); `decideFacts` makes the decisions, pure, and `tests/release-facts.test.ts`
+   checks them as a table with no git.
 2. **local**: refuses a tree with uncommitted changes; `yarn build` if there is a root `build`;
    on a branch (not via a PR) `git switch main` and `git merge --no-ff <branch>`; tags every
-   version with no `<folder>@<version>` tag, on the commit that set it (0.0.0 never); with no
+   version with no `<folder>@<version>` tag, on the commit that set it (0.0.0 never), whatever
+   set it: the version step, a hand edit, or an earlier run that stopped (a version without its
+   tag is a release left undone; a caller skipping the version step still gets these tags); with no
    github stage, deletes the merged branch.
 3. **github**: on `main`, `git push <remote> HEAD --follow-tags`; `gh run list --commit <sha>`
    (polled, 12 times 5 s) then `gh run watch <id> --exit-status` for each run, unless in CI or

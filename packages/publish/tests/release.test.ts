@@ -69,19 +69,23 @@ describe("the github stage", () => {
     expect(release(root, quiet)).toContain(
       "github: no-op: vibes.json publish.remote is none: this repo opted out of GitHub",
     );
-    expect(releaseFacts(root, true).github.run).toBe(false);
   });
 
-  it("is a no-op without vibes.json unless --push, and with --no-push", () => {
+  it("reads the facts from git, vibes.json, the workflows folder and the manifest", () => {
     const { root } = remoteRepo();
-    expect(releaseFacts(root).github).toEqual({
-      run: false,
-      reason: "no vibes.json: no push without --push",
+    write(root, ".github/workflows/ci.yml", "on: push\n");
+    expect(releaseFacts(root, undefined, {})).toMatchObject({
+      branch: "main",
+      remote: "origin",
+      github: { run: false, reason: "no vibes.json: no push without --push" },
+      workflows: true,
+      build: { run: false },
     });
-    expect(releaseFacts(root, true).github.run).toBe(true);
-    vibes(root, { strategy: "tags" });
-    expect(releaseFacts(root).github.run).toBe(true);
-    expect(releaseFacts(root, false).github).toEqual({ run: false, reason: "--no-push" });
+    vibes(root, { strategy: "tags", remote: "elsewhere" });
+    expect(releaseFacts(root, undefined, {}).github).toEqual({
+      run: false,
+      reason: "no upstream (git remote elsewhere is not set)",
+    });
   });
 
   it("on main: pushes HEAD and tags, waits for CI, resyncs; CI deploys the web host", () => {
