@@ -1,6 +1,6 @@
 ---
 name: test-tiers
-description: The test tiers in vibes-style repos - the fast tier that runs on every commit (the commit hooks) and must stay within seconds, the slow tier as a narrow exception with a stated need that a package declares with its own test:slow script, and e2e as its own pathway (test:e2e, Playwright, its own server) for apps - what earns a slow test and what is a bug to fix, how a package declares slow or e2e tests, how the root fans out to them, how to run the slow and e2e gates quietly through a delegate, and what to do when a hook says a gate went over its time budget. Use when a test is slow, when the hooks report a timeout, when adding a test that needs a real model or a big dataset, when adding UI tests to an app, or when the finish or a release calls for the slow or e2e gate.
+description: The test tiers in vibes-style repos - the fast tier that runs on every commit (the commit hooks) and must stay within seconds, the slow tier as a narrow exception (a contract test against a real model or dependency, a few wiring tests) that a package declares with its own test:slow script, evals, data validation and benchmarks as commands rather than tests, and e2e as its own pathway (test:e2e, Playwright, its own server) for apps - what earns a slow test and what is a bug to fix, how a package declares slow or e2e tests, how the root fans out to them, how to run the slow and e2e gates quietly through a delegate, and what to do when a hook says a gate went over its time budget. Use when a test is slow, when the hooks report a timeout, when adding a test that needs a real model or a big dataset, when a test checks model accuracy or real data, when adding UI tests to an app, or when the finish or a release calls for the slow or e2e gate.
 ---
 
 # Test tiers
@@ -30,17 +30,32 @@ test to fix:
    the boundary (the model, the server, the drive), with the real thing's contract checked once
    in a small test; one case instead of fifty; a temp dir instead of a real tree.
 2. **Or delete it,** when it checks nothing the fast tier does not already check.
-3. **Only then mark it slow,** when it has a **real need** that a fast test would lose:
-   - a **real model** (the point is that the weights load and answer);
-   - **big data that cannot be a fixture** (a real corpus, an archive drive, collected files);
-   - a **full pipeline** whose point is the wiring end to end, and that loses it when stubbed.
+3. **Only then mark it slow,** and only for one of two needs, each a handful of tests per
+   package at most:
+   - a **contract with the real dependency a stub stands in for**: the pinned model loads and
+     answers one small input in the shape, types and labels the fast tests' stub assumes. It
+     checks the contract, never the quality; this is the ML libraries' own `@slow` tier;
+   - a **wiring test** of the full path, when the wiring is the risk and a stub would hide it.
+     Most of these are fast: the real path on ten rows in a temp dir is a fast test.
 
 "It takes 40 s" is not a need; it is a bug in the test. Neither is "it is flaky", "it touches
-the network" (stub it) or "it was easier". Each slow test states its need in a comment or
-docstring, one line naming the real thing (`# needs the 1.9 GB layout model`, `# reads the real
-corpus on .archive`), and skips cleanly when that thing is absent (a model, data in
-`.local/data/`, a mounted drive). A slow test whose comment names only a duration is the dumping
-ground: fix it or delete it.
+the network" (stub it), "it needs the real corpus" (see below) or "it was easier". Each slow
+test states its need in one comment line naming the real thing (`# contract: the 1.9 GB layout
+model returns labelled boxes`) and skips cleanly when that thing is absent. A slow test whose
+comment names only a duration is the dumping ground: fix it or delete it.
+
+### Not a test
+
+Three jobs look like slow tests and are not, because they do not pass or fail on a code change:
+
+- **Model quality** (accuracy, a benchmark set, regressions between versions) is an **eval**: a
+  command with its own report, run when the model or its data changes.
+- **Checking real data** (the corpus is well formed, the archive matches its record) is a
+  **validation command** run against the data, like a doctor. A bug it finds becomes a small
+  fixture and a fast test.
+- **Speed and load** is a **benchmark**, a command that reports numbers.
+
+Each is a command (cli-feature skill), with a home in `docs/run.md`, not a test in any tier.
 
 **CI fit is the filter.** A test that needs a heavy integration (an ML stack such as torch,
 transformers or spacy, a model download, a GPU), an external service or anything else that would
@@ -51,8 +66,8 @@ with the reason (owner, 2026-11-08: "a good filter for tests generally"; changea
 compelling reason).
 
 **Absent data.** A test that reads data a clone may not have must not run in the fast tier, which
-has to pass on any clone. Usually the fix is a small fixture; when the real data is the point, it
-is slow-tier and says so.
+has to pass on any clone. The fix is a small fixture; when the real data is the point, it is a
+validation command (Not a test, above), not a slow test.
 
 ## Declaring slow tests
 
