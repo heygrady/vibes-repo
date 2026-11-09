@@ -1,12 +1,12 @@
 # Dependencies: who declares what
 
 The one home for where a dependency belongs, how Yarn's workspace contract reads in uv, and
-the lock rule. The owner, 2026-11-07: **"Packages own their deps and tooling"** (as in neat-js:
-a package declares its contract, its dependencies and the scripts it runs), and **"Never have
-an out of date lock."** Vite+ moves the workspace-level build tools and their config to the
-root; we follow that division. Repo-root things go in the root manifest, package things in
-the package. Linking across repos: the `cross-repo` skill and [sharing.md](sharing.md) (the
-mechanics); the scripts a package provides: [commands.md](commands.md), The package contract.
+the lock rule. The owner, 2026-11-07: **"Packages own their deps and tooling"** (as in, e.g.,
+neat-js: a package declares its contract, its dependencies and the scripts it runs), and **"Never
+have an out of date lock."** Vite+ moves the workspace-level build tools and their config to the
+root; we follow that division. Repo-root things go in the root manifest, package things in the
+package. Linking across repos: the `cross-repo` skill and [sharing.md](sharing.md) (the mechanics);
+the scripts a package provides: [commands.md](commands.md), The package contract.
 
 ## Package level and root level
 
@@ -20,8 +20,8 @@ mechanics); the scripts a package provides: [commands.md](commands.md), The pack
 | | A source two or more members share: one root line for all of them |
 
 - **Wrong level** is a root dependency or source that one member uses (or none). It works,
-  because members inherit the root's sources, so it hides: tecmo's `span-models` put its
-  `rig-core` link at the root and the lock went stale. Move it into the member, then lock.
+  because members inherit the root's sources, so it hides (e.g. tecmo's `span-models` put its
+  `rig-core` link at the root and the lock went stale). Move it into the member, then lock.
 - **A member's own source wins** over the root's for that member, and two members that
   disagree on one package fail the lock ("conflicting URLs"). A package one member declares
   with a source and another declares bare resolves through the first, until the first drops
@@ -36,7 +36,7 @@ mechanics); the scripts a package provides: [commands.md](commands.md), The pack
   an extra it does not define. Do not add a root `[project]` to a virtual root to satisfy a
   check (pkg-doctor no longer asks one for root dependencies). A member's extra that the dev
   env needs but its release runtime must not gets a root dependency group
-  (`miner = ["tecmo-span-models[miner]"]`).
+  (e.g. `miner = ["tecmo-span-models[miner]"]`).
 
 ## Yarn and uv, one contract
 

@@ -34,10 +34,10 @@ Kept by the owner, 2026-11-07 ("good names, keep"). A repo may have several of a
 | `agent`  | hosted model calls by CLI or SDK (Codex, agy, Claude SDK) | per request; spends a quota              | providers                                 |
 
 Any entry may say `disabled: "<reason>"` (declared but off: the no-op helper refuses it with
-that reason; RunPod is disabled while the 5090 is available), and a worker `lease: true` (it
-may go away: a job that needs it gets a notice). The commit hooks run their gates with
-`VIBES_ENV=ci`. Commands that depend on the class declare what they do in each (cli-feature
-skill, Explicit no-op).
+that reason; e.g. a cloud provider disabled while a worker covers the jobs), and a worker `lease:
+true` (it may go away: a job that needs it gets a notice). The commit hooks run their gates with
+`VIBES_ENV=ci`. Commands that depend on the class declare what they do in each (cli-feature skill,
+Explicit no-op).
 
 ## Not in it
 

@@ -3,7 +3,8 @@
 The mechanics. When to link and when to publish, tickets and handoffs: the `cross-repo` skill.
 `pkg-doctor link`, `pin` (or `unlink`) and `links` do the edits below for both languages
 (pkg-doctor `docs/links.md`); this page is what they write, and why.
-Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`).
+Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`). The examples below use
+vibes-model's `rig-core`, the first package shared both ways.
 
 ## TypeScript
 
@@ -26,8 +27,8 @@ npmScopes:
 
 - **The scope is the GitHub account or org that owns the package**: GitHub Packages names npm
   packages `@<owner>/<name>`. The owner's repos use `@heygrady`; an org's repos use the org
-  (neat-js publishes `@neat-evolution/*`, and a consumer adds a block for each scope it takes).
-  A workspace named for its repo (`@text-geometry/x`, `@football-scans/corpus`) cannot be
+  (e.g. neat-js publishes `@neat-evolution/*`; a consumer adds a block for each scope it takes).
+  A workspace named for its repo (e.g. `@text-geometry/x`) cannot be
   published as it is: `pkg-doctor rename <folder>` makes it `@heygrady/<repo>-<folder>` when it
   first gets a consumer in another repo (the name rule: cross-repo skill).
 - **Auth is the owner's, at user level**, never in a repo file. `~/.yarnrc.yml`:
@@ -41,8 +42,8 @@ npmScopes:
   GitHub Packages takes only classic tokens (not gh's OAuth token, not fine-grained ones; `gh-repo` skill): `read:packages` to install, `write:packages` to
   publish, and a token is needed even for public packages. `yarn npm whoami --scope heygrady`
   says whether it works. CI sets `YARN_NPM_AUTH_TOKEN` instead: `GITHUB_TOKEN` for the repo's
-  own packages; for another repo's private packages, a token with `read:packages` (hexagonoids'
-  `NEAT_EVOLUTION_TOKEN`) or that repo's package settings granting this repo access.
+  own packages; for another repo's private packages, a token with `read:packages` in a repo secret
+  (`gh-repo` skill) or that repo's package settings granting this repo access.
 
 ### A published package
 
@@ -72,7 +73,7 @@ npmScopes:
 - **Visibility** is set by GitHub at the first publish: a package that names its repo in
   `repository` takes the repo's visibility (a private repo, a private package), and one with no
   linked repo is private. A public package is a public repo by a repo-level decision, with
-  `"access": "public"` beside the registry, as blog and neat-js have.
+  `"access": "public"` beside the registry (e.g. blog, neat-js).
 - The release publishes from the root `release:destinations` script, the github stage's
   registry step (`publish` skill, The stages; the local stage has already run `yarn build`):
   `"release:destinations": "yarn workspaces foreach -A --no-private npm publish --tolerate-republish"`.
@@ -127,7 +128,7 @@ rig-core = { git = "ssh://git@github.com/heygrady/<repo>.git", tag = "rig-core@0
   (`rig-core @ git+ssh://...@rig-core@0.2.0#subdirectory=...`) fails on the tag's `@`
   ("multiple `@` characters"; it would need `%40`).
 - **Bump:** change `tag`, then `uv lock --upgrade-package rig-core` and `uv sync`.
-- **No remote:** `git = "file:///Users/heygrady/projects/<repo>"` with the same `tag` (a bare path
+- **No remote:** `git = "file:///<path to its checkout>"` with the same `tag` (a bare path
   is refused). It pins, but only on this machine.
 
 Why a tag and not something cleverer: GitHub Packages has no Python registry, so an index is a
