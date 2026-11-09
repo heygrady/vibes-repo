@@ -293,3 +293,26 @@ changed a skill says which.
   from segments). Archiving now finds readers by segment and manifests and repoints them all,
   which is most of the work.
 - *One ticket per item was too heavy* for 30 folders: one burndown ticket with a TSV row each.
+
+## 2026-11-09: dogfooding the release ceremony
+
+Five releases in one session (PRs #22-#28), measured for agent effort.
+
+- *The ceremony was never the cost; the steps around it were.* First release: two denied
+  delegate attempts, a stray announce commit on a dirty-tree refusal, a commit plan hand-edited as
+  JSON. After the fixes: a delegate's commit pass in 4-7 commands, the ceremony to a
+  ready-to-merge checkpoint in about 3 minutes, `--merge` from the main session in 10 seconds.
+- *Approval is local to the conversation.* In auto mode a subagent cannot run the merge even with
+  an allow rule; the owner's "yes" lives in the main session. So the tool stops at a checkpoint and
+  the main session merges: the agent drives, the tool owns the sub-steps, and control comes back at
+  the decision point.
+- *A flaky gate costs a whole round.* Tests green at the commit pass timed out at the ceremony's
+  gate twice. They were end-to-end tests re-proving git; making the decisions pure and copying a
+  template repo halved the suite (23 s to 11 s).
+- *Delegated skill edits need a stricter brief.* Sonnet skipped the end-to-end read three times
+  and twice dropped a rule's reason while trimming to the line budget. The brief now says a trim
+  that removes a rule or its reason is a content change to flag. It skipped the read once more
+  with that brief in hand, so skill rewrites customers depend on now go to Opus; Sonnet keeps
+  devnotes, triage and pointers, where it was reliable.
+- *Tickets are symptoms.* A review of 25 open tickets against the domain rubric reworked 10 and
+  dropped 3 before any were built.
