@@ -13,9 +13,9 @@ Three words, one meaning each (owner, 2026-11-06):
   platform; locally, nothing beyond the version commit and tags);
 - **publish**: this skill, both in that order, as part of branch finishing.
 
-Nobody picks numbers. Conventional commits decide the bumps (the `toolchain` skill, Versions),
-and the commit hooks keep `.changeset/` up to date as commits land. Publishing applies what is
-already there. The flow is the same with or without GitHub; the stages a repo lacks are no-ops (The stages).
+Nobody picks numbers. Conventional commits decide the bumps, and a bumped package's published
+dependents get a patch (the `toolchain` skill, Versions); the commit hooks keep `.changeset/` up
+to date as commits land. Publishing applies what is already there. The flow is the same with or without GitHub; the stages a repo lacks are no-ops (The stages).
 
 ## When
 
