@@ -1,5 +1,11 @@
 # @heygrady/code-rules
 
+## 0.2.0 (2026-11-09)
+
+### Features
+
+- feat(code-rules): warn on a CLI entry with no main guard (66d0a12)
+
 ## 0.1.0 (2026-11-07)
 
 ### Features
