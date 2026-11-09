@@ -22,14 +22,15 @@ const LOCKFILES = new Set(["yarn.lock", "uv.lock", "package-lock.json", "pnpm-lo
 
 /** Which group a path belongs to (commit-everything step 4). `dirs` are the workspace folders. */
 export function scopeOf(path: string, dirs: readonly string[]): { id: string; scope: string } {
+  // A skill's own scope, even when skills/ is a workspace (the skills package).
+  const skill = /^skills\/([^/]+)\//.exec(path)?.[1];
+  if (skill) return { id: `skills/${skill}`, scope: skill };
   const dir = dirs.find((d) => path === d || path.startsWith(`${d}/`));
   if (dir) return { id: dir, scope: basename(dir) };
   if (path.startsWith(".devnotes/")) return { id: "devnotes", scope: "devnotes" };
   const changeset = /^\.changeset\/(?:python\/)?([^/]+)\.md$/.exec(path)?.[1];
   if (changeset && changeset !== "README")
     return { id: `changeset:${changeset}`, scope: changeset };
-  const skill = /^skills\/([^/]+)\//.exec(path)?.[1];
-  if (skill) return { id: `skills/${skill}`, scope: skill };
   return { id: "repo", scope: "repo" };
 }
 

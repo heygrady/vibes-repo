@@ -46,6 +46,13 @@ describe("grouping", () => {
       scope: "work-loop",
     });
     expect(scopeOf("yarn.lock", dirs).id).toBe("repo");
+    // skills/ as a workspace (the skills package): each skill keeps its own scope.
+    const withSkills = [...dirs, "skills"];
+    expect(scopeOf("skills/work-loop/SKILL.md", withSkills)).toEqual({
+      id: "skills/work-loop",
+      scope: "work-loop",
+    });
+    expect(scopeOf("skills/package.json", withSkills)).toEqual({ id: "skills", scope: "skills" });
   });
 
   it("plans by package with the gate results, red reported and not blocking", () => {
