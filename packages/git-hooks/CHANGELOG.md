@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.5.0 (2026-11-09)
+
+### Features
+
+- feat(git-hooks): scope a skill's files to the skill (0159fec)
+
 ## 0.4.0 (2026-11-09)
 
 ### Features
