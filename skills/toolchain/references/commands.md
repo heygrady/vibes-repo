@@ -265,8 +265,11 @@ jobs:
       - run: yarn test:e2e
 ```
 
-- **No Corepack.** The repo commits its Yarn release (`yarnPath` in `.yarnrc.yml`), so the
-  runner's `yarn` hands off to it; blog and neat-js still run `corepack enable` and can drop it.
+- **No Corepack, when `yarnPath` is committed.** The repo commits its Yarn release (`yarnPath`
+  in `.yarnrc.yml`), so the runner's `yarn` hands off to it; blog and neat-js still run
+  `corepack enable` and can drop it. A repo with `packageManager: yarn@4` and no committed
+  `yarnPath` needs `corepack enable` before `actions/setup-node` with `cache: yarn`, or setup-node
+  dies on the runner's global Yarn 1.22 (tecmo's first PR).
 - **Pin actions to a release** (`@v7`, `@v10.3.3`) at least a week old, as the dependency age
   gate does for packages.
 - `*/*/node_modules` covers workspaces that keep their own (`installConfig.hoistingLimits`).
