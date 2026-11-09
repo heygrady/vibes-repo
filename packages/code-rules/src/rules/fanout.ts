@@ -69,7 +69,7 @@ export function checkRootFanout(root: string, workspaceDirs: readonly string[]):
         severity: "warning",
         path: "package.json",
         key: `script ${name} runner`,
-        message: `\`yarn ${name}\` runs a test runner itself. Fan out to the packages that declare \`${name}\` (\`yarn workspaces foreach -A --exclude . run ${name}\`; Python: \`uv run pytest -m slow\`), test-tiers skill.`,
+        message: `\`yarn ${name}\` runs a test runner itself. Fan out to the packages that declare \`${name}\` (\`yarn workspaces foreach -A --exclude . run ${name}\`; Python: \`uv run pytest -m slow\`), test-doctor skill.`,
       });
   }
   return out;
