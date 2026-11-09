@@ -16,6 +16,7 @@ version (cli-feature skill).
 | `pkg-doctor links [--json]`              | the dependencies on other repos' packages, linked and pinned; a pinned Python link behind its host checkout's newest tag ends `behind: <tag>` |
 | `pkg-doctor rename <folder> [--to <name>] [--no-sync]` | give a TS workspace its published name, `@<owner>/<repo>-<folder>`, everywhere in the repo ([links.md](links.md)) |
 | `pkg-doctor gh [--repo <owner/name>] [--json]` | read-only table of the repo's GitHub side, each row ok or the fix to propose; exit 1 when something is off ([gh.md](gh.md)) |
+| `pkg-doctor storage [--json] [--doc <file>]` | read-only: assets under `.local/` and `.archive/` against `asset.json` and the tracked table; exit 1 when any is off policy ([storage.md](storage.md)) |
 | `pkg-doctor new-repo <path> --name <name> [--keep <kinds>] [--remote <url>] [--template <repo>] [--dry-run]` | a new repo from the template ([new-repo.md](new-repo.md)) |
 
 `--config <file>` on `check`, `fix` and `baseline` reads `pkg-doctor.json` from there, with the
