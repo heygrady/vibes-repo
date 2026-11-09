@@ -5,9 +5,10 @@ import { changelogSection, prependChangelog } from "./changelog.ts";
 import { keptPath, readChangesets, type Changeset } from "./changesets.ts";
 import { commitOnly, dirty, git, tracked, tryGit } from "./git.ts";
 import { tagName } from "./history.ts";
+import { cascadeBumps, dependencyGraph } from "./dependents.ts";
 import { denoManifest, findPackages, writeVersion, type Versioned } from "./packages.ts";
 import { pendingFor, type Pending } from "./pending.ts";
-import { highest, nextVersion, type Bump } from "./policy.ts";
+import { highest, type Bump } from "./policy.ts";
 
 /** One package's next version and what it comes from. */
 export interface PlannedVersion {
@@ -18,25 +19,47 @@ export interface PlannedVersion {
   readonly pending?: Pending;
   /** Hand-written changesets that name it (`changeset add`, or by hand). */
   readonly changesets: readonly Changeset[];
+  /** The workspace dependencies bumping with it, as `<folder> <version>` (dependents.ts). */
+  readonly dependencies: readonly string[];
 }
 
 /**
  * What the version step would do. Kept changesets are recomputed from git (so a skipped hook
- * changes nothing); hand-written ones are read from `.changeset/` and applied as written.
+ * changes nothing); hand-written ones are read from `.changeset/` and applied as written. Then
+ * every published dependent of a bumped package gets at least a patch (`cascadeBumps`), and the
+ * plan runs dependencies first.
  */
 export function planVersions(root: string): PlannedVersion[] {
   const packages = findPackages(root);
-  const names = new Set(packages.map((p) => p.name));
+  const byName = new Map(packages.map((p) => [p.name, p]));
   const kept = new Set(packages.map(keptPath));
   const written = readChangesets(root).filter((c) => !kept.has(c.path));
   for (const c of written)
     for (const name of c.releases.keys())
-      if (!names.has(name)) throw new Error(`${c.path}: no workspace is named ${name}`);
-  return packages.flatMap((pkg) => {
+      if (!byName.has(name)) throw new Error(`${c.path}: no workspace is named ${name}`);
+  const own = new Map<string, { pending?: Pending; changesets: Changeset[]; bump: Bump }>();
+  for (const pkg of packages) {
     const pending = pendingFor(root, pkg);
     const changesets = written.filter((c) => c.releases.has(pkg.name));
     const bump = highest([pending?.bump, ...changesets.map((c) => c.releases.get(pkg.name))]);
-    return bump ? [{ pkg, to: nextVersion(pkg.version, bump), bump, pending, changesets }] : [];
+    if (bump) own.set(pkg.name, { pending, changesets, bump });
+  }
+  const bumps = new Map([...own].map(([name, o]) => [name, o.bump]));
+  return [...cascadeBumps(dependencyGraph(root, packages), bumps)].flatMap(([name, c]) => {
+    const pkg = byName.get(name);
+    if (!pkg) return [];
+    const mine = own.get(name);
+    const dependencies = c.moved.map((m) => `${byName.get(m.name)?.folder ?? m.name} ${m.to}`);
+    return [
+      {
+        pkg,
+        to: c.to,
+        bump: c.bump,
+        pending: mine?.pending,
+        changesets: mine?.changesets ?? [],
+        dependencies,
+      },
+    ];
   });
 }
 
@@ -45,7 +68,8 @@ export function describePlan(v: PlannedVersion): string {
     ? `${v.pending.commits.length} commit(s) since ${v.pending.base.label}`
     : "";
   const files = v.changesets.length > 0 ? `${v.changesets.length} changeset file(s)` : "";
-  const from = [commits, files].filter(Boolean).join(", ");
+  const deps = v.dependencies.length > 0 ? `dependency bumps: ${v.dependencies.join(", ")}` : "";
+  const from = [commits, files, deps].filter(Boolean).join(", ");
   return `${v.pkg.folder} ${v.pkg.version} -> ${v.to} (${v.bump}) from ${from}`;
 }
 
@@ -80,6 +104,7 @@ export function applyVersions(
   for (const v of plan) {
     writeVersion(root, v.pkg, v.to);
     const notes = v.changesets.map((c) => c.summary).filter(Boolean);
+    if (v.dependencies.length > 0) notes.push(`Dependency bumps: ${v.dependencies.join(", ")}`);
     const section = changelogSection(v.to, date, v.pending?.commits ?? [], notes);
     const deno = denoManifest(root, v.pkg);
     const paths = [v.pkg.manifest, ...(deno ? [deno] : []), prependChangelog(root, v.pkg, section)];

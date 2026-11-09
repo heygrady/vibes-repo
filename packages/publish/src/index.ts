@@ -8,6 +8,8 @@ export {
   renderChangeset,
 } from "./changesets.ts";
 export type { Changeset } from "./changesets.ts";
+export { cascadeBumps, dependencyGraph, dependencyOrder } from "./dependents.ts";
+export type { Cascaded, DependencyNode } from "./dependents.ts";
 export { parseCommit } from "./commits.ts";
 export type { Commit } from "./commits.ts";
 export { COMMIT_GUARD } from "./git.ts";

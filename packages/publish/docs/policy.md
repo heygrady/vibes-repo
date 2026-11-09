@@ -23,6 +23,18 @@ and leave it at that. ... use breaking as the major."
   changeset with `major` (`changeset add`, or a file by hand) is how to ask for it.
 - **First version.** A package at `0.0.0` goes to at least `0.1.0` (a patch from 0.0.0 counts as
   a minor). Owner on starting at 0.1.0: "For now, maybe."
+- **Dependents bump too** (changesets' `updateInternalDependencies: patch`, `src/dependents.ts`).
+  Yarn publishes a `workspace:` dependency as the exact version on disk, so a dependent that is
+  not versioned again keeps installing the old one: `pkg-doctor@0.14.1` pinned
+  `repo-doctor: 0.5.0` and ran 0.5.0's rules after 0.6.0 shipped (2026-11-09). So when a package
+  bumps, every package that depends on it through `workspace:` in `dependencies`,
+  `optionalDependencies` or `peerDependencies` gets at least a patch, transitively; a package
+  already bumping keeps its own (higher) bump. `devDependencies` do not cascade (not published),
+  and nothing cascades into a `"private": true` package (never installed by version). Its
+  CHANGELOG says why: `Dependency bumps: repo-doctor 0.6.0`. A uv member that names another
+  member in its runtime requirements (`[project]` dependencies or extras) cascades the same way:
+  a consumer pins such a set at the dependent's tag (repo-doctor `pinSet`), so without a new tag
+  on the dependent the set keeps the old dependency.
 - Plain `x.y.z` only: prerelease versions are not handled (changesets' pre mode is the tool for
   that, in GitHub mode).
 
