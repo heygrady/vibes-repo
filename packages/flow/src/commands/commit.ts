@@ -12,7 +12,8 @@ export default define({
     },
     apply: {
       type: "string",
-      description: "Commit each group of this plan file (every group with a message), then push",
+      description:
+        "Commit each group of this plan file (every group with a message), then push if the repo opts in",
     },
     "no-push": { type: "boolean", description: "With --apply: commit but do not push" },
     json: { type: "boolean", description: "Print the result as JSON (--plan always does)" },
@@ -28,7 +29,7 @@ export default define({
       } catch (error) {
         throw usage(`cannot read the plan ${values.apply}: ${(error as Error).message}`);
       }
-      const r = applyPlan(root, plan, { push: !values["no-push"] });
+      const r = applyPlan(root, plan, values["no-push"] ? { push: false } : {});
       if (values.json) return console.log(JSON.stringify(r));
       for (const c of r.committed) console.log(`${c.commit} ${c.group}`);
       for (const s of r.skipped) console.log(`skipped ${s}: nothing left to commit`);

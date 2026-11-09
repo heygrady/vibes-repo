@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
 import { git, tryGit } from "../../git.ts";
@@ -85,8 +86,19 @@ export function messageProblems(plan: CommitPlan): string[] {
 }
 
 export interface ApplyOptions {
-  /** Push HEAD with tags after the commits (default). */
+  /** Push HEAD with tags after the commits; by default only when the repo opts in (`pushes`). */
   readonly push?: boolean;
+}
+
+/**
+ * Whether the repo asks its commit pass to push (work-loop `references/choices.md`):
+ * `vibes.json` `publish.push: true`, or GitHub mode (`publish.prs: true`), unless
+ * `publish.remote: "none"` or `publish.push: false` opts out. No `vibes.json`, no push.
+ */
+export function pushes(root: string): boolean {
+  const publish = vibesConfigOrUndefined(root)?.publish;
+  if (!publish || publish.remote === "none" || publish.push === false) return false;
+  return publish.push === true || publish.prs === true;
 }
 
 export interface ApplyResult {
@@ -99,7 +111,8 @@ export interface ApplyResult {
 }
 
 /**
- * One `git commit -m <message> -- <paths>` per group, then push HEAD `--follow-tags`. Hook
+ * One `git commit -m <message> -- <paths>` per group, then push HEAD `--follow-tags` when the
+ * repo opts in. Hook
  * commits that follow are fine. A path that no longer has changes is dropped from its group, and
  * a changed path the plan does not know is left alone.
  */
@@ -130,7 +143,7 @@ export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}):
     .map((c) => c.path)
     .filter((p) => !known.has(p));
   let pushed = false;
-  if (o.push ?? true) {
+  if (o.push ?? pushes(root)) {
     if (tryGit(root, ["remote", "get-url", "origin"]) === undefined)
       throw new Error("no remote named origin to push to (the commits are made)");
     git(root, ["push", "-q", "origin", "HEAD", "--follow-tags"]);
