@@ -1,0 +1,55 @@
+---
+title: "Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises"
+status: open
+track: workflow
+created: 2026-11-09
+updated: 2026-11-09
+---
+
+Owner, 2026-11-09: "take unneccessary sub-steps out of the llm's perview; but surface check-box
+level progress and statuses; hand back to the llm at the natural checkpoints where we need to spot
+check and decide; hand back to the llm when there are errors or gate failures or other surprises."
+"Finding the balance is key."
+
+Evidence: the dogfood run of the release ceremony that shipped PR #22 (code-rules 0.2.0, flow
+0.2.0, pkg-doctor 0.9.0). The ceremony itself took one main-session turn and 1m58s with no
+babysitting (pin, gates, three versions and tags, PR, CI wait, merge, cleanup, release no-ops). All
+the cost came before it:
+- two subagent runs refused by auto mode, with about 2 Haiku turns each;
+- a dirty-tree refusal that left a stray announce commit behind;
+- a commit plan round trip through hand-edited JSON (two applies).
+
+Findings F1-F8 are from the coordinator's effort log (scratchpad, 2026-11-09). Each one is filed
+under one of three classes:
+- **tool-owns:** the tool does it and only reports a line;
+- **checkpoint:** the tool stops on purpose and hands back for a decision;
+- **surprise:** the tool stops on an error and hands back with what is needed to decide.
+
+## Changes, ranked by agent turns saved
+
+| # | Finding | Class | Concrete change | Turns saved |
+| - | ------- | ----- | --------------- | ----------- |
+| 1 | F4 commit plan round trip | tool-owns + checkpoint | Messages without hand-edited JSON. `commit --plan` proposes a header stub per group (`<type>(<scope>): `, from the group's type and folder). `commit --apply <plan> --message <group>=<header>` (repeatable), or `--messages <file>` (one `group: header` per line), fills them in. Headers are checked at plan time: conventional, and 72 characters or less. `--apply` validates every group before the first commit, so it never stops halfway. The messages remain the agent's one decision (the checkpoint) | 1-2 per commit pass, every finish |
+| 2 | F1, F6, F8 approval locality | checkpoint | The merge is the main session's checkpoint. Auto mode judges an action against its own conversation, so a subagent cannot inherit the owner's "yes, publish", and an allow rule does not change that (F6). Split it: `ceremony` runs announce through wait, then stops with `ready to merge: PR #n green` and the checklist. `ceremony --merge` (the finish, release and next steps) runs in the main session. The work-loop and publish skills say who runs which half, and the adoption checklist says that auto mode cannot delegate the merge | 4-5 per delegated ceremony (two denied attempts plus coordination) |
+| 3 | F2 order | surprise | Check every precondition before the announce: `on-main`, `ceremony-state`, `dirty-tree`, unpushed commits, open holds, `gh` auth, hot links that cannot pin. Nothing is written or committed until they all pass. A rerun after a refusal finds no stray announce commit | 1-2 per refusal (the cleanup of the announce commit) |
+| 4 | F5 dirty tree from parallel agents | surprise | When `dirty-tree` refuses, it names the dirty paths grouped by workspace, plus the owner of each where it can be read: the open BRANCH OPEN line, or an open ticket or today's log line naming the path. A path with no owner is listed as unclaimed. The same list goes in `status`. The coordinator then tells the right agent to commit or hold instead of hunting for it | 1-3 per collision |
+| 5 | Resumability (exists) | tool-owns | Resume already works from `.git/vibes-flow-ceremony.json`. Surface it: every stop, and `vibes-flow status`, prints the steps as check boxes (`[x] announce [x] clean ... [ ] merge`) with the next command. The split in #2 resumes through the same record | 1 per resume (no reading `docs/run.md` to find where it stopped) |
+| 6 | F3 help text | tool-owns | gunshi treats a `no-X` key as the negation of `X`, so the help shows X's description: `--no-push` reads "push" and `--no-version` reads "Display this version", clashing with the built-in `-v`. Declare `push` as a negatable boolean with a real description and read `values.push === false`. Rename the version switch (for example `--skip-version`), because `version` is gunshi's own flag. Add a test that the help has no line copied from another flag | 1 (a docs read to learn the flag) |
+| 7 | F7 done line left on main | tool-owns | The `RELEASE CEREMONY done` line stays uncommitted on main for the next branch to carry. That works, but `git status` on main looks dirty. `status` reports it as `carried: done line (expected)`, not as dirt, and `dirty-tree` ignores exactly that one line | 1 (confusion on the next run) |
+| 8 | Domain ceremony steps | tool-owns (per domain) | Owner: each domain repo owns its intrinsic ceremonies (vibes-model's HF publish, for example). The ceremony's release step runs the brand steps that `vibes.json` declares, each one run or an explicit no-op, through the brand extension point ([261109-standards-brand-extension-point](261109-standards-brand-extension-point.md)). flow does not learn any domain | manual steps per domain release |
+
+Out of flow's scope, noted:
+- The Haiku pass found a ticket marked parked but sitting in `tickets/open/` with no Reopen line. That is a devnotes check for board-upkeep, not a flow change.
+- `git mv` fails on untracked files; plain `mv` is fine.
+
+## Done when
+
+- [ ] #1-#4 landed, each test-first (flow tests use temp repos and a stub `gh`); `docs/run.md` updated.
+- [ ] #5-#7 landed.
+- [ ] #8 after the brand extension point exists.
+- [ ] work-loop, publish and the adoption checklist say the main session runs the merge (#2): a skill change, so read the open reports that name those skills first.
+- [ ] One ceremony run delegated end to end, with only the merge in the main session, and its turns logged against this run's.
+
+## Log
+
+- 2026-11-09: filed from the ceremony dogfood (PR #22) effort log, F1-F8. Not started.
