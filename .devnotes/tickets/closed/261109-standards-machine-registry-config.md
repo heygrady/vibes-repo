@@ -31,4 +31,4 @@ area."
 ## Log
 
 - 2026-11-09: filed from the owner's note while settling the skills package (261107-standards-github-mode-for-vibes-repos).
-- 2026-11-09: Closed (superseded by [261109-standards-local-secrets-ceremony](../open/261109-standards-local-secrets-ceremony.md)).
+- 2026-11-09: Closed (superseded by [261109-standards-local-secrets-ceremony](../closed/261109-standards-local-secrets-ceremony.md)).

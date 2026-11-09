@@ -3,13 +3,13 @@
 What holds for the repo as a whole, below any one package: every workspace folder has one
 manifest and a unique name, Yarn and uv register it, a TS workspace depends on its siblings as
 `workspace:*`, links to other repos are in view, `vibes.json` is valid, the push guard is
-installed, `.yarnrc.yml` routes and preapproves our scope, root dependencies sit at the right
-level and the locks are current. The rule ids are `REPO_RULES` (`src/finding.ts`); pkg-doctor's
+installed, `.yarnrc.yml` routes and preapproves our scope, only what may be committed is,
+root dependencies sit at the right level and the locks are current. The rule ids are `REPO_RULES` (`src/finding.ts`); pkg-doctor's
 README table lists them with the package layer's, each with its layer, severity and fix.
 
 - **`checkRepo(root, { locks, run, dirs })`** returns the findings, in this order: manifests,
   folder names, registration, membership (`node-internal-dep`, `python-virtual`), links,
-  repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml`, the dependency
+  repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml`, what may be committed, the dependency
   exceptions' shape (`config`), level, locks. `locks: false` skips the lock checks (for a caller that only edits manifests); `run` is the
   injectable runner they use.
 - **`fixRepo(root, findings)`** applies the repo fixes among the findings it is handed: uv
@@ -32,6 +32,32 @@ repo-doctor checkout beside it, as `repo-doctor link` writes it (`"*"` and the p
 neither known (pkg-doctor not installed, a spec like `workspace:` or `latest`, no checkout
 beside it) it warns only. The repo that hosts repo-doctor as a workspace (vibes-repo) is exempt.
 
+**What may be committed** (`src/rules/committed.ts`): the toolchain skill's
+`references/storage.md` as written, over the tracked files only (`git ls-files`), so an ignored or
+untracked file never counts and a folder outside git has no findings. CI catches what a skipped
+commit hook missed.
+
+- **`commit-size`** (error): a tracked file over the limit, 1 MB (MiB) by default, that no
+  exemption covers. Lockfiles (`yarn.lock`, `uv.lock`, `package-lock.json`, `pnpm-lock.yaml`,
+  `bun.lock`, `Cargo.lock`, `poetry.lock`, anywhere) and `.yarn/releases/` are always exempt.
+  `vibes.json` `{ "committed": { "maxMB": 2, "exempt": ["packages/x/tests/fixtures/**"] } }`
+  raises the limit or adds globs (`*` in a folder, `**` across, a folder covers its contents);
+  name the reason in the repo's docs. Symlinks and submodules are not sized.
+- **`devnotes-content`** (error): an image or PDF (by extension) or any other binary (a NUL byte
+  in the first 8000 bytes, git's own test: parquet, npy, zip, sqlite...) under `.devnotes/`.
+  Small text receipts (JSON, CSV, a script) are allowed; a big one is `commit-size`'s.
+- **`devnotes-layout`** (warning): a top-level `.devnotes/` entry outside the work-loop layout
+  (`references/devnotes.md`: `README.md`, `board.md`, `roadmap`, `tracks`, `tickets`,
+  `projects`, `primers`, `reports`, `notes`, `history`, `vision`, `log`), one per entry.
+
+**Why these severities** (code-organization: fail only on what is always wrong, warn on drift).
+A big file is not wrong the way a long one is: history keeps its bytes after it is removed, every
+clone pays for them, and the repo has an explicit way to allow one it means (`committed.exempt`),
+so an undeclared one always fails. Binaries in `.devnotes/` have no exception in the policy at
+all. An off-layout entry is drift: its content is harmless where it sits, and moving it is a repo
+job with an audit (`references/devnotes.md`, Moving an old layout), so it warns until then. There
+is no exemption for the devnotes rules: the layout is not negotiable.
+
 The dependency exceptions (`pkg-doctor.json` `dependencies.exceptions`) are read here, since
 `dependency-level` honours them; pkg-doctor's orphan rules read them through the same function.
 
@@ -45,5 +71,9 @@ The dependency exceptions (`pkg-doctor.json` `dependencies.exceptions`) are read
 - **`repo-doctor-missing`** (`tests/rules/repo-doctor-dep.test.ts`): silent without pkg-doctor,
   with repo-doctor declared, and in the host; fixable only when the matching range or checkout
   is known, and the fix leaves the rule silent.
+- **What may be committed** (`tests/rules/committed.test.ts`, real git in a temp repo): a
+  tracked file over the limit fails; a lockfile and a `committed.exempt` glob do not; a raised
+  `maxMB` lifts it; an ignored file over the limit is never read; an image and a binary under
+  `.devnotes/` fail, a small JSON receipt does not; an off-layout entry warns once.
 - One test file per rule family in `tests/rules/` and `tests/deps/`, on temp repos; the lock
   checks use a fake runner, once real uv.

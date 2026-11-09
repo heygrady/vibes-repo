@@ -161,4 +161,8 @@ from the environment.
 
 `repo-doctor links` lists what the repo takes from other repos, linked and pinned, both
 languages; `pkg-doctor` (check) warns `cross-repo-link` once per linked package. It never fails
-the check; links into vibes-repo, where the standard's tools come from, are not listed.
+the check; links into vibes-repo, where the standard's tools come from, are not listed. Both
+also follow a linked package's own links (its host's `portal:` resolutions it installs, its uv
+path sources): each is listed once as a `hop` with the path that led to it (`via rig-core >
+match-core`), links into vibes-repo included, since the repo depends on that checkout without
+naming it. Pinning the first link clears it.

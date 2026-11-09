@@ -67,6 +67,9 @@
     },
     "index": {
       "$ref": "#/$defs/index"
+    },
+    "committed": {
+      "$ref": "#/$defs/committed"
     }
   },
   "$defs": {
@@ -446,6 +449,29 @@
               }
             }
           }
+        }
+      }
+    },
+    "committed": {
+      "description": "What may be committed (toolchain skill, references/storage.md; repo-doctor check): tracked files over the limit are an error unless exempt. Lockfiles and .yarn/releases are always exempt.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxMB": {
+          "description": "The size limit per tracked file, in MB (MiB); default 1.",
+          "type": "number",
+          "minimum": 0
+        },
+        "exempt": {
+          "description": "More repo-relative globs a file over the limit may match (* within a folder, ** across folders; a folder covers what is inside it), added to the defaults. Name the reason in docs.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
         }
       }
     },

@@ -1,6 +1,6 @@
 ---
-title: "Customers pin a version of vibes-repo's skills (mechanism open; needs research)"
-status: open
+title: "Customers pin a version of vibes-repo's skills"
+status: closed
 track: standards
 created: 2026-11-07
 updated: 2026-11-09
@@ -24,7 +24,7 @@ Original ask, kept (owner, 2026-11-07): vibes-repo and vibes-model "have private
       default and `--add`/`--drop` for the rest. It repairs absolute and checkout links. It runs
       after `pin`, `link` and `pin --latest` of the package, and `links` reports the work left.
       vibes-repo links its own `skills/`.
-- [ ] First release of the package (`skills@0.1.0`, from a `feat(skills)` commit) in the next
+- [x] First release of the package (`skills@0.1.0`, from a `feat(skills)` commit; tags `skills@0.1.0`-`skills@0.3.0` exist, `skills/package.json` is 0.3.0, CHANGELOG has 0.1.0) in the next
       ceremony.
 - [x] The pin is documented in repo-create `references/adopting.md` (add, `pkg-doctor skills`, `pin --latest`, `link`) and the cross-repo skill's verb table.
 - [x] Customers get a pointer ticket (reach rule), not work in their trees: filed 2026-11-09 in football-scans, tecmo-super-bowl, vibes-model, vibes-package, text-geometry and the stock-vibes adoption branch.
@@ -125,3 +125,4 @@ with the `skills` CLI (`skills-lock.json`: source, path, hash, vendored copies).
   - Customers get pointer tickets after the first release.
 - 2026-11-09: adopting reference, agents-doctor (policy and template) and github-mode's Access for collaborators updated to the package: `yarn add -D @heygrady/vibes-repo-skills`, `yarn pkg-doctor skills`, `pin --latest`, `link`. Customer pointers wait for the first release.
 - 2026-11-09: skills@0.1.0 shipped (PR #29, pkg-doctor@0.12.0); pointer tickets filed in six customers (`261109-*-skills-package` style names). Open here: nothing but closing once the owner is satisfied with the pin experience.
+- 2026-11-09: Closed (completed).

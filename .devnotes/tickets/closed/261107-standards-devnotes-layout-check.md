@@ -1,6 +1,7 @@
 ---
 title: "code-rules check: no images, data or unknown top-level entries under .devnotes/"
-status: parked
+status: closed
+updated: 2026-11-09
 track: standards
 created: 2026-11-07
 ---
@@ -17,3 +18,4 @@ next code-rules pass.
 ## Log
 
 - 2026-11-07: filed from tecmo's devnotes cleanup (the report's fifth cause); parked.
+- 2026-11-09: closed as folded in to [261107-standards-code-rules-file-bytes](../open/261107-standards-code-rules-file-bytes.md): repo-doctor's `devnotes-content` and `devnotes-layout` rules (a repo-layer check, not code-rules).

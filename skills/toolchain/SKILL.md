@@ -165,7 +165,7 @@ debug it, handing it back after (references/commands.md, Who owns the dev server
 
 `.local/` (cache, scratch, dev data), `.operator/` (what the operator drops for agents) and
 `.archive/` (a link to another drive), nothing loose in the repo tree, nothing over 1 MB
-committed, no images or data in `.devnotes/`. The layout, where each kind of file goes, the
+committed, no images or data in `.devnotes/` (`repo-doctor check` enforces both). The layout, where each kind of file goes, the
 operator folder's lifecycle, and the three safety rules (resolve a link before writing through
 it, an unmounted drive is a blocker, verify a copy before deleting its source):
 [references/storage.md](references/storage.md).

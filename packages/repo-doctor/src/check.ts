@@ -12,6 +12,7 @@ import type { Finding } from "./finding.ts";
 import { fixYarnrc } from "./links/yarnrc.ts";
 import { dropMembers, registerPython } from "./register.ts";
 import {
+  checkCommitted,
   checkFolderNames,
   checkHooks,
   checkLinks,
@@ -36,7 +37,7 @@ export interface RepoCheckOptions {
 
 /**
  * The repo layer's findings for the repo at `root`: manifests and folder names, registration,
- * membership, links, repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml`, the
+ * membership, links, repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml`, what may be committed, the
  * dependency exceptions' shape, root dependency level and stale locks. pkg-doctor's check adds the package layer's.
  */
 export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding[] {
@@ -52,6 +53,7 @@ export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding
     ...checkVibesConfig(root),
     ...checkHooks(root),
     ...checkYarnrc(root),
+    ...checkCommitted(root),
     ...problems,
     ...pyLevel(root, dirs, exceptions),
     ...tsLevel(root, dirs, exceptions),

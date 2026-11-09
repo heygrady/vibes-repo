@@ -18,6 +18,7 @@ its `docs/vibes-config.md`); `pkg-doctor` validates the file on every `yarn chec
 | `admission`    | shared resources: the booking `ledger`, each resource's busy line and environment       |
 | `archive`      | the archive `root` (`.archive`) and its `target` ([storage.md](storage.md))             |
 | `index`        | entries other skills read: `models` (the model-package skill)                           |
+| `committed`    | what may be committed: `maxMB` (default 1) and `exempt` globs beyond lockfiles ([storage.md](storage.md)) |
 
 ## Environment classes
 

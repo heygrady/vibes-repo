@@ -1,5 +1,11 @@
 # @heygrady/vibes-config
 
+## 0.2.0 (2026-11-09)
+
+### Features
+
+- feat(vibes-config): the committed key (maxMB, exempt) in vibes.json (a698fb6)
+
 ## 0.1.0 (2026-11-07)
 
 ### Features
