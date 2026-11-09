@@ -1,5 +1,5 @@
 import type { Finding } from "../finding.ts";
-import { readText, type WorkspaceDir } from "../workspaces.ts";
+import { readText, type WorkspaceDir } from "@heygrady/repo-doctor";
 import type { PackageJson } from "./node.ts";
 
 const SPEC = "publish skill, references/contract.md";

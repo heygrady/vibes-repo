@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { pyOrphans, tsOrphans } from "../../src/deps/orphans.ts";
-import { findWorkspaceDirs } from "../../src/index.ts";
+import { findWorkspaceDirs } from "@heygrady/repo-doctor";
 import { ALPHA_PYPROJECT, healthyRepo, repo, ROOT_PACKAGE } from "../fixtures.ts";
 
 const keys = (findings: { key?: string }[]): string[] =>

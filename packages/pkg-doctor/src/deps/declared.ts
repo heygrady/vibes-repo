@@ -1,5 +1,10 @@
-import { requirementName, sectionText, stringArray, tableKeys } from "../toml.ts";
-import { readText } from "../workspaces.ts";
+import {
+  readText,
+  requirementName,
+  sectionText,
+  stringArray,
+  tableKeys,
+} from "@heygrady/repo-doctor";
 import { normalize } from "./py-dists.ts";
 
 /** A package.json's dependency fields, as pkg-doctor reads them. */

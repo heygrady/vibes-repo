@@ -10,6 +10,7 @@ export {
 } from "./create.ts";
 export type { PlannedFile } from "./templates/context.ts";
 export { formatFindings, type Finding } from "./finding.ts";
+export { type Layer, LAYERS, type RuleId } from "./layers.ts";
 export { fixWorkspaces } from "./fix.ts";
 export { checkYarnrc, fixYarnrc } from "./rules/yarnrc.ts";
 export {
@@ -35,7 +36,6 @@ export {
   readHost,
 } from "./links/index.ts";
 export { namePrefix } from "./names.ts";
-export { dropMembers, registerBin, registerPython } from "./register.ts";
 export {
   checkDeno,
   checkManifests,
@@ -44,11 +44,3 @@ export {
   checkRegistration,
   coveredByGlob,
 } from "./rules/index.ts";
-export { formatArray, requirementName, section, stringArray, tableKeys } from "./toml.ts";
-export {
-  findWorkspaceDirs,
-  isDenoOnly,
-  manifestsOf,
-  moduleName,
-  type WorkspaceDir,
-} from "./workspaces.ts";

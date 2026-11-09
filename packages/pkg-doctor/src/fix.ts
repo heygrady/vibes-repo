@@ -2,12 +2,12 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkWorkspaces } from "./check.ts";
 import type { Finding } from "./finding.ts";
-import { dropMembers, registerPython } from "./register.ts";
+import type { RuleId } from "./layers.ts";
+import { dropMembers, findWorkspaceDirs, readText, registerPython } from "@heygrady/repo-doctor";
 import { moveStrayTests } from "./tests-layout.ts";
 import { fixYarnrc, type PackageJson } from "./rules/index.ts";
-import { findWorkspaceDirs, readText } from "./workspaces.ts";
 
-const UV_RULES: readonly string[] = ["uv-member", "uv-root-dependency", "uv-source"];
+const UV_RULES: readonly RuleId[] = ["uv-member", "uv-root-dependency", "uv-source"];
 
 /**
  * Apply every fixable finding (but those `skip` says to leave, and, when `rules` names some, only
@@ -22,7 +22,7 @@ export function fixWorkspaces(
   rules: readonly string[] = [],
   select: (finding: Finding) => boolean = () => true,
 ): Finding[] {
-  const uvWanted = rules.some((r) => UV_RULES.includes(r));
+  const uvWanted = rules.some((r) => (UV_RULES as readonly string[]).includes(r));
   const wanted = (f: Finding): boolean =>
     rules.length === 0 || rules.includes(f.rule) || (uvWanted && UV_RULES.includes(f.rule));
   // uv registration is one fix (member, root dependency, source together): any part off stops it.

@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readVibesConfig } from "@heygrady/vibes-config";
 import { field, manifests, uvSources } from "../links/find.ts";
-import { readText } from "../workspaces.ts";
+import { readText } from "@heygrady/repo-doctor";
 import { ghJson, type Runner } from "./runner.ts";
 
 /** What the doctor knows about the repo before it asks GitHub anything. */

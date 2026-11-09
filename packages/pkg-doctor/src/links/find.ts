@@ -2,8 +2,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sectionText } from "../toml.ts";
-import { findWorkspaceDirs, readText } from "../workspaces.ts";
+import { findWorkspaceDirs, readText, sectionText } from "@heygrady/repo-doctor";
 
 /**
  * The vibes-repo checkout: the folder above this module whose `package.json` is vibes-repo's

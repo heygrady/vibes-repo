@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
+import type { RuleId } from "../layers.ts";
 import { jsTestsOutsideTests } from "../tests-layout.ts";
-import { isDenoOnly, type WorkspaceDir } from "../workspaces.ts";
+import { isDenoOnly, type WorkspaceDir } from "@heygrady/repo-doctor";
 
 /**
  * A legacy Deno member (`deno.json` alone): Deno is a per-package exception, so the member is
@@ -13,7 +14,7 @@ import { isDenoOnly, type WorkspaceDir } from "../workspaces.ts";
 export function checkDeno(root: string, w: WorkspaceDir): Finding[] {
   if (!isDenoOnly(w)) return [];
   const out: Finding[] = [];
-  const warn = (rule: string, message: string): void => {
+  const warn = (rule: RuleId, message: string): void => {
     out.push({ rule, severity: "warning", path: w.dir, message, fixable: false });
   };
   warn(

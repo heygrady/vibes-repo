@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { missingFolders } from "../workspaces.ts";
+import { missingFolders } from "@heygrady/repo-doctor";
 
 /** The arguments `check`, `fix` and `baseline` share. */
 export const folders = {

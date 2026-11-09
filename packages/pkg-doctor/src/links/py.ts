@@ -4,13 +4,14 @@ import { externalSources, pyDeclared } from "../deps/declared.ts";
 import { normalize } from "../deps/py-dists.ts";
 import {
   appendArrayItem,
+  findWorkspaceDirs,
   formatArray,
+  readText,
   removeArrayItems,
   requirementName,
   section,
   stringArray,
-} from "../toml.ts";
-import { findWorkspaceDirs, readText } from "../workspaces.ts";
+} from "@heygrady/repo-doctor";
 import { field, uvSources } from "./find.ts";
 import { latestTag, noTagMessage, remoteUrl, tagExists, type Host } from "./host.ts";
 

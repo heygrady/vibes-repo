@@ -1,5 +1,5 @@
 import type { Finding } from "../finding.ts";
-import type { WorkspaceDir } from "../workspaces.ts";
+import type { WorkspaceDir } from "@heygrady/repo-doctor";
 import { readExceptions } from "./exceptions.ts";
 import { pyLevel, tsLevel } from "./level.ts";
 import { checkLocks, type Runner, runOffline } from "./locks.ts";

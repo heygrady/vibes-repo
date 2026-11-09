@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { checkPublish } from "../../src/rules/publish.ts";
-import type { WorkspaceDir } from "../../src/workspaces.ts";
+import type { WorkspaceDir } from "@heygrady/repo-doctor";
 import { repo } from "../fixtures.ts";
 
 const dir = (path: string): WorkspaceDir => ({

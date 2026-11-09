@@ -1,8 +1,6 @@
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { unregisterPython } from "../register.ts";
-import { stringValue } from "../toml.ts";
-import { readText } from "../workspaces.ts";
+import { readText, stringValue, unregisterPython } from "@heygrady/repo-doctor";
 
 interface RootPackage {
   scripts?: Record<string, string>;

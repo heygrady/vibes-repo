@@ -1,9 +1,16 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
+import type { RuleId } from "../layers.ts";
 import { hasTestsFolder, strayTests } from "../tests-layout.ts";
-import { section, sectionText, stringValue } from "../toml.ts";
-import { moduleName, readText, type WorkspaceDir } from "../workspaces.ts";
+import {
+  moduleName,
+  readText,
+  section,
+  sectionText,
+  stringValue,
+  type WorkspaceDir,
+} from "@heygrady/repo-doctor";
 
 /** A Python workspace: src/<module>/ layout, tests, README, a build backend, requires-python. */
 export function checkPython(root: string, w: WorkspaceDir): Finding[] {
@@ -12,7 +19,7 @@ export function checkPython(root: string, w: WorkspaceDir): Finding[] {
   const name = w.name ?? "";
   const module = moduleName(name);
   const out: Finding[] = [];
-  const warn = (rule: string, message: string): void => {
+  const warn = (rule: RuleId, message: string): void => {
     out.push({ rule, severity: "warning", path: w.dir, message, fixable: false });
   };
   if (!name) warn("python-name", "pyproject.toml has no [project] name.");
