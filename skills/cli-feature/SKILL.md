@@ -26,6 +26,11 @@ weighed for Python: Click needs a custom group for lazy commands and decorators 
 Typer needs a callback for `--version`. Details: [references/typescript.md](references/typescript.md),
 [references/python.md](references/python.md).
 
+**Exception: a stdlib-only library.** A package whose contract is "standard library only" keeps
+its command on `argparse`, run as `python -m <module>.<command>`, and still follows every rule
+here: exit codes 0 and 2, `--json`, results to stdout. It gets no `[project.scripts]` entry
+unless it takes cyclopts as a dependency.
+
 ## The shape
 
 ```text
@@ -48,7 +53,8 @@ tools/report/                         Python
   moving to it). A command module never imports another command; what two share is a domain
   module (or a small shared-args module beside them).
 - **The entry has a main guard** (`import.meta.main`, `if __name__ == "__main__"`), so loading it
-  runs nothing.
+  runs nothing. code-rules' `main-guard` warning flags a `bin` file or `[project.scripts]` module
+  without one.
 - **Commands are thin.** Parse, call the domain, print. The logic lives in modules the tests
   and other code can use without a command line.
 
