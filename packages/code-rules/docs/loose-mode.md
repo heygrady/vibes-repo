@@ -48,8 +48,8 @@ re-records only what the formatter moved (toolchain skill, `references/reformat.
 the unit, as an editor counts them; there is no format-stable count.
 
 **Lint findings** are not code-rules': oxlint's are baselined in `vp-lint.baseline.json`, a list
-of per-file rule-off overrides that `vite.config.ts` loads (`docs/adopting.md` in vibes-repo, The
-lint baseline).
+of per-file rule-off overrides that `vite.config.ts` loads (vibes-repo
+`skills/toolchain/references/lint-baseline.md`).
 
 ## Rules off (`off` in `code-rules.json`)
 
