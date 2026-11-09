@@ -24,6 +24,7 @@ const ENTRIES_KEY = "workspaces";
 /** The rules an `off` entry may name (the README's table). */
 export const RULES: readonly string[] = [
   "manifest",
+  "folder-name",
   "yarn-workspace",
   "uv-member",
   "uv-root-dependency",
