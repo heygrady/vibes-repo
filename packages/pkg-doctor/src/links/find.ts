@@ -19,7 +19,9 @@ export const STANDARD_PACKAGES: readonly string[] = [
   "@heygrady/git-hooks",
   "@heygrady/pkg-doctor",
   "@heygrady/publish",
+  "@heygrady/repo-doctor",
   "@heygrady/vibes-config",
+  "@heygrady/vibes-repo-skills",
 ];
 
 export function findStandardRoot(from: string): string {

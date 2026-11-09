@@ -41,6 +41,11 @@ const commands = {
     name: "links",
     description: "List the dependencies on other repos' packages, linked and pinned",
   }),
+  skills: lazy(async () => (await import("./commands/skills.ts")).default, {
+    name: "skills",
+    description:
+      "Link the skills package's core skills (and --add optional ones) into .agents/skills, relatively; repairs absolute and checkout links",
+  }),
   rename: lazy(async () => (await import("./commands/rename.ts")).default, {
     name: "rename",
     description:

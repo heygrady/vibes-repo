@@ -10,6 +10,15 @@ export {
 } from "./create.ts";
 export type { PlannedFile } from "./templates/context.ts";
 export { formatFindings, type Finding } from "./finding.ts";
+export { type CatalogEntry, readCatalog, skillFolders } from "./skills/catalog.ts";
+export {
+  linkSkills,
+  SKILLS_DIR,
+  skillsAfterPin,
+  skillsStatus,
+  type SkillLinkOptions,
+  STANDARD_SKILLS,
+} from "./skills/link.ts";
 export { type Layer, LAYERS, type RuleId } from "./layers.ts";
 export { fixWorkspaces } from "./fix.ts";
 export { checkYarnrc, fixYarnrc } from "./rules/yarnrc.ts";

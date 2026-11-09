@@ -5,6 +5,7 @@ export { checkHooks } from "./hooks.ts";
 export { checkLinks } from "./links.ts";
 export { checkPublish } from "./publish.ts";
 export { checkPython } from "./python.ts";
+export { checkSkills } from "./skills.ts";
 export { checkVibesConfig } from "./vibes.ts";
 export { checkRegistration, coveredByGlob, nodeGlobs, uvRegistration } from "./registration.ts";
 export { checkYarnrc, fixYarnrc, OWN_SCOPE } from "./yarnrc.ts";
