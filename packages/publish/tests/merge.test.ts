@@ -1,36 +1,16 @@
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { deleteMergedBranch, mergePullRequest, onRemote } from "../src/index.ts";
-import { commit, sh, tempRepo } from "./fixtures.ts";
+import { commit, remoteRepo, sh, stubGh } from "./fixtures.ts";
 
 /** A repo with a bare origin and `feat/x` pushed with one commit; a stub gh that merges it on origin. */
 function setup() {
-  const root = tempRepo();
-  const bare = mkdtempSync(join(tmpdir(), "vibes-publish-remote-"));
-  sh(bare, "init", "-q", "--bare", "-b", "main");
-  sh(root, "remote", "add", "origin", bare);
-  sh(root, "push", "-q", "origin", "main");
+  const { root, bare } = remoteRepo();
   sh(root, "switch", "-q", "-c", "feat/x");
   commit(root, "a.txt", "a", "feat: a");
   sh(root, "push", "-q", "-u", "origin", "feat/x");
-  const bin = mkdtempSync(join(tmpdir(), "vibes-publish-gh-"));
-  const log = join(bin, "gh.log");
-  writeFileSync(log, "");
-  writeFileSync(
-    join(bin, "gh"),
-    `#!/bin/sh
-echo "$*" >> "${log}"
-d=$(mktemp -d); git clone -q "${bare}" "$d" && cd "$d" && git -c user.email=t@e -c user.name=T merge -q --no-ff origin/feat/x -m merge && git push -q origin HEAD:main
-`,
-  );
-  chmodSync(join(bin, "gh"), 0o755);
-  return {
-    root,
-    vars: { ...process.env, PATH: `${bin}:${process.env.PATH}`, VIBES_HOOKS: "off" },
-    calls: () => readFileSync(log, "utf8").trim().split("\n"),
-  };
+  return { root, ...stubGh({ merge: { bare, branch: "feat/x" } }) };
 }
 
 describe("merge and clean up", () => {
