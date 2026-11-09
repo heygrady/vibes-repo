@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.3.0 (2026-11-09)
+
+### Features
+
+- feat(gh-repo): repo-doctor gh, registry; home secrets and registry rows (dc28a94)
+
 ## 0.2.0 (2026-11-09)
 
 ### Features
