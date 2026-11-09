@@ -36,7 +36,7 @@ pushed.">
   `~/projects/vibes-repo/.devnotes/reports/` (`work-loop`, step 8). <Or drop the line: it is
   opt-in.>
 - <**Declared here:** the opt-ins this repo takes and the defaults it turns off, one line each
-  (work-loop `references/choices.md` lists them): GitHub mode, ADRs, a disk floor...>
+  (work-loop `references/choices.md` lists them): GitHub mode, ADRs, a raised disk floor...>
 
 ## Skills
 

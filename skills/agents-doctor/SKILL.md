@@ -114,7 +114,7 @@ land it in one pass, log it done.
 
 ## When to run it
 
-- **Adoption:** a repo joining the standard (`docs/adopting.md` in vibes-repo, step 2).
+- **Adoption:** a repo joining the standard (repo-create `references/adopting.md`, step 2).
 - **After a contract change:** a skill renames a command, changes the workflow or adds a core
   skill; vibes-repo's log names the change, and each customer's `AGENTS.md` gets a pass.
 - **Past budget**, or when code-rules reports `agents-md`.
