@@ -54,8 +54,8 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | Workspace             | Owns                                                              | May depend on |
 | --------------------- | ----------------------------------------------------------------- | ------------- |
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`), and loose mode's baseline and `off` primitives | —             |
-| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout, `vibes.json`; `check`, `fix`, `baseline`, `new`, `skills`, `storage`; aliases for the commands moved to repo-doctor (`pkg-doctor`) | code-rules, repo-doctor, vibes-config |
-| `packages/repo-doctor` | The repo layer: what holds for the repo as a whole, below any one package: workspace discovery, manifest TOML, registration; cross-repo `link`, `pin` (a host release as a set), `links`, `rename`; `gh`; `new-repo`; skill links; gains the repo rules pass by pass (`repo-doctor`) | vibes-config |
+| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout, `vibes.json`; `check`, `fix` and `baseline` (the umbrella over both layers), `new`, `skills`; aliases for the commands moved to repo-doctor (`pkg-doctor`) | code-rules, repo-doctor, vibes-config |
+| `packages/repo-doctor` | The repo layer: what holds for the repo as a whole, below any one package: workspace discovery, manifest TOML, registration; the repo rules (`check`); cross-repo `link`, `pin` (a host release as a set), `unlink`, `links`, `rename`; `gh`; `new-repo`; `storage`; `registry`; skill links (`repo-doctor`) | vibes-config |
 | `packages/flow`      | The workflow ceremonies: branch, commit, finish and release steps with the policy in code, state in the log's BRANCH OPEN / RELEASE CEREMONY / HOLD lines (`vibes-flow`) | publish, repo-doctor, vibes-config |
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | publish |
 | `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | repo-doctor, vibes-config |
@@ -77,7 +77,7 @@ other repos' packages follow the `cross-repo` skill.
 - **Practice what we preach.** Work here runs the work loop, ceremony delegated. What works and
   what does not goes in `docs/field-notes.md`, and a lesson that changes a skill says so.
 - **Trust the agent.** Skills lead with the happy path and give the reason beside each caution.
-- **Changing a skill changes every customer at its next pin** (`pkg-doctor pin --latest`; a
+- **Changing a skill changes every customer at its next pin** (`repo-doctor pin --latest`; a
   repo linking the checkout at once). Note behavior changes in the log, and in
   the ticket of any customer they affect (a pointer, not work in their tree: they fix their own
   repo). A change to the command contract or the workflow also means an `agents-doctor` pass on
