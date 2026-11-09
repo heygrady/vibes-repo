@@ -2,8 +2,8 @@
 
 The mechanics. When to link and when to publish, tickets and handoffs: the `cross-repo` skill.
 `pkg-doctor link`, `pin` (or `unlink`) and `links` do the edits below for both languages
-(pkg-doctor `docs/links.md`); this page is what they write, and why.
-Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`). The examples below use
+(pkg-doctor `docs/links.md`); this page is what they write, and why. Skills and standards are
+symlinks to vibes-repo (repo-create `references/adopting.md`). The examples below use
 vibes-model's `rig-core`, the first package shared both ways.
 
 ## TypeScript
@@ -23,8 +23,11 @@ npmScopes:
     npmAlwaysAuth: true
     npmPublishRegistry: "https://npm.pkg.github.com"
     npmRegistryServer: "https://npm.pkg.github.com"
+npmPreapprovedPackages: ["@heygrady/*"]
 ```
 
+- **`npmPreapprovedPackages`** exempts our fresh versions from Yarn's age gate; without it a first
+  pin is refused as quarantined (`pkg-doctor` rule `yarn-github-scope`; cross-repo skill, Pinning traps).
 - **The scope is the GitHub account or org that owns the package**: GitHub Packages names npm
   packages `@<owner>/<name>`. The owner's repos use `@heygrady`; an org's repos use the org
   (e.g. neat-js publishes `@neat-evolution/*`; a consumer adds a block for each scope it takes).

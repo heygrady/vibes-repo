@@ -182,8 +182,8 @@ config, `package.json`, `pyproject.toml`, `uv.lock`, tsconfig, Slurm) and never 
 
 ## Sharing across repos
 
-Skills and standards are symlinks to vibes-repo (its `docs/adopting.md`). Packages cross repos
-linked while you develop (`yarn link`; a uv editable path source) and published once stable
+Skills and standards are symlinks to vibes-repo (repo-create `references/adopting.md`). Packages
+cross repos linked while you develop (`yarn link`; a uv editable path source) and published once stable
 (GitHub Packages for TS, the `.yarnrc.yml` `npmScopes` block in every repo; a git source pinned
 to the version tag for Python). The recipes, registry setup, auth and traps:
 [references/sharing.md](references/sharing.md); when to link or publish: the `cross-repo` skill.

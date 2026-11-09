@@ -10,7 +10,8 @@ good patterns for one package, one file and one test, and those are what we teac
 **Deno**, then **Cargo**, then **Yarn, uv, ty, ruff and tsc**. They already broadly agree; the
 order settles the rest. These are naming conventions only: the stack is Vite+, then Yarn, then uv,
 and Deno is a per-package exception (The package contract, below), not a root tool.
-So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that fixes nothing (`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as the gate
+So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that fixes nothing
+(`vp fmt --check`, `deno fmt --check`, `cargo fmt --check`), `check` as the gate
 (`vp check` runs format, lint and types; `deno check` and `cargo check` and `ty check` and
 `tsc --noEmit` are the type half), `lint` for the linter alone (`vp lint`, `deno lint`, clippy,
 `ruff check`), `test` run once (`vp test`), `build` and `dev` as Vite+ means them.
@@ -115,7 +116,8 @@ const ignored = [
   "**/.astro/**",
   ".local/**",
   ".archive/**",
-  // Skill links into vibes-repo (adopting.md): another repo's files, never formatted from here.
+  // Skill links into vibes-repo (repo-create `references/adopting.md`): another repo's
+  // files, never formatted from here.
   ".agents/**",
   ".claude/**",
 ];
@@ -195,7 +197,7 @@ script outside this table that the contract allows (the registry step).
 
 **What the commit hooks run.** The hooks (`packages/git-hooks`) format the staged files, then run
 `check` and `test` in parallel within their time budget, and surface rather than block
-(toolchain skill, Git hooks). `check` already contains `fmt:check` and `lint`, so the hooks add
+(toolchain skill, Git hooks and versions). `check` already contains `fmt:check` and `lint`, so the hooks add
 no gate for them: a tree whose hooks are green passes CI's `fmt:check`, `lint`, `check` and
 `test`. CI adds only the installs, `test:slow`, `build` and `test:e2e`, the parts too slow for a commit.
 
@@ -469,6 +471,6 @@ files, and `vibes-hooks install --runner node` runs its hooks.
 oxlint reaches every TS file, so expect findings deno never saw. Turn on deno's recommended rules
 that oxlint's correctness category lacks (e.g. tecmo's `vite.config.ts` has the list:
 `no-explicit-any`, `ban-ts-comment`, `no-var`, `prefer-const`, `require-await`...) so nothing
-regresses, and baseline what `--fix` cannot fix (adopting.md, The lint baseline). Do not take
+regresses, and baseline what `--fix` cannot fix ([lint-baseline.md](lint-baseline.md)). Do not take
 `unicorn/no-useless-spread`'s fix on typed arrays: `[...u8.slice()]` to `u8.slice()` turns an array
 into a `Uint8Array`. The reformat itself is a repo job: [reformat.md](reformat.md).
