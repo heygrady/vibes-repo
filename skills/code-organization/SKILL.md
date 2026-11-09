@@ -46,12 +46,15 @@ domain is owned by one package**, and the folder tree inside it is the domain's 
   item`), not technical buckets.
 - **A separate domain gets a new package** when its first code lands. It does not grow inside a
   neighbour or an app "for now". A _sub_-domain of a package is a feature, born in that package.
+- **A domain that outgrows the repo gets its own** (its own sub-domains, tooling customers take
+  apart, a foundational concept): the signals and how the split runs are in
+  [references/domains-to-repos.md](references/domains-to-repos.md).
 
 ### Features and promotion
 
 A package is a domain with a stable promise (its entry file). A **feature** is a sub-domain born
 in a package, in `src/<pkg>/features/<feature>/` (`features/<feature>.py` while it is one
-module); `vibes-package`'s `domain-doctor` audits this.
+module); `vibes-package`'s `domain-doctor` audits this (doctrine: its `docs/domains.md`).
 
 - **Extract:** domain code grows in the package's main module, then moves to `features/<name>`.
   Code still in the main module or in loose modules is the extraction backlog.
@@ -62,7 +65,6 @@ module); `vibes-package`'s `domain-doctor` audits this.
 - **Promote:** once a second package needs a feature (or a sub-feature), it becomes a package
   (`package-create`), callers move in the same commit, and the graph gains an edge. Not only to
   break a cycle.
-- Doctrine: `~/projects/vibes-package/docs/domains.md`.
 
 ### Hidden and shadow domains
 
@@ -150,7 +152,7 @@ Reorganizing as the domain becomes clear is the point.
 - **Prove a moved module loads with type checks and the import graph** (`tsc --noEmit`, `vp check`,
   `ty`, `deno info`), never by importing or running it: a module without a main guard runs its
   work on import, and has overwritten real data that way. A CLI entry module needs the guard
-  (`import.meta.main` in TS, `if __name__ == "__main__":` in Python).
+  (`import.meta.main` in TS, `if __name__ == "__main__":` in Python; code-rules `main-guard`).
 - A move that touches many callers is a repo job (`work-loop`, step 1a): schedule it, announce
   it, land it in small green passes.
 
@@ -162,9 +164,9 @@ Reorganizing as the domain becomes clear is the point.
   in a fresh clone.
 - Root config files are not checked; keep them short anyway.
 - Where the repo has a rules check (`code-rules`, linked from vibes-repo: file size, import
-  boundaries, dependency direction, re-exports, bucket names, ownership map), it runs in
-  `yarn check`. Without one, these are review questions. A new warning on a file you touched: fix
-  it or say why.
+  boundaries, dependency direction, re-exports, bucket names, ownership map, main guards), it
+  runs in `yarn check`. Without one, these are review questions. A new warning on a file you
+  touched: fix it or say why.
 - A long file with a reason gets an exemption in `code-rules.json`, with a `max` above its current
   size: `{ "sizeExemptions": { "tools/x/run.py": { "max": 1000, "reason": "split scheduled: <ticket>" } } }`.
 - **Legacy debt only shrinks.** A repo onboarded with a baseline (`code-rules.baseline.json`)
