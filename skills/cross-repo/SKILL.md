@@ -172,6 +172,7 @@ Each repo keeps its own; nothing is shared but the skills.
 | Commits | One commit pass per repo touched, from that repo's root: `cd` into it, then the usual Haiku brief. Push only where that repo's `AGENTS.md` says it pushes. |
 | Board upkeep | Per repo: the brief names the repo, and each repo's board, track Now and log get only their own facts, with the other repo's ticket linked. |
 | Publish and bump | The owner runs `publish`; then the consumer bumps in its own commit and closes or updates its pointer ticket. |
+| Remove or rename a skill | A customer that links the checkout loses the skill at once, not at its next pin: file its pointer in the same round (the new name, or what replaced it), until it pins the skills package. |
 | Diagnostics | Always in vibes-repo's `.devnotes/reports/`, `repo:` naming where it happened. |
 | Messages | To the other repo's active session, through the operator (below). |
 
