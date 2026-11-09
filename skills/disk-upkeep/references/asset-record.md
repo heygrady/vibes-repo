@@ -24,13 +24,13 @@ The owner's storage policy, 2026-11-08, in the owner's words (football-scans fir
 | Tier | Holds | Skill |
 | --- | --- | --- |
 | **Local** (`.local/`, the machine) | what belongs on GitHub; code deps and machine caches (the HF cache); **hot datasets only while a job runs here**, checked out with a lease and within budget | `local-upkeep` |
-| **5090** | a sync destination for hot datasets, not a system of record. It pulls from GitHub and HF and runs podman jobs. "Local is less necessary if we move jobs to 5090." | `local-upkeep` (a `sync` asset) |
+| **Sync host** (opt-in; e.g. the owner's 5090) | a sync destination for hot datasets, not a system of record. It pulls from GitHub and HF and runs the jobs. "Local is less necessary if we move jobs to 5090." | `local-upkeep` (a `sync` asset) |
 | **Archive** (`.archive/`) | official copies of datasets (moving toward HF), cold storage, anything of value, with some old bloat | `archive-upkeep` |
 | **GitHub** | repos, TS packages, CI | `publish`, `work-loop` |
-| **Hugging Face** | the official home of models and label datasets (private repos); vector products stay on the archive | `hf-cli`, `archive-upkeep` |
+| **Hugging Face** | the official home of models and label datasets (private repos); vector products stay on the archive | `archive-upkeep` |
 
 A copy is a **checkout** of its system of record. The record is where the asset is official;
-local, 5090 and a working copy on the archive are checkouts of it.
+local, a sync host and a working copy on the archive are checkouts of it.
 
 ## The rule that makes nuking fair
 
@@ -79,7 +79,7 @@ One small file at the top of the asset's folder. Minimal; omit what does not app
 | `cache` | rebuildable | `rebuild` | cost `free` or `minutes`: any time; else the owner's burndown order |
 | `scratch` | throwaway output of a job | a `lease` | the lease ends |
 | `checkout` | a working copy of an asset recorded elsewhere | a verified `record` and a `lease` | the lease ends: nuke it |
-| `sync` | a copy on the 5090 (a sync destination, not a record) | a `record` | with the job; the 5090 pulls it again |
+| `sync` | a copy on a sync host (a destination, not a record) | a `record` | with the job; the host pulls it again |
 
 ## Where the record lives: the folder, or the tracked table
 
@@ -112,22 +112,25 @@ You tag; you do not move, delete or publish. Input: one path the doctor flagged.
 
 1. Run the doctor and read your path's line. Read the repo's `docs/storage.md` and the
    folder's `AGENTS.md` for the tier (`.local/AGENTS.md` or `.archive/AGENTS.md`).
-2. Find the catalogue row (the repo's storage catalogue, e.g. football-scans' `.devnotes/projects/19-storage-catalogue/catalogue.tsv`, the `path`
-   column) if the repo has one; its `produced_by`, `read_by`, `rebuild`, `copy_elsewhere` and
-   `proposed_tier` fill most fields. No row: `ls` the folder, read its README, grep the repo for
-   the folder's last segment to find readers. Never open a database (`*.sqlite`).
-3. Pick the designation from the catalogue's `proposed_tier`: `local-hot` is `checkout` (or
-   `keep` while it has the only copy), `local-cache` is `cache`, `delete-candidate` is `scratch`,
-   `archive` is `archive`, `HF` is `archive` with the HF destination in `purpose`.
-4. Set `record` only to a copy the catalogue names. Set `verified` only if the catalogue or a
-   log line says the copy was matched (a sha manifest, counts and sizes), with that day. When you
-   cannot confirm a copy, **leave `record` and `verified` out or set `this`**; do not guess.
+2. Find the asset's row in the repo's storage catalogue, if it keeps one (opt-in; its
+   `docs/storage.md` says where, e.g. a TSV under `.devnotes/projects/`). The catalogue's columns
+   for producer, readers, rebuild, other copies and proposed tier fill most fields. No
+   catalogue or no row: `ls` the folder, read its README, grep the repo for the folder's last
+   segment to find readers. Never open a database (`*.sqlite`).
+3. Pick the designation from the proposed tier: hot local data is `checkout` when its record is
+   verified and `keep` (record `this`) while it is the only copy; a local cache is `cache`; a
+   delete candidate is `scratch` with the catalogue's expiry; archive is `archive`; HF is
+   `archive` with the HF destination in `purpose`. The tier skills add their defaults.
+4. Set `record` only to a copy the catalogue (or a log line) names. Set `verified` only if the
+   catalogue or a log line says the copy was matched (a sha manifest, counts and sizes), with that
+   day. When you cannot confirm a copy, **leave `record` and `verified` out or set `this`**; do not
+   guess.
 5. Write `asset.json` in the folder, or a row in `docs/storage.md` if code reads the folder
    whole, it is a file, or it is a symlink. A lease needs `who`, `why` and an expiry: take the
    catalogue's `proposed_retention`; if it gives none, use the ticket that made it or 14 days
    from today.
 6. If the catalogue's `unsure` column has a question, or the readers are not clear, **write the
-   record as far as you can and add the question to the storage track's Now** (one line:
+   record as far as you can and add the question to the owning track's Now** (one line:
    path, question); do not decide it.
 7. Re-run the doctor; your path is gone from the findings, or the line says what is still
    missing. Report one line: path, designation, record, question if any.
@@ -140,8 +143,8 @@ skill (`local-upkeep` Doctor, `archive-upkeep` Doctor):
 | Decision | When |
 | --- | --- |
 | **move** | it is in the wrong place (a hot dataset under `.local/` root, an archive folder at the wrong level) |
-| **migrate** | it is official only here and has value: copy to the archive (or the 5090), verify, repoint every reader, record it |
-| **publish** | a model or label dataset: to a private HF repo (`hf-cli`), verify, record `hf:<repo>@<rev>` |
+| **migrate** | it is official only here and has value: copy to the archive (or a sync host), verify, repoint every reader, record it |
+| **publish** | a model or label dataset: to a private HF repo (`archive-upkeep`, Publish), verify, record `hf:<repo>@<rev>` |
 | **delete** | a checkout with a verified record and an expired lease, or scratch past its lease, or an archive folder the doctor proves nothing reads |
 
 Rules: one asset at a time; read the readers by content first; verify before any delete (file
