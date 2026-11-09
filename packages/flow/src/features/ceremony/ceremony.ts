@@ -99,14 +99,17 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     save({}, "clean");
   }
 
-  if (todo("pin")) {
+  // A resume before the gate pins again: a tag released since the last run replaces the old pin.
+  const repin = !todo("pin") && todo("gate") && record.pinned.length > 0;
+  if (todo("pin") || repin) {
     const hot = hotLinks(root);
-    if (hot.length === 0) say("pin: no hot cross-repo links");
+    const all = [...hot, ...record.pinned.filter((p) => !hot.some((h) => h.name === p.name))];
+    if (all.length === 0) say("pin: no hot cross-repo links");
     else {
-      for (const line of pinAll(root, hot, shell)) say(`pin: ${line}`);
-      save({ pinned: hot });
+      for (const line of pinAll(root, all, shell)) say(`pin: ${repin ? "re-pin " : ""}${line}`);
+      save({ pinned: all });
     }
-    save({}, "pin");
+    if (!repin) save({}, "pin");
   }
 
   if (todo("version")) {
@@ -124,7 +127,14 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     for (const args of [["check"], ["test"]]) {
       const done = shell(root, "yarn", args);
       if (done.status !== 0)
-        throw new RefusalError(["gate-failed"], `yarn ${args.join(" ")}:\n${tail(done.output)}`);
+        throw new RefusalError(
+          ["gate-failed"],
+          `yarn ${args.join(" ")}:\n${tail(done.output)}${
+            record.pinned.length > 0
+              ? `\nLinks were pinned (${record.pinned.map((p) => p.name).join(", ")}). If the failure is a pinned tag lacking code this branch uses, release that repo first (its ceremony), then rerun: a rerun pins again at the newest tag.`
+              : ""
+          }`,
+        );
       say(`gate: yarn ${args.join(" ")} passed`);
     }
     save({}, "gate");

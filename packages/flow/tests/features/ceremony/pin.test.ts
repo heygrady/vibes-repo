@@ -156,4 +156,29 @@ describe("pinAll as one batch", () => {
     expect(readFileSync(join(root, "pyproject.toml"), "utf8")).toBe(before);
     expect(sh(root, "status", "--porcelain")).toBe("");
   });
+
+  const nothing = () => ({ status: 0, output: "" });
+
+  it("pins again at a tag released since the last run (a resume)", () => {
+    const { root, links } = linked(true);
+    pinAll(root, links, nothing);
+    const from = join(links[0]!.dir, "../..");
+    write(from, "packages/rig-core/NEW", "x");
+    sh(from, "add", ".");
+    sh(from, "commit", "-q", "-m", "feat: more");
+    sh(from, "tag", "rig-core@0.3.0");
+    pinAll(root, links, nothing);
+    expect(readFileSync(join(root, "pyproject.toml"), "utf8")).toContain('tag = "rig-core@0.3.0"');
+  });
+
+  it("refuses early when the upstream has unreleased commits in the package", () => {
+    const { root, links } = linked(true);
+    const from = join(links[0]!.dir, "../..");
+    write(from, "packages/rig-core/NEW", "x");
+    sh(from, "add", ".");
+    sh(from, "commit", "-q", "-m", "feat: more");
+    const before = readFileSync(join(root, "pyproject.toml"), "utf8");
+    expect(() => pinAll(root, links, nothing)).toThrow(/Release .* first/);
+    expect(readFileSync(join(root, "pyproject.toml"), "utf8")).toBe(before);
+  });
 });
