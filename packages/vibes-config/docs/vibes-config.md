@@ -12,7 +12,7 @@ TS: no code in repo config.
 | `kind`         | yes      | `standards`, `template`, `library`, `app`, `workbench`                        | agents-doctor, repo-create |
 | `visibility`   | yes      | `private` (the default) or `public` (a future, explicit owner decision)       | cross-repo, agents-doctor |
 | `publish`      | yes      | `strategy` (`none`, `tags`, `registry`), `push`, `remote` (`none`: no GitHub), `prs`, `destinations` | vibes-publish release, publish skill |
-| `crossRepo`    | no       | `pin`: the backend (`git`, `index`) and index for `pkg-doctor pin`            | pkg-doctor pin |
+| `crossRepo`    | no       | `pin`: the backend (`git`, `index`) and index for `repo-doctor pin`           | repo-doctor pin |
 | `apps`         | no       | per `apps/<name>`: `host`, `project`, `environments`, `docs`                  | vibes-publish release (web host stage) |
 | `environments` | yes      | `<class>` or `<class>:<name>` entries with that class's facts                 | the no-op helper, job skills |
 | `admission`    | no       | the booking `ledger`, `resources` (busy line, environment, sharedWith), docs  | work-loop (shared resources) |
