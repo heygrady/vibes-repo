@@ -108,6 +108,22 @@ describe("hold, unhold and log close", () => {
     expect(unhold(root, "Red on Linux", now)).toBe("- HOLD cleared: Red on Linux");
   });
 
+  it("clears by an unambiguous start of the snag, and lists the open holds when it cannot", () => {
+    const { root } = tempRepo();
+    hold(root, "ceremony pin-failed: rig-core@0.3.0 lacks embed()", now);
+    hold(root, "ceremony gate-failed on linux", now);
+    expect(() => unhold(root, "ceremony", now)).toThrow(
+      /no-hold[\s\S]*2 match: "ceremony pin-failed: rig-core@0\.3\.0 lacks embed\(\)"; "ceremony gate-failed on linux"/,
+    );
+    expect(() => unhold(root, "nothing like it", now)).toThrow(
+      /open holds: "ceremony pin-failed[^"]*"; "ceremony gate-failed on linux"/,
+    );
+    expect(unhold(root, "Ceremony pin-failed", now)).toBe(
+      "- HOLD cleared: ceremony pin-failed: rig-core@0.3.0 lacks embed()",
+    );
+    expect(() => unhold(root, "ceremony", now)).not.toThrow();
+  });
+
   it("closes a stale BRANCH OPEN with a late done line, once", () => {
     const { root } = tempRepo();
     write(

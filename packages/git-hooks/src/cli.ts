@@ -18,6 +18,11 @@ const commands = {
     name: "post-commit",
     description: "Commit the formatting as style(<scope>): format, then keep the changesets",
   }),
+  "commit-msg": lazy(async () => (await import("./commands/commit-msg.ts")).default, {
+    name: "commit-msg",
+    description:
+      "Check the commit message, when vibes-hooks.json opts in (commitMsg: true, or a command to run)",
+  }),
   "pre-push": lazy(async () => (await import("./commands/pre-push.ts")).default, {
     name: "pre-push",
     description:

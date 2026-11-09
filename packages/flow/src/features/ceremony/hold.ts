@@ -16,12 +16,24 @@ export function hold(root: string, snag: string, now = new Date()): string {
   return line;
 }
 
-/** Clear the hold with this snag text; refuses when none is open. */
+/**
+ * Clear the hold with this snag text, or the one open hold it starts (ignoring case), so the
+ * short form a refusal names works. None, or several, is refused with the open holds listed.
+ */
 export function unhold(root: string, snag: string, now = new Date()): string {
-  const open = openState(readEvents(root)).holds;
-  if (!open.some((h) => h.text.toLowerCase() === snag.trim().toLowerCase()))
-    throw new RefusalError(["no-hold"], snag);
-  const line = holdClearedLine(snag.trim());
+  const open = openState(readEvents(root)).holds.map((h) => h.text);
+  const want = snag.trim().toLowerCase();
+  const exact = open.filter((t) => t.toLowerCase() === want);
+  const matches = exact.length > 0 ? exact : open.filter((t) => t.toLowerCase().startsWith(want));
+  const quoted = (list: readonly string[]) => list.map((t) => `"${t}"`).join("; ");
+  if (matches.length !== 1)
+    throw new RefusalError(
+      ["no-hold"],
+      matches.length > 1
+        ? `"${snag.trim()}": ${matches.length} match: ${quoted(matches)}; pass more of the snag`
+        : `"${snag.trim()}"; open holds: ${open.length ? quoted(open) : "none"}`,
+    );
+  const line = holdClearedLine(exact.length > 0 ? snag.trim() : matches[0]!);
   appendLine(root, line, now);
   return line;
 }

@@ -84,8 +84,8 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   },
   "no-hold": {
     id: "no-hold",
-    message: "no open hold has that snag text",
-    fix: "run vibes-flow status to see the open holds, and pass the snag text exactly",
+    message: "no one open hold has that snag text or starts with it",
+    fix: "pass the snag text, or enough of its start to pick one hold (the open holds are listed)",
   },
   "gate-failed": {
     id: "gate-failed",

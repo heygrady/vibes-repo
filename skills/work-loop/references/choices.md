@@ -39,6 +39,7 @@ a line for a default it keeps.
 | TS packages to GitHub Packages | `vibes.json` `publish.strategy: "registry"` and the root `release:destinations` script | publish, toolchain `references/sharing.md` |
 | A deployed app | `vibes.json` `apps.<name>.host` | publish `references/contract.md` |
 | Blocking commit hooks | `vibes-hooks.json` `"block": true` | toolchain `references/hooks-and-versions.md` |
+| A commit-msg check (people commit by hand; versions come from the messages) | `vibes-hooks.json` `"commitMsg": true` (built-in conventional header, at most 72), or `{ "command": "yarn commitlint --edit" }` for the repo's own linter; it blocks | toolchain `references/hooks-and-versions.md` |
 | Diagnostic reports to vibes-repo | `Diagnostics: on` in `AGENTS.md` | work-loop `references/diagnostics.md` |
 | Decision records (ADRs) | `docs/decisions/README.md` and a line in `AGENTS.md` | record-decision |
 | A slow tier, an e2e tier | the package: a `test:slow` script or `@pytest.mark.slow`; an app's `test:e2e` and `e2e/` | test-tiers |

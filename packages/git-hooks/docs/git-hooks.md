@@ -65,18 +65,35 @@ on the real failure only: no heuristics. Tests (`tests/pre-push.test.ts`), desig
 - protects `main` with no config; an explicit `[]` opts out and says so once.
 - as a program: git's stdin and `vibes-hooks.json` (or its absence) reach the command through the installed hook.
 
+## commit-msg (`src/commit-msg.ts`, `commitMsg`): an opt-in
+
+Off unless `vibes-hooks.json` sets `commitMsg` (work-loop `references/choices.md`), for a repo
+where people commit by hand and versions come from the messages. `"commitMsg": true` is the
+built-in check: the header is conventional (`parseCommit` from publish), of a known type
+(`feat fix refactor perf test docs style build chore ci revert`) and at most 72 characters;
+comment lines are ignored and messages git writes itself (`Merge `, `Revert "`, `fixup!`,
+`squash!`, `amend!`) pass. `"commitMsg": { "command": "yarn commitlint --edit" }` runs the repo's
+own linter with the message file last, and its exit status is the hook's. Either one blocks a bad
+message (exit 1): an opt-in check that only warned would let the bad version through.
+`VIBES_HOOKS=off` skips it. Tests (`tests/commit-msg.test.ts`), design goals: the built-in passes
+what the standard writes and git's own messages, and names what is wrong otherwise; off by
+default with no hook file; when on, the installed hook blocks a bad commit; a named command is
+run instead.
+
 ## Config (`src/config.ts`)
 
 Defaults come from the repo's toolchain. `vibes-hooks.json` at the root overrides any of `format`
 (`[{ "pattern": "<regex>", "command": ["cmd", "args"] }]`), `gates`
-(`[{ "name", "command" }]`), `timeoutSeconds`, `block`, `skip` and `protectedBranches`.
+(`[{ "name", "command" }]`), `timeoutSeconds`, `block`, `skip`, `protectedBranches` and
+`commitMsg` (default `false`).
 
 ## install (`src/install.ts`)
 
-Writes `.githooks/pre-commit`, `post-commit` and `pre-push` (small shell scripts that run
-`yarn vibes-hooks <hook>`), and sets `core.hooksPath` to `.githooks`. A hook file it did not
-write is left alone and reported, so a repo may add its own (stock-vibes' `commit-msg` runs
-commitlint). In a linked worktree it turns on `extensions.worktreeConfig` and sets
+Writes `.githooks/pre-commit`, `post-commit` and `pre-push`, and `commit-msg` when
+`vibes-hooks.json` opts in (small shell scripts that run `yarn vibes-hooks <hook>`; `commit-msg`
+passes git's message file), and sets `core.hooksPath` to `.githooks`. A hook file it did not
+write is left alone and reported, so a repo may keep its own (stock-vibes runs commitlint from
+`.vite-hooks/commit-msg`; `"commitMsg": { "command": "yarn commitlint --edit" }` replaces it). In a linked worktree it turns on `extensions.worktreeConfig` and sets
 `core.hooksPath` with `--worktree`: worktrees share `.git/config`, and a plain setting would
 point the main checkout at this tree's hooks.
 

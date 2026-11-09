@@ -1,12 +1,19 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { loadConfig } from "./config.ts";
 import { git } from "./git.ts";
 
 const MARK = "# vibes-hooks";
 
 export function hookScript(hook: string, runner: string): string {
-  return `#!/bin/sh\n${MARK}: fast and quiet; never blocks unless vibes-hooks.json says "block": true.\n# VIBES_HOOKS=off git commit ... skips it.\n[ "$VIBES_HOOKS" = "off" ] && exit 0\nexec ${runner} ${hook}\n`;
+  // commit-msg is an opt-in that blocks; it needs git's message file ("$1").
+  const note =
+    hook === "commit-msg"
+      ? `${MARK}: the commit-msg check vibes-hooks.json opts into; it blocks a bad message.`
+      : `${MARK}: fast and quiet; never blocks unless vibes-hooks.json says "block": true.`;
+  const args = hook === "commit-msg" ? ' "$1"' : "";
+  return `#!/bin/sh\n${note}\n# VIBES_HOOKS=off git commit ... skips it.\n[ "$VIBES_HOOKS" = "off" ] && exit 0\nexec ${runner} ${hook}${args}\n`;
 }
 
 /** How the hook scripts call the tool: through Yarn, or through Node by path (a repo without Yarn). */
@@ -24,14 +31,17 @@ export function runnerCommand(runner: Runner, cli = join(import.meta.dirname, "c
 }
 
 /**
- * Write `.githooks/pre-commit`, `post-commit` and `pre-push` (committed with the repo) and point git at them.
+ * Write `.githooks/pre-commit`, `post-commit` and `pre-push`, and `commit-msg` when `vibes-hooks.json`
+ * opts in (committed with the repo), and point git at them.
  * A hook file someone else wrote is left alone and reported.
  */
 export function install(root: string, runner = runnerCommand("yarn")): string[] {
   const dir = join(root, ".githooks");
   mkdirSync(dir, { recursive: true });
   const notes: string[] = [];
-  for (const hook of ["pre-commit", "post-commit", "pre-push"]) {
+  const hooks = ["pre-commit", "post-commit", "pre-push"];
+  if (loadConfig(root).commitMsg !== false) hooks.push("commit-msg");
+  for (const hook of hooks) {
     const path = join(dir, hook);
     if (existsSync(path) && !readFileSync(path, "utf8").includes(MARK)) {
       notes.push(`left ${hook}: it is not ours; call "${runner} ${hook}" from it`);

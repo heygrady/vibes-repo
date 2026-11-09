@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.4.0 (2026-11-09)
+
+### Features
+
+- feat(git-hooks): optional commit-msg hook in vibes-hooks.json (47e2657)
+
 ## 0.3.0 (2026-11-08)
 
 ### Features

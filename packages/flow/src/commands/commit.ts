@@ -65,6 +65,6 @@ export default define({
       for (const c of r.committed) console.log(`${c.commit} ${c.group}`);
       for (const s of r.skipped) console.log(`skipped ${s}: nothing left to commit`);
       if (r.leftover.length) console.log(`left for the next pass: ${r.leftover.join(", ")}`);
-      console.log(r.pushed ? "pushed HEAD with tags" : "not pushed");
+      console.log(`${r.pushed ? "pushed HEAD with tags" : "not pushed"} (${r.pushWhy})`);
     }),
 });

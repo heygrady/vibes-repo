@@ -73,19 +73,23 @@ function commitPaths(root: string, message: string, paths: readonly string[]): v
 }
 
 export interface ApplyOptions {
-  /** Push HEAD with tags after the commits; by default only when the repo opts in (`pushes`). */
+  /** Push HEAD with tags after the commits; by default only when the repo opts in (`pushDecision`). */
   readonly push?: boolean;
 }
 
 /**
- * Whether the repo asks its commit pass to push (work-loop `references/choices.md`):
- * `vibes.json` `publish.push: true`, or GitHub mode (`publish.prs: true`), unless
+ * Whether the repo asks its commit pass to push (work-loop `references/choices.md`), and the key
+ * that decided it: `vibes.json` `publish.push: true`, or GitHub mode (`publish.prs: true`), unless
  * `publish.remote: "none"` or `publish.push: false` opts out. No `vibes.json`, no push.
  */
-export function pushes(root: string): boolean {
+export function pushDecision(root: string): { push: boolean; why: string } {
   const publish = vibesConfigOrUndefined(root)?.publish;
-  if (!publish || publish.remote === "none" || publish.push === false) return false;
-  return publish.push === true || publish.prs === true;
+  if (!publish) return { push: false, why: "no vibes.json" };
+  if (publish.remote === "none") return { push: false, why: 'vibes.json publish.remote "none"' };
+  if (publish.push === false) return { push: false, why: "vibes.json publish.push false" };
+  if (publish.push === true) return { push: true, why: "vibes.json publish.push" };
+  if (publish.prs === true) return { push: true, why: "vibes.json publish.prs (GitHub mode)" };
+  return { push: false, why: "vibes.json sets neither publish.push nor publish.prs" };
 }
 
 export interface ApplyResult {
@@ -95,6 +99,8 @@ export interface ApplyResult {
   /** Changed paths that were not in the plan: left for the next pass. */
   readonly leftover: readonly string[];
   readonly pushed: boolean;
+  /** Why it pushed or not: the deciding `vibes.json` key, `--push` or `--no-push`. */
+  readonly pushWhy: string;
 }
 
 /**
@@ -129,12 +135,16 @@ export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}):
   const leftover = changedFiles(root)
     .map((c) => c.path)
     .filter((p) => !known.has(p));
+  const decision =
+    o.push === undefined
+      ? pushDecision(root)
+      : { push: o.push, why: o.push ? "--push" : "--no-push" };
   let pushed = false;
-  if (o.push ?? pushes(root)) {
+  if (decision.push) {
     if (tryGit(root, ["remote", "get-url", "origin"]) === undefined)
       throw new Error("no remote named origin to push to (the commits are made)");
     git(root, ["push", "-q", "origin", "HEAD", "--follow-tags"]);
     pushed = true;
   }
-  return { committed, skipped, leftover, pushed };
+  return { committed, skipped, leftover, pushed, pushWhy: decision.why };
 }

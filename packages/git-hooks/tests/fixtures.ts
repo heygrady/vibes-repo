@@ -41,6 +41,7 @@ export function config(overrides: Partial<HookConfig> = {}): HookConfig {
     block: false,
     skip: [String.raw`\.md$`],
     protectedBranches: [],
+    commitMsg: false,
     ...overrides,
   };
 }
