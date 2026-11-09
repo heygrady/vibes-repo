@@ -1,6 +1,6 @@
 ---
 name: repo-create
-description: Start a brand-new vibes-style repo from the text-geometry template - one command (pkg-doctor new-repo) copies it with git archive, renames the root and the @scope, keeps the example workspaces you choose, resets the devnotes, changesets and versions and runs git init; then the judgment steps - make the kept examples real, fill AGENTS.md, install, hooks, check, the first commit, the Customers row. Use when the owner wants a new repo, "bootstrap a fresh vibes-repo based repo", "start a repo from the template". An existing repo adopts the standard instead (docs/adopting.md steps 1-4).
+description: Start a brand-new vibes-style repo from the text-geometry template - one command (pkg-doctor new-repo) copies it with git archive, renames the root and the @scope, keeps the example workspaces you choose, resets the devnotes, changesets and versions and runs git init; then the judgment steps - make the kept examples real, fill AGENTS.md, install, hooks, check, the first commit, the Customers row. Use when the owner wants a new repo, "bootstrap a fresh vibes-repo based repo", "start a repo from the template". An existing repo adopts the standard instead ([references/adopting.md](references/adopting.md), steps 1-4).
 ---
 
 # Create a repo
@@ -8,7 +8,8 @@ description: Start a brand-new vibes-style repo from the text-geometry template 
 New repos start from **text-geometry** (`~/projects/_fun/text-geometry`), the template
 vibes-repo owns: skill links, `AGENTS.md`/`CLAUDE.md`, the shared packages linked, hooks,
 changesets, test tiers, devnotes, and six example workspaces, one of each kind. A repo that
-already exists does not start over: it adopts the standard (`docs/adopting.md`, steps 1-4).
+already exists does not start over: it adopts the standard
+([references/adopting.md](references/adopting.md), steps 1-4).
 
 ## The command
 
@@ -62,8 +63,8 @@ The report lists the lines that still name a dropped example or a removed script
    PR only" ruleset, standard for every GitHub repo. The repo works on a feature-branch hot branch
    from the first commit on (`vibes-flow branch`), even if local-only; `main` moves only by merge
    (the pre-push guard refuses a push to it).
-7. **Register it:** a Customers row in `~/projects/vibes-repo/docs/adopting.md` (repo, mode,
-   date), committed in vibes-repo.
+7. **Register it:** a row in vibes-repo's Customers list (repo, mode, date), committed in
+   vibes-repo.
 
 ## Good to know
 
