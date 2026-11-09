@@ -42,7 +42,8 @@ steps of the happy path below are one command each, and only the messages are yo
    write one). You may split a group by editing the JSON into two groups with their own paths,
    or change a `type`. Do not add paths the plan lacks.
 3. `yarn vibes-flow commit --apply /tmp/plan.json`: one `git commit -- <paths>` per group
-   (hooks run on each), then pushes HEAD with tags. `--no-push` keeps the commits local.
+   (hooks run on each), then pushes HEAD with tags. Pass `--no-push` unless the repo's
+   `AGENTS.md` or the brief says to push (step 7).
    A group with no message, or a header that is not conventional, is refused before anything is
    committed. Paths that already got committed meanwhile are dropped; paths the plan did not
    know are reported as left for the next pass.
