@@ -72,6 +72,7 @@ export function applyVersions(
   const commit = options.commit ?? true;
   const date = options.date ?? localDate(new Date());
   const lock = plan.some((v) => v.pkg.kind === "python") && existsSync(join(root, "uv.lock"));
+  refuseSharedFolders(root, plan);
   if (commit) refuseUnsafe(root, plan, lock);
   const uses = new Map<string, number>();
   for (const v of plan) for (const c of v.changesets) uses.set(c.path, (uses.get(c.path) ?? 0) + 1);
@@ -119,7 +120,7 @@ function message(v: PlannedVersion, tag: string): string {
   return `chore(version): ${tag}\n\n${describePlan(v)}.\n\nCommitted-by: vibes-publish (version step)`;
 }
 
-/** Stop before writing anything another agent has uncommitted, or a tag that already exists. */
+/** Stop before writing anything another agent has uncommitted, or any tag that already exists. */
 function refuseUnsafe(root: string, plan: readonly PlannedVersion[], lock: boolean): void {
   const paths = plan.flatMap((v) => [
     v.pkg.manifest,
@@ -130,11 +131,30 @@ function refuseUnsafe(root: string, plan: readonly PlannedVersion[], lock: boole
   const busy = dirty(root, lock ? [...paths, "uv.lock"] : paths);
   if (busy.length > 0)
     throw new Error(`uncommitted changes in ${busy.join(", ")}: run the commit pass first`);
-  for (const v of plan) {
-    const tag = tagName(v.pkg, v.to);
-    if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`]))
-      throw new Error(`tag ${tag} already exists`);
-  }
+  const taken = plan
+    .map((v) => tagName(v.pkg, v.to))
+    .filter((tag) => tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`]))
+    .toSorted();
+  if (taken.length > 0)
+    throw new Error(
+      `tags already exist: ${taken.join(", ")}; nothing was committed (a tag names <folder>@<version>: is that version released already?)`,
+    );
+}
+
+/**
+ * The folder is a package's identity (its tag, its kept changeset, its commit scope), so a planned
+ * package whose folder name another workspace shares is refused before anything is written, naming
+ * every folder (pkg-doctor's `folder-name` rule says the same at check time).
+ */
+function refuseSharedFolders(root: string, plan: readonly PlannedVersion[]): void {
+  const all = findPackages(root);
+  const shared = [...new Set(plan.map((v) => v.pkg.folder))]
+    .map((folder) => ({ folder, dirs: all.filter((p) => p.folder === folder).map((p) => p.dir) }))
+    .filter((s) => s.dirs.length > 1);
+  if (shared.length > 0)
+    throw new Error(
+      `${shared.map((s) => `folder name ${s.folder} is shared by ${s.dirs.toSorted().join(", ")}`).join("; ")}: tags would collide; rename the folders first (pkg-doctor folder-name), nothing was written`,
+    );
 }
 
 function uvLock(root: string): boolean {

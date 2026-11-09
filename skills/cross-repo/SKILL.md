@@ -159,8 +159,8 @@ one when it is behind.
   just launched (the bump, the link, the wiring it needs). A consumer that is off spec under a
   changed skill fixes it itself: file it, do not do it, and do not triage for it (sorting its
   tests file by file is its agent's job). On its terms: read its `AGENTS.md` and its tracks'
-  Now, leave in-flight work alone. A repo whose `AGENTS.md` restricts who writes there (e.g.
-  tecmo: its files are its own) gets a message instead (below).
+  Now, leave in-flight work alone. A repo whose `AGENTS.md` restricts who writes there, or a
+  rule in yours that keeps you out of it, gets a message instead (below).
 
 ## Ceremonies across repos
 

@@ -23,7 +23,7 @@ Also carries the code-rules switch: stock-vibes moves to the shared `packages/co
 - [x] Its ADR process and the "decided when written" model reconciled (two humans).
 - [x] stock-vibes switches to the shared code-rules copy (moved from the code-rules ticket). On its branch `chore/vibes-adoption`, not merged.
 - [x] Its local-agent path (trunk or worktree, commit-everything) works alongside PRs: worktree plus per-worktree hooks.
-- [ ] The stock-vibes branch `chore/vibes-adoption` merges. Blocked on publishing vibes-repo's tools ([261107-standards-publish-tools](261107-standards-publish-tools.md)) and the access steps in `~/projects/stock-vibes.vibes-adoption/.devnotes/tickets/open/261107-repo-collaborator-access.md`.
+- [ ] The stock-vibes branch `chore/vibes-adoption` merges. Blocked on publishing vibes-repo's tools ([261107-standards-publish-tools](../closed/261107-standards-publish-tools.md)) and the access steps in `~/projects/stock-vibes.vibes-adoption/.devnotes/tickets/open/261107-repo-collaborator-access.md`.
 
 ## Log
 

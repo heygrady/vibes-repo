@@ -1,52 +1,20 @@
 ---
-title: Onboard tecmo-super-bowl in loose mode (the legacy canary)
+title: "Pointer: tecmo-super-bowl's adoption of the standard (tecmo's tickets hold the work)"
 status: open
 track: adoption
 created: 2026-11-06
-updated: 2026-11-07
+updated: 2026-11-09
 ---
 
-Plan: [03-legacy-mode](../../projects/03-legacy-mode/README.md) (numbers, boundaries, steps,
-open questions). Tools: [261106-standards-legacy-mode](261106-standards-legacy-mode.md).
+**Diagnosis:** not ours (customer work). Intent kept: tecmo-super-bowl runs on the standard in loose mode, the legacy canary. Steps 1-5 landed from here; steps 6-8 (boundary tickets, the command-contract rename, the week of loose-mode work) are tecmo's own work and live in tecmo's tickets (`261107-root-task-burndown`, the Deno-exit passes, `261107-slow-test-audit`). We do not track or do them from vibes-repo (cross-repo skill, our reach into a consumer repo).
 
-## Why
-
-Owner (2026-11-06): "I do wonder if we could get tecmo onboarded sooner with a config that relaxed
-some of the worst issues as it has some legacy and mixed practices that need to be allowed so that
-we can burn them down. But that should not block most of the process. ... tecmo is pretty well
-aligned except for some file size issues in the legacy code." Earlier: tecmo is "a heavy lift" and
-needs "dedicated attention and planning and decisions about how to clean house."
-
-## What we do with it
-
-Run the normal work loop in tecmo now, police new work through a baseline, and turn the legacy
-into tickets with clear boundaries (plan section 3). tecmo's agents are live: every step marked
-repo job is announced in tecmo's daily log and waits for a quiet tree. We never edit tecmo's
-domain rules; they move into AGENTS.md word for word.
+Plan, kept as history: [03-legacy-mode](../../projects/03-legacy-mode/README.md). Tools: [261106-standards-legacy-mode](../closed/261106-standards-legacy-mode.md) (closed). Owner (2026-11-06): "tecmo is pretty well aligned except for some file size issues in the legacy code." Tecmo has since moved to Yarn, Vite+ and uv (Deno exit), so loose mode here is the baseline files, not a Deno layout.
 
 ## Done when
 
-- [ ] Owner answers the plan's open questions (commits, blocking hook, devnotes layout, Deno,
-      Python deep imports, archive list, who runs it).
-- [x] 1. Skills linked (`.agents/skills`, `.claude/skills`). Not a repo job.
-- [x] 2. Devnotes moved onto the standard layout (owner 2026-11-07, replacing "declare the
-      `.devnotes/agents/` layout"), `.devnotes/README.md` in the standard's form; tecmo track
-      `standard`. Repo job.
-- [x] 3. AGENTS.md merged: vibes header, tecmo's MUST/SHOULD as "Domain rules" verbatim, nested
-      AGENTS.md kept, ownership map in `docs/code-organization.md`. Repo job (~20 min).
-- [x] 4. Loose-mode config, deno tasks `check:rules` and `check:packages` (Node by path),
-      `pkg-doctor fix` for uv registration, empty street-smith folders removed, baselines taken.
-      Repo job (~15 min). Needs the legacy-mode tools.
-- [x] 5. `vibes-hooks install --runner node`, gates timed, deno gates blocking per the owner.
-      Repo job (~10 min).
-- [ ] 6. Boundary tickets filed in tecmo (plan section 3): Python public surfaces and
-      `lifecycle.ts` open; the broad ones parked with reopen conditions.
-- [ ] 8. Command contract rename (repo job, own pass; see the 2026-11-07 log line below). Now linked from tecmo `261107-root-task-burndown`, which folds it in.
-      2026-11-07: the rename now also includes the CI contract names: keep `lint` (`lint:ts`,
-      `lint:py`) and `fmt:check` as their own tasks beside `check` rather than folding them in
-      (toolchain skill, `references/commands.md`, The CI contract).
-- [ ] 7. One week of normal work in tecmo under loose mode; friction fed back to
-      261106-standards-legacy-mode or new tickets; Customers row in `docs/adopting.md`.
+- [x] Steps 1-5: skills linked, devnotes moved onto the layout, AGENTS.md merged, loose-mode config and baselines, hooks (all done, see the log).
+- [ ] Owner answers the plan's open questions (commits, blocking hook, devnotes layout, Deno, Python deep imports, archive list), or says they are moot after the Deno exit.
+- [ ] A Customers row in `docs/adopting.md` (the one vibes-repo-side item left); then close. Steps 6-8 stay in tecmo's tickets.
 
 ## Log
 
@@ -81,3 +49,4 @@ domain rules; they move into AGENTS.md word for word.
 - 2026-11-07: steps 4 and 5 done in tecmo's Deno exit pass 1 (`261107-deno-exit-1-yarn-root`, closed). Step 5: non-blocking vibes-hooks (owner: "non-blocking for tecmo, same as the standard"), first `--runner node` on the Deno gates (3.4s), then reinstalled on the Yarn runner with gate `yarn check` (10.6s). Step 4: `code-rules.json`, `pkg-doctor.json` (5 rules off, each with a reason and a tecmo ticket: `261107-split-dual-language-packages`, `261107-embedding-runtime-own-lock`), baselines code-rules 2,065 in 1,254 files and pkg-doctor 321 in 101 workspaces, `check:rules`/`check:packages` in `yarn check` (as `package.json` scripts, not deno tasks). Not done from step 4: the uv registration `pkg-doctor fix` (no rule filter, moves tests; writes a nameless `[project]` that breaks `uv lock`; report `261107-tecmo-toolchain-deno-exit-yarn-root`), baselined instead; the empty street-smith folders were removed (`rmdir`). Step 8 (contract names) landed with it as the root `package.json` scripts; `deno task` names stay until pass 6.
 - 2026-11-07: tecmo Deno exit pass 2 done (`261107-deno-exit-2-vp-fmt-lint`, closed): TS format and lint on Vite+ (`fmt:ts` = `vp check --fix`, `fmt:check` = `vp fmt --check` + ruff, `lint:ts` = `vp lint`, scoped to apps/packages/tools; `check:ts` = `deno check` + `vp check` until pass 5). One reformat commit (1,394 files, +105,537/-86,164, in `.git-blame-ignore-revs`); vp fmt set to deno fmt's defaults, data JSON and fixtures left alone. Lint: oxlint correctness + deno's recommended rules; safe fixes applied, 108 rule-file pairs baselined as `vp-lint.baseline.json` overrides (tecmo `261107-vp-lint-baseline-burndown`). code-rules rebaselined 2,065 -> 2,085, pkg-doctor 319 -> 320. Pass 3 (`261107-deno-exit-3-node-apis`) reopened. Report `261107-tecmo-toolchain-deno-exit-vp-fmt-lint`.
 - 2026-11-07: tecmo Deno exit pass 3 (`261107-deno-exit-3-node-apis`, open) in progress, 7 repo jobs landed green (`deno task test` the same 18 failures each time). Codemod `tools/code-quality/src/deno-exit/` (count/apply/verify, typed fixups via TS 5.9's JS API, 16 tests) and helper packages `packages/file-system` (`remove`, `readBytes`, `/errors` predicates) and `packages/subprocess` (`output`, `spawn` with Deno's defaults). Every workspace except the Astro app is codemodded; `Deno.` refs 14,271 -> 5,707 (3,483 of them tests; other 10,815 -> 2,224). Left: Astro app, the by-hand flags (`open`/FsFile, spawned Command, execPath), held-out files, the Python callers. Two incidents where checks ran tools that wrote derived outputs (logged in the tecmo ticket). Report `261107-tecmo-commit-everything-and-shell-deno-exit-3`.
+- 2026-11-09: reworked per the rubric review: customer-only steps cut back to a pointer; tecmo's tickets hold steps 6-8.

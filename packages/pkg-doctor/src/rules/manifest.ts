@@ -31,3 +31,31 @@ export function checkManifests(dirs: readonly WorkspaceDir[]): Finding[] {
     return [];
   });
 }
+
+/**
+ * `folder-name` (error, no fix): workspace folder names are unique across apps/, packages/ and
+ * tools/, because the folder is the package's identity in the repo: its tag
+ * (`<folder>@<version>`), its changeset (`.changeset/<folder>.md`) and its commit scope. Two
+ * folders with one name collide at the first version step. Renaming is a repo job.
+ */
+export function checkFolderNames(dirs: readonly WorkspaceDir[]): Finding[] {
+  const byName = new Map<string, string[]>();
+  for (const w of dirs) {
+    const name = w.dir.split("/").at(-1)!;
+    byName.set(name, [...(byName.get(name) ?? []), w.dir]);
+  }
+  return dirs.flatMap((w): Finding[] => {
+    const name = w.dir.split("/").at(-1)!;
+    const others = byName.get(name)!.filter((d) => d !== w.dir);
+    if (others.length === 0) return [];
+    return [
+      {
+        rule: "folder-name",
+        severity: "error",
+        path: w.dir,
+        message: `the folder name ${name} is also ${others.join(", ")}: the folder is the package's identity (its tag ${name}@<version>, its changeset, its commit scope), so the versions collide. Rename all but one (a repo job).`,
+        fixable: false,
+      },
+    ];
+  });
+}

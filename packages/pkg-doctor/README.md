@@ -31,6 +31,7 @@ The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The 
 | Rule                 | Severity | Fixable | What                                                              |
 | -------------------- | -------- | ------- | ----------------------------------------------------------------- |
 | `manifest`           | error    | no      | no manifest, or `pyproject.toml` beside `package.json` or `deno.json` |
+| `folder-name`        | error    | no      | a workspace folder name used twice across apps/, packages/ and tools/ (the folder is the tag `<folder>@<version>`, the changeset and the commit scope; rename, a repo job) |
 | `yarn-workspace`     | error    | no      | not covered by the root `workspaces` globs                        |
 | `uv-member`          | error    | yes     | missing from (or stale in) `[tool.uv.workspace].members`          |
 | `uv-root-dependency` | error    | yes     | not a root dependency, so `uv sync` skips it (only a root with a `[project]`: a virtual root syncs every member) |

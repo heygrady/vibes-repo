@@ -3,17 +3,21 @@ title: "pkg-doctor pin: one tag for Python packages that depend on each other"
 status: open
 track: standards
 created: 2026-11-08
-updated: 2026-11-08
+updated: 2026-11-09
 ---
 
-Found in football-scans' release rehearsal. Python packages from one host where one depends on another as a workspace (rig-core -> match-core) must be pinned at one tag, and `pin` does not choose it: football-scans pinned match-core with `--tag rig-core@0.2.0`.
+**Diagnosis:** missing policy (what pinning a Python package means when its host has workspace siblings), not a tag-choosing heuristic. Found in football-scans' release rehearsal: rig-core depends on match-core as a workspace member, so both come from one host commit and must be pinned at one tag; `pin` does not choose it (football-scans pinned match-core with `--tag rig-core@0.2.0`).
 
-Done on `fix/pkg-doctor-links`: `pin` of a TS tool adds the `npmScopes: <scope>` GitHub Packages block to `.yarnrc.yml` (shape from vibes-model's `.yarnrc.yml`), with a test. `link` with no `--to` now moves every member holding a pinned source.
+The broad framing: a host release pins as a set. flow's `sameTags` already does this for a ceremony; `pin` should resolve a package's workspace siblings through the host's workspace graph and pin them together at one tag, and say why when the tags it is asked for disagree. A "pick the tag from the dependent" rule would be a workaround for the tag-per-package model. Also a release-time check in the host: a tagged package's own source pins (e.g. `embeddings@0.1.0` pinned `match-core` at `rig-core@0.3.0`, a wrong tag, which made uv report "conflicting URLs for match-core") must agree with the batch being pinned.
 
-Open: when the host's package declares a workspace dependency on another package that is also pinned, `pin` should pick the tag from the dependent (the tag both share), or warn when the tags differ. Needs a read of the host's pyproject workspace deps and a decision on which tag wins when versions differ.
+Done already on `fix/pkg-doctor-links`: `pin` of a TS tool adds the `npmScopes` block to `.yarnrc.yml`; `link` with no `--to` moves every member holding a pinned source.
 
 ## Done when
 
-- `pin <name>` for a package with a workspace-dependent sibling pins both at one tag, or says why not; test beside "pins every member".
+- [ ] `pin <name>` for a package with a workspace-dependent sibling pins both at one tag, or says why not; test beside "pins every member".
+- [ ] A tagged package whose own pins disagree with the batch is refused at pin time (or at the host's release), naming both tags.
 
-- 2026-11-09 (from a deleted flow report): a second tecmo snag. `embeddings@0.1.0` was tagged with `match-core = { git, tag = "rig-core@0.3.0" }` in its own pyproject (a wrong tag for match-core), so pinning it with `match-core@0.2.0` gave uv "conflicting URLs for match-core"; the producer needed `embeddings@0.1.1`. Suggest the pin step, or a release-first guard, check that a tagged link's own source pins agree with the batch being pinned. (`sameTags` ignoring the host repo is fixed.)
+## Log
+
+- 2026-11-09 (from a deleted flow report): the second tecmo snag, the wrong `match-core` tag in `embeddings@0.1.0`'s own pyproject, folded into the intro above. (`sameTags` ignoring the host repo is fixed.)
+- 2026-11-09: reworked per the rubric review: reframed from a tag heuristic to pinning a host release as a set, plus a producer-side agreement check.

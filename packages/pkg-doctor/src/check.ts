@@ -2,6 +2,7 @@ import { checkDependencies, type DependencyOptions } from "./deps/index.ts";
 import type { Finding } from "./finding.ts";
 import {
   checkDeno,
+  checkFolderNames,
   checkHooks,
   checkLinks,
   checkManifests,
@@ -27,6 +28,7 @@ export function checkWorkspaces(
   const strategy = vibes.ok ? vibes.config.publish.strategy : undefined;
   const findings = [
     ...checkManifests(dirs),
+    ...checkFolderNames(dirs),
     ...checkRegistration(root, dirs),
     ...dirs.flatMap((w) => [
       ...checkPython(root, w),

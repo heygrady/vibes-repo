@@ -6,7 +6,7 @@ created: 2026-11-09
 updated: 2026-11-09
 ---
 
-From [261109-standards-layer-model](261109-standards-layer-model.md): code-organization is a mixed domain. The repo half (domains owned by workspaces,
+From [261109-standards-layer-model](../closed/261109-standards-layer-model.md): code-organization is a mixed domain. The repo half (domains owned by workspaces,
 apps/packages/tools, dependency direction, ownership map, cross-workspace imports, new package or
 new repo) stays. The package half (entry files, `features/`, folders, file size, internal imports)
 joins split-file and reconciles with vibes-package `docs/domains.md`, where it is duplicated. code-rules stays

@@ -1,51 +1,23 @@
 ---
-title: GitHub mode for vibes-repo and vibes-model
+title: "Customers pin a version of vibes-repo's skills (mechanism open; needs research)"
 status: open
 track: standards
 created: 2026-11-07
-updated: 2026-11-07
+updated: 2026-11-09
 ---
 
-Owner (2026-11-07): vibes-repo and vibes-model "have private github remotes now. They probably
-need pr ceremony just because they have different, distributed customers and hotlinking all of
-them is not ideal."
+**Diagnosis:** missing policy (a versioning and pinning model for the skills), **needs research**. The rest of this ticket's original question is decided and done: vibes-repo and vibes-model run GitHub mode (PRs to `main`, the shared hot PR branch, the release ceremony), and the tools are published and pinned from GitHub Packages. What is still open is the half the owner's trial notes named: "Customers still hotlink the main checkout, so the PR protects them only until it merges; pinning is the half that matters."
 
-Today both run the hot branch on `main` and push it as a backup (vibes-repo `AGENTS.md`: "Pushed
-to GitHub as a private backup (no PRs or issues)"; vibes-model the same). Every customer
-hotlinks the skills through `../vibes-repo` and `../vibes-model`, so a change on `main` reaches
-every customer at once, mid-task.
+Question for the owner and for research (mechanism left open): how does a customer pin a version of the *skills* (the packages already publish): a tagged checkout or worktree of vibes-repo per version, a release of the `skills/` folder, or a submodule? What gets a version and when (the skills have none today), and what does a customer's `.agents/skills` link point at once they pin? The answer must apply to every customer without a per-repo workaround.
 
-Subject: move both repos to GitHub mode (`skills/work-loop/references/github-mode.md`): changes
-reach `main` through PRs, and customers pin a version (a tag or a published package) instead of
-hotlinking `main`. Questions this ticket decides:
-
-- How a customer pins the skills, not only the packages: a tagged checkout or worktree of
-  vibes-repo per version, a release of the skills folder, or a submodule. The packages already
-  publish to GitHub Packages (`.github/workflows/publish.yml`).
-- What gets a version and when (the `publish` skill's changesets per package; the skills have
-  none today).
-- CI on PRs (vibes-repo has only `publish.yml`; vibes-model none), the PR template, and the
-  `main` ruleset (a human's step, gh-repo skill, Settings by mode).
-- The `AGENTS.md` line and `vibes.json` `publish.prs: true` in each repo. Not changed yet: this
-  ticket decides it.
-
-Prior art: stock-vibes runs GitHub mode, and its worktree `~/projects/stock-vibes.vibes-adoption`
-(branch `chore/vibes-adoption`) demonstrates the publishing workflow (pinned tools from GitHub
-Packages, CI green on its draft PR). Full publishing will probably need token steps from the
-owner (a classic token with `write:packages` was missing in the first publish; see
-[261107-standards-publish-tools](261107-standards-publish-tools.md)).
+Original ask, kept (owner, 2026-11-07): vibes-repo and vibes-model "have private github remotes now. They probably need pr ceremony just because they have different, distributed customers and hotlinking all of them is not ideal."
 
 ## Done when
 
-- [ ] A decision, in the owner's words, on PR ceremony and pinning for vibes-repo and vibes-model.
-- [ ] Each repo's `AGENTS.md` and `vibes.json` say its mode (agents-doctor pass).
-- [ ] Customers pin a version of the skills and tools, or the ticket records why they still link.
-- [ ] The release job gates its own publish: `yarn check` and `yarn test` before the changesets
-      action (stock-vibes `release.yml` first, then the publish skill's GitHub mode paragraph and
-      `packages/publish/docs/release.md`).
-- [ ] vibes-model's CI path: `portal:` links to vibes-repo become pinned GitHub Packages versions,
-      a `HEYGRADY_TOKEN` (`read:packages`) secret for installs; rig-core (Python) consumers pin a
-      git tag, so a customer CI that installs it needs a token that reads the private repo.
+- [x] PR ceremony for vibes-repo and vibes-model (decided and running: PRs, shared hot PR branch, release ceremony).
+- [x] The release job gates its own publish (`yarn check` and `yarn test` before publishing).
+- [ ] Research: the options for pinning the skills, with what each costs a customer; the owner picks one (recorded in the owner's words in the log).
+- [ ] The pin is documented in repo-create `references/adopting.md` and the cross-repo skill; customers get a pointer ticket (reach rule), not work in their trees.
 
 ## Log
 
@@ -85,3 +57,4 @@ owner (a classic token with `write:packages` was missing in the first publish; s
   CI secret and no human click. The publish skill's "agents merge the version PR only when a human
   says to release" holds: the owner calls the release, the agent runs it to the merge. The agent's
   merge step checks the release job's gate (`yarn check`, `yarn test`) or runs them locally first.
+- 2026-11-09: reworked per the rubric review: retitled to the one open half (customers pinning the skills); mechanism left open for the owner; the PR-ceremony boxes are done.
