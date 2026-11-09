@@ -69,7 +69,7 @@ This skill is the policy and the workflow around them.
   trap). uv resolves a member's own workspace siblings for you.
 - **Pinning traps** (each failed a first pin):
   - The consumer's `.yarnrc.yml` block, preapproval included: toolchain
-    [references/sharing.md](../toolchain/references/sharing.md) (`yarn-github-scope` checks it).
+    [references/sharing.md](../toolchain/references/sharing.md) (rules `yarn-github-scope`, `age-gate`).
   - A pinned Python package's `workspace = true` sibling (e.g. rig-core's match-core) cannot be
     resolved by a consumer, so pin both together: `repo-doctor pin <each> --no-sync`, then one
     install. Pinning one at a time fails with "conflicting URLs" (uv) or "Workspace not found"
