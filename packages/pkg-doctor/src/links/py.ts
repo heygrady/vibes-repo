@@ -5,7 +5,7 @@ import { normalize } from "../deps/py-dists.ts";
 import { formatArray, requirementName, section, stringArray } from "../toml.ts";
 import { findWorkspaceDirs, readText } from "../workspaces.ts";
 import { field, uvSources } from "./find.ts";
-import { latestTag, remoteUrl, tagExists, type Host } from "./host.ts";
+import { latestTag, noTagMessage, remoteUrl, tagExists, type Host } from "./host.ts";
 
 const ROOT = "pyproject.toml";
 
@@ -158,8 +158,7 @@ export function pinPy(
     if (!url)
       return `${host.repo} has no remote, so there is nothing portable to pin to (cross-repo skill, Repos with no remote). The link stays.`;
     chosen ??= latestTag(host);
-    if (!chosen)
-      return `${name} has no version tag in ${host.repo} yet: version it first (publish skill). The link stays.`;
+    if (!chosen) return noTagMessage(name, host);
     if (!tagExists(host.repo, chosen)) return `no tag ${chosen} in ${host.repo}. The link stays.`;
   } else if (!url) {
     return `${name} is neither linked nor pinned in any pyproject.toml: link it first (pkg-doctor link <path>).`;

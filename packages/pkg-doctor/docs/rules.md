@@ -9,6 +9,11 @@ The table in the [README](../README.md) lists every rule. Two need the reasoning
   name. Fine for a folder of scripts; a package gets `src/` and a backend
   ([migrations](../../../skills/package-doctor/references/migrations.md)).
 
+- **`yarn-github-scope`** (error, fixable): a repo that takes an `@heygrady` package from the
+  registry (any range that is not `workspace:`, `portal:`, `link:` or `file:`) needs `.yarnrc.yml`
+  to hold `npmScopes.heygrady` (GitHub Packages) and `npmPreapprovedPackages: ["@heygrady/*"]`.
+  Without the preapproval Yarn's age gate refuses a fresh version as "quarantined". `pkg-doctor fix`
+  writes both (`src/rules/yarnrc.ts`); nothing is skipped silently.
 - **`publish`** (warning): in a repo that publishes to a registry, every TS workspace outside
   `apps/` is a library (`src/rules/publish.ts`): not `"private": true`, a `publishConfig`, a
   `build` script; every app is `"private": true`. `templates/` is not a workspace root, so

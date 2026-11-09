@@ -11,6 +11,7 @@ export {
 export type { PlannedFile } from "./templates/context.ts";
 export { formatFindings, type Finding } from "./finding.ts";
 export { fixWorkspaces } from "./fix.ts";
+export { checkYarnrc, fixYarnrc } from "./rules/yarnrc.ts";
 export {
   BASELINE_FILE,
   baseline,
@@ -28,6 +29,8 @@ export {
   type Link,
   type LinkResult,
   pin,
+  pinMany,
+  type PinRequest,
   type PinOptions,
   readHost,
 } from "./links/index.ts";

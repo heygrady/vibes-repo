@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.7.1 (2026-11-08)
+
+### Fixes
+
+- fix(pkg-doctor): pinMany pins links as one batch, yarn-github-scope rule, tag refusal names the repo (2b5563b)
+
 ## 0.7.0 (2026-11-08)
 
 ### Features

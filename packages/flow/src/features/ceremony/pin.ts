@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { latestTag, link, pin, readHost } from "@heygrady/pkg-doctor";
+import { basename, dirname, join, resolve } from "node:path";
+import { latestTag, link, pinMany, readHost } from "@heygrady/pkg-doctor";
 import { RefusalError } from "../../errors.ts";
 import { crossRepoLinks } from "../../links.ts";
-import { git, rawGit } from "../../git.ts";
+import { git, rawGit, tryGit } from "../../git.ts";
 import type { PinnedLink } from "./resume.ts";
 import type { Shell } from "./shell.ts";
 
@@ -57,6 +57,22 @@ export function sameTags(links: readonly PinnedLink[]): Map<string, string> {
   return tags;
 }
 
+/**
+ * The tag each link is pinned at, always explicit: the same-tag rule's, else the newest tag of
+ * the package's own folder in its host repo. On a resume this moves an old pin to a tag released
+ * in between. A package with no tag is left out, and `pin` refuses it, naming the tag.
+ */
+export function chosenTags(links: readonly PinnedLink[]): Map<string, string> {
+  const tags = sameTags(links);
+  for (const l of links) {
+    if (tags.has(l.name)) continue;
+    const host = readHost(l.dir);
+    const tag = typeof host === "string" ? undefined : latestTag(host);
+    if (tag) tags.set(l.name, tag);
+  }
+  return tags;
+}
+
 /** Paths git reports as changed, for the pin commit. */
 function changedPaths(root: string): string[] {
   return (rawGit(root, ["status", "--porcelain", "--untracked-files=no"]) ?? "")
@@ -67,7 +83,7 @@ function changedPaths(root: string): string[] {
 
 /** Pin every hot link and commit the result as `chore(repo): pin ...`. Returns what was pinned. */
 export function pinAll(root: string, links: readonly PinnedLink[], shell: Shell): string[] {
-  const tags = sameTags(links);
+  const tags = chosenTags(links);
   const lines: string[] = [];
   for (const l of links)
     if (!existsSync(l.dir))
@@ -75,16 +91,38 @@ export function pinAll(root: string, links: readonly PinnedLink[], shell: Shell)
         ["pin-failed"],
         `${l.name}: the linked folder ${l.dir} does not exist on this machine`,
       );
+  // The upstream must be released first: a pin at its newest tag would lack the code the branch uses.
   for (const l of links) {
-    const result = pin(root, l.name, tags.has(l.name) ? { tag: tags.get(l.name) } : {});
-    if (typeof result === "string") throw new RefusalError(["pin-failed"], `${l.name}: ${result}`);
+    const host = readHost(l.dir);
+    const tag = tags.get(l.name);
+    if (typeof host === "string" || !tag) continue;
+    const unreleased = (
+      tryGit(host.repo, ["log", "--oneline", `${tag}..HEAD`, "--", host.subdirectory]) ?? ""
+    )
+      .split("\n")
+      .filter(Boolean);
+    if (unreleased.length > 0)
+      throw new RefusalError(
+        ["pin-failed"],
+        `${l.name}: ${host.repo} has ${unreleased.length} commit(s) in ${host.subdirectory} since ${tag}, so a pin would lack code this branch may use. Release ${basename(host.repo)} first (its ceremony), then rerun.`,
+      );
+  }
+  // One batch, one install per language: links that need each other (a portal tool on a
+  // `workspace:*` sibling; rig-core on match-core) cannot be installed one at a time. A refusal
+  // puts every manifest back, so the tree is as it was.
+  const results = pinMany(
+    root,
+    links.map((l) => ({ name: l.name, tag: tags.get(l.name) })),
+  );
+  if (typeof results === "string") throw new RefusalError(["pin-failed"], results);
+  for (const result of results) {
     lines.push(...result.changed);
     for (const [cmd, ...args] of result.sync) {
       const done = shell(root, cmd!, args);
       if (done.status !== 0)
         throw new RefusalError(
           ["pin-failed"],
-          `${cmd} ${args.join(" ")} failed after pinning ${l.name}`,
+          `${cmd} ${args.join(" ")} failed after pinning ${result.name}`,
         );
     }
   }

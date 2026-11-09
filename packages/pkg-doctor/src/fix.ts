@@ -4,7 +4,7 @@ import { checkWorkspaces } from "./check.ts";
 import type { Finding } from "./finding.ts";
 import { dropMembers, registerPython } from "./register.ts";
 import { moveStrayTests } from "./tests-layout.ts";
-import type { PackageJson } from "./rules/index.ts";
+import { fixYarnrc, type PackageJson } from "./rules/index.ts";
 import { findWorkspaceDirs, readText } from "./workspaces.ts";
 
 const UV_RULES: readonly string[] = ["uv-member", "uv-root-dependency", "uv-source"];
@@ -41,6 +41,7 @@ export function fixWorkspaces(
       else if (w?.name) registerPython(root, f.path, w.name);
     } else if (f.rule === "node-esm" || f.rule === "node-internal-dep")
       fixPackageJson(root, f.path);
+    else if (f.rule === "yarn-github-scope") fixYarnrc(root);
     else if (f.rule === "tests-layout")
       for (const why of moveStrayTests(
         root,

@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.1.3 (2026-11-08)
+
+### Fixes
+
+- fix(flow): ceremony pins every link in one batch with one install per language (21c7d3a)
+
 ## 0.1.2 (2026-11-08)
 
 ### Fixes

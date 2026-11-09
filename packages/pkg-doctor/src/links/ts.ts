@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { findWorkspaceDirs, readText } from "../workspaces.ts";
 import { githubScopes } from "./find.ts";
-import { latestTag, tagVersion, type Host } from "./host.ts";
+import { latestTag, noTagMessage, tagVersion, type Host } from "./host.ts";
 
 type Manifest = Record<string, unknown> & {
   resolutions?: Record<string, string>;
@@ -85,7 +85,9 @@ export function pinTs(
   }
   const chosen = tag ?? (host ? latestTag(host) : undefined);
   if (!chosen)
-    return `${name} has no version tag yet${host ? ` in ${host.repo}` : ""}: publish it first (publish skill), or pass --tag. The link stays.`;
+    return host
+      ? noTagMessage(name, host)
+      : `${name} has no version tag: pass --tag <folder>@<version>. The link stays.`;
   const range = `^${tagVersion(chosen)}`;
   const lines: string[] = [];
   const rootPkg = read(root, "package.json");
@@ -112,7 +114,7 @@ export function pinTs(
 }
 
 /** The GitHub Packages block for `scope` in `.yarnrc.yml`, which a pinned range needs to install. */
-function addScope(root: string, scope: string): string {
+export function addScope(root: string, scope: string): string {
   const block = `  ${scope}:
     npmAlwaysAuth: true
     npmPublishRegistry: "https://npm.pkg.github.com"

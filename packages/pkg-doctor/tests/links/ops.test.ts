@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { findLinks, link, pin } from "../../src/links/index.ts";
+import { findLinks, link, pin, pinMany } from "../../src/links/index.ts";
 import { repo, ROOT_PACKAGE, ROOT_PYPROJECT } from "../fixtures.ts";
 
 function git(cwd: string, ...args: string[]): void {
@@ -238,6 +238,52 @@ describe("pin", () => {
     link(root, join(from, "packages/rig-ts"));
     expect(pin(root, "@heygrady/rig-ts")).toMatch(/not published/);
     expect(pkg(root).resolutions?.["@heygrady/rig-ts"]).toMatch(/^portal:/);
+  });
+});
+
+describe("pinMany", () => {
+  it("pins every link as one change with one install per language", () => {
+    const from = host({ remote: "git@github.com:heygrady/rig.git" });
+    const root = consumer();
+    link(root, join(from, "packages/rig-ts"));
+    link(root, join(from, "packages/rig-core"));
+    const done = pinMany(root, [{ name: "@heygrady/rig-ts" }, { name: "rig-core" }]);
+    expect(done).toMatchObject([
+      { language: "ts", sync: [["yarn"]] },
+      {
+        language: "py",
+        sync: [
+          ["uv", "lock", "--upgrade-package", "rig-core"],
+          ["uv", "sync", "--inexact"],
+        ],
+      },
+    ]);
+    expect(pkg(root).resolutions).toBeUndefined();
+    expect(read(root, ".yarnrc.yml")).toContain('npmPreapprovedPackages: ["@heygrady/*"]');
+  });
+
+  it("refuses all of it, and leaves the tree as it was, when one link cannot be pinned", () => {
+    const from = host(); // no remote: rig-core cannot be pinned
+    const root = consumer();
+    link(root, join(from, "packages/rig-ts"));
+    link(root, join(from, "packages/rig-core"));
+    const [pkgBefore, alphaBefore] = [read(root, "package.json"), read(root, ALPHA)];
+    expect(pinMany(root, [{ name: "@heygrady/rig-ts" }, { name: "rig-core" }])).toMatch(
+      /rig-core: .*no remote.*Nothing was pinned/,
+    );
+    expect(read(root, "package.json")).toBe(pkgBefore);
+    expect(read(root, ALPHA)).toBe(alphaBefore);
+    expect(() => read(root, ".yarnrc.yml")).toThrow();
+  });
+
+  it("names the missing tag and the repo that makes it", () => {
+    const from = host({ remote: "git@github.com:heygrady/rig.git" });
+    git(from, "tag", "-d", "rig-core@0.1.0");
+    git(from, "tag", "-d", "rig-core@0.2.0");
+    const root = consumer();
+    link(root, join(from, "packages/rig-core"));
+    const why = pinMany(root, [{ name: "rig-core" }]);
+    expect(why).toMatch(/no rig-core@<version> tag in .*ceremony.*makes the tag/);
   });
 });
 
