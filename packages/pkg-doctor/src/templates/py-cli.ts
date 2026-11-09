@@ -17,6 +17,10 @@ app.command("${ctx.module}.commands.hello:hello", name="hello", help="Print a gr
 def main() -> None:
     """The \`${ctx.leaf}\` script: exit codes 0 ok, 1 failure, 2 usage."""
     app()
+
+
+if __name__ == "__main__":
+    main()
 `;
 }
 
