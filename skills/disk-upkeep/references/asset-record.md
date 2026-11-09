@@ -112,7 +112,7 @@ You tag; you do not move, delete or publish. Input: one path the doctor flagged.
 
 1. Run the doctor and read your path's line. Read the repo's `docs/storage.md` and the
    folder's `AGENTS.md` for the tier (`.local/AGENTS.md` or `.archive/AGENTS.md`).
-2. Find the catalogue row (`.devnotes/projects/storage-catalogue/catalogue.tsv`, the `path`
+2. Find the catalogue row (the repo's storage catalogue, e.g. football-scans' `.devnotes/projects/19-storage-catalogue/catalogue.tsv`, the `path`
    column) if the repo has one; its `produced_by`, `read_by`, `rebuild`, `copy_elsewhere` and
    `proposed_tier` fill most fields. No row: `ls` the folder, read its README, grep the repo for
    the folder's last segment to find readers. Never open a database (`*.sqlite`).
