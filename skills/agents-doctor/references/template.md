@@ -40,7 +40,7 @@ pushed.">
 
 ## Skills
 
-Linked from vibes-repo into `.agents/skills/`.
+Linked into `.agents/skills/` from `@heygrady/vibes-repo-skills` (`yarn pkg-doctor skills`).
 
 | Skill               | For                                                                     |
 | ------------------- | ----------------------------------------------------------------------- |
@@ -63,8 +63,9 @@ Linked from vibes-repo into `.agents/skills/`.
 | `local-upkeep`      | `.local/`: checkouts, leases, budgets, tagging and expiry               |
 | `archive-upkeep`    | The archive: official copies, publishing to HF, cleanup (if `.archive`) |
 
-Uncommon tasks have optional skills in `~/projects/vibes-repo/skills/` that are not linked here
-(catalog: `skills/README.md`): read the SKILL.md directly when the task comes up.
+Uncommon tasks have optional skills in the same package that are not linked here. The catalog is
+`node_modules/@heygrady/vibes-repo-skills/README.md`. Read the skill's `SKILL.md` there when the
+task comes up, or link it with `yarn pkg-doctor skills --add <name>`.
 
 ## Toolchain
 
@@ -123,7 +124,7 @@ workspace.
 apps/       runnable apps
 packages/   libraries, one domain each
 tools/      repo scripts and CLIs
-.agents/skills/<name> -> ~/projects/vibes-repo/skills/<name>
+.agents/skills/<name> -> ../../node_modules/@heygrady/vibes-repo-skills/<name> (pkg-doctor skills)
 .claude/skills -> ../.agents/skills
 .local/     gitignored cache, scratch and data (toolchain skill)
 .operator/  the operator's drop folder for agents: gitignored, processed then cleared (toolchain skill)

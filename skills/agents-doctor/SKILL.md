@@ -31,8 +31,8 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
    commits, Sonnet board upkeep, delegated sweeps and doctors), and the opt-ins and opt-outs
    the repo declares (`Diagnostics: on`, GitHub mode...; work-loop `references/choices.md`).
 3. **Skills:** a table of the linked skills, one line each saying what it is for, then the optional-skills line from the template
-   (uncommon tasks have optional skills in `~/projects/vibes-repo/skills/`, not linked; catalog
-   `skills/README.md`).
+   (uncommon tasks have optional skills in the skills package, not linked: `pkg-doctor skills
+   --add <name>`; the catalog is the package's `README.md`).
 4. **Toolchain:** the hybrid monorepo in a few lines (Yarn 4 workspaces and Vite+ for TS; one uv
    workspace with ruff, ty and pytest for Python) and only what this repo adds or pins, plus
    one line pointing at `vibes.json` for the repo-level decisions (kind, visibility, publishing,
@@ -83,10 +83,12 @@ Run it from the repo root. It edits Markdown only, unless a rule moves into a pa
    findings: `yarn check:rules`, or in a repo without Yarn
    `node ~/projects/vibes-repo/packages/code-rules/src/cli.ts 2>&1 | grep -A1 agents-md`
    (commands that do not exist, broken links, budgets, missing `CLAUDE.md`; clean prints only
-   `code rules: ok`). Read the root
-   `package.json` scripts (and, in a legacy Deno-first repo, its `deno.json` tasks). Compare `ls .agents/skills` with
-   `ls ~/projects/vibes-repo/skills`: a missing link is added here, in this pass
-   (`ln -s ~/projects/vibes-repo/skills/<name> .agents/skills/<name>`), and gets a table row.
+   `code rules: ok`). Read the root `package.json` scripts (and, in a legacy Deno-first repo, its
+   `deno.json` tasks). Run `yarn pkg-doctor skills`: a missing core link is added here, in this
+   pass (and an old absolute link repaired), and gets a table row. If it says the package is not
+   installed, or the repo's `pkg-doctor` has no `skills` command, the repo still links a vibes-repo
+   checkout. Adopt the package first (repo-create `references/adopting.md`, step 1), as its own
+   step: it changes manifests, not only Markdown.
 2. **Sort every line** of each file into keep, move or drop. Keep what is true and specific to
    this repo. Move domain detail to the owning package's `docs/` or a nested `AGENTS.md`, and
    duplicates of a primer or tool README to a link. Drop restated skill procedure and history
