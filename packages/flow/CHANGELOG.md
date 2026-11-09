@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.3.0 (2026-11-09)
+
+### Features
+
+- feat(flow): --message and --check on commit; refuse a dirty ceremony (69bf630)
+
 ## 0.2.0 (2026-11-09)
 
 ### Features
