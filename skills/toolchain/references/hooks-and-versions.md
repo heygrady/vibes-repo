@@ -36,7 +36,12 @@ holds them until the `publish` skill applies them (`packages/publish`, `vibes-pu
 | `docs refactor test chore style build ci`          | none: nothing a consumer runs changed |
 
 The first version from 0.0.0 is 0.1.0; 1.0.0 is chosen (a hand-written changeset), never
-automatic. A commit counts for every package folder it touches. A repo opts in with
+automatic. **Dependents bump too** (changesets' `updateInternalDependencies: patch`): Yarn
+publishes a `workspace:` dependency as an exact version, so every package that depends on a
+bumped one through `dependencies`, `optionalDependencies` or `peerDependencies` (not
+`devDependencies`; never into a `"private": true` one), or a uv member naming it in its runtime
+requirements, gets at least a patch, transitively, with `Dependency bumps: <folder> <version>`
+in its CHANGELOG. A commit counts for every package folder it touches. A repo opts in with
 `.changeset/config.json`; then post-commit keeps `.changeset/<folder>.md` (node) or
 `.changeset/python/<folder>.md` (uv) listing that package's bumping commits since its last
 version (tag `<folder>@<version>`, else the commit that set it), as a
