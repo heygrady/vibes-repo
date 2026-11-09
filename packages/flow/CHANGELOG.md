@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.5.0 (2026-11-09)
+
+### Features
+
+- feat(flow): ceremony stops at a ready-to-merge checkpoint (de3572b)
+
 ## 0.4.0 (2026-11-09)
 
 ### Features
