@@ -10,7 +10,7 @@ keychain item, never a line in a dotfile; the rc files name it and the login pro
 | Service | Holds | Read by |
 | --- | --- | --- |
 | `vibes-local` | a person's own secrets for their machine | the login profile, into env vars |
-| `vibes-ci` | what the owner pushes to repos as Actions secrets | `pkg-doctor gh secrets --apply`, into `gh secret set` |
+| `vibes-ci` | what the owner pushes to repos as Actions secrets | `repo-doctor gh secrets --apply`, into `gh secret set` |
 
 The account name is the env var's name (`GITHUB_PACKAGES_TOKEN`), so one item serves every client
 that reads it.
@@ -67,6 +67,16 @@ npmRegistries:
 
 Unset, Yarn says "No authentication configured" rather than crashing: the sign to check that the
 shell is a login shell and the item exists.
+
+One command writes both: `yarn repo-doctor registry` lists what it would set (dry run), and
+`--apply` writes the token lines above plus our scope's route, a 7-day age gate and `@heygrady/*`
+exempt from it, touching nothing else. It never overwrites or prints a literal token: it keeps it
+and says to move it to the keychain first (above), then run again. The gh doctor
+(`yarn repo-doctor gh`) reads the same files for two rows: `home secrets` (a token held literally,
+or readable by others, named by file, line and key, never the value) and `registry config` (the
+files disagree on route, token source, age gate or exemption). Details: repo-doctor
+`docs/registry.md`. `registry` writes the machine's files, not the repo's, so
+run it from any repo that has repo-doctor as a dependency (vibes-repo does).
 
 ## Out of scope
 
