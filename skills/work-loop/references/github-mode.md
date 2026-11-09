@@ -198,7 +198,7 @@ stock-vibes' `docs/accounts.md`). The usual set:
 
 - **write** on the repo;
 - **read** on vibes-repo, cloned next to the repo: the skills and the standing tools are
-  relative links into `../vibes-repo` (`docs/adopting.md`), and the published tools inherit the
+  relative links into `../vibes-repo` (repo-create skill, `references/adopting.md`), and the published tools inherit the
   repo's access;
 - **read** on any other private repo whose packages it pins;
 - a **classic token** with `read:packages` in `~/.yarnrc.yml` (toolchain `references/sharing.md`);

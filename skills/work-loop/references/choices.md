@@ -25,7 +25,7 @@ a line for a default it keeps.
 | A Python pin is a git source at the version tag | `vibes.json` `crossRepo.pin.backend: "index"` (not yet set up) | cross-repo |
 | No ML stacks, models or GPUs in the fast tier or CI | none; a test that needs them is slow-tier with its stated need, or an eval | test-tiers |
 | The operator owns the dev servers | none | toolchain `references/commands.md` |
-| Approval by default, stopping only for the stop list | the repo's `AGENTS.md` adds stop-list items; a floor it sets (disk, memory) is a limit, not a stop | work-loop |
+| Approval by default, stopping only for the stop list | the repo's `AGENTS.md` adds stop-list items; a floor it sets (memory, a raised disk floor) is a limit, not a stop | work-loop |
 | CI secrets come from the Keychain (`pkg-doctor gh secrets`) | none for a repo with CI secrets; a repo without CI has nothing to set | gh-repo |
 
 ## Opt-ins, and where a repo declares them
@@ -44,7 +44,7 @@ a line for a default it keeps.
 | A slow tier, an e2e tier | the package: a `test:slow` script or `@pytest.mark.slow`; an app's `test:e2e` and `e2e/` | test-tiers |
 | The Deno exception | the package's `deno.json` beside its `package.json`, and a README line saying which API | toolchain |
 | Extras in the shared `.venv` | `AGENTS.md` says how to sync (`--extra`, `default-groups`, `--inexact`) | toolchain |
-| A disk floor | `AGENTS.md` (e.g. 15 GiB free) | disk-upkeep |
+| A disk floor | none to choose: 15 GiB free, machine-wide, for every repo; a repo may only raise it in `AGENTS.md` | disk-upkeep |
 | An archive drive | the `.archive` link and `vibes.json` `archive`; then `archive-upkeep` applies | toolchain `references/storage.md` |
 | Asset records under `.local/` | `docs/storage.md` and `.local/AGENTS.md`; then `local-upkeep` applies | disk-upkeep `references/asset-record.md` |
 | A storage catalogue for tagging | the repo's `docs/storage.md` says where it is | disk-upkeep `references/asset-record.md` |
