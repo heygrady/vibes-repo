@@ -73,9 +73,15 @@ describe("findWorkspaceDirs", () => {
     ]);
   });
 
-  it("reads the kind a manifest records (package.json vibes.kind)", () => {
+  it("reads the kind a manifest records (package.json vibes.kind, pyproject [tool.vibes])", () => {
     write("tools/cli/package.json", JSON.stringify({ name: "@x/cli", vibes: { kind: "ts-cli" } }));
-    expect(findWorkspaceDirs(root)[0]?.kind).toBe("ts-cli");
+    write("tools/py/pyproject.toml", '[project]\nname = "py"\n\n[tool.vibes]\nkind = "py-cli"\n');
+    write("tools/none/pyproject.toml", '[project]\nname = "none"\nkind = "not-this-table"\n');
+    expect(findWorkspaceDirs(root).map((w) => [w.dir, w.kind])).toEqual([
+      ["tools/cli", "ts-cli"],
+      ["tools/none", undefined],
+      ["tools/py", "py-cli"],
+    ]);
   });
 
   it("finds nothing in a repo with no workspace folders", () => {

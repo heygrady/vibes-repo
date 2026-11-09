@@ -44,6 +44,16 @@ export {
   readHost,
 } from "./links/index.ts";
 export { fixYarnrc, OWN_SCOPE, yarnrcMissing } from "./links/yarnrc.ts";
+export {
+  KIND_MANIFESTS,
+  type KindManifest,
+  packageJsonKind,
+  pyprojectKind,
+  readKind,
+  withKind,
+  withPackageJsonKind,
+  withPyprojectKind,
+} from "./kind.ts";
 export { externalSources, normalize, pyDeclared } from "./py-declared.ts";
 export { dropMembers, registerBin, registerPython, unregisterPython } from "./register.ts";
 export { type CatalogEntry, readCatalog, skillFolders } from "./skills/catalog.ts";

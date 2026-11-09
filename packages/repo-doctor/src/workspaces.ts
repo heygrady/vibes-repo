@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { packageJsonKind, pyprojectKind } from "./kind.ts";
 import { stringValue } from "./toml.ts";
 
 export const WORKSPACE_ROOTS: readonly string[] = ["apps", "packages", "tools"];
@@ -15,8 +16,10 @@ export interface WorkspaceDir {
   /** Distribution or package name from its manifest, when it has one. */
   readonly name?: string;
   /**
-   * The kind its manifest records (`package.json` `"vibes": { "kind": ... }`), such as `skills`
-   * for a package of agent skills: content, not code, so the code rules do not apply to it.
+   * The kind its manifest records (`package.json` `"vibes": { "kind": ... }`, or pyproject
+   * `[tool.vibes] kind`; `kind.ts`), such as `ts-cli`, or `skills` for a package of agent skills:
+   * content, not code, so the code rules do not apply to it. pkg-doctor's registry says which
+   * kinds exist.
    */
   readonly kind?: string;
 }
@@ -65,20 +68,17 @@ function readWorkspace(root: string, dir: string): WorkspaceDir {
   const hasPackageJson = existsSync(join(root, dir, "package.json"));
   const hasPyproject = existsSync(join(root, dir, "pyproject.toml"));
   const hasDenoJson = existsSync(join(root, dir, "deno.json"));
-  const pkg = hasPackageJson
-    ? (JSON.parse(readText(root, `${dir}/package.json`)) as {
-        name?: string;
-        vibes?: { kind?: unknown };
-      })
-    : undefined;
+  const pkgText = hasPackageJson ? readText(root, `${dir}/package.json`) : "";
+  const toml = hasPyproject ? readText(root, `${dir}/pyproject.toml`) : "";
+  const pkg = hasPackageJson ? (JSON.parse(pkgText) as { name?: string }) : undefined;
   const name = pkg
     ? pkg.name
     : hasPyproject
-      ? stringValue(readText(root, `${dir}/pyproject.toml`), "project", "name")
+      ? stringValue(toml, "project", "name")
       : hasDenoJson
         ? (JSON.parse(readText(root, `${dir}/deno.json`)) as { name?: string }).name
         : undefined;
-  const kind = typeof pkg?.vibes?.kind === "string" ? pkg.vibes.kind : undefined;
+  const kind = packageJsonKind(pkgText) ?? pyprojectKind(toml);
   return { dir, hasPackageJson, hasPyproject, hasDenoJson, name, ...(kind ? { kind } : {}) };
 }
 
