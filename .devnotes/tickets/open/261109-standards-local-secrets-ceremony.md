@@ -43,7 +43,7 @@ only because that block preloaded a key not named `id_*` (fixed with a `Host git
 
 ## Done when
 
-- [ ] gh-repo's local-token section widens to "local secrets": the ceremony above, for any
+- [x] gh-repo's local-token section widens to "local secrets": the ceremony above, for any
       env-var secret, with the `.zprofile` reason and the `~/.npmrc` line.
 - [ ] `pkg-doctor gh` (or a doctor that fits better) warns on a literal token in `~/.yarnrc.yml`
       or `~/.npmrc`, or on a world-readable file holding one; or this ticket records why not.
@@ -53,7 +53,7 @@ only because that block preloaded a key not named `id_*` (fixed with a `Host git
       npm"): the scope's registry, the token by `${NAME}` from the keychain item, and the age gate
       (`npmMinimalAgeGate` / `min-release-age`) with its exemption for our own scope, written to
       `~/.yarnrc.yml` and `~/.npmrc` by one idempotent command; a check warns when they disagree.
-- [ ] The `vibes-ci` / `vibes-local` split is named once (repo secrets the owner pushes vs. a
+- [x] The `vibes-ci` / `vibes-local` split is named once (repo secrets the owner pushes vs. a
       person's own machine secrets), with the per-machine and migration note.
 
 ## Log
@@ -61,3 +61,4 @@ only because that block preloaded a key not named `id_*` (fixed with a `Host git
 - 2026-11-09: filed from the stock-vibes session (heygrady's Mac migrated: GitHub Packages, npmjs,
   RunPod, GHCR tokens; `.zshrc` and `.zprofile` at `600`; ssh on the launchd agent).
 - 2026-11-09 (vibes-repo session): diagnosis: missing policy (secrets and registry config are set per client and per rc file by hand). Folded in 261109-standards-machine-registry-config.
+- 2026-11-09: boxes 1 and 4 on `feat/repo-doctor-commands`: gh-repo's section is now "Local secrets live in the keychain" (summary in SKILL.md, the ceremony in `references/local-secrets.md`: register/rotate, moving a literal via `security -i`, the `.zprofile` reason, both rc lines, out of scope, per machine), description widened so "rotate a token" or "a secret in a dotfile" matches. Decided: it stays in gh-repo, which already owns both keychain services (`vibes-local`, `vibes-ci`); a separate secrets skill only if a home doctor appears. Boxes 2-3 are code in `gh`, which moves to repo-doctor in this branch (pass 3); they follow it.
