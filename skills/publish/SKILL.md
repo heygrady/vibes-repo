@@ -48,7 +48,7 @@ finish publishes.
    A package another repo uses: hand that repo's active session the bump (`cross-repo` skill,
    Messages), unless its pointer ticket already says to bump on this version.
    Before a release of a package with slow tests, or an app with e2e tests, run the slow or
-   e2e gate (`test-tiers` skill).
+   e2e gate (`test-doctor` skill, Tiers).
 
 One package only? There is no per-package flag: everything with changes is versioned together,
 which is what changesets does too. A package that should wait is not committed to yet.
