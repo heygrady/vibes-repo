@@ -7,7 +7,7 @@ updated: 2026-11-07
 ---
 
 Plan: [03-legacy-mode](../../projects/03-legacy-mode/README.md). Canary:
-[261106-adoption-tecmo](261106-adoption-tecmo.md).
+[261106-adoption-tecmo](../open/261106-adoption-tecmo.md).
 
 ## Why
 

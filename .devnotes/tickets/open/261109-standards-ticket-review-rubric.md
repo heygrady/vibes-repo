@@ -17,10 +17,10 @@ Principle in `docs/principles.md` (A ticket is a symptom, not a plan).
 
 ## Done when
 
-- [ ] Every open ticket reviewed: its diagnosis (missing policy, bad policy, footgun rule, mixed /
+- [x] Every open ticket reviewed: its diagnosis (missing policy, bad policy, footgun rule, mixed /
       hidden / shadow domain, or a plain bug), whether its proposed fix is broad and stable or a
       narrow rule or workaround, and a verdict (keep, rework, drop, needs research).
-- [ ] The owner reads the verdicts; reworked tickets are rewritten to keep the intent; dropped
+- [ ] The owner reads the verdicts (owner, 2026-11-09: "yes; not reviewed, will read now and alert you to any feedback"; applied meanwhile); reworked tickets are rewritten to keep the intent; dropped
       ones closed with the reason.
 - [x] The rubric lives where tickets are filed and picked up (work-loop `references/triage.md`
       and the board-upkeep skill's filing step), so a new ticket names its diagnosis.
@@ -30,3 +30,4 @@ Principle in `docs/principles.md` (A ticket is a symptom, not a plan).
 - 2026-11-09: filed from the owner's note; review handed to Sonnet, verdicts in the scratchpad
   for the coordinator to check before they go into tickets.
 - 2026-11-09: rubric written to work-loop references/devnotes.md (Tickets: "A ticket is a symptom, not a plan"), pointed at from triage.md; board-upkeep files through that reference, so it carries over.
+- 2026-11-09: review applied on branch `chore/ticket-review-quick-wins`: 11 reworked, 3 closed as cancelled, the demux merged into repo-doctor-split, 2 closed as completed, 1 new split ticket; scheduler marked needs research; transitive-links and unique-tag-names left for their coder. The rubric's home in work-loop `references/devnotes.md` (the "symptom" rule) landed; `references/triage.md` and the board-upkeep filing step are still open (third box).

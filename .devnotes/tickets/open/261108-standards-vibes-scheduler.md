@@ -3,7 +3,7 @@ title: "vibes-scheduler: portable jobs and asset sync across local, the 5090, Ru
 status: open
 track: standards
 created: 2026-11-08
-updated: 2026-11-08
+updated: 2026-11-09
 ---
 
 Why: "The barrier is making it easy to schedule jobs and being able to write portable jobs that run local or on tailscale or on runpod based on your mood at the moment rather than some invisible constraint."
@@ -21,3 +21,4 @@ The plan is drafted in [project 05-vibes-scheduler](../../projects/05-vibes-sche
 - 2026-11-08: plan drafted; red found (Mac disk 19 GiB free, single-copy archive, nothing on HF, two diverged gpu_host.py copies); see the README's Red section.
 - Owner to decide: the seven decisions in the README (prefer-5090 threshold; where the block store is built; shared host asset root; second copy of the record; the Marker background queue's home; scheduler home; local budget numbers).
 - 2026-11-08 evening: owner, "This makes sense. I think we start on it. I have not reviewed the seven decisions and we should proceed provisionally and check if things seem fishy or short-sighted." Phase 1 started in football-scans (261108-repo-scheduler-phase-1). Decisions taken provisionally (README table): 1, 5, 6 held; 2, 4, 7 held with notes; 3 changed (`~/gpu-jobs/assets/<asset>/<version>/`, owner in the registry: ownership moves). Correction: HF is not unused (heygrady/best-blocks-model, judge v5, dataset v3). Findings in [phase-1.md](../../projects/05-vibes-scheduler/phase-1.md).
+- 2026-11-09: reworked per the rubric review: **needs research: is storage and jobs one domain or two?** The owner asked it ('Is storage and jobs one thing or still a mixed domain?'). Likely two: asset storage (local, archive, HF; the ops skills and `pkg-doctor storage`) and job scheduling (environments, the job contract, queues, process lifecycle). Answer before phase 2, with which repo owns each (domain-split watch: watch, tip at phase 2; it is closed, this ticket carries the trigger). Phase 1 runs in football-scans and is theirs.

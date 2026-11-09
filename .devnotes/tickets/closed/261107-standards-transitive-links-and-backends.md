@@ -1,6 +1,6 @@
 ---
 title: Transitive cross-repo links and mixed Python build backends
-status: open
+status: closed
 track: standards
 created: 2026-11-07
 updated: 2026-11-07
@@ -20,3 +20,4 @@ backend across linked packages (or a pkg-doctor warning for a mix).
 ## Log
 
 - 2026-11-07: filed from a tecmo report.
+- 2026-11-09: backend half fixed as a plain bug: vibes-config-py builds with `uv_build`, the standard default (`pkg-doctor new`) and what rig-core and match-core use; no one-backend policy needed. Links half is 261109-standards-links-second-hop-visibility. Closed (completed).

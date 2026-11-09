@@ -6,7 +6,7 @@ created: 2026-11-09
 updated: 2026-11-09
 ---
 
-From [261109-standards-layer-model](261109-standards-layer-model.md) (Brand extension point section): a brand is a TS package in its own repo exporting
+From [261109-standards-layer-model](../closed/261109-standards-layer-model.md) (Brand extension point section): a brand is a TS package in its own repo exporting
 `kinds` (the `TEMPLATES`/`MAKERS` shape), `rules` keyed by kind, `release` steps per environment
 (or an explicit no-op), and the names of its skills. A repo declares its brands in a new
 `vibes.json` key, `"brands"`. pkg-doctor `new --list`/`check` and publish `release` load them;

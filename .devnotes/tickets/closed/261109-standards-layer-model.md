@@ -131,10 +131,10 @@ vibes-package keeps the optional package opt-ins and plugs in through the brand 
 like any brand; no repo cycle (the slot's definer owns its minimum contract). Revisit whether
 vibes-package stands on its own once the extension point exists; if not, re-absorb it.
 Follow-ups: [261109-standards-pkg-doctor-demux](261109-standards-pkg-doctor-demux.md),
-[261109-standards-package-kind-in-manifest](261109-standards-package-kind-in-manifest.md),
-[261109-standards-brand-extension-point](261109-standards-brand-extension-point.md),
-[261109-standards-test-tiers-reabsorb](261109-standards-test-tiers-reabsorb.md),
-[261109-standards-code-organization-demux](261109-standards-code-organization-demux.md).
+[261109-standards-package-kind-in-manifest](../open/261109-standards-package-kind-in-manifest.md),
+[261109-standards-brand-extension-point](../open/261109-standards-brand-extension-point.md),
+[261109-standards-test-tiers-reabsorb](../open/261109-standards-test-tiers-reabsorb.md),
+[261109-standards-code-organization-demux](../open/261109-standards-code-organization-demux.md).
 
 ## Log
 

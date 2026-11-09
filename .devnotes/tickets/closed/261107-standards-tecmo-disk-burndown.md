@@ -1,9 +1,9 @@
 ---
 title: "tecmo-super-bowl disk burndown (for tecmo's agent)"
-status: open
+status: closed
 track: standards
 created: 2026-11-07
-updated: 2026-11-07
+updated: 2026-11-09
 ---
 
 Filed here because tecmo's files are read-only for football-scans' agents; tecmo's agent picks this up. The internal drive fell under its 15 GiB floor on 2026-11-07 (shared by both repos). Policy: the new `skills/disk-upkeep/` skill; survey: `reports/261107-disk-survey.tsv`.
@@ -42,4 +42,4 @@ The closed `artifact-retention` track left tecmo's open ticket `261025-disk-grow
   (PR from branch `docs/disk-upkeep-first-use`): one `du` call, `df` lag, tools' own prunes, rebuild
   cost, one burndown ticket with a TSV row per item, model and package caches keep-and-ignore,
   archiving with every reader repointed, agent-CLI state.
-
+- 2026-11-09: Closed (cancelled): customer work. The policy half landed as the disk-upkeep skill; the leaks and expiry are tecmo's own tickets (`261025-disk-growth-leaks-and-local-prune`), and the 15 GiB floor is now machine-wide, so nothing repo-specific is left here.

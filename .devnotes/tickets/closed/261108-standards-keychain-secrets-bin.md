@@ -1,9 +1,9 @@
 ---
-title: "Proposal (waiting on the owner's yes): Keychain secrets bin for new repos"
-status: open
+title: "Keychain secrets bin for new repos (`pkg-doctor gh secrets`)"
+status: closed
 track: standards
 created: 2026-11-08
-updated: 2026-11-08
+updated: 2026-11-09
 ---
 
 Approved by the owner, 2026-11-08: "Let's do that for the keychain going forward. This is smart and should be standard." Built as `pkg-doctor gh secrets [<owner/repo>] [--apply]` in `packages/pkg-doctor/src/gh/keychain.ts` (moves with `gh` in the split's pass 4); live test passed 2026-11-08: the owner ran `--apply` on heygrady/vibes-package (HEYGRADY_TOKEN set 22:09:37Z) and its main CI reran green at 22:10:12Z. Part of the approved repo-doctor split (`261108-standards-repo-doctor-split.md`).
@@ -20,5 +20,6 @@ Owner's ask: "a secrets bin here locally ... in my user folder, on this machine,
 ## Done when
 
 - [x] Owner yes; built with tests that fake `security` and `gh`.
-- [ ] Live test with the owner (a real `--apply` on one repo); then close.
+- [x] Live test with the owner (a real `--apply` on one repo); then close.
 - 2026-11-08: live test passed on vibes-package (owner ran --apply; CI reran green). football-scans and vibes-model wait on VIBES_REPO_GIT_TOKEN in the Keychain.
+- 2026-11-09: Closed (completed). Built, and the live test passed on vibes-package (owner ran `--apply`, CI green); football-scans and vibes-model need only their token in the Keychain. The command moves with `gh` in the repo-doctor split.
