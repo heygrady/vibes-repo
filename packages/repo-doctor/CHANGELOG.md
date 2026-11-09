@@ -1,5 +1,15 @@
 # @heygrady/repo-doctor
 
+## 0.7.0 (2026-11-09)
+
+### Features
+
+- feat(repo-doctor): age-gate rule; registry exempts routed scopes (71a1c32)
+
+### Notes
+
+- Dependency bumps: vibes-config 0.3.0
+
 ## 0.6.0 (2026-11-09)
 
 ### Features
