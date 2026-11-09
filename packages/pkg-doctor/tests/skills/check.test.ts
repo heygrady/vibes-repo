@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { checkWorkspaces, readCatalog } from "../../src/index.ts";
+import { checkWorkspaces } from "../../src/index.ts";
 import { repo } from "../fixtures.ts";
 
 const CATALOG = `# Skills catalog
@@ -39,13 +39,6 @@ const rulesAt = (root: string) =>
 describe("a skills package (kind skills)", () => {
   it("is content, not code: no src, tests, docs, ESM or build asked of it", () => {
     expect(rulesAt(skillsRepo())).toEqual([]);
-  });
-
-  it("reads the catalog: each skill and its tier", () => {
-    expect(readCatalog(`${skillsRepo()}/skills`)).toEqual([
-      { name: "work-loop", tier: "core" },
-      { name: "agy-jobs", tier: "optional" },
-    ]);
   });
 
   it("warns a skill folder the catalog does not list, a row with no folder, and a folder with no SKILL.md", () => {

@@ -11,15 +11,13 @@ version (cli-feature skill).
 | `pkg-doctor baseline [--init [--ticket <id>] [--force]]` | tighten the legacy baseline, or record it ([loose-mode.md](loose-mode.md)) |
 | `pkg-doctor new <kind> <dir> -d "..." [--dry-run]` | a new workspace on policy (`create.ts`, `templates/`) |
 | `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`, `py-model-package` |
-| `pkg-doctor link <path> [--to <workspace>] [--no-sync]` | link a package from another repo: a `portal:` (TS) or an editable uv path source (Python) ([links.md](links.md)) |
-| `pkg-doctor pin <name> [--tag <folder>@<version>] [--backend git\|index] [--index <name>] [--index-url <url>] [--no-sync]` | switch it to the portable form; `unlink` is the same command ([links.md](links.md)) |
-| `pkg-doctor pin --latest [<name>] [--no-sync]` | re-pin to the host checkout's newest tag: the named package, or every pinned one that is behind (both languages, the standard's tools included), as one change with one install per language; read locally, no network; a range stays a caret (`^<version>`) |
-| `pkg-doctor links [--json]`              | the dependencies on other repos' packages, linked and pinned; a pinned link behind its host checkout's newest tag ends `behind: <tag>` (Python by tag, TS by its range's version; the standard's own tools appear only when behind) |
-| `pkg-doctor skills [--add <name>] [--drop <name>] [--package <name>] [--dry-run]` | link a skills package's core skills (and `--add` optional ones) into `.agents/skills` relatively; repairs absolute and checkout links; also runs after `pin`, `link` and `pin --latest` of a skills package; `links` says when it has work ([skills.md](skills.md)) |
-| `pkg-doctor rename <folder> [--to <name>] [--no-sync]` | give a TS workspace its published name, `@<owner>/<repo>-<folder>`, everywhere in the repo ([links.md](links.md)) |
-| `pkg-doctor gh [--repo <owner/name>] [--json]` | read-only table of the repo's GitHub side, each row ok or the fix to propose; exit 1 when something is off ([gh.md](gh.md)) |
+| `pkg-doctor skills [--add <name>] [--drop <name>] [--package <name>] [--dry-run]` | link a skills package's core skills (and `--add` optional ones) into `.agents/skills` relatively; repairs absolute and checkout links; also runs after repo-doctor's `pin`, `link` and `pin --latest` of a skills package; `links` says when it has work ([skills.md](skills.md)) |
 | `pkg-doctor storage [--json] [--doc <file>]` | read-only: assets under `.local/` and `.archive/` against `asset.json` and the tracked table; exit 1 when any is off policy ([storage.md](storage.md)) |
-| `pkg-doctor new-repo <path> --name <name> [--keep <kinds>] [--remote <url>] [--template <repo>] [--dry-run]` | a new repo from the template ([new-repo.md](new-repo.md)) |
+
+**Moved to repo-doctor** (aliases for one release): `gh`, `new-repo`, `link`, `pin`, `unlink`,
+`links` and `rename` run as `repo-doctor <command>` (its `docs/run.md`). `pkg-doctor <command>`
+still works: it prints `moved: yarn repo-doctor <command>` on stderr, runs the command in-process
+(a repo may not have the repo-doctor bin yet) and exits with its code.
 
 `--config <file>` on `check`, `fix` and `baseline` reads `pkg-doctor.json` from there, with the
 baseline beside it, so a repo can be measured without writing into it.
@@ -49,11 +47,10 @@ is not set").
 
 - **stdout:** the findings, the fix report, or what `new` made. **stderr:** usage and failure
   messages, `pkg-doctor: <why>`.
-- **Exit codes:** 0 done (check: no errors), 1 check found errors, `link`, `pin` or `rename` refused (nothing changed; why on stderr) or its install failed, `new` failed (the folder
-  exists), `new-repo` refused (a folder not empty or inside the template, a bad name, no template) or `baseline` could not write (one exists without `--force`, or none to tighten), 2 usage: an unknown command, flag or `--rule`, `new-repo` without a path and `--name` or with an unknown
-  `--keep` kind, an extra argument, `new` without a kind and a
+- **Exit codes:** 0 done (check: no errors), 1 check found errors, `new` failed (the folder
+  exists), `skills` refused or `baseline` could not write (one exists without `--force`, or none to tighten), 2 usage: an unknown command, flag or `--rule`, an extra argument, `new` without a kind and a
   folder or with an unknown kind, a folder or a `--config` that does not exist (`no such folder`, `no such config`, so a typo is
   not reported as "ok").
 
-Tests: `tests/cli.test.ts` (in-process for help, version and usage; spawned in a temp repo for
-the commands that work on the current directory).
+Tests: `tests/cli.test.ts` (in-process for help, version, usage and the aliases' line and exit
+code; spawned in a temp repo for the commands that work on the current directory).

@@ -1,5 +1,5 @@
 import { define } from "gunshi";
-import { linkSkills, STANDARD_SKILLS } from "../skills/link.ts";
+import { linkSkills, STANDARD_SKILLS } from "@heygrady/repo-doctor";
 
 export default define({
   args: {

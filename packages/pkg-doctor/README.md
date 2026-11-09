@@ -16,18 +16,13 @@ pkg-doctor new ts packages/y -d "what it owns"
 pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: cyclopts)
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
 pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli) and what each gets
-pkg-doctor gh                    # the repo's GitHub side, read-only: auth, settings, rulesets, Actions, secrets (--json, --repo)
 pkg-doctor storage               # the storage doctor, read-only: .local and .archive assets against records and docs/storage.md (--json)
-pkg-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from text-geometry
-pkg-doctor link ~/projects/other/packages/rig-core   # use another repo's package (into the member that declares it)
-pkg-doctor link ~/projects/other/packages/rig-core --to packages/x   # ... when none declares it yet
-pkg-doctor pin rig-core          # switch to the portable form (unlink is the same command)
-pkg-doctor links                 # what this repo takes from other repos, linked and pinned
 pkg-doctor skills --add agy-jobs # .agents/skills links into the skills package: core, plus optional ones
-pkg-doctor rename packages/x     # its published name, @heygrady/<repo>-x, on a first cross-repo customer
 ```
 
-The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill). Skills packages and their links: [docs/skills.md](docs/skills.md).
+The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). Skills packages: [docs/skills.md](docs/skills.md).
+`gh`, `new-repo`, `link`, `pin`, `unlink`, `links` and `rename` moved to repo-doctor
+(`yarn repo-doctor <command>`; its README); `pkg-doctor <command>` is an alias for one release.
 
 | Rule                 | Layer   | Severity | Fixable | What                                                              |
 | -------------------- | ------- | -------- | ------- | ----------------------------------------------------------------- |
@@ -60,7 +55,7 @@ The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). The 
 | `dependency-undeclared` | package | warning | no     | imported, but not declared (tests and configs may lean on the root's dev tooling) |
 | `publish`            | package | warning  | no      | only when `vibes.json` `publish.strategy` is `registry`: a TS workspace outside `apps/` with `"private": true`, no `publishConfig` or no `build` script, or an app without `"private": true` (publish skill, `references/contract.md`; Python members are released by tag) |
 | `yarn-github-scope`  | repo    | error    | yes     | a repo that takes an `@heygrady` package from the registry without `npmScopes.heygrady` and `npmPreapprovedPackages: ["@heygrady/*"]` in `.yarnrc.yml` (Yarn's age gate would call a fresh version "quarantined"); [rules.md](docs/rules.md) |
-| `cross-repo-link`    | repo    | warning  | no      | a package linked from another repo; `pkg-doctor pin <name>` once its host publishes ([docs/links.md](docs/links.md)) |
+| `cross-repo-link`    | repo    | warning  | no      | a package linked from another repo; `pkg-doctor pin <name>` once its host publishes (repo-doctor `docs/links.md`) |
 | `vibes-config`       | repo    | both     | no      | the root `vibes.json`: missing or off its schema (error), a cross-check (warning: an app or model folder, a registry destination with no script), or a `pin` left in `pkg-doctor.json` (error) ([docs/vibes-config.md](docs/vibes-config.md)) |
 | `vibes-home`         | repo    | error    | no      | `vibes.json` copies a key with a natural home (package.json, pyproject, tsconfig, Slurm...); a `docs` pointer that resolves to nothing is a warning |
 | `hooks`              | repo    | warning  | no      | no `.githooks/pre-push` (`yarn vibes-hooks install`), or `core.hooksPath` pointing elsewhere so the hooks do not run |
@@ -89,7 +84,7 @@ build backend and the root's `requires-python`.
 `new` generates its skeleton in code rather than copying template folders: copying a real
 workspace would mean renaming identifiers inside arbitrary code, and a skeleton named like its
 siblings is all a new package needs. Whole new repos start from text-geometry instead
-(`new-repo`, [docs/new-repo.md](docs/new-repo.md); the `repo-create` skill), whose example
+(repo-doctor's `new-repo`; the `repo-create` skill), whose example
 workspaces show a filled-in package of each kind.
 
 ## Layout
@@ -97,11 +92,9 @@ workspaces show a filled-in package of each kind.
 - `src/check.ts`, `src/rules/`: one file per family of rules (`manifest`, `registration`,
   `python`, `node`, `deno`); `src/loose.ts`: `off` and the baseline, on code-rules' primitives.
 - `src/storage/`: `pkg-doctor storage` (`asset.ts` the record, `table.ts` the tracked table, `check.ts` the walk and the findings).
-- `src/gh/`: `pkg-doctor gh` (`runner.ts` the one injectable door to `gh`; one module per family of rows).
 - `src/fix.ts`: the fixes (registration itself is repo-doctor's `register`); `src/create.ts`, `src/names.ts`: `new`, with one
   module per kind in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`; `context.ts` shared).
-- `src/repo/`: `new-repo` (`create.ts` runs it; `copy`, `prune`, `rename`, `reset`; the
-  template's examples in `examples.ts`).
 - `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
-- Finding workspace folders, just enough TOML and registration come from `@heygrady/repo-doctor`
-  (the repo layer this package builds on).
+- Finding workspace folders, just enough TOML, registration, links to other repos, skill links
+  and `.yarnrc.yml` fixes come from `@heygrady/repo-doctor` (the repo layer this package builds
+  on); `src/cli.ts` hands the moved commands to it.

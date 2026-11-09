@@ -1,8 +1,15 @@
 import type { Finding } from "../finding.ts";
-import { readText, requirementName, stringArray, type WorkspaceDir } from "@heygrady/repo-doctor";
-import { externalSources, nodeDeclared, pyDeclared, readNodeManifest } from "./declared.ts";
+import {
+  externalSources,
+  normalize,
+  pyDeclared,
+  readText,
+  requirementName,
+  stringArray,
+  type WorkspaceDir,
+} from "@heygrady/repo-doctor";
+import { nodeDeclared, readNodeManifest } from "./declared.ts";
 import { excepted, type DependencyException } from "./exceptions.ts";
-import { normalize } from "./py-dists.ts";
 import { tsImports } from "./ts-imports.ts";
 
 function levelFinding(name: string, users: readonly string[], where: string, fix: string): Finding {

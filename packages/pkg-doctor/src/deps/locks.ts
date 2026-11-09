@@ -2,9 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Finding } from "../finding.ts";
-import { findLinks } from "../links/find.ts";
-import { requirementName, stringArray } from "@heygrady/repo-doctor";
-import { normalize } from "./py-dists.ts";
+import { findLinks, normalize, requirementName, stringArray } from "@heygrady/repo-doctor";
 
 /** One command's outcome: what a lock check needs from it. */
 export interface RunResult {

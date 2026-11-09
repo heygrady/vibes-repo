@@ -13,7 +13,8 @@ The table in the [README](../README.md) lists every rule. Two need the reasoning
   registry (any range that is not `workspace:`, `portal:`, `link:` or `file:`) needs `.yarnrc.yml`
   to hold `npmScopes.heygrady` (GitHub Packages) and `npmPreapprovedPackages: ["@heygrady/*"]`.
   Without the preapproval Yarn's age gate refuses a fresh version as "quarantined". `pkg-doctor fix`
-  writes both (`src/rules/yarnrc.ts`); nothing is skipped silently.
+  writes both (the rule `src/rules/yarnrc.ts`; what is missing and the fix are repo-doctor's
+  `yarnrcMissing` and `fixYarnrc`); nothing is skipped silently.
 - **`publish`** (warning): in a repo that publishes to a registry, every TS workspace outside
   `apps/` is a library (`src/rules/publish.ts`): not `"private": true`, a `publishConfig`, a
   `build` script; every app is `"private": true`. `templates/` is not a workspace root, so

@@ -1,10 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-
-/** PEP 503 normal form: `Foo_Bar.baz` -> `foo-bar-baz`. */
-export function normalize(name: string): string {
-  return name.toLowerCase().replaceAll(/[-_.]+/g, "-");
-}
+import { normalize } from "@heygrady/repo-doctor";
 
 /**
  * Import names that differ from their distribution's, for when the environment cannot say

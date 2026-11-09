@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { PROJECTS } from "../src/links/drift.ts";
+import { PROJECTS } from "@heygrady/repo-doctor";
 import { describe, expect, it } from "vite-plus/test";
 import { checkWorkspaces, createWorkspace, planWorkspace } from "../src/index.ts";
 import { outputStem } from "../src/templates/py-model-package.ts";

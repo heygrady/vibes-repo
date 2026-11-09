@@ -16,6 +16,6 @@ that package's `docs/vibes-config.md` is the contract) and reports at the root (
   with no `release:destinations` script in `package.json`.
 - **The moved pin:** `pin` defaults moved from `pkg-doctor.json` to `vibes.json`
   `crossRepo.pin` (one home); a `pin` still in `pkg-doctor.json` is an error, since `pin` no
-  longer reads it ([links.md](links.md)).
+  longer reads it (repo-doctor `docs/links.md`).
 
 Both rules can be turned `off` in loose mode like any other.
