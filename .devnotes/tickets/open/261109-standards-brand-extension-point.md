@@ -11,7 +11,7 @@ From [261109-standards-layer-model](../closed/261109-standards-layer-model.md) (
 (or an explicit no-op), and the names of its skills. A repo declares its brands in a new
 `vibes.json` key, `"brands"`. pkg-doctor `new --list`/`check` and publish `release` load them;
 the base kinds use the same interface. Needs
-[261109-standards-package-kind-in-manifest](261109-standards-package-kind-in-manifest.md).
+[261109-standards-package-kind-in-manifest](../closed/261109-standards-package-kind-in-manifest.md) (done: brands merge into pkg-doctor `knownKinds(root)`, one `KindSpec` per kind).
 
 ## Done when
 
