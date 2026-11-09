@@ -65,7 +65,7 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   links: {
     id: "links",
     message: "a cross-repo link is still hot; links never land on main",
-    fix: "pin it: yarn pkg-doctor links, then yarn pkg-doctor pin <name>",
+    fix: "pin it: yarn repo-doctor links, then yarn repo-doctor pin <name>",
   },
   "dirty-tree": {
     id: "dirty-tree",

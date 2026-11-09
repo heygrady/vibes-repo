@@ -27,7 +27,7 @@ export default define({
     if (skills) console.log(skills);
     for (const p of partial)
       console.log(
-        `warn: ${p.name} is linked without its workspace deps from the same checkout (${p.missing.join(", ")}): pkg-doctor link ${p.dir}`,
+        `warn: ${p.name} is linked without its workspace deps from the same checkout (${p.missing.join(", ")}): repo-doctor link ${p.dir}`,
       );
     if (links.length === 0) {
       console.log("no links to other repos");
@@ -35,7 +35,7 @@ export default define({
     }
     for (const l of links) {
       const at = l.tag ? `${l.target} @ ${l.tag}` : l.target;
-      const behind = l.latest ? `  behind: ${l.latest} (pkg-doctor pin --latest)` : "";
+      const behind = l.latest ? `  behind: ${l.latest} (repo-doctor pin --latest)` : "";
       console.log(
         `${l.language}  ${l.state.padEnd(6)}  ${l.name}  ${at}  (${l.manifest})${behind}`,
       );

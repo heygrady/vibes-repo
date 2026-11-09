@@ -18,9 +18,11 @@ import {
   checkManifests,
   checkMembers,
   checkRegistration,
+  checkRepoDoctorDep,
   checkVibesConfig,
   checkYarnrc,
   fixInternalDeps,
+  fixRepoDoctorDep,
 } from "./rules/index.ts";
 import { findWorkspaceDirs, type WorkspaceDir } from "./workspaces.ts";
 
@@ -34,8 +36,8 @@ export interface RepoCheckOptions {
 
 /**
  * The repo layer's findings for the repo at `root`: manifests and folder names, registration,
- * membership, links, `vibes.json`, hooks, `.yarnrc.yml`, the dependency exceptions' shape,
- * root dependency level and stale locks. pkg-doctor's check adds the package layer's.
+ * membership, links, repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml`, the
+ * dependency exceptions' shape, root dependency level and stale locks. pkg-doctor's check adds the package layer's.
  */
 export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding[] {
   const dirs = options.dirs ?? findWorkspaceDirs(root);
@@ -46,6 +48,7 @@ export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding
     ...checkRegistration(root, dirs),
     ...checkMembers(root, dirs),
     ...checkLinks(root),
+    ...checkRepoDoctorDep(root, dirs),
     ...checkVibesConfig(root),
     ...checkHooks(root),
     ...checkYarnrc(root),
@@ -59,8 +62,8 @@ export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding
 /**
  * Apply the repo layer's fixes for `findings` (already chosen by the caller; other rules are
  * left to it): uv registration (member, root dependency and source as one), `workspace:*` for
- * internal dependencies, and `.yarnrc.yml`'s scope. A uv member whose pyproject is gone is
- * dropped instead.
+ * internal dependencies, `.yarnrc.yml`'s scope, and repo-doctor as a root dependency. A uv
+ * member whose pyproject is gone is dropped instead.
  */
 export function fixRepo(root: string, findings: readonly Finding<string>[]): void {
   const dirs = findWorkspaceDirs(root);
@@ -73,6 +76,7 @@ export function fixRepo(root: string, findings: readonly Finding<string>[]): voi
       else if (w?.name) registerPython(root, f.path, w.name);
     } else if (f.rule === "node-internal-dep") fixInternalDeps(root, f.path, dirs);
     else if (f.rule === "yarn-github-scope") fixYarnrc(root);
+    else if (f.rule === "repo-doctor-missing") fixRepoDoctorDep(root, dirs);
   }
   dropMembers(root, stale);
 }

@@ -163,7 +163,7 @@ export function pinPy(
     if (!chosen) return noTagMessage(name, host);
     if (!tagExists(host.repo, chosen)) return `no tag ${chosen} in ${host.repo}. The link stays.`;
   } else if (!url) {
-    return `${name} is neither linked nor pinned in any pyproject.toml: link it first (pkg-doctor link <path>).`;
+    return `${name} is neither linked nor pinned in any pyproject.toml: link it first (repo-doctor link <path>).`;
   } else if (!chosen) {
     return `${name} is pinned to ${field(current, "tag") ?? "a commit"}; pass --tag <folder>@<version> to move it.`;
   }

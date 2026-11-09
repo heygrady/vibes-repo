@@ -51,6 +51,6 @@ export function nextStep(f: FlowFacts): string {
     return "the PR conflicts with main: merge origin/main into the branch and push";
   if (f.holds > 0) return `green, but ${f.holds} open hold(s): fix the snag and clear the hold`;
   if (f.linked > 0)
-    return `green, but ${f.linked} cross-repo link(s) are hot: pin them (pkg-doctor links)`;
+    return `green, but ${f.linked} cross-repo link(s) are hot: pin them (repo-doctor links)`;
   return "green, no holds: run `vibes-flow ceremony`";
 }

@@ -19,6 +19,7 @@ export const REPO_RULES = [
   "vibes-home",
   "yarn-github-scope",
   "cross-repo-link",
+  "repo-doctor-missing",
   "storage-bad-record",
   "storage-undesignated",
   "storage-unverified",

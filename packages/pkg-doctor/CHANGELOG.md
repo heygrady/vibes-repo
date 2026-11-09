@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.14.1 (2026-11-09)
+
+### Fixes
+
+- fix(pkg-doctor): golden output and README for repo-doctor-missing (765a3b2)
+
 ## 0.14.0 (2026-11-09)
 
 ### Features

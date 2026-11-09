@@ -40,8 +40,8 @@ function print(report: RepoReport, dryRun: boolean, remote?: string): void {
   yarn fmt && yarn check && yarn test   (fmt: renames shift markdown table widths)
   git add -A && git commit -m "chore(repo): start from ${templateName}"
   add a Customers row in ~/projects/vibes-repo/docs/adopting.md
-  once it is on GitHub, the CI secrets (dry run; the owner applies): pkg-doctor gh secrets <owner/repo>
-  and the "main by PR only" ruleset (dry run; --apply is standard for every GitHub repo): pkg-doctor gh protect <owner/repo>`);
+  once it is on GitHub, the CI secrets (dry run; the owner applies): repo-doctor gh secrets <owner/repo>
+  and the "main by PR only" ruleset (dry run; --apply is standard for every GitHub repo): repo-doctor gh protect <owner/repo>`);
 }
 
 export default define({

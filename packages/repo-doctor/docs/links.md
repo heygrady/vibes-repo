@@ -23,7 +23,7 @@ When to use which: the cross-repo skill.
   same checkout. That portal alone is enough for Yarn; only the named package is declared. The
   TS twin of pinning a Python set at one tag. A link without the rest of its set (`yarn` stops
   with "Workspace not found") is a `cross-repo-link` warning, standing links to the standard
-  included, and a `warn:` line in `links`, each naming the `pkg-doctor link <dir>` that links the
+  included, and a `warn:` line in `links`, each naming the `repo-doctor link <dir>` that links the
   set. `--json` lists the links only.
 - **A TS pin** is refused, the link staying, when the host package is `"private": true` or has
   no `publishConfig.registry`: it cannot be on GitHub Packages.

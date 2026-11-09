@@ -69,7 +69,7 @@ describe("a partial TS link", () => {
     ]);
     expect(found[0]).toMatchObject({ severity: "warning", rule: "cross-repo-link" });
     expect(found[0]?.message).toContain("are not: @heygrady/util");
-    expect(found[0]?.message).toContain(`pkg-doctor link ${realpathSync(doctor)}`);
+    expect(found[0]?.message).toContain(`repo-doctor link ${realpathSync(doctor)}`);
     link(root, doctor);
     expect(checkLinks(root, realpathSync(host))).toEqual([]);
   });
