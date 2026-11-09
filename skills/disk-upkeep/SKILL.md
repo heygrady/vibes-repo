@@ -19,10 +19,12 @@ says how long they stay and who may remove them.
 
 ## The floor
 
-The repo's AGENTS.md declares it (e.g. 15 GiB free on the internal drive); with none declared,
-there is no floor to stop at, only the warning. Check with `df -h /` before heavy work and after
-any big run. Below the floor, stop starting new heavy jobs
-and burn down.
+**15 GiB free on the internal drive**, on every machine and for every repo on it (owner,
+2026-11-09: "No repo can operate on a dev machine that is crashing due to a full disk"). It is
+one machine-wide floor, not a repo setting: a repo's `AGENTS.md` cannot lower it or opt out, and
+may raise it for its own jobs (a job that writes tens of GiB says how much headroom it needs).
+Check with `df -h /` before heavy work and after any big run. Below the floor, stop starting new
+heavy jobs and burn down.
 
 ## On a disk warning
 
