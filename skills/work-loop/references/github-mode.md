@@ -156,7 +156,7 @@ A repo with several humans on `main` may still run the changesets action (`relea
 The hooks already run `check` and `test`, which is what CI's first lines run (toolchain skill,
 `references/commands.md`, The CI contract). Before the PR, also run what CI adds where the repo
 has it: `yarn test:slow`, `yarn build`, `yarn test:e2e`, each through a delegate when slow
-(`test-tiers` skill).
+(`test-doctor` skill, Tiers).
 
 ## Finish (step 6)
 

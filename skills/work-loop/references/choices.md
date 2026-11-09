@@ -23,7 +23,7 @@ a line for a default it keeps.
 | Every workspace outside `apps/` is a versioned library | `vibes.json` `publish.strategy: "none"` (never versioned) | publish `references/contract.md` |
 | Another repo's package is pinned to its published version | `pkg-doctor link` per package while developing (no declaration; the `cross-repo-link` warning keeps it in view) | cross-repo |
 | A Python pin is a git source at the version tag | `vibes.json` `crossRepo.pin.backend: "index"` (not yet set up) | cross-repo |
-| No ML stacks, models or GPUs in the fast tier or CI | none; a test that needs them is slow-tier with its stated need, or an eval | test-tiers |
+| No ML stacks, models or GPUs in the fast tier or CI | none; a test that needs them is slow-tier with its stated need, or an eval | test-doctor |
 | The operator owns the dev servers | none | toolchain `references/commands.md` |
 | Approval by default, stopping only for the stop list | the repo's `AGENTS.md` adds stop-list items; a floor it sets (memory, a raised disk floor) is a limit, not a stop | work-loop |
 | CI secrets come from the Keychain (`pkg-doctor gh secrets`) | none for a repo with CI secrets; a repo without CI has nothing to set | gh-repo |
@@ -42,7 +42,7 @@ a line for a default it keeps.
 | A commit-msg check (people commit by hand; versions come from the messages) | `vibes-hooks.json` `"commitMsg": true` (built-in conventional header, at most 72), or `{ "command": "yarn commitlint --edit" }` for the repo's own linter; it blocks | toolchain `references/hooks-and-versions.md` |
 | Diagnostic reports to vibes-repo | `Diagnostics: on` in `AGENTS.md` | work-loop `references/diagnostics.md` |
 | Decision records (ADRs) | `docs/decisions/README.md` and a line in `AGENTS.md` | record-decision |
-| A slow tier, an e2e tier | the package: a `test:slow` script or `@pytest.mark.slow`; an app's `test:e2e` and `e2e/` | test-tiers |
+| A slow tier, an e2e tier | the package: a `test:slow` script or `@pytest.mark.slow`; an app's `test:e2e` and `e2e/` | test-doctor |
 | The Deno exception | the package's `deno.json` beside its `package.json`, and a README line saying which API | toolchain |
 | Extras in the shared `.venv` | `AGENTS.md` says how to sync (`--extra`, `default-groups`, `--inexact`) | toolchain |
 | A disk floor | none to choose: 15 GiB free, machine-wide, for every repo; a repo may only raise it in `AGENTS.md` | disk-upkeep |

@@ -156,7 +156,7 @@ and carry on with the recommended path.
    file or two, or a Sonnet agent ("Use the test-doctor skill on `<package>`"). Every test has a
    design goal the docs state; nothing slow, redundant or asserting nothing. Packages with slow
    tests get the slow gate, and apps you changed that have e2e tests get the e2e gate
-   (`test-tiers` skill), each through a delegate that reports a summary.
+   (`test-doctor` skill, Tiers), each through a delegate that reports a summary.
 3. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
    board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
    words), what surprised you, what is open.
