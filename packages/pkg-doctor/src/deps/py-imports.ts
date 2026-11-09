@@ -1,4 +1,4 @@
-import { isDevContext, sourceFiles } from "./files.ts";
+import { isDevContext, sourceFiles } from "@heygrady/repo-doctor";
 import { PY_STDLIB } from "./py-stdlib.ts";
 
 const IMPORT = /^[ \t]*import[ \t]+([\w. \t,]+?)[ \t]*(?:#.*)?$/gm;

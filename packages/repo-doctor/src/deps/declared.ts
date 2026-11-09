@@ -1,4 +1,4 @@
-import { readText } from "@heygrady/repo-doctor";
+import { readText } from "../workspaces.ts";
 
 /** A package.json's dependency fields, as pkg-doctor reads them. */
 export interface NodeManifest {

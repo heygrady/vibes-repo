@@ -29,6 +29,7 @@ function print(report: RepoReport, dryRun: boolean, remote?: string): void {
   console.log(
     `  renamed ${templateName} in ${report.renamed} files; devnotes, changesets, CHANGELOGs and versions reset`,
   );
+  for (const line of report.linked) console.log(`  linked: ${line}`);
   if (report.stale.length > 0)
     console.log(`  still naming a dropped example or removed script: ${report.stale.join(", ")}`);
   if (dryRun) return;

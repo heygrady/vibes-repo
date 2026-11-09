@@ -17,6 +17,14 @@ When to use which: the cross-repo skill.
 - **Python's git URL** is the host's `origin`, with scp form (`git@github.com:o/r.git`) rewritten
   to `ssh://git@github.com/o/r.git`, which uv needs. A host with no remote is refused and the link
   stays: there is nothing portable to pin to.
+- **A TS link is a set** (`src/links/ts-set.ts`): a `workspace:` dependency of the linked package
+  (in `dependencies`, `optionalDependencies` or `peerDependencies`, and theirs in turn) resolves
+  only inside its own repo, so `link` also writes a `portal:` resolution for each one from the
+  same checkout. That portal alone is enough for Yarn; only the named package is declared. The
+  TS twin of pinning a Python set at one tag. A link without the rest of its set (`yarn` stops
+  with "Workspace not found") is a `cross-repo-link` warning, standing links to the standard
+  included, and a `warn:` line in `links`, each naming the `pkg-doctor link <dir>` that links the
+  set. `--json` lists the links only.
 - **A TS pin** is refused, the link staying, when the host package is `"private": true` or has
   no `publishConfig.registry`: it cannot be on GitHub Packages.
 - **A bump** is `pin <name> --tag <new tag>` on a package already pinned: the git URL and

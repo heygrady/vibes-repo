@@ -1,4 +1,4 @@
-# Dependency rules (`src/deps/`)
+# Dependency rules (`src/deps/`; the repo-level ones in repo-doctor's `src/deps/`)
 
 The lint for the toolchain skill's dependency policy (`references/dependencies.md`: packages
 own their deps and sources, the root holds tooling and members, locks are never stale). Every
@@ -6,8 +6,8 @@ rule is a **warning**: it shows what is off and never fails `yarn check`.
 
 | Rule | Module | Finds |
 | --- | --- | --- |
-| `dependency-level` | `level.ts` | uv: a root `[project].dependencies` entry that is not a member, or a root `[tool.uv.sources]` entry that is not `{ workspace = true }`, declared by one member or none. Yarn: a root `dependencies` entry (not the devDependencies, which hold the tooling) declared or imported by one workspace or none. Two or more users: a root source is the shared line, and passes. |
-| `lock-stale` | `locks.ts` | `uv lock --check --offline` fails, or `yarn install --immutable --mode=skip-build` with `YARN_ENABLE_NETWORK=0` fails. Runs only where the lock exists, and only when the whole repo (or `.`) is checked; a tool that is not installed is skipped. About 0.4 s together. When a stale uv lock sits beside a linked path source whose dependencies the lock does not record, the message starts "lock stale: linked package X changed" (the cause is outside this repo). |
+| `dependency-level` | repo-doctor `level.ts` | uv: a root `[project].dependencies` entry that is not a member, or a root `[tool.uv.sources]` entry that is not `{ workspace = true }`, declared by one member or none. Yarn: a root `dependencies` entry (not the devDependencies, which hold the tooling) declared or imported by one workspace or none. Two or more users: a root source is the shared line, and passes. |
+| `lock-stale` | repo-doctor `locks.ts` | `uv lock --check --offline` fails, or `yarn install --immutable --mode=skip-build` with `YARN_ENABLE_NETWORK=0` fails. Runs only where the lock exists, and only when the whole repo (or `.`) is checked; a tool that is not installed is skipped. About 0.4 s together. When a stale uv lock sits beside a linked path source whose dependencies the lock does not record, the message starts "lock stale: linked package X changed" (the cause is outside this repo). |
 | `dependency-undeclared` | `orphans.ts` | an import the workspace does not declare |
 | `dependency-unused` | `orphans.ts` | a declaration nothing in the workspace uses |
 
@@ -63,4 +63,8 @@ Orphans have false positives, so each repo lists its calibrated ones, with the r
 - A whole rule can still be turned off for some folders with an `off` entry (loose mode), and
   `baseline --init` records these warnings like any other.
 
-Tests: `tests/deps/` (temp repos; the lock checks with a fake runner, and once with real uv).
+The exceptions (`exceptions.ts`), declared names (`declared.ts`) and the TS import scan
+(`ts-imports.ts`, `files.ts`) are repo-doctor's too, since both layers read them.
+
+Tests: `tests/deps/` here for the orphans; repo-doctor's `tests/deps/` for the level, the
+exceptions and the lock checks (temp repos; a fake runner, and once with real uv).

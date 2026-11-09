@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runRegistry } from "../src/registry/index.ts";
 
 /** A valid vibes.json, which every fixture repo gets unless it says otherwise. */
 export const VIBES_JSON = JSON.stringify({
@@ -55,3 +56,46 @@ alpha = { workspace = true }
 [dependency-groups]
 dev = ["pytest>=8"]
 `;
+
+export const ALPHA_PYPROJECT = `[project]
+name = "alpha"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/alpha"]
+`;
+
+/** A repo whose one Python package is on policy. */
+export function healthyRepo(extra: Record<string, string> = {}): string {
+  return repo({
+    "package.json": ROOT_PACKAGE,
+    "pyproject.toml": ROOT_PYPROJECT,
+    "packages/alpha/pyproject.toml": ALPHA_PYPROJECT,
+    "packages/alpha/src/alpha/__init__.py": '"""alpha"""\n',
+    "packages/alpha/tests/test_alpha.py": "",
+    "packages/alpha/docs/alpha.md": "",
+    "packages/alpha/README.md": "# alpha\n",
+    ...extra,
+  });
+}
+
+/**
+ * A throwaway home folder with the given rc files (name -> contents, mode 600 unless given as
+ * `[text, mode]`); `onPolicy` first writes them as `repo-doctor registry --apply` would.
+ */
+export function home(files: Record<string, string | [string, number]>, onPolicy = false): string {
+  const dir = mkdtempSync(join(tmpdir(), "repo-doctor-home-"));
+  for (const [name, spec] of Object.entries(files)) {
+    const [text, mode] = typeof spec === "string" ? [spec, 0o600] : spec;
+    writeFileSync(join(dir, name), text);
+    chmodSync(join(dir, name), mode);
+  }
+  if (onPolicy) runRegistry(dir, true);
+  return dir;
+}

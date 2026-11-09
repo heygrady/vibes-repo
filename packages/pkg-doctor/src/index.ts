@@ -1,5 +1,5 @@
 export { checkWorkspaces } from "./check.ts";
-export { checkDependencies, DEPENDENCY_RULES, type DependencyException } from "./deps/index.ts";
+export { checkDependencies } from "./deps/index.ts";
 export {
   createWorkspace,
   isPackageKind,
@@ -9,10 +9,9 @@ export {
   type WorkspacePlan,
 } from "./create.ts";
 export type { PlannedFile } from "./templates/context.ts";
-export { formatFindings, type Finding } from "./finding.ts";
-export { type Layer, LAYERS, type RuleId } from "./layers.ts";
+export type { Finding } from "./finding.ts";
+export { type Layer, LAYERS, PACKAGE_RULES, type RuleId } from "./layers.ts";
 export { fixWorkspaces } from "./fix.ts";
-export { checkYarnrc } from "./rules/yarnrc.ts";
 export {
   BASELINE_FILE,
   baseline,
@@ -23,11 +22,4 @@ export {
   summaryLine,
 } from "./loose.ts";
 export { namePrefix } from "./names.ts";
-export {
-  checkDeno,
-  checkManifests,
-  checkNode,
-  checkPython,
-  checkRegistration,
-  coveredByGlob,
-} from "./rules/index.ts";
+export { checkDeno, checkNode, checkPython } from "./rules/index.ts";

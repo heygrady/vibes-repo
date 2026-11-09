@@ -53,30 +53,33 @@ export function yarnrcMissing(root: string): string[] {
   return missing;
 }
 
+/** `yml` with `glob` added to `npmPreapprovedPackages` (inline or block list), or the key added. */
+export function withPreapproval(yml: string, glob: string = GLOB): string {
+  const inline = PREAPPROVED.exec(yml)?.[1]?.trim() ?? "";
+  if (inline === "") {
+    if (/^npmPreapprovedPackages:/m.test(yml))
+      return yml.replace(/^npmPreapprovedPackages:[ \t]*\n/m, (m) => `${m}  - "${glob}"\n`);
+    return `${yml.trimEnd()}${yml.trim() ? "\n\n" : ""}npmPreapprovedPackages: ["${glob}"]\n`;
+  }
+  if (inline.startsWith("[") && inline.endsWith("]")) {
+    const items = inline.slice(1, -1).trim();
+    return yml.replace(
+      PREAPPROVED,
+      `npmPreapprovedPackages: [${items ? `${items}, ` : ""}"${glob}"]`,
+    );
+  }
+  throw new Error(
+    `.yarnrc.yml: cannot add ${glob} to npmPreapprovedPackages (${inline}): add it by hand`,
+  );
+}
+
 /** Write what `yarnrcMissing` asks for into `.yarnrc.yml`; returns one line per change. */
 export function fixYarnrc(root: string): string[] {
   const lines: string[] = [];
   if (!githubScopes(root).includes(OWN_SCOPE)) lines.push(addScope(root, OWN_SCOPE));
   const yml = readText(root, ".yarnrc.yml");
   if (!preapproved(yml)) {
-    const inline = PREAPPROVED.exec(yml)?.[1]?.trim() ?? "";
-    let next: string;
-    if (inline === "") {
-      if (/^npmPreapprovedPackages:/m.test(yml))
-        next = yml.replace(/^npmPreapprovedPackages:[ \t]*\n/m, (m) => `${m}  - "${GLOB}"\n`);
-      else
-        next = `${yml.trimEnd()}${yml.trim() ? "\n\n" : ""}npmPreapprovedPackages: ["${GLOB}"]\n`;
-    } else if (inline.startsWith("[") && inline.endsWith("]")) {
-      const items = inline.slice(1, -1).trim();
-      next = yml.replace(
-        PREAPPROVED,
-        `npmPreapprovedPackages: [${items ? `${items}, ` : ""}"${GLOB}"]`,
-      );
-    } else
-      throw new Error(
-        `.yarnrc.yml: cannot add ${GLOB} to npmPreapprovedPackages (${inline}): add it by hand`,
-      );
-    writeFileSync(join(root, ".yarnrc.yml"), next);
+    writeFileSync(join(root, ".yarnrc.yml"), withPreapproval(yml));
     lines.push(`.yarnrc.yml: npmPreapprovedPackages ${GLOB}`);
   }
   return lines;

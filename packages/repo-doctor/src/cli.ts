@@ -6,6 +6,11 @@ const NAME = "repo-doctor";
 
 /** The routes: one module per command, loaded only when it runs (cli-feature skill). */
 const commands = {
+  check: lazy(async () => (await import("./commands/check.ts")).default, {
+    name: "check",
+    description:
+      "The repo layer's findings alone, strict (no baseline: that is pkg-doctor check's); exit 1 on errors",
+  }),
   link: lazy(async () => (await import("./commands/link.ts")).default, {
     name: "link",
     description:
@@ -34,6 +39,16 @@ const commands = {
     description:
       "Read-only check of the repo's GitHub side; exit 1 when off. `gh secrets [owner/repo] [--apply]` sets CI secrets from the Keychain; `gh protect [owner/repo] [--apply]` makes the main-by-PR ruleset",
   }),
+  registry: lazy(async () => (await import("./commands/registry.ts")).default, {
+    name: "registry",
+    description:
+      "The machine's registry config, ~/.yarnrc.yml and ~/.npmrc from one policy: our scope, its token by name, the age gate; dry run unless --apply",
+  }),
+  storage: lazy(async () => (await import("./commands/storage.ts")).default, {
+    name: "storage",
+    description:
+      "Read-only storage doctor: assets under .local and .archive against asset.json and docs/storage.md; exit 1 when any is off policy (disk-upkeep skill)",
+  }),
   "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
     name: "new-repo",
     description:
@@ -41,8 +56,10 @@ const commands = {
   }),
 };
 
-/** The commands, for pkg-doctor's aliases (one release, then gone). */
-export const COMMANDS: readonly string[] = Object.keys(commands);
+/** The commands that moved from pkg-doctor, for its aliases (one release, then gone). `check` is its own in both; `registry` is new. */
+export const COMMANDS: readonly string[] = Object.keys(commands).filter(
+  (c) => c !== "check" && c !== "registry",
+);
 
 const entry = define({
   name: NAME,

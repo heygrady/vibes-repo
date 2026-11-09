@@ -53,16 +53,8 @@ function tierScripts(root: string, w: WorkspaceDir, pkg: PackageJson): Finding[]
   return out;
 }
 
-/** Internal dependencies that do not use `workspace:*` (manypkg's internal-mismatch). */
-export function internalMismatches(pkg: PackageJson, internal: ReadonlySet<string>): string[] {
-  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  return Object.entries(deps)
-    .filter(([name, range]) => internal.has(name) && !range.startsWith("workspace:"))
-    .map(([name]) => name);
-}
-
 /** A TS workspace: ESM, used from source through ./src/index.ts, with tests and a README. */
-export function checkNode(root: string, w: WorkspaceDir, internal: ReadonlySet<string>): Finding[] {
+export function checkNode(root: string, w: WorkspaceDir): Finding[] {
   if (!w.hasPackageJson || w.hasPyproject) return [];
   const pkg = JSON.parse(readText(root, `${w.dir}/package.json`)) as PackageJson;
   const out: Finding[] = [];
@@ -88,15 +80,6 @@ export function checkNode(root: string, w: WorkspaceDir, internal: ReadonlySet<s
     push("node-exports", 'exports "." should be "./src/index.ts" (used from source).', "warning");
   if (!isApp && !existsSync(join(root, w.dir, "src", "index.ts")))
     push("node-entry", "no src/index.ts entry file.", "warning");
-  for (const dep of internalMismatches(pkg, internal))
-    out.push({
-      rule: "node-internal-dep",
-      severity: "error",
-      path: w.dir,
-      message: `${dep} is a workspace: depend on it as "workspace:*".`,
-      fixable: true,
-      key: dep,
-    });
   const stray = strayTests(root, w.dir, false);
   // Deno's `*_test.ts` beside the code (a Deno member that gained a package.json): report them too.
   const deno = denoNamedTests(root, w.dir);

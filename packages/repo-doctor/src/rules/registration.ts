@@ -1,15 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
-import type { RuleId } from "../layers.ts";
-import {
-  readText,
-  requirementName,
-  section,
-  stringArray,
-  tableKeys,
-  type WorkspaceDir,
-} from "@heygrady/repo-doctor";
+import type { RepoRule } from "../finding.ts";
+import { requirementName, section, stringArray, tableKeys } from "../toml.ts";
+import { readText, type WorkspaceDir } from "../workspaces.ts";
 
 export function nodeGlobs(root: string): string[] {
   const pkg = JSON.parse(readText(root, "package.json") || "{}") as {
@@ -53,7 +47,7 @@ export function checkRegistration(root: string, dirs: readonly WorkspaceDir[]): 
   const findings: Finding[] = [];
   const globs = nodeGlobs(root);
   const uv = uvRegistration(root);
-  const add = (path: string, rule: RuleId, message: string, fixable = true): void => {
+  const add = (path: string, rule: RepoRule, message: string, fixable = true): void => {
     findings.push({ rule, severity: "error", path, message, fixable });
   };
   for (const w of dirs) {

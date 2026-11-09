@@ -1,52 +1,36 @@
-import { checkDependencies, type DependencyOptions } from "./deps/index.ts";
+import { checkDependencies } from "./deps/index.ts";
 import type { Finding } from "./finding.ts";
-import {
-  checkDeno,
-  checkFolderNames,
-  checkHooks,
-  checkLinks,
-  checkManifests,
-  checkNode,
-  checkPublish,
-  checkPython,
-  checkRegistration,
-  checkSkills,
-  checkVibesConfig,
-  checkYarnrc,
-} from "./rules/index.ts";
+import { checkDeno, checkNode, checkPublish, checkPython, checkSkills } from "./rules/index.ts";
 import { readVibesConfig } from "@heygrady/vibes-config";
-import { findWorkspaceDirs } from "@heygrady/repo-doctor";
+import { checkRepo, findWorkspaceDirs, type RepoCheckOptions } from "@heygrady/repo-doctor";
 
-/** Every finding for the repo at `root`, optionally narrowed to some workspace folders. */
+/**
+ * Every finding for the repo at `root`, optionally narrowed to some workspace folders: the repo
+ * layer's (repo-doctor's `checkRepo`), then the package layer's, workspace by workspace.
+ */
 export function checkWorkspaces(
   root: string,
   only: readonly string[] = [],
-  options: DependencyOptions = {},
+  options: RepoCheckOptions = {},
 ): Finding[] {
   const dirs = findWorkspaceDirs(root);
-  const internal = new Set(dirs.filter((d) => d.hasPackageJson && d.name).map((d) => d.name ?? ""));
   const vibes = readVibesConfig(root);
   const strategy = vibes.ok ? vibes.config.publish.strategy : undefined;
   const findings = [
-    ...checkManifests(dirs),
-    ...checkFolderNames(dirs),
-    ...checkRegistration(root, dirs),
+    // The root-level lock check only when the whole repo or the root is asked for.
+    ...checkRepo(root, {
+      ...options,
+      dirs,
+      locks: options.locks ?? (only.length === 0 || only.some((p) => p === ".")),
+    }),
     ...dirs.flatMap((w) => [
       ...checkPython(root, w),
       // A skills package is content: its own rule instead of the TS ones.
-      ...(w.kind === "skills" ? checkSkills(root, w) : checkNode(root, w, internal)),
+      ...(w.kind === "skills" ? checkSkills(root, w) : checkNode(root, w)),
       ...checkDeno(root, w),
       ...checkPublish(root, w, strategy),
     ]),
-    ...checkLinks(root),
-    ...checkVibesConfig(root),
-    ...checkHooks(root),
-    ...checkYarnrc(root),
-    // The root-level ones (level, locks) only when the whole repo or the root is asked for.
-    ...checkDependencies(root, dirs, {
-      ...options,
-      locks: options.locks ?? (only.length === 0 || only.some((p) => p === ".")),
-    }),
+    ...checkDependencies(root, dirs),
   ];
   const wanted = only.map((p) => p.replace(/\/+$/, ""));
   return wanted.length === 0 ? findings : findings.filter((f) => wanted.includes(f.path));

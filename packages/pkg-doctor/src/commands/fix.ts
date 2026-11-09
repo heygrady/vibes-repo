@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { define } from "gunshi";
-import { type Finding, formatFindings } from "../finding.ts";
+import { formatFindings } from "@heygrady/repo-doctor";
+import type { Finding } from "../finding.ts";
 import { fixWorkspaces } from "../fix.ts";
 import { looseCheck, RULES } from "../loose.ts";
 import { config, folders, refuseMissing } from "./folders.ts";

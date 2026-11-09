@@ -1,0 +1,78 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import {
+  checkLocks,
+  pyLevel,
+  readExceptions,
+  type Runner,
+  runOffline,
+  tsLevel,
+} from "./deps/index.ts";
+import type { Finding } from "./finding.ts";
+import { fixYarnrc } from "./links/yarnrc.ts";
+import { dropMembers, registerPython } from "./register.ts";
+import {
+  checkFolderNames,
+  checkHooks,
+  checkLinks,
+  checkManifests,
+  checkMembers,
+  checkRegistration,
+  checkVibesConfig,
+  checkYarnrc,
+  fixInternalDeps,
+} from "./rules/index.ts";
+import { findWorkspaceDirs, type WorkspaceDir } from "./workspaces.ts";
+
+export interface RepoCheckOptions {
+  /** Run the lock checks (default true); `false` for a caller that only edits manifests. */
+  readonly locks?: boolean;
+  readonly run?: Runner;
+  /** The workspaces, when the caller has read them already. */
+  readonly dirs?: readonly WorkspaceDir[];
+}
+
+/**
+ * The repo layer's findings for the repo at `root`: manifests and folder names, registration,
+ * membership, links, `vibes.json`, hooks, `.yarnrc.yml`, the dependency exceptions' shape,
+ * root dependency level and stale locks. pkg-doctor's check adds the package layer's.
+ */
+export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding[] {
+  const dirs = options.dirs ?? findWorkspaceDirs(root);
+  const { exceptions, problems } = readExceptions(root);
+  return [
+    ...checkManifests(dirs),
+    ...checkFolderNames(dirs),
+    ...checkRegistration(root, dirs),
+    ...checkMembers(root, dirs),
+    ...checkLinks(root),
+    ...checkVibesConfig(root),
+    ...checkHooks(root),
+    ...checkYarnrc(root),
+    ...problems,
+    ...pyLevel(root, dirs, exceptions),
+    ...tsLevel(root, dirs, exceptions),
+    ...(options.locks === false ? [] : checkLocks(root, options.run ?? runOffline)),
+  ];
+}
+
+/**
+ * Apply the repo layer's fixes for `findings` (already chosen by the caller; other rules are
+ * left to it): uv registration (member, root dependency and source as one), `workspace:*` for
+ * internal dependencies, and `.yarnrc.yml`'s scope. A uv member whose pyproject is gone is
+ * dropped instead.
+ */
+export function fixRepo(root: string, findings: readonly Finding<string>[]): void {
+  const dirs = findWorkspaceDirs(root);
+  const byDir = new Map(dirs.map((d) => [d.dir, d]));
+  const stale: string[] = [];
+  for (const f of findings) {
+    const w = byDir.get(f.path);
+    if (f.rule.startsWith("uv-")) {
+      if (!existsSync(join(root, f.path, "pyproject.toml"))) stale.push(f.path);
+      else if (w?.name) registerPython(root, f.path, w.name);
+    } else if (f.rule === "node-internal-dep") fixInternalDeps(root, f.path, dirs);
+    else if (f.rule === "yarn-github-scope") fixYarnrc(root);
+  }
+  dropMembers(root, stale);
+}

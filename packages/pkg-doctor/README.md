@@ -16,13 +16,16 @@ pkg-doctor new ts packages/y -d "what it owns"
 pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: cyclopts)
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
 pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli) and what each gets
-pkg-doctor storage               # the storage doctor, read-only: .local and .archive assets against records and docs/storage.md (--json)
 pkg-doctor skills --add agy-jobs # .agents/skills links into the skills package: core, plus optional ones
 ```
 
-The storage doctor: [docs/storage.md](docs/storage.md) (disk-upkeep skill). Skills packages: [docs/skills.md](docs/skills.md).
-`gh`, `new-repo`, `link`, `pin`, `unlink`, `links` and `rename` moved to repo-doctor
+Skills packages: [docs/skills.md](docs/skills.md).
+`gh`, `new-repo`, `link`, `pin`, `unlink`, `links`, `rename` and `storage` moved to repo-doctor
 (`yarn repo-doctor <command>`; its README); `pkg-doctor <command>` is an alias for one release.
+
+`check`, `fix` and `baseline` are the umbrella over both layers: the rules tagged `repo` below run
+in repo-doctor (`checkRepo`, `fixRepo`; `repo-doctor check` runs them alone), the `package` ones
+here, and the findings merge into one list and one baseline.
 
 | Rule                 | Layer   | Severity | Fixable | What                                                              |
 | -------------------- | ------- | -------- | ------- | ----------------------------------------------------------------- |
@@ -89,12 +92,14 @@ workspaces show a filled-in package of each kind.
 
 ## Layout
 
-- `src/check.ts`, `src/rules/`: one file per family of rules (`manifest`, `registration`,
-  `python`, `node`, `deno`); `src/loose.ts`: `off` and the baseline, on code-rules' primitives.
-- `src/storage/`: `pkg-doctor storage` (`asset.ts` the record, `table.ts` the tracked table, `check.ts` the walk and the findings).
-- `src/fix.ts`: the fixes (registration itself is repo-doctor's `register`); `src/create.ts`, `src/names.ts`: `new`, with one
+- `src/check.ts`: repo-doctor's `checkRepo`, then the package rules in `src/rules/` (`python`,
+  `node`, `deno`, `publish`, `skills`) and the orphans in `src/deps/`; `src/layers.ts` tags every
+  rule id by layer (the package list here, `REPO_RULES` from repo-doctor); `src/loose.ts`: `off`
+  and the baseline, on code-rules' primitives.
+- `src/fix.ts`: the package fixes (`node-esm`, `tests-layout`), after repo-doctor's `fixRepo`
+  for the repo ones; `src/create.ts`, `src/names.ts`: `new`, with one
   module per kind in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`; `context.ts` shared).
 - `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
-- Finding workspace folders, just enough TOML, registration, links to other repos, skill links
-  and `.yarnrc.yml` fixes come from `@heygrady/repo-doctor` (the repo layer this package builds
-  on); `src/cli.ts` hands the moved commands to it.
+- Finding workspace folders, just enough TOML, registration, the repo rules, the `Finding` shape
+  and its format, links to other repos and skill links come from `@heygrady/repo-doctor` (the
+  repo layer this package builds on); `src/cli.ts` hands the moved commands to it.

@@ -8,13 +8,16 @@ every row is ok, 1 when any is `warn`. Mode is `github` when `vibes.json` `publi
 else `backup`.
 
 Nothing is changed: a warning carries the command that would fix it, for the owner to run or
-approve. Secrets are listed by name; no token or value is read or printed.
+approve. Secrets are listed by name; no token or value is read or printed. The two machine rows read
+`~/.yarnrc.yml` and `~/.npmrc` as files and print only file, line and key.
 
 ## Design goals (the tests check these)
 
 - **Every call goes through one injectable `Runner`** (`runner.ts`): `gh` and `yarn` only. The
   tests hand in recorded responses (`tests/gh/recorded.ts`); an unrecorded call fails, so no test
   touches the network.
+- **The machine rows read files under a `home` it is handed** (the real one from the command),
+  so the tests use a temp home on policy and never read the person's own.
 - **An unreadable API is a warning, not a crash**: a token without admin cannot list rulesets or
   secrets, and says so.
 
@@ -24,6 +27,8 @@ approve. Secrets are listed by name; no token or value is read or printed.
 | --- | --- | --- |
 | `gh auth` | logged in; the token has `repo`, and `workflow` if the repo has workflows | both |
 | `registry token` | `yarn npm whoami --scope <owner>` works (Yarn's classic token, not gh's) | `publish.strategy` is `registry` |
+| `home secrets` | `~/.yarnrc.yml` and `~/.npmrc` name their tokens (`${NAME}`); none holds one literally or is world-readable while it does ([registry.md](registry.md)) | both |
+| `registry config` | the two files agree on our scope's route, the token's source, the age gate and the exemption (`repo-doctor registry --apply` writes both) | both |
 | `repo settings` | visibility matches `vibes.json`; merge commits only and delete-on-merge | the merge rules in GitHub mode |
 | `main ruleset` | active rulesets on `main` forbid deletion and force push (the PR rule comes from `gh protect`) | both |
 | `required checks` | no `required_status_checks` rule on `main` (off policy: it blocks the version PR, whose CI never runs) | both |

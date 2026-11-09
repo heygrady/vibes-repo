@@ -32,8 +32,7 @@ describe("pkg-doctor", () => {
   it("lists its commands with --help", async () => {
     const { code, out } = await run("--help");
     expect(code).toBe(0);
-    for (const name of ["check", "fix", "baseline", "new", "skills", "storage"])
-      expect(out).toContain(name);
+    for (const name of ["check", "fix", "baseline", "new", "skills"]) expect(out).toContain(name);
   });
 
   it("prints the package version with --version", async () => {
@@ -69,7 +68,7 @@ describe("pkg-doctor", () => {
     const help = await run("gh", "--help");
     expect(help).toMatchObject({ code: 0, err: "moved: yarn repo-doctor gh" });
     expect(help.out).toContain("--apply");
-    for (const name of ["new-repo", "link", "pin", "unlink", "links", "rename"])
+    for (const name of ["new-repo", "link", "pin", "unlink", "links", "rename", "storage"])
       expect((await run("--help")).out).toContain(`moved: yarn repo-doctor ${name}`);
     const usage = await run("pin");
     expect(usage.code).toBe(2);
