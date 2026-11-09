@@ -26,7 +26,7 @@ function filesMatching(root: string, dir: string, name: RegExp): string[] {
 }
 
 /**
- * The slow and e2e tiers fan out to the packages that declare them (test-tiers skill), so tests
+ * The slow and e2e tiers fan out to the packages that declare them (test-doctor skill), so tests
  * of either kind with no script to run them never run.
  */
 function tierScripts(root: string, w: WorkspaceDir, pkg: PackageJson): Finding[] {
@@ -38,7 +38,7 @@ function tierScripts(root: string, w: WorkspaceDir, pkg: PackageJson): Finding[]
       rule: "slow-script",
       severity: "warning",
       path: w.dir,
-      message: `${slow.length} *.slow.test.ts file(s) and no "test:slow" script, so they never run: add "test:slow": "SLOW_TESTS=1 vp test run --root ../.. ${w.dir}/" (or make them fast; test-tiers skill).`,
+      message: `${slow.length} *.slow.test.ts file(s) and no "test:slow" script, so they never run: add "test:slow": "SLOW_TESTS=1 vp test run --root ../.. ${w.dir}/" (or make them fast; test-doctor skill).`,
       fixable: false,
     });
   const e2e = filesMatching(root, `${w.dir}/e2e`, /\.(spec|test)\.[cm]?[jt]sx?$/);
@@ -47,7 +47,7 @@ function tierScripts(root: string, w: WorkspaceDir, pkg: PackageJson): Finding[]
       rule: "e2e-script",
       severity: "warning",
       path: w.dir,
-      message: `${e2e.length} e2e test file(s) in e2e/ and no "test:e2e" script, so they never run: add "test:e2e": "playwright test" (test-tiers skill).`,
+      message: `${e2e.length} e2e test file(s) in e2e/ and no "test:e2e" script, so they never run: add "test:e2e": "playwright test" (test-doctor skill).`,
       fixable: false,
     });
   return out;
