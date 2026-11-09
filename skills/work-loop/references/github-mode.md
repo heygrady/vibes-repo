@@ -118,6 +118,13 @@ once, never offered to the owner as a question. Red CI or a known snag holds it:
 the PR and fix it. If the merge step itself is blocked by a permission prompt, say so in one line
 with the command and stop.
 
+**The main session runs the merge; delegates take everything before it.** In Claude Code's auto
+mode (one harness; others may differ) an action is judged against the conversation it runs in, so
+a subagent cannot inherit the owner's approval, and `yarn vibes-flow ceremony` (it merges the PR)
+is denied to a delegate even with an allow rule. Delegate board upkeep, the commit pass and the
+checks; run the ceremony yourself, in the conversation that holds the owner's go. An allow rule
+for the command helps outside auto mode.
+
 CI that fails because of something outside the repo (a missing secret) is documented in the PR
 and the ticket and does not block holding agents longer than the ceremony.
 
