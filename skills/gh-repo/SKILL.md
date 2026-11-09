@@ -17,16 +17,23 @@ it on the owner's word.
 Read-only. Run it when anything GitHub-side fails, and when a repo is set up or adopted:
 
 ```sh
-yarn pkg-doctor gh          # a table: each row ok, or what is off and the fix to propose
-yarn pkg-doctor gh --json   # for programs; --repo owner/name from outside a clone
-yarn pkg-doctor gh secrets [owner/repo] [--apply]   # the Keychain secrets bin (below)
-yarn pkg-doctor gh protect [owner/repo] [--apply]   # the "main by PR only" ruleset (below)
+yarn repo-doctor gh          # a table: each row ok, or what is off and the fix to propose
+yarn repo-doctor gh --json   # for programs; --repo owner/name from outside a clone
+yarn repo-doctor gh secrets [owner/repo] [--apply]   # the Keychain secrets bin (below)
+yarn repo-doctor gh protect [owner/repo] [--apply]   # the "main by PR only" ruleset (below)
+yarn repo-doctor registry [--apply]   # this machine's ~/.yarnrc.yml and ~/.npmrc (below)
 ```
+
+`gh` moved from pkg-doctor to repo-doctor: until the repo adds `@heygrady/repo-doctor` as a
+devDependency, `yarn pkg-doctor gh ...` runs the same command after a `moved:` line. `registry` is
+new, with no alias; it writes the machine's files, so run it from any repo that has repo-doctor
+(vibes-repo does).
 
 It checks gh auth and scopes, the registry token, merge settings, the `main` rulesets (a required
 status check is off policy), Actions permissions, every secret the
-workflows and `dependabot.yml` read, collaborators and packages; exit 1 when anything is off. The
-raw commands below are the fallback, and what each row runs. `R=heygrady/<repo>`.
+workflows and `dependabot.yml` read, collaborators and packages, and this machine's rc files
+(`home secrets`: no token held literally; `registry config`: the two files agree); exit 1 when
+anything is off. The raw commands below are the fallback, and what each row runs. `R=heygrady/<repo>`.
 
 ```sh
 gh auth status                                           # who, and the OAuth token's scopes
@@ -61,7 +68,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
   `url.<base>.insteadOf` rewrite that puts a fine-grained token (`contents: read` on the host
   repos) in the https URL, set in the job from a secret, plus the registry token above for TS.
   The token must reach every host repo the git sources pin, or `uv sync` gets a 403 (e.g. tecmo
-  pinning a football-scans package); `pkg-doctor gh secrets` names them.
+  pinning a football-scans package); `repo-doctor gh secrets` names them.
 - `gh auth refresh -s <scope>` adds scopes to gh's own token only. It never fixes an npm 403.
 - Tokens are the owner's. Never write one into a repo file, a ticket, a log or a PR.
 
@@ -101,7 +108,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 | Setting | GitHub mode | Backup only |
 | --- | --- | --- |
 | Merge methods | merge commits only; delete branch on merge | defaults are fine |
-| `main` ruleset | **"main by PR only" in every repo, standard** (`pkg-doctor gh protect --apply`): target the default branch (`~DEFAULT_BRANCH`), no deletion, no force push, a PR with 0 approvals, **no bypass actors**, no required status checks (a required check blocks the version PR, whose CI never runs). Never bypass it, never `--admin` | same: backup-only repos on GitHub get it too |
+| `main` ruleset | **"main by PR only" in every repo, standard** (`repo-doctor gh protect --apply`): target the default branch (`~DEFAULT_BRANCH`), no deletion, no force push, a PR with 0 approvals, **no bypass actors**, no required status checks (a required check blocks the version PR, whose CI never runs). Never bypass it, never `--admin` | same: backup-only repos on GitHub get it too |
 | Actions | default token `read`; allow Actions to create PRs (the changesets action opens one) | only if the repo has workflows |
 | Secrets | only what CI needs, named for their use | none |
 
@@ -138,22 +145,23 @@ service `vibes-local`, account = the variable's name; never a line in a dotfile.
 `security add-generic-password -U -s vibes-local -a NAME -w` (it prompts, so the value is never in
 argv), export it from `~/.zprofile` (agents run `zsh -lc`, which never reads `~/.zshrc`), and let
 the rc files name it: `npmAuthToken: "${GITHUB_PACKAGES_TOKEN:-}"` in `~/.yarnrc.yml`,
-`_authToken=${GITHUB_PACKAGES_TOKEN}` in `~/.npmrc`. `vibes-ci` holds what the owner pushes to
+`_authToken=${GITHUB_PACKAGES_TOKEN}` in `~/.npmrc`; `yarn repo-doctor registry --apply` writes both
+from one policy (route, token, age gate). `vibes-ci` holds what the owner pushes to
 repos (next section). The items are per machine: they do not sync through iCloud. Moving a
 literal, Linux, headless hosts, what is out of scope: [references/local-secrets.md](references/local-secrets.md).
 
 ## Repo secrets come from the Keychain
 
 The standard (owner, 2026-11-08): the owner files each CI token once in the login Keychain
-(`security add-generic-password -U -s vibes-ci -a NAME -w`) and `yarn pkg-doctor gh secrets`
+(`security add-generic-password -U -s vibes-ci -a NAME -w`) and `yarn repo-doctor gh secrets`
 lists what the repo needs (the `secrets.NAME` in its workflows) against the Keychain and the
 repo; `--apply` pipes each into `gh secret set` on stdin. Never paste a secret in the GitHub UI
 and never put a value in a command line. The first `--apply` per repo is the owner's go-ahead.
-See pkg-doctor `docs/gh.md`.
+See repo-doctor `docs/gh.md`.
 
-## Protecting `main` (`pkg-doctor gh protect`)
+## Protecting `main` (`repo-doctor gh protect`)
 
-Owner, 2026-11-08: feature-branch ceremony is the baseline for every repo. `yarn pkg-doctor gh
+Owner, 2026-11-08: feature-branch ceremony is the baseline for every repo. `yarn repo-doctor gh
 protect [owner/repo]` is a dry run that says whether the "main by PR only" ruleset exists or
 differs; `--apply` creates it (POST), or updates a same-named one (PUT), never a duplicate. Run it
-for every new GitHub repo, and once per existing one. Details: pkg-doctor `docs/gh.md`.
+for every new GitHub repo, and once per existing one. Details: repo-doctor `docs/gh.md`.

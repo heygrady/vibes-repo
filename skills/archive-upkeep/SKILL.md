@@ -48,7 +48,8 @@ hold and when it goes differs, while the record, lease and doctor procedure are 
 3. **Clean up** (old bloat): a folder with no reader, superseded by a verified newer one, or
    a duplicate. Prove it by content (grep readers, compare with the successor), log the row in a
    burndown, then delete. Pre-policy folders get tagged first; the doctor decides.
-4. **Run the doctor** (`yarn pkg-doctor storage`) after any change here.
+4. **Run the doctor** (`yarn repo-doctor storage`) after any change here. A repo without
+   `@heygrady/repo-doctor` yet runs `yarn pkg-doctor storage`, the same command.
 
 The repo keeps `.archive/AGENTS.md` (from the tracked `docs/storage.md`; `.archive` is
 gitignored): one line per top-level folder with its designation and policy, noting that symlinks

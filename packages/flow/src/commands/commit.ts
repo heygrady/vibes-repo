@@ -3,6 +3,7 @@ import { define } from "gunshi";
 import { usage } from "../errors.ts";
 import { RefusalError } from "../errors.ts";
 import { messageProblems, withMessages } from "../features/commit/messages.ts";
+import { planStreams } from "../features/commit/plan-output.ts";
 import { applyPlan, type CommitPlan, makePlan } from "../features/commit/plan.ts";
 import { run } from "./run.ts";
 
@@ -45,12 +46,9 @@ export default define({
       if (Boolean(values.plan) === Boolean(values.apply))
         throw usage("give exactly one of --plan or --apply <plan.json>");
       if (values.plan) {
-        const plan = makePlan(root);
-        if (plan.slow?.length)
-          console.error(
-            `warning: ${plan.slow.length} test(s) over a second (plan "slow"): ${plan.slow.join("; ")}`,
-          );
-        return console.log(JSON.stringify(plan, null, 2));
+        const { stdout, stderr } = planStreams(makePlan(root));
+        for (const line of stderr) console.error(line);
+        return console.log(stdout);
       }
       let plan: CommitPlan;
       try {

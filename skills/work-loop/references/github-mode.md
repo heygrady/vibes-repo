@@ -72,7 +72,9 @@ work-loop step 1a), merged to `main` locally with `--no-ff` at its release cerem
   `- BRANCH OPEN: <branch>, <what>, HH:MM; agents commit here, release ceremony announced before merge.`
   so other agents see where they are committing; the ceremony adds its own and done lines.
 - **Tickets and notes ride on the branch.** `main` lagging is fine.
-- **Cross-repo links stay in use** while developing (`pkg-doctor link`, cross-repo skill); a
+- **Cross-repo links stay in use** while developing (`repo-doctor link`, cross-repo skill; the
+  links verbs and `gh` moved from pkg-doctor, and `yarn pkg-doctor <command>` runs them until the
+  repo adds `@heygrady/repo-doctor`); a
   `cross-repo-link` warning is only the reminder to pin before the merge. Since GitHub is the
   registry for both languages (GitHub Packages for TS, `<folder>@<version>` git tags for
   Python), a fresh clone or worktree resolves to the pinned published versions by default and
@@ -99,7 +101,7 @@ starts it. It is a repo job:
    edits on the branch until the done line. A quick fix to something the ceremony itself needs
    goes to the ceremony's agent as a ticket line.
 2. **Board upkeep**, then a **commit pass** (the whole tree, everyone's changes).
-3. **Pin** every cross-repo link: `yarn pkg-doctor links`, then `yarn pkg-doctor pin <name>` for
+3. **Pin** every cross-repo link: `yarn repo-doctor links`, then `yarn repo-doctor pin <name>` for
    each, commit as `chore(repo): pin <name>`. `main` never holds a link; `vibes-publish release`
    refuses a PR branch that does (e.g. football-scans' ticket
    `261108-release-branch-ci-publishing`, "Links to other repos").
@@ -114,7 +116,7 @@ starts it. It is a repo job:
 7. **Recycle.** The tree is on the new `main`. The ceremony agent logs
    `- RELEASE CEREMONY done: <branch> -> main (<tags>)`, and the next feature branch is opened
    from `main` (`git switch -c <type>/<slug>`) by whoever has the next change; **re-link** what
-   is hot (`pkg-doctor link`). Agents holding resume on it.
+   is hot (`repo-doctor link`). Agents holding resume on it.
 
 **Merge without asking.** Owner, 2026-11-08: "do not pause merges like that. Trust the system.
 Merging is ok. If you are expecting a review or have some snags and red flags to report, then you
@@ -227,5 +229,5 @@ stock-vibes' `docs/accounts.md`). The usual set:
   changesets action around `vibes-publish` (vibes-repo `packages/publish/docs/release.md`).
 - `.github/pull_request_template.md` with the handoff's sections.
 - The "main by PR only" ruleset (no deletion, no force push, PR required with 0 approvals, no
-  bypass actors, no required status checks): `yarn pkg-doctor gh protect` then `--apply`, standard
+  bypass actors, no required status checks): `yarn repo-doctor gh protect` then `--apply`, standard
   for every GitHub repo. Never bypass it and never merge with `--admin` (gh-repo skill).

@@ -10,7 +10,7 @@ New repos start from **text-geometry** (`~/projects/_fun/text-geometry`), the re
 vibes-repo owns (owner, 2026-11-06: "You own text-geometry as your repo template"), and are on
 the standard from their first commit. The `repo-create` skill
 ([skills/repo-create/SKILL.md](../skills/repo-create/SKILL.md)) has the command
-(`yarn pkg-doctor new-repo`) and the steps after it, ending with a Customers row below.
+(`yarn repo-doctor new-repo`) and the steps after it, ending with a Customers row below.
 
 ## Adopting an existing repo
 
@@ -37,3 +37,4 @@ collaborators waits until vibes-package has a remote, since they cannot resolve 
 | `~/projects/_fun/text-geometry`    | 2026-11-06 | hot branch `main`; no remote     | the repo template; first practice publish   |
 | `~/projects/stock-vibes`            | 2026-11-07 | GitHub mode (two humans); branch `chore/vibes-adoption` | first collaborator repo; tools are published, so it merges on the owner's word and the ruleset |
 | `~/projects/vibes-package`          | 2026-11-08 | hot branch `main`; no remote     | package policy and tools; takes over pkg-doctor and the package skills |
+| `~/projects/_fun/sklearn-emeans`    | 2026-11-09 | hot branch `main`; no remote     | bootstrapped from text-geometry             |

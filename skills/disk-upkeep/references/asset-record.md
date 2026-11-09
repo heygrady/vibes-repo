@@ -100,7 +100,7 @@ A folder matched by neither a record nor a row is **undesignated**, which is a v
 
 ## The storage doctor
 
-`yarn pkg-doctor storage` (`--json`): lists the assets under `.local/` and the archive's top
+`yarn repo-doctor storage` (`--json`): lists the assets under `.local/` and the archive's top
 level against the records and the table. Read-only, quick (it measures only budgeted paths), and
 it skips an unmounted archive. It reports undesignated assets, bad records, checkouts whose
 record is not verified, checkouts and scratch with no lease, expired leases and assets over

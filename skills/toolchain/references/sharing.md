@@ -1,8 +1,8 @@
 # Sharing across repos
 
 The mechanics. When to link and when to publish, tickets and handoffs: the `cross-repo` skill.
-`pkg-doctor link`, `pin` (or `unlink`) and `links` do the edits below for both languages
-(pkg-doctor `docs/links.md`); this page is what they write, and why. Skills and standards are
+`repo-doctor link`, `pin` (or `unlink`) and `links` do the edits below for both languages
+(repo-doctor `docs/links.md`; until the repo adds `@heygrady/repo-doctor`, `yarn pkg-doctor <command>` runs the same command); this page is what they write, and why. Skills and standards are
 symlinks to vibes-repo (repo-create `references/adopting.md`). The examples below use
 vibes-model's `rig-core`, the first package shared both ways.
 
@@ -27,12 +27,12 @@ npmPreapprovedPackages: ["@heygrady/*"]
 ```
 
 - **`npmPreapprovedPackages`** exempts our fresh versions from Yarn's age gate; without it a first
-  pin is refused as quarantined (`pkg-doctor` rule `yarn-github-scope`; cross-repo skill, Pinning traps).
+  pin is refused as quarantined (the repo rule `yarn-github-scope`, which `yarn pkg-doctor` runs; cross-repo skill, Pinning traps).
 - **The scope is the GitHub account or org that owns the package**: GitHub Packages names npm
   packages `@<owner>/<name>`. The owner's repos use `@heygrady`; an org's repos use the org
   (e.g. neat-js publishes `@neat-evolution/*`; a consumer adds a block for each scope it takes).
   A workspace named for its repo (e.g. `@text-geometry/x`) cannot be
-  published as it is: `pkg-doctor rename <folder>` makes it `@heygrady/<repo>-<folder>` when it
+  published as it is: `repo-doctor rename <folder>` makes it `@heygrady/<repo>-<folder>` when it
   first gets a consumer in another repo (the name rule: cross-repo skill).
 - **Auth is the owner's, at user level**, never in a repo file. `~/.yarnrc.yml`:
 
@@ -154,11 +154,11 @@ then `uv lock` and `uv sync --inexact`. Undo it by putting the git line back, th
 
 A private index instead of tags (future, not yet set up) is `pin --backend index`: a named
 `[[tool.uv.index]]` with `explicit = true`, `<name> = { index = "<index>" }` and a version
-range (pkg-doctor `docs/links.md`); publishing is then `uv publish --index <name>`, the token
+range (repo-doctor `docs/links.md`); publishing is then `uv publish --index <name>`, the token
 from the environment.
 
 ## Seeing the links
 
-`pkg-doctor links` lists what the repo takes from other repos, linked and pinned, both
+`repo-doctor links` lists what the repo takes from other repos, linked and pinned, both
 languages; `pkg-doctor` (check) warns `cross-repo-link` once per linked package. It never fails
 the check; links into vibes-repo, where the standard's tools come from, are not listed.

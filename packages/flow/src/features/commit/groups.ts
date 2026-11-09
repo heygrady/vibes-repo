@@ -39,26 +39,45 @@ const isDoc = (p: string) => p.endsWith(".md") || p.startsWith(".devnotes/");
 /** Group changed files by package, `.devnotes/`, kept changesets, skills and the root. */
 export function groupChanges(root: string, changes: readonly Change[]): Group[] {
   const dirs = findWorkspaceDirs(root).map((d) => d.dir);
+  // On a case-insensitive checkout the old name of a case-only rename is an alias of the new one.
+  const ignoreCase = tryGit(root, ["config", "--get", "core.ignorecase"]) === "true";
+  return groupPaths(changes, dirs, ignoreCase);
+}
+
+/**
+ * The pure grouping. Each path is listed once, in the group that owns it: a rename's new path in
+ * the destination's group and its old path in the group it was deleted from, so a rename across
+ * packages is split between the two (a deletion belongs to the folder it left).
+ */
+export function groupPaths(
+  changes: readonly Change[],
+  dirs: readonly string[],
+  ignoreCase: boolean,
+): Group[] {
   const byId = new Map<
     string,
     { scope: string; paths: string[]; docsOnly: boolean; changeset: boolean }
   >();
-  // On a case-insensitive checkout the old name of a case-only rename is an alias of the new one.
-  const ignoreCase = tryGit(root, ["config", "--get", "core.ignorecase"]) === "true";
-  for (const c of changes) {
-    const from =
-      c.from && ignoreCase && c.from.toLowerCase() === c.path.toLowerCase() ? undefined : c.from;
-    const { id, scope } = scopeOf(c.path, dirs);
+  const claimed = new Set<string>();
+  const add = (path: string, docsOnly: boolean) => {
+    if (claimed.has(path)) return;
+    claimed.add(path);
+    const { id, scope } = scopeOf(path, dirs);
     const group = byId.get(id) ?? {
       scope,
       paths: [],
       docsOnly: true,
       changeset: id.startsWith("changeset:"),
     };
-    for (const p of from ? [c.path, from] : [c.path])
-      if (!group.paths.includes(p)) group.paths.push(p);
-    group.docsOnly &&= isDoc(c.path) && (from === undefined || isDoc(from));
+    group.paths.push(path);
+    group.docsOnly &&= docsOnly;
     byId.set(id, group);
+  };
+  for (const c of changes) {
+    const from =
+      c.from && ignoreCase && c.from.toLowerCase() === c.path.toLowerCase() ? undefined : c.from;
+    add(c.path, isDoc(c.path));
+    if (from) add(from, isDoc(from));
   }
   // Lockfiles ride with the change that caused them; with no better home they stay in `repo`.
   const rank = (id: string) =>

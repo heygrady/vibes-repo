@@ -33,7 +33,7 @@ already runs.
 2. `yarn pkg-doctor skills`. It also repairs the old absolute links.
 3. Commit `.agents/skills` and the manifests.
 
-After that, use `pkg-doctor pin --latest` to bump, and `pkg-doctor link ~/projects/vibes-repo/skills`
+After that, use `repo-doctor pin --latest` to bump, and `repo-doctor link ~/projects/vibes-repo/skills`
 to co-develop.
 
 Tests: `tests/skills/link.test.ts` (the catalog, the links, the after-pin step and the status

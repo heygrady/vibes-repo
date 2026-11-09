@@ -37,5 +37,5 @@ implements (`AssetBackend`, `Retention`, `plan_prune`; versioned datasets, weigh
 the local, archive and remote tiers). The template's tests render it into a healthy repo and assert
 the tree, the interface names and that it is on policy; the generated package's own tests are
 fast and need no model or data. The `rig-core` source is a path link while repos link
-(cross-repo skill); `pkg-doctor pin rig-core` switches it. In vibes-model itself, change it to
+(cross-repo skill); `repo-doctor pin rig-core` switches it. In vibes-model itself, change it to
 `{ workspace = true }`.

@@ -11,5 +11,5 @@ schema is pkg-doctor's; this reads what commands need.
 - `detect_env`, `decide`, `guard`: the same rules and messages as the TS helper.
 
 Docs: [docs/no-op.md](docs/no-op.md). Consumers link it with a uv editable path source
-(`pkg-doctor link ~/projects/vibes-repo/packages/vibes-config-py`): vibes-repo has no remote,
+(`repo-doctor link ~/projects/vibes-repo/packages/vibes-config-py`): vibes-repo has no remote,
 so there is no portable pin yet (cross-repo skill).

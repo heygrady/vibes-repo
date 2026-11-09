@@ -37,7 +37,7 @@ signal that would tip it), or keep.
 
 ## How the split runs
 
-1. **The new repo** from the template: `pkg-doctor new-repo` (the `repo-create` skill), with its
+1. **The new repo** from the template: `repo-doctor new-repo` (the `repo-create` skill), with its
    own tracks for the domain.
 2. **A handover ticket in each repo.** The new repo holds the migration plan as tickets, one per
    move, in order; the old repo holds one pointer ticket naming them and its own part (wait for

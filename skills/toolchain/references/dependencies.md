@@ -14,7 +14,7 @@ the scripts a package provides: [commands.md](commands.md), The package contract
 | --- | --- |
 | What its code imports at runtime: `dependencies`, `[project].dependencies` | Vite+ (`vite-plus`), `typescript` and `@types/node` for the root `vp`, and `vite.config.ts` |
 | Its own TS dev deps (a test helper, `@playwright/test`), and `vite-plus` and `typescript` when it has its own scripts (Yarn exposes only a workspace's own bins) | The Python dev group: ruff, ty, pytest, and **every test-only Python dependency** (below) |
-| Its own `[tool.uv.sources]`: path, git and index sources, cross-repo links (`pkg-doctor link` and `uv add --package <m> --editable <path>` write them here) | Workspace registration: Yarn's `workspaces` globs; uv's `members`, a `{ workspace = true }` source each, and a root dependency each when the root has a `[project]` |
+| Its own `[tool.uv.sources]`: path, git and index sources, cross-repo links (`repo-doctor link` and `uv add --package <m> --editable <path>` write them here) | Workspace registration: Yarn's `workspaces` globs; uv's `members`, a `{ workspace = true }` source each, and a root dependency each when the root has a `[project]` |
 | Scripts for what the root cannot run (`build`, `dev`, `check`, `test:slow`, `test:e2e`) | The root scripts (the command contract) and the bins of workspace CLIs (`"<cli>": "workspace:*"` devDependencies) |
 | | Shared tool settings (ruff, pytest, ty), and what the tools read only at the root: Yarn `resolutions` and `catalog`, uv `constraint-dependencies`, `override-dependencies` and `[[tool.uv.index]]` |
 | | A source two or more members share: one root line for all of them |
@@ -62,7 +62,7 @@ One contract, written once, in each tool's words:
 - **The change that edits a manifest updates its lock**, in the same commit: `yarn` after a
   `package.json` change, `uv lock` after a `pyproject.toml` change, online if it must
   (`uv lock --offline` resolves only what the cache holds; a new package needs the network).
-- Tools that edit manifests run the lock themselves: `pkg-doctor link` (`uv lock`, then
+- Tools that edit manifests run the lock themselves: `repo-doctor link` (`uv lock`, then
   `uv sync --inexact`), `pin` (`uv lock --upgrade-package`), `fix` after a uv registration
   (`uv lock`; `--no-sync` prints it instead).
 - **Checking is offline and quick**: a current `uv.lock` passes `uv lock --check --offline` in

@@ -34,11 +34,14 @@ collaborator on any machine, and dangle harmlessly until `yarn` installs the pac
 already runs it). A repo that keeps ADRs also adds the optional `record-decision`
 (`yarn pkg-doctor skills --add record-decision`).
 
-- **Latest:** `yarn pkg-doctor pin --latest` bumps the package (and re-links); `links` says when a
+- **Latest:** `yarn repo-doctor pin --latest` bumps the package (and re-links); `links` says when a
   pin is behind. A change to a skill reaches a customer when it bumps, not before.
-- **Co-developing a skill:** `yarn pkg-doctor link ~/projects/vibes-repo/skills` points the same
+- **Co-developing a skill:** `yarn repo-doctor link ~/projects/vibes-repo/skills` points the same
   links at the live checkout (a `portal:`, so off `main` in GitHub mode); `pin` puts the published
-  version back. Details: pkg-doctor `docs/skills.md`.
+  version back. Details: repo-doctor `docs/skills.md`.
+- These moved from pkg-doctor to repo-doctor (1a links both). A repo that has only pkg-doctor runs
+  `yarn pkg-doctor pin` (and `link`, `links`, `gh`, `storage`) the same way until it adds
+  `@heygrady/repo-doctor`.
 
 ## 1a. Link the packages
 
@@ -65,7 +68,7 @@ had other hooks (`vp config --hooks`, husky) drops their install script first, o
 **A repo in GitHub mode** (collaborators, CI) cannot keep these links on `main`: a runner and a
 collaborator without the clone cannot resolve them (cross-repo skill). It adopts on a branch,
 and the branch merges once vibes-repo's tools are published to GitHub Packages and pinned
-(`yarn pkg-doctor pin <name>`); each collaborator needs access to vibes-repo (write, on a
+(`yarn repo-doctor pin <name>`); each collaborator needs access to vibes-repo (write, on a
 user-owned repo: `gh-repo` skill) and a `read:packages` token (work-loop
 `references/github-mode.md`, Access for collaborators). Then write the root `vibes.json` (toolchain
 skill, `references/vibes-config.md`). Python packages, when one is shared, use a uv path source
@@ -85,10 +88,10 @@ these in one pass; each has its home in the skills:
   release ceremony);
 - `vibes-hooks.json` `protectedBranches` and the pre-push hook (`yarn vibes-hooks install`);
 - CI (toolchain `references/commands.md`, The CI contract) and the `main` ruleset
-  (`pkg-doctor gh protect`, `gh-repo` skill);
+  (`repo-doctor gh protect`, `gh-repo` skill);
 - `.yarnrc.yml` with the `npmScopes.heygrady` block and `npmPreapprovedPackages: ["@heygrady/*"]`
   before the first pin (cross-repo skill, Pinning traps);
-- `docs/storage.md`, since `pkg-doctor storage` errors without it (`disk-upkeep` skill).
+- `docs/storage.md`, since `repo-doctor storage` errors without it (`disk-upkeep` skill).
 
 Versions (opt in): copy `.changeset/config.json` and `.changeset/README.md` from vibes-repo,
 then `yarn vibes-publish changeset` once to write the changesets for the commits so far. From

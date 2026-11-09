@@ -12,7 +12,7 @@ Where data lives in a repo, and the rules that keep what cannot be rebuilt safe.
 
 Every asset needs a record (`asset.json` or a row in `docs/storage.md`: designation, system of
 record, lease; `disk-upkeep`, `local-upkeep`, `archive-upkeep` skills), checked by
-`yarn pkg-doctor storage`.
+`yarn repo-doctor storage` (`yarn pkg-doctor storage` until the repo adds `@heygrady/repo-doctor`).
 Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not committed.
 Three rules keep data that cannot be rebuilt safe:
 

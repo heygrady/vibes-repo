@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.8.2 (2026-11-09)
+
+### Fixes
+
+- fix(flow): commit --plan stdout is the plan; each path in one group (0fecfa7)
+
 ## 0.8.1 (2026-11-09)
 
 ### Notes
