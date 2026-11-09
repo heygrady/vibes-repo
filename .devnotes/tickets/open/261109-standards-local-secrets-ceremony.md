@@ -1,0 +1,56 @@
+---
+title: "Local secrets: the keychain registration ceremony for every env-var secret"
+status: open
+track: standards
+created: 2026-11-09
+updated: 2026-11-09
+---
+
+Owner, 2026-11-09 (stock-vibes session): moving the Yarn tokens into the keychain "sounds right
+and should be the key registration ceremony we use"; asked that it be filed here for vibes-repo
+to take in rather than written into the standard from a customer session.
+
+What exists: gh-repo's "The local registry token lives in the keychain" (PR #27) covers only the
+GitHub Packages token. What was proven on heygrady's Mac the same day, beyond it:
+
+- **Every secret a tool reads from an env var** gets the same treatment, not only the registry
+  token: `RUNPOD_API_KEY` and `GHCR_READ_TOKEN` moved out of `~/.zshrc` (plain text, `644`).
+- **Register or rotate:** `security add-generic-password -U -s vibes-local -a NAME -w` (prompts;
+  never on a command line). Moving an existing literal: pipe the `add-generic-password` line into
+  `security -i` and check the read-back before deleting the literal.
+- **Export from `~/.zprofile`, not `~/.zshrc`:** agents run `zsh -lc` (login, non-interactive),
+  which reads `.zprofile` and never `.zshrc`, so secrets exported in `.zshrc` were invisible to
+  agent shells. `.zshenv` is too broad (every zsh, scripts included). One block:
+  `_kc() { security find-generic-password -s vibes-local -a "$1" -w 2>/dev/null; }`, one
+  `export NAME="$(_kc NAME)"` per secret, `unset -f _kc`.
+- **npm without Yarn** reads the same items: `~/.npmrc` takes `${NAME}`
+  (`//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}`), so `~/.npmrc` and
+  `~/.yarnrc.yml` hold no secrets and share one keychain item per token.
+- **Out of scope (already right):** credentials a tool keeps itself (gh in the keychain, Docker
+  Desktop's credsStore, `~/.cache/huggingface/token`, Codex and Claude auth files, all `600`), and
+  a repo's own `.env`.
+- **The keychain is per machine:** login-keychain items do not sync through iCloud. A new Mac gets
+  them with Migration Assistant; otherwise re-register (regenerate, or copy from a password
+  manager). `vibes-ci` items (repo secrets) cannot be recovered from GitHub.
+- **Linux:** libsecret (`secret-tool store/lookup`) with a desktop keyring; headless (WSL,
+  servers) keeps the literal in the rc file, `chmod 600`.
+
+Seen alongside (owner's home setup, fixed there; candidates for a "home doctor" check if one is
+ever wanted): a dead npmjs token in two places (both 401), dotfiles with secrets at `644`, a
+custom ssh-agent block shadowing macOS's launchd agent, and `git@github.com` remotes that worked
+only because that block preloaded a key not named `id_*` (fixed with a `Host github.com`
+`IdentityFile` block).
+
+## Done when
+
+- [ ] gh-repo's local-token section widens to "local secrets": the ceremony above, for any
+      env-var secret, with the `.zprofile` reason and the `~/.npmrc` line.
+- [ ] `pkg-doctor gh` (or a doctor that fits better) warns on a literal token in `~/.yarnrc.yml`
+      or `~/.npmrc`, or on a world-readable file holding one; or this ticket records why not.
+- [ ] The `vibes-ci` / `vibes-local` split is named once (repo secrets the owner pushes vs. a
+      person's own machine secrets), with the per-machine and migration note.
+
+## Log
+
+- 2026-11-09: filed from the stock-vibes session (heygrady's Mac migrated: GitHub Packages, npmjs,
+  RunPod, GHCR tokens; `.zshrc` and `.zprofile` at `600`; ssh on the launchd agent).
