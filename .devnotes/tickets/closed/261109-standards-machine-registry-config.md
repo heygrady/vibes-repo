@@ -1,6 +1,6 @@
 ---
 title: "Machine registry config covers Yarn and npm alike: one setup writes both, a check finds drift"
-status: open
+status: closed
 track: standards
 created: 2026-11-09
 updated: 2026-11-09
@@ -31,3 +31,4 @@ area."
 ## Log
 
 - 2026-11-09: filed from the owner's note while settling the skills package (261107-standards-github-mode-for-vibes-repos).
+- 2026-11-09: Closed (superseded by [261109-standards-local-secrets-ceremony](../open/261109-standards-local-secrets-ceremony.md)).

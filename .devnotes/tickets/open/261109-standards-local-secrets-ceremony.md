@@ -47,6 +47,12 @@ only because that block preloaded a key not named `id_*` (fixed with a `Host git
       env-var secret, with the `.zprofile` reason and the `~/.npmrc` line.
 - [ ] `pkg-doctor gh` (or a doctor that fits better) warns on a literal token in `~/.yarnrc.yml`
       or `~/.npmrc`, or on a world-readable file holding one; or this ticket records why not.
+- [ ] Machine registry config in both clients from one source (folded in from
+      261109-standards-machine-registry-config; owner: "duplicate our system-level yarn configs in
+      npm anyway to sidestep footguns where a user types npm instead of yarn ... or a vendor uses
+      npm"): the scope's registry, the token by `${NAME}` from the keychain item, and the age gate
+      (`npmMinimalAgeGate` / `min-release-age`) with its exemption for our own scope, written to
+      `~/.yarnrc.yml` and `~/.npmrc` by one idempotent command; a check warns when they disagree.
 - [ ] The `vibes-ci` / `vibes-local` split is named once (repo secrets the owner pushes vs. a
       person's own machine secrets), with the per-machine and migration note.
 
@@ -54,3 +60,4 @@ only because that block preloaded a key not named `id_*` (fixed with a `Host git
 
 - 2026-11-09: filed from the stock-vibes session (heygrady's Mac migrated: GitHub Packages, npmjs,
   RunPod, GHCR tokens; `.zshrc` and `.zprofile` at `600`; ssh on the launchd agent).
+- 2026-11-09 (vibes-repo session): diagnosis: missing policy (secrets and registry config are set per client and per rc file by hand). Folded in 261109-standards-machine-registry-config.
