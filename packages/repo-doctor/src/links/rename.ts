@@ -85,7 +85,7 @@ export function renameForPublish(at: string, dir: string, to?: string): RenameRe
   if (!manifest.publishConfig?.registry)
     todo.push(`${dir}: add publishConfig.registry and the build (toolchain sharing.md)`);
   todo.push(
-    `consumers in other repos that linked ${from}: run pkg-doctor link again there, then pin once it is published`,
+    `consumers in other repos that linked ${from}: run repo-doctor link again there, then pin once it is published`,
   );
   return { from, to: target, changed, todo, sync: [["yarn"]] };
 }

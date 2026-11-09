@@ -38,7 +38,7 @@ GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). New repos:
   `dropMembers`) and a CLI's bin with the root (`registerBin`).
 - `src/check.ts`: `checkRepo` and `fixRepo`, the repo layer's findings and fixes, over
   `src/rules/` (one file per family: `manifest`, `registration`, `members`, `hooks`, `links`,
-  `vibes`, `yarnrc`) and `src/deps/` (`level`, `locks`; the exceptions, declared names and TS
+  `repo-doctor-dep`, `vibes`, `yarnrc`) and `src/deps/` (`level`, `locks`; the exceptions, declared names and TS
   import scan pkg-doctor's orphan rules share). `src/finding.ts`: `REPO_RULES`, the `Finding`
   shape both doctors report, and its format.
 - `src/registry/`: `registry` (`policy.ts` the one source; `plan.ts` the two files' plans and the

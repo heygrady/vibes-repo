@@ -97,7 +97,7 @@ describe("linkSkills", () => {
 
   it("says what to run when the package is not installed", () => {
     const root = repo({ "package.json": JSON.stringify({ name: "c" }) });
-    expect(linkSkills(root)).toMatch(/not installed.*pkg-doctor pin/);
+    expect(linkSkills(root)).toMatch(/not installed.*repo-doctor pin/);
   });
 
   it("in the repo that owns the skills, links to its own folder (nothing to change here)", () => {
@@ -150,7 +150,7 @@ describe("skillsStatus (for links)", () => {
     mkdirSync(join(root, ".agents/skills"), { recursive: true });
     symlinkSync("/abs/vibes-repo/skills/work-loop", join(root, ".agents/skills/work-loop"));
     expect(skillsStatus(root)).toBe(
-      `skills: 1 link(s) into a vibes-repo checkout; pkg-doctor pin ${STANDARD_SKILLS}, then pkg-doctor skills`,
+      `skills: 1 link(s) into a vibes-repo checkout; repo-doctor pin ${STANDARD_SKILLS}, then pkg-doctor skills`,
     );
     expect(skillsStatus(repo({ "package.json": "{}" }))).toBeUndefined();
   });

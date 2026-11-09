@@ -73,7 +73,7 @@ function resetDocs(root: string, { date, template, head, remote }: ResetOptions)
     replaceSection(
       t,
       "Now",
-      `- ${started[0]?.toUpperCase()}${started.slice(1)} (\`pkg-doctor new-repo\`).`,
+      `- ${started[0]?.toUpperCase()}${started.slice(1)} (\`repo-doctor new-repo\`).`,
     ),
   );
   edit(root, ".devnotes/README.md", (t) =>

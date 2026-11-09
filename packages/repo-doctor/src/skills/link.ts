@@ -59,7 +59,7 @@ export function linkSkills(at: string, o: SkillLinkOptions = {}): string[] | str
   const name = o.package ?? STANDARD_SKILLS;
   const src = source(root, name);
   if (!src)
-    return `${name} is not installed: pkg-doctor pin ${name} (or link a checkout's skills/), then yarn`;
+    return `${name} is not installed: repo-doctor pin ${name} (or link a checkout's skills/), then yarn`;
   const real = realpathSync(src.dir);
   const catalog = readCatalog(src.dir).filter((e) => skillFolders(src.dir).includes(e.name));
   const known = new Set(catalog.map((e) => e.name));
@@ -144,7 +144,7 @@ export function skillsAfterPin(at: string, names: readonly string[]): string[] {
 }
 
 /**
- * One line for `pkg-doctor links` when the skill links need work: links `pkg-doctor skills`
+ * One line for `repo-doctor links` when the skill links need work: links `pkg-doctor skills`
  * would write or repair, or links still into a vibes-repo checkout with the package not
  * installed. Undefined when there is nothing to do.
  */
@@ -160,6 +160,6 @@ export function skillsStatus(at: string): string | undefined {
     (e) => isLink(join(dir, e)) && CHECKOUT_LINK.test(readlinkSync(join(dir, e))),
   );
   return old.length > 0
-    ? `skills: ${old.length} link(s) into a vibes-repo checkout; pkg-doctor pin ${STANDARD_SKILLS}, then pkg-doctor skills`
+    ? `skills: ${old.length} link(s) into a vibes-repo checkout; repo-doctor pin ${STANDARD_SKILLS}, then pkg-doctor skills`
     : undefined;
 }
