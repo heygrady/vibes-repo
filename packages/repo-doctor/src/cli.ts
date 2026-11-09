@@ -1,14 +1,48 @@
 #!/usr/bin/env node
-import { cli, type CommandContext, define } from "gunshi";
+import { cli, type CommandContext, define, lazy } from "gunshi";
 import manifest from "../package.json" with { type: "json" };
 
 const NAME = "repo-doctor";
 
-/**
- * The routes: one module per command, loaded only when it runs (cli-feature skill). None yet:
- * the commands move here from pkg-doctor pass by pass (ticket 261108-standards-repo-doctor-split).
- */
-const commands = {};
+/** The routes: one module per command, loaded only when it runs (cli-feature skill). */
+const commands = {
+  link: lazy(async () => (await import("./commands/link.ts")).default, {
+    name: "link",
+    description:
+      "Link a package from another repo: yarn link's portal, or a uv editable path source",
+  }),
+  pin: lazy(async () => (await import("./commands/pin.ts")).default, {
+    name: "pin",
+    description:
+      "Switch a link to its portable form: the GitHub Packages range, or a git source at the tag",
+  }),
+  unlink: lazy(async () => (await import("./commands/pin.ts")).default, {
+    name: "unlink",
+    description: "The same as pin: drop the link for the published version",
+  }),
+  links: lazy(async () => (await import("./commands/links.ts")).default, {
+    name: "links",
+    description: "List the dependencies on other repos' packages, linked and pinned",
+  }),
+  rename: lazy(async () => (await import("./commands/rename.ts")).default, {
+    name: "rename",
+    description:
+      "Give a TS workspace its published name (@<owner>/<repo>-<folder>) everywhere in the repo",
+  }),
+  gh: lazy(async () => (await import("./commands/gh.ts")).default, {
+    name: "gh",
+    description:
+      "Read-only check of the repo's GitHub side; exit 1 when off. `gh secrets [owner/repo] [--apply]` sets CI secrets from the Keychain; `gh protect [owner/repo] [--apply]` makes the main-by-PR ruleset",
+  }),
+  "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
+    name: "new-repo",
+    description:
+      "A new repo from the text-geometry template, renamed and reset (repo-create skill)",
+  }),
+};
+
+/** The commands, for pkg-doctor's aliases (one release, then gone). */
+export const COMMANDS: readonly string[] = Object.keys(commands);
 
 const entry = define({
   name: NAME,
