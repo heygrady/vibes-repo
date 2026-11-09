@@ -29,7 +29,7 @@ select = ["E", "F", "I", "W", "UP", "B"]
 testpaths = ["packages"]
 addopts = ["--import-mode=importlib", "-m", "not slow"]
 markers = [
-  "slow: needs a real model, real data or a full pipeline (say which); runs in the slow gate (test-tiers skill)",
+  "slow: needs a real model, real data or a full pipeline (say which); runs in the slow gate (test-doctor skill, tiers)",
 ]
 
 [tool.ty.environment]
