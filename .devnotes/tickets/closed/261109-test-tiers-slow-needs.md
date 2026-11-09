@@ -1,6 +1,6 @@
 ---
 title: "test-tiers: narrow the slow tier to contracts and wiring; evals, data checks and benchmarks are commands, not tests"
-status: open
+status: closed
 track: standards
 created: 2026-11-09
 updated: 2026-11-09
@@ -32,3 +32,4 @@ quality is an eval. Both belong outside every test tier.
 
 - 2026-11-09: filed from the owner's note; skill edit drafted in the working tree.
 - 2026-11-09: customer notes filed: football-scans (261107-repo-slow-test-audit, 3 files) and tecmo-super-bowl (261108-tecmo-ci-slow-tier-tests, `SLOW_TIER_ONLY` and `collect_ignore`), each with a first-read sort into contract, eval, validation and stub-it; vibes-repo log line already in place. No customer tests changed.
+- 2026-11-09: all done-when boxes ticked. Closed; board row removed.

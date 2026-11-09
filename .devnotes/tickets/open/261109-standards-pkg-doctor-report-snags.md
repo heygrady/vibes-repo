@@ -16,8 +16,14 @@ Collected from the 2026-11-07 to 2026-11-09 diagnostic reports (triaged and dele
 
 ## Done when
 
-- [ ] Each of the five is fixed with a test, or closed here with a reason.
+- [x] `yarn-github-scope` false positive: comment and blank lines inside the block list are read past; a glob only in a comment does not count (tests/rules/yarnrc.test.ts).
+- [x] `link` drops inline comments: dependency arrays gain or lose only their own lines (`appendArrayItem`, `removeArrayItems` in src/toml.ts), and a source line keeps its trailing comment (tests/links/py-comments.test.ts).
+- [x] `core.hooksPath`: the `hooks` rule warns (key `hooksPath`) when a checkout's `core.hooksPath` is set to anything but `.githooks`, naming the postinstall cause (tests/rules/hooks.test.ts). Unset is left quiet, so CI checkouts stay clean.
+- [x] `gh secrets`: names every GitHub repo the uv git sources pin and says the clone token needs Contents: read on each (tests/gh/secrets-bin.test.ts). The CI workflow template lives in the text-geometry template repo, not here; its comment still names vibes-repo only.
+- [ ] 0.x caret pins: needs the owner. Writing a minor-following range for 0.x (`>=0.1.0 <1`) changes what every customer installs (0.x minors are breaking by semver); the alternative is a note when a pinned `@heygrady` tool is a minor or more behind its host's newest tag (read from the local host checkout, no network). Which one?
 
 ## Log
 
 - 2026-11-09: filed in the reports triage; the reports are deleted, these lines carry them.
+- 2026-11-09: four of five fixed with tests (Opus dev agent); the 0.x caret policy waits on the owner.
+- 2026-11-09: `gh secrets` now names every repo the uv git sources pin (done in pkg-doctor). The CI template comment naming only vibes-repo was not found: text-geometry has no `.github/workflows` and no `VIBES_REPO_GIT_TOKEN` text anywhere in vibes-repo or text-geometry, so no pointer ticket was filed there. If the comment lives in another template (find it with the owner's pointer), correct it then.

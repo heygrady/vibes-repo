@@ -1,6 +1,6 @@
 ---
 title: "Skill gaps named by customer reports: corepack, cross-repo pins, adoption checklist, three one-liners"
-status: open
+status: closed
 track: standards
 created: 2026-11-09
 updated: 2026-11-09
@@ -18,9 +18,13 @@ From the diagnostic reports triaged 2026-11-09 (deleted; these lines carry them)
 
 ## Done when
 
-- [ ] Each bullet is folded into its skill, or declined here with a reason.
-- [ ] The vibes-model bullet is filed in vibes-model.
+- [x] Skill bullets folded (toolchain, cross-repo, gh-repo, code-organization, cli-feature), 2026-11-09.
+- [x] The adopting.md checklist and the two Customers-row fixes (`docs/`, outside the skills; do in a docs pass).
+- [x] The vibes-model bullet is filed in vibes-model.
 
 ## Log
 
 - 2026-11-09: filed in the reports triage.
+- 2026-11-09: folded into skills: toolchain `references/commands.md` (corepack when no `yarnPath`), cross-repo (Pinning traps: preapproval, sibling pins together, 0.x carets), gh-repo (uv git source `insteadOf`, name every host repo), cli-feature (stdlib-only exception, argparse), code-organization (module/function name shadowing on the surface). vibes-model bullet filed as vibes-model `261109-skills-guidance-from-football-scans-reports`. Left: the adopting.md checklist and Customers rows (docs/, not edited in this pass). Note: code-organization SKILL.md is 205 lines, over the 200 budget before this pass; it needs a split-file trim.
+- 2026-11-09 (later): adopting.md checklist and Customers rows done; skills reread end to end; code-organization trimmed to 194 lines (hidden and shadow domains moved to references/). All boxes ticked; closes at the commit pass.
+- 2026-11-09: all done-when boxes ticked. Closed; board row removed.
