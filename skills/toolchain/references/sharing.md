@@ -23,11 +23,13 @@ npmScopes:
     npmAlwaysAuth: true
     npmPublishRegistry: "https://npm.pkg.github.com"
     npmRegistryServer: "https://npm.pkg.github.com"
+npmMinimalAgeGate: 7d
 npmPreapprovedPackages: ["@heygrady/*"]
 ```
 
-- **`npmPreapprovedPackages`** exempts our fresh versions from Yarn's age gate; without it a first
-  pin is refused as quarantined (the repo rule `yarn-github-scope`, which `yarn pkg-doctor` runs; cross-repo skill, Pinning traps).
+- **`npmMinimalAgeGate` and `npmPreapprovedPackages`** are the age gate and our scope's
+  exemption from it (The age gate, below); without the exemption a first pin is refused as
+  quarantined (cross-repo skill, Pinning traps).
 - **The scope is the GitHub account or org that owns the package**: GitHub Packages names npm
   packages `@<owner>/<name>`. The owner's repos use `@heygrady`; an org's repos use the org
   (e.g. neat-js publishes `@neat-evolution/*`; a consumer adds a block for each scope it takes).
@@ -47,6 +49,33 @@ npmPreapprovedPackages: ["@heygrady/*"]
   says whether it works. CI sets `YARN_NPM_AUTH_TOKEN` instead: `GITHUB_TOKEN` for the repo's
   own packages; for another repo's private packages, a token with `read:packages` in a repo secret
   (`gh-repo` skill) or that repo's package settings granting this repo access.
+
+### The age gate
+
+**Every repo and every machine holds a third-party version back 7 days, and never ours.** A
+default (owner, 2026-11-09: "a smart policy broadly, especially given the common occurrence of
+supply chain attacks"): a poisoned release is usually caught and pulled within days, so waiting
+them out keeps it off our machines and CI. Holding our own fresh versions back protects nothing
+and blocks every pin of a release we just made.
+
+- **Ours is what we route.** Every scope a `.yarnrc.yml` sends to its own registry in
+  `npmScopes` (an `npmRegistryServer`), and in an `.npmrc` every `@scope:registry=` line, is
+  exempt, at the level that declares it: `@<scope>/*` in `npmPreapprovedPackages`, or
+  `min-release-age-exclude[]`. Nothing names `@heygrady`; a collaborator's scope works the same.
+- **The repo:** `npmMinimalAgeGate: 7d` (or longer) in `.yarnrc.yml`, so collaborators and CI
+  get it too (Yarn's own default is 1 day). The repo rule `age-gate` (`yarn pkg-doctor`) fails on
+  a routed scope left out of the exemptions and warns on a missing or shorter gate;
+  `pkg-doctor fix` writes the exemptions, `fix --rule age-gate` the gate. A repo opts out in
+  `vibes.json`: `"ageGate": { "disabled": "<reason>" }`; the exemptions stay.
+- **The machine:** `yarn repo-doctor registry --apply` writes the same gate into `~/.yarnrc.yml`
+  and `~/.npmrc` (`min-release-age=7`) with each file's routed scopes exempt (gh-repo skill,
+  Local secrets).
+- **Floors:** Yarn 4.10 and npm 11.10. Older Yarn refuses the keys as unknown settings, so on a
+  repo whose Yarn (`yarnPath`, else `packageManager`) is older the rule only warns and `fix`
+  writes nothing: upgrade Yarn first (`yarn set version stable`). Older npm warns and ignores
+  `min-release-age`.
+- **Dependabot** matches it: each npm entry in `.github/dependabot.yml` has a `cooldown` with
+  `default-days` of 7 or more that `exclude`s the routed scopes; the rule warns on a mismatch.
 
 ### A published package
 

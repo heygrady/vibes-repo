@@ -33,6 +33,7 @@ holds them until the `publish` skill applies them (`packages/publish`, `vibes-pu
 | `feat`                                             | minor                             |
 | `fix`, `perf`, `revert`                            | patch                             |
 | `!` or a `BREAKING CHANGE:` footer, any type       | major; **minor below 1.0.0**      |
+| `docs` in a content package (`"vibes": { "kind": "skills" }`) | patch: the content is the product |
 | `docs refactor test chore style build ci`          | none: nothing a consumer runs changed |
 
 The first version from 0.0.0 is 0.1.0; 1.0.0 is chosen (a hand-written changeset), never
