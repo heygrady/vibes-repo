@@ -79,7 +79,7 @@
 ["level lodash"] warn  dependency-level     .
                            lodash is a root dependency, but only packages/a uses it: move it into packages/a/package.json, then `yarn`. Packages own their deps and sources; the root holds tooling and members (toolchain dependencies.md).
 ["link @heygrady/rig-other"] warn  cross-repo-link      .
-                           @heygrady/rig-other is linked to ../rig/packages/other (package.json). Fine while developing; `pkg-doctor pin @heygrady/rig-other` switches to the published version once the host publishes. A repo with collaborators or GitHub workflows keeps links off main (cross-repo skill).
+                           @heygrady/rig-other is linked to ../rig/packages/other (package.json). Fine while developing; `repo-doctor pin @heygrady/rig-other` switches to the published version once the host publishes. A repo with collaborators or GitHub workflows keeps links off main (cross-repo skill).
 ["lock uv"] warn  lock-stale           .
                            uv.lock is out of date with the manifests (error: stale): run `uv lock` (online if it must) and commit it in the same change.
 ["lock yarn"] warn  lock-stale           .
