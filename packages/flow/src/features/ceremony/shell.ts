@@ -7,12 +7,22 @@ export interface ShellResult {
 }
 
 /** Runs a command at the repo root. Injected so tests never run `yarn check` for real. */
-export type Shell = (root: string, command: string, args: readonly string[]) => ShellResult;
+/** Run a command in `root`; `env` adds to the shell's environment for this one call. */
+export type Shell = (
+  root: string,
+  command: string,
+  args: readonly string[],
+  env?: NodeJS.ProcessEnv,
+) => ShellResult;
 
 export const realShell =
   (env: NodeJS.ProcessEnv = process.env): Shell =>
-  (root, command, args) => {
-    const done = spawnSync(command, args, { cwd: root, env, encoding: "utf8" });
+  (root, command, args, extra) => {
+    const done = spawnSync(command, args, {
+      cwd: root,
+      env: extra ? { ...env, ...extra } : env,
+      encoding: "utf8",
+    });
     return {
       status: done.status ?? 1,
       output: `${done.stdout ?? ""}${done.stderr ?? ""}${done.error ? done.error.message : ""}`,
