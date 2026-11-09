@@ -25,8 +25,8 @@ So `fmt` (vp, deno, cargo; uv says `format`), `--check` for a format check that 
 | `yarn lint`  | The linters alone, fixing nothing: `vp lint`, `ruff check`.                          |
 | `yarn check` | The gate: format check, lint, types, then the repo rules (code-rules, pkg-doctor).   |
 | `yarn test`  | The fast tier, every workspace, both languages. What the commit hook runs.           |
-| `yarn test:slow` | The slow tier: fans out to the packages that declare it (test-tiers skill).     |
-| `yarn test:e2e` | The e2e tests: fans out to the apps that declare `test:e2e` (test-tiers skill).    |
+| `yarn test:slow` | The slow tier: fans out to the packages that declare it (test-doctor skill).     |
+| `yarn test:e2e` | The e2e tests: fans out to the apps that declare `test:e2e` (test-doctor skill).    |
 | `yarn build` | Build every workspace that has a `build` script, in dependency order.                |
 | `yarn dev`   | Start the app stack, plus the watch build of any buildable package (`dev` scripts).  |
 
@@ -72,7 +72,7 @@ script out of the loop.
 every workspace's `tests/` (libraries need no script), plus `test:workspaces` where a package has
 a runner the root cannot run (the Deno exception, below). The slow and e2e tiers have no root
 runner: a package that has such tests declares the script itself (`test:slow`, `test:e2e`;
-test-tiers skill), and the root fans out to exactly those with `yarn workspaces foreach -A
+test-doctor skill), and the root fans out to exactly those with `yarn workspaces foreach -A
 --exclude . run <script>`, which skips a workspace without the script. Python members have no
 scripts, so their promise is `@pytest.mark.slow`, and `test:slow:py` runs only marked tests
 (`test $? -eq 5` turns pytest's "no tests collected" into a pass). Each part exists only where
@@ -168,7 +168,7 @@ yarn fmt:check             # format check, fixes nothing
 yarn lint                  # linters, fixes nothing (vp lint also reports TS type errors)
 yarn check                 # the gate: adds types (ty) and the repo rules
 yarn test                  # the fast tier
-yarn test:slow             # the slow tier; its tests skip what the runner lacks (test-tiers skill)
+yarn test:slow             # the slow tier; its tests skip what the runner lacks (test-doctor skill)
 yarn build                 # only where the repo has a build
 yarn test:e2e              # only where an app has e2e tests; after the browser install
 ```
@@ -224,7 +224,7 @@ locks, so a stale cache costs time, never correctness. Measured on one repo's CI
 
 The `.venv` is not cached: uv builds it from its cache in well under a second. What is left after
 caching is the work itself (e.g. a pytest suite that takes 7 s on 14 cores and 30-50 s
-on the runner's 4): make the fast tier fast (test-tiers skill) rather than reach for more caches.
+on the runner's 4): make the fast tier fast (test-doctor skill) rather than reach for more caches.
 
 A GitHub Actions job, as a reference (e.g. stock-vibes' `ci.yml`):
 
@@ -362,7 +362,7 @@ framework's own commands onto the repo names in its `package.json` and changes n
 | `dev`     | `vp pack --watch`          | `astro dev`: dev server with reload         | `uv run uvicorn api.main:app --reload`, in the root `dev:py` |
 | `check`   | root `vp check`            | `astro check` (types in `.astro` files), as the app's `check` | root ruff and ty                       |
 | `test`    | root `vp test`             | root `vp test` for its modules in `tests/`  | root pytest with FastAPI's `TestClient`        |
-| `test:e2e` | —                         | `playwright test`: `e2e/*.spec.ts` against a build it serves on its own port (test-tiers skill) | — |
+| `test:e2e` | —                         | `playwright test`: `e2e/*.spec.ts` against a build it serves on its own port (test-doctor skill) | — |
 | `preview` | —                          | `astro preview`: serve the built site       | —                                              |
 
 **One app instead of the whole repo:**
@@ -387,8 +387,8 @@ it (it is down, stale, or wedged), tell the operator rather than working around 
 for an app, an e2e test (Playwright for Astro, `yarn workspace <app> run test:e2e`) shows the page
 works. Its Playwright `webServer` builds the app and serves it on the app's own e2e port with
 `reuseExistingServer: false`, so it never attaches to, restarts or races the operator's dev
-server (test-tiers skill, E2E). A small e2e smoke test is the usual way to show the app is
-healthy without running a dev server yourself. The Vite+ and Astro
+server (test-doctor skill, `references/tiers.md`, E2E). A small e2e smoke test is the usual
+way to show the app is healthy without running a dev server yourself. The Vite+ and Astro
 rigs are solid: in normal work the dev server needs no fiddling, so trust it.
 
 **Debugging the dev server itself** is the allowed exception. Ask the operator to stop theirs,
@@ -411,11 +411,11 @@ What a workspace provides to plug into the root commands:
   watch build (`vp pack --watch`), so `yarn dev` keeps its dependents current.
 - **`check`**, only for a checker the root cannot run (an app's `astro check`); the root runs
   every workspace `check` through `"check:workspaces": "yarn workspaces foreach -A --exclude . run check"`.
-- **`test:slow`**, only when it has slow tests with a stated need (test-tiers skill): it runs
+- **`test:slow`**, only when it has slow tests with a stated need (test-doctor skill): it runs
   them from the root, `SLOW_TESTS=1 vp test run --root ../.. <dir>/`. The root `test:slow:ts`
   fans out to it. A uv member marks them `@pytest.mark.slow` instead.
 - **`test:e2e`**, for an app with e2e tests: `playwright test`, with `playwright.config.ts` and
-  `e2e/` beside it (test-tiers skill). The root `test:e2e` fans out to it.
+  `e2e/` beside it (test-doctor skill). The root `test:e2e` fans out to it.
 - **`test`**, only for a runner the root cannot run: the **Deno exception**. A package that needs
   WebGPU, or another web API Deno has and Node lacks, keeps its own `deno.json` beside its
   `package.json` and runs its tests with `"test": "deno test -A"`. The root adds
