@@ -88,7 +88,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
   the same token as a Dependabot secret (`gh secret set HEYGRADY_TOKEN --app dependabot -R $R`)
   and names the registry in `.github/dependabot.yml` (`registries`, `type: npm-registry`,
   `url: https://npm.pkg.github.com`). Without it, Dependabot's npm job fails. Its `cooldown`
-  matches the repo's age gate (e.g. 7 days), with our own `@heygrady/*` excluded.
+  matches the age gate, excluding the same scopes (toolchain `references/sharing.md`, The age gate).
 - **A repo that both installs another repo's packages and publishes its own** sets the secret
   for the job and overrides `YARN_NPM_AUTH_TOKEN` with `GITHUB_TOKEN` on the publish step
   (e.g. stock-vibes' `release.yml`).
@@ -124,8 +124,9 @@ gh workflow run <file> --ref <branch>              # a workflow with workflow_di
 
 Read the failure, fix the cause on the branch, push, watch again (work-loop GitHub mode,
 Finish). Common first-run causes: a `portal:` link (the repo must pin, cross-repo skill), a
-registry 403 (the token table above), an age gate refusing a fresh package of ours (preapprove
-the scope), Yarn not on the runner's `PATH` (a committed `yarnPath` avoids Corepack).
+registry 403 (the token table above), an age gate refusing a fresh package of ours (exempt the
+scope: `yarn pkg-doctor fix`, rule `age-gate`), Yarn not on the runner's `PATH` (a committed
+`yarnPath` avoids Corepack).
 
 **A slow run:** read the step times (`gh run view <id> --json jobs --jq '.jobs[].steps[]|.name'`
 plus the log's timestamps). Downloads and Yarn's link step are cached by the reference job
@@ -146,8 +147,8 @@ service `vibes-local`, account = the variable's name; never a line in a dotfile.
 argv), export it from `~/.zprofile` (agents run `zsh -lc`, which never reads `~/.zshrc`), and let
 the rc files name it: `npmAuthToken: "${GITHUB_PACKAGES_TOKEN:-}"` in `~/.yarnrc.yml`,
 `_authToken=${GITHUB_PACKAGES_TOKEN}` in `~/.npmrc`; `yarn repo-doctor registry --apply` writes both
-from one policy (route, token, age gate). `vibes-ci` holds what the owner pushes to
-repos (next section). The items are per machine: they do not sync through iCloud. Moving a
+from one policy (route, token, the age gate and its exemptions: toolchain
+`references/sharing.md`). `vibes-ci` holds what the owner pushes to repos (next section). The items are per machine: they do not sync through iCloud. Moving a
 literal, Linux, headless hosts, what is out of scope: [references/local-secrets.md](references/local-secrets.md).
 
 ## Repo secrets come from the Keychain
