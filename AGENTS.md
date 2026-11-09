@@ -54,9 +54,9 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | Workspace             | Owns                                                              | May depend on |
 | --------------------- | ----------------------------------------------------------------- | ------------- |
 | `packages/code-rules` | The `code-organization` skill's mechanical checks (`code-rules`), and loose mode's baseline and `off` primitives | —             |
-| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout, `vibes.json`; `fix`, `new`, `new-repo`; cross-repo `link`, `pin`, `links` (`pkg-doctor`) | code-rules, repo-doctor, vibes-config |
-| `packages/repo-doctor` | The repo layer: what holds for the repo as a whole, below any one package: workspace discovery, manifest TOML, registration; gains pkg-doctor's repo-layer commands pass by pass (`repo-doctor`) | — |
-| `packages/flow`      | The workflow ceremonies: branch, commit, finish and release steps with the policy in code, state in the log's BRANCH OPEN / RELEASE CEREMONY / HOLD lines (`vibes-flow`) | pkg-doctor, repo-doctor |
+| `packages/pkg-doctor` | Workspace policy: manifests, registration, layout, `vibes.json`; `check`, `fix`, `baseline`, `new`, `skills`, `storage`; aliases for the commands moved to repo-doctor (`pkg-doctor`) | code-rules, repo-doctor, vibes-config |
+| `packages/repo-doctor` | The repo layer: what holds for the repo as a whole, below any one package: workspace discovery, manifest TOML, registration; cross-repo `link`, `pin` (a host release as a set), `links`, `rename`; `gh`; `new-repo`; skill links; gains the repo rules pass by pass (`repo-doctor`) | vibes-config |
+| `packages/flow`      | The workflow ceremonies: branch, commit, finish and release steps with the policy in code, state in the log's BRANCH OPEN / RELEASE CEREMONY / HOLD lines (`vibes-flow`) | publish, repo-doctor, vibes-config |
 | `packages/git-hooks` | Commit hooks: format staged files, quiet check and test gates, the format commit (`vibes-hooks`) | publish |
 | `packages/publish`   | Versions from conventional commits: changesets kept by the post-commit hook, the version and release steps (`vibes-publish`) | repo-doctor, vibes-config |
 | `packages/vibes-config` | The `vibes.json` contract: schema, reader, natural-homes check, environment classes, the explicit no-op helper | — |
