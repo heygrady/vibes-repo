@@ -73,6 +73,32 @@ export function chosenTags(links: readonly PinnedLink[]): Map<string, string> {
   return tags;
 }
 
+/**
+ * A link line in a manifest: a `[tool.uv.sources]` entry (`name = { path = ... }` or
+ * `{ git = ... }`) or a `portal:`/`link:` resolution. Flow's own pins and relinks change only
+ * these, so they are not code a pin would lack.
+ */
+const LINK_LINE =
+  /^\s*("?[@\w./-]+"?\s*[=:]\s*(\{\s*(path|git)\s*=|"(portal|link):)|"?[@\w./-]+"?\s*:\s*"\^?\d)/;
+
+/**
+ * The changed lines in `subdirectory` since `tag` that are not link lines (at most a few, for
+ * the message). Empty means the folder holds only pin and relink edits since the tag.
+ */
+export function unreleasedChanges(repo: string, tag: string, subdirectory: string): string[] {
+  const diff = tryGit(repo, ["diff", "--unified=0", `${tag}..HEAD`, "--", subdirectory]) ?? "";
+  const out: string[] = [];
+  let file = "";
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("+++ ")) file = line.slice(6);
+    if (line.startsWith("+++") || line.startsWith("---") || !/^[+-]/.test(line)) continue;
+    const body = line.slice(1);
+    if (body.trim() === "" || LINK_LINE.test(body)) continue;
+    out.push(`${file}: ${body.trim().slice(0, 60)}`);
+  }
+  return out;
+}
+
 /** Paths git reports as changed, for the pin commit. */
 function changedPaths(root: string): string[] {
   return (rawGit(root, ["status", "--porcelain", "--untracked-files=no"]) ?? "")
@@ -96,15 +122,11 @@ export function pinAll(root: string, links: readonly PinnedLink[], shell: Shell)
     const host = readHost(l.dir);
     const tag = tags.get(l.name);
     if (typeof host === "string" || !tag) continue;
-    const unreleased = (
-      tryGit(host.repo, ["log", "--oneline", `${tag}..HEAD`, "--", host.subdirectory]) ?? ""
-    )
-      .split("\n")
-      .filter(Boolean);
+    const unreleased = unreleasedChanges(host.repo, tag, host.subdirectory);
     if (unreleased.length > 0)
       throw new RefusalError(
         ["pin-failed"],
-        `${l.name}: ${host.repo} has ${unreleased.length} commit(s) in ${host.subdirectory} since ${tag}, so a pin would lack code this branch may use. Release ${basename(host.repo)} first (its ceremony), then rerun.`,
+        `${l.name}: ${host.repo} has changes in ${host.subdirectory} since ${tag} (${unreleased.slice(0, 3).join("; ")}), so a pin would lack code this branch may use. Release ${basename(host.repo)} first (its ceremony), then rerun.`,
       );
   }
   // One batch, one install per language: links that need each other (a portal tool on a

@@ -181,4 +181,27 @@ describe("pinAll as one batch", () => {
     expect(() => pinAll(root, links, nothing)).toThrow(/Release .* first/);
     expect(readFileSync(join(root, "pyproject.toml"), "utf8")).toBe(before);
   });
+
+  it("does not count the upstream's own pin and relink edits as unreleased code", () => {
+    const { root, links } = linked(true);
+    const from = join(links[0]!.dir, "../..");
+    const manifest = (src: string) =>
+      `[project]\nname = "rig-core"\n\n[tool.uv.sources]\nmatch-core = ${src}\n`;
+    write(
+      from,
+      "packages/rig-core/pyproject.toml",
+      manifest('{ path = "../match-core", editable = true }'),
+    );
+    sh(from, "add", ".");
+    sh(from, "commit", "-q", "-m", "feat: manifest");
+    sh(from, "tag", "rig-core@0.2.1");
+    write(
+      from,
+      "packages/rig-core/pyproject.toml",
+      manifest('{ git = "x", tag = "match-core@0.1.0" }'),
+    );
+    sh(from, "commit", "-q", "-am", "chore(repo): pin match-core");
+    pinAll(root, links, nothing);
+    expect(readFileSync(join(root, "pyproject.toml"), "utf8")).toContain('tag = "rig-core@0.2.1"');
+  });
 });
