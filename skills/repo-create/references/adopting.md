@@ -6,33 +6,44 @@ repo with old debt.
 
 ## 1. Link the skills
 
-Link the core skills ([skills/README.md](../../README.md) is the catalog; optional skills are
-not linked). From the repo root:
+vibes-repo's skills are one package, `@heygrady/vibes-repo-skills`, pinned like a tool. The core
+skills are linked into `.agents/skills`; the optional ones are uncommon and stay unlinked
+([skills/README.md](../../README.md) is the catalog, and its Tier column is what the command
+reads). It installs from GitHub Packages like the tools, so it needs a few things first:
+
+- the `.yarnrc.yml` `npmScopes.heygrady` block and `npmPreapprovedPackages: ["@heygrady/*"]`
+  (cross-repo skill, Pinning traps);
+- a `read:packages` token (toolchain `references/sharing.md`);
+- a `pkg-doctor` that has the `skills` command (1a).
+
+Then, from the repo root:
 
 ```sh
-mkdir -p .agents/skills
-for s in work-loop commit-everything board-upkeep code-organization split-file toolchain \
-  package-doctor package-create test-doctor test-tiers publish cross-repo cli-feature agents-doctor \
-  disk-upkeep local-upkeep archive-upkeep gh-repo; do
-  ln -s ../../../vibes-repo/skills/$s .agents/skills/$s
-done
+yarn add -D @heygrady/vibes-repo-skills   # `pin` changes only a package something already declares
+yarn pkg-doctor skills                    # core skills linked; old absolute links repaired
 [ -e .claude/skills ] || { mkdir -p .claude && ln -s ../.agents/skills .claude/skills; }
 ```
 
 `AGENTS.md` and `.agents/skills/` are the shared conventions most coding agents read; `CLAUDE.md`
 (`@AGENTS.md`) and `.claude/skills` point Claude Code at the same files. Claude Code is the
 mainline; other agents (Codex, agy) use these files as they are, with no adapters.
-Repo-only skills sit next to the links as real folders. Commit the links: worktrees and other
-clones get them, and on a machine without vibes-repo they dangle harmlessly. They are
-**relative** (`../../../vibes-repo/...`), so they resolve for any repo or worktree that sits
-next to vibes-repo, on any machine and for any collaborator, not only under `/Users/heygrady`.
-A repo that keeps ADRs also links the optional `record-decision`. A change to a skill
-in vibes-repo reaches every customer at once (this is the skills version of `yarn link`).
+Repo-only skills sit next to the links as real folders. Commit the links and the manifests:
+worktrees and other clones get them. The links are **relative** into
+`node_modules/@heygrady/vibes-repo-skills/`, so they resolve for any repo, worktree or
+collaborator on any machine, and dangle harmlessly until `yarn` installs the package (the bootstrap
+already runs it). A repo that keeps ADRs also adds the optional `record-decision`
+(`yarn pkg-doctor skills --add record-decision`).
+
+- **Latest:** `yarn pkg-doctor pin --latest` bumps the package (and re-links); `links` says when a
+  pin is behind. A change to a skill reaches a customer when it bumps, not before.
+- **Co-developing a skill:** `yarn pkg-doctor link ~/projects/vibes-repo/skills` points the same
+  links at the live checkout (a `portal:`, so off `main` in GitHub mode); `pin` puts the published
+  version back. Details: pkg-doctor `docs/skills.md`.
 
 ## 1a. Link the packages
 
 ```sh
-for p in vibes-config code-rules pkg-doctor git-hooks publish; do
+for p in vibes-config code-rules repo-doctor pkg-doctor git-hooks publish; do
   yarn link -r --private ../vibes-repo/packages/$p   # then "@heygrady/<p>": "*" in devDependencies
 done
 yarn vibes-hooks install
@@ -42,9 +53,11 @@ Link every package you use **and the ones it depends on**: `git-hooks` depends o
 linking `git-hooks` alone fails with `Workspace not found (@heygrady/publish@workspace:*)`. The
 linked package's own `workspace:*` dependency resolves through your `resolutions` entry for the
 other package, so each needs both its `portal:` resolution (`yarn link` writes it) and a `"*"`
-devDependency. `code-rules` and `vibes-config` stand alone; `pkg-doctor` needs `code-rules` and
-`vibes-config`; `publish` needs `vibes-config`; `git-hooks` needs `publish`. `-r` writes a
-relative `portal:../vibes-repo/...`, for the same reason the skill links are relative.
+devDependency. `code-rules`, `repo-doctor` and `vibes-config` stand alone. `pkg-doctor` needs
+`code-rules`, `repo-doctor` and `vibes-config`; `publish` needs `repo-doctor` and `vibes-config`;
+`git-hooks` needs `publish`. `-r` writes a relative `portal:../vibes-repo/...`, so it resolves for
+any repo or worktree that sits next to vibes-repo, on any machine and for any collaborator, not
+only under `/Users/heygrady`.
 `yarn vibes-hooks install` in a worktree sets the hooks for that worktree only. A repo that
 had other hooks (`vp config --hooks`, husky) drops their install script first, or the next
 `yarn` points `core.hooksPath` back at them.
@@ -52,10 +65,11 @@ had other hooks (`vp config --hooks`, husky) drops their install script first, o
 **A repo in GitHub mode** (collaborators, CI) cannot keep these links on `main`: a runner and a
 collaborator without the clone cannot resolve them (cross-repo skill). It adopts on a branch,
 and the branch merges once vibes-repo's tools are published to GitHub Packages and pinned
-(`yarn pkg-doctor pin <name>`); each collaborator needs read access to vibes-repo and a
-`read:packages` token (work-loop `references/github-mode.md`, Access for collaborators). Then write
-the root `vibes.json` (toolchain skill, `references/vibes-config.md`). Python packages, when one is
-shared, use a uv path source (toolchain skill, Sharing across repos).
+(`yarn pkg-doctor pin <name>`); each collaborator needs access to vibes-repo (write, on a
+user-owned repo: `gh-repo` skill) and a `read:packages` token (work-loop
+`references/github-mode.md`, Access for collaborators). Then write the root `vibes.json` (toolchain
+skill, `references/vibes-config.md`). Python packages, when one is shared, use a uv path source
+(toolchain skill, Sharing across repos).
 These are the standing links; other repos' packages follow the `cross-repo` skill (linked while
 developing, published once stable), and the `.yarnrc.yml` `npmScopes` block for `@heygrady`
 comes from the template (toolchain `references/sharing.md`).
