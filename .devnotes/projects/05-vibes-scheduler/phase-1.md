@@ -61,3 +61,10 @@ named or fixed.
   HF, step 1g).
 - Marker and Paddle jobs move from `uploads` of the corpus to `assets`. Then `shared/corpus` and
   `shared/pages` retire. They share inodes with the replicas, so they cost no space meanwhile.
+
+## Paused 2026-11-08 7:31 PM
+
+On the owner's word via the coordinator (Claude quota). The store snapshot is done on the archive
+(`blocks-2026-11-08`, 29.7 GB). Its push to the host was stopped at 196 MB and resumes with
+`assets.py push block-store --version 2026-11-08`. Then comes the `asset-smoke` job. The full
+state and resume order are in football-scans ticket `261108-repo-scheduler-phase-1`.
