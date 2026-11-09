@@ -27,6 +27,7 @@ a line for a default it keeps.
 | The operator owns the dev servers | none | toolchain `references/commands.md` |
 | A job reaps the processes it spawns; the finish kills this repo's orphans by the orphan test | `AGENTS.md` Rules names a process kept on purpose, or turns the sweep off | work-loop `references/processes.md` |
 | Approval by default, stopping only for the stop list | the repo's `AGENTS.md` adds stop-list items; a floor it sets (memory, a raised disk floor) is a limit, not a stop | work-loop |
+| A 7-day package age gate in `.yarnrc.yml` and on the machine, scopes routed to their own registry exempt | `vibes.json` `"ageGate": { "disabled": "<reason>" }` (the exemptions stay) | toolchain `references/sharing.md` |
 | CI secrets come from the Keychain (`repo-doctor gh secrets`) | none for a repo with CI secrets; a repo without CI has nothing to set | gh-repo |
 
 ## Opt-ins, and where a repo declares them
