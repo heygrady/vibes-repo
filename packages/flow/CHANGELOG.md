@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.8.1 (2026-11-09)
+
+### Notes
+
+- Imports links and pins from repo-doctor instead of pkg-doctor (PR #31); a ceremony's pin refuses a batch that splits a host's release set.
+
 ## 0.8.0 (2026-11-09)
 
 ### Features

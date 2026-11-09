@@ -316,3 +316,8 @@ Five releases in one session (PRs #22-#28), measured for agent effort.
   devnotes, triage and pointers, where it was reliable.
 - *Tickets are symptoms.* A review of 25 open tickets against the domain rubric reworked 10 and
   dropped 3 before any were built.
+- *A commit's type is its release.* PR #31 shipped a feature (pin a host release as a set) and
+  fixes (new-repo), but the coordinator's brief grouped them under `refactor(...)` headers, and
+  the ceremony correctly versioned nothing. Recovered with hand-written changesets on the next
+  branch. A move that also changes behavior gets its own `feat`/`fix` commit, or the group takes
+  the strongest type in it; the commit plan cannot tell a move from a feature, so the brief must.
