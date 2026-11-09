@@ -30,6 +30,7 @@ None open.
 | [261107-standards-libraries-publish](tickets/open/261107-standards-libraries-publish.md) | Every workspace outside apps/ publishes; pkg-doctor rule done, customers and template still to follow |
 | [261107-standards-transitive-links-and-backends](tickets/open/261107-standards-transitive-links-and-backends.md) | `cross-repo-link` follows a linked package's own links; one Python build backend across linked packages |
 | [261109-standards-domain-split-watch](tickets/open/261109-standards-domain-split-watch.md) | Domain-split watch: when a vibes-repo domain gets its own repo, and today's candidates (owner call pending) |
+| [261109-standards-agy-jobs-to-vibes-model](tickets/open/261109-standards-agy-jobs-to-vibes-model.md) | Move agy-jobs to vibes-model as a labeller-runtime skill (agy, codex, claude); pointer filed there |
 | [261109-standards-py-model-package-to-vibes-model](tickets/open/261109-standards-py-model-package-to-vibes-model.md) | pkg-doctor's py-model-package kind moves to vibes-model; vibes-model owns an hf skill (3 boxes open, pointer ticket first) |
 
 ## adoption
@@ -45,4 +46,3 @@ None open.
 | --- | --- |
 | [261107-standards-devnotes-layout-check](tickets/parked/261107-standards-devnotes-layout-check.md) | code-rules check: no images, data or unknown top-level entries under `.devnotes/` (reopen when a repo drifts) |
 | [261107-standards-merge-tool-config-into-vibes-json](tickets/parked/261107-standards-merge-tool-config-into-vibes-json.md) | Fold `pkg-doctor.json` and `code-rules.json` into `vibes.json` sections (a small win, not worth the churn now) |
-| [261109-standards-agy-jobs-to-vibes-model](tickets/parked/261109-standards-agy-jobs-to-vibes-model.md) | Move the agy-jobs skill to vibes-model, beside label-rig (owner's call; parked until then) |

@@ -47,3 +47,8 @@ its shape.
   above is for the owner. Owner to decide: storage (watch, tip at the scheduler's phase 2),
   ceremony tools (keep), `agy-jobs` (move to vibes-model), links (keep, with repo-doctor).
 - 2026-11-09: recorded too early as approved; the owner is still reading the recommendations ("I don't understand this yet. I'll read up"). Pending. 261109-standards-agy-jobs-to-vibes-model is parked on this call.
+- 2026-11-09, owner on the calls:
+  - Storage and jobs: "This is a new repo? Maybe. What is it called? Is storage and jobs one thing or still a mixed domain?" Open; answered in chat (two domains, see below), still watch.
+  - Ceremony tools: "seems core but probably each split repo has intrinsic ceremonies. So, ceremony generally versus the package release ceremony or the model promotion ceremony are specific to those domains." Kept: core owns ceremony in general (flow: branch, commit, PR, release steps); each domain repo owns its intrinsic ceremony (model promotion in vibes-model) and plugs into flow.
+  - agy-jobs: "Sure. I guess so. Yes. These are for labeling tasks." Moves to vibes-model, scope widened (261109-standards-agy-jobs-to-vibes-model).
+  - Cross-repo links and pkg-doctor: "it's known that pkg doctor kind of blurs with what is repo and what is package. We will need to continue to monitor this for where the natural divide is. It's just as reasonable for the pkg tools to remain core to the repo because our repo is defined necessarily as a yarn+uv hybrid workspace ... Repo defines the workspace management contract and the core thing a workspace repo manages is packages." Links stay core; the pkg-doctor divide stays under watch (note on 261108-standards-package-policy-handover).
