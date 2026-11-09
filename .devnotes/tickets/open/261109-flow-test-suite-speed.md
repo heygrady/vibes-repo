@@ -21,7 +21,7 @@ failure was seen.
       tests (one per command), each well under the timeout under the full suite.
 - [x] A shared fixture keeps repo setup cheap (one template repo copied per test, not built per
       test), if that is where the time goes; measure first.
-- [ ] Optional: the commit pass's plan step names any test over ~1 s, so a slow test is caught when
+- [x] Optional: the commit pass's plan step names any test over ~1 s, so a slow test is caught when
       written, not at the release gate.
 
 ## Log
@@ -50,3 +50,5 @@ failure was seen.
     - The CLI's `commit --apply --message`.
   - Measured on a quiet machine, two full runs: suite 11.0 / 11.3 s, slowest flow test 1.40 s, none over 1.5 s.
   - Earlier runs while macOS daemons held the load average at about 108 timed out across packages (publish too). That was the machine, not these tests.
+- 2026-11-09: publish's tests got the same stub and template fix (Sonnet): slowest 2.1 s to 1.2-1.6 s, summed 30.6 s to 20-24 s, none dropped. Left: publish's `releaseFacts` decisions are still tested through git; making them pure needs a small src refactor (separate the facts gathering from the decision), a follow-up for this ticket's pattern.
+- 2026-11-09: plan-step warning (Opus): `vibes-flow commit --plan` adds `slow`, each fast-tier test of a second or more, slowest first, and a stderr count; never red. The runners' own output: pytest `--durations` through `PYTEST_ADDOPTS`, vitest's `json` reporter through `VIBES_TEST_REPORT` (the root `vite.config.ts` wires it; an agent's minimal reporter prints no passing test). First real run named 13 tests at 1.0-1.5 s (publish, git-hooks, flow).
