@@ -72,6 +72,8 @@ The report lists the lines that still name a dropped example or a removed script
 - The examples table (kind to folder) is in pkg-doctor's `src/repo/examples.ts`. A new example
   in the template needs a row there.
 - `--template <repo>` points at another template (tests use a fixture).
+- A domain leaving an existing repo for a new one starts here too; the signals and the handover:
+  `code-organization` [references/domains-to-repos.md](../code-organization/references/domains-to-repos.md).
 
 ## Diagnostics
 
