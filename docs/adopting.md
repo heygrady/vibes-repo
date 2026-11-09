@@ -68,6 +68,18 @@ These are the standing links; other repos' packages follow the `cross-repo` skil
 developing, published once stable), and the `.yarnrc.yml` `npmScopes` block for `@heygrady`
 comes from the template (toolchain `references/sharing.md`).
 
+**Adopting the PR ceremony** (a GitHub-mode repo, or any repo that wants `main` by PR only) takes
+these in one pass; each has its home in the skills:
+
+- `vibes-flow` linked or pinned (it runs branch, commit, finish and the release ceremony), and
+  `vibes.json` `publish.prs`;
+- `vibes-hooks.json` `protectedBranches` and the pre-push hook (`yarn vibes-hooks install`);
+- CI (toolchain `references/commands.md`, The CI contract) and the `main` ruleset
+  (`pkg-doctor gh protect`, `gh-repo` skill);
+- `.yarnrc.yml` with the `npmScopes.heygrady` block and `npmPreapprovedPackages: ["@heygrady/*"]`
+  before the first pin (cross-repo skill, Pinning traps);
+- `docs/storage.md`, since `pkg-doctor storage` errors without it (`disk-upkeep` skill).
+
 Versions (opt in): copy `.changeset/config.json` and `.changeset/README.md` from vibes-repo,
 then `yarn vibes-publish changeset` once to write the changesets for the commits so far. From
 then on post-commit keeps them (toolchain skill, Versions; `publish` skill).
@@ -179,7 +191,8 @@ for the pre-commit gate; with a baseline they fail exactly what a full check wou
 Package policy (what a package is, features, templates, `pkg-doctor`) is moving to
 `~/projects/vibes-package` (owner, 2026-11-08); see `skills/README.md` and
 [261108-standards-package-policy-handover](../.devnotes/tickets/open/261108-standards-package-policy-handover.md).
-Link its skills `vibes-package` and `domain-doctor` as well when adopting.
+Link its skills `vibes-package` and `domain-doctor` as well when adopting; a repo with
+collaborators waits until vibes-package has a remote, since they cannot resolve the link.
 
 ## Customers
 
@@ -187,5 +200,5 @@ Link its skills `vibes-package` and `domain-doctor` as well when adopting.
 | ----------------------------------- | ---------- | -------------------------------- | ------------------------------------------- |
 | `~/projects/_fun/football-scans`    | 2026-11-06 | hot branch `main`, many agents; push backup | first customer                              |
 | `~/projects/_fun/text-geometry`    | 2026-11-06 | hot branch `main`; no remote     | the repo template; first practice publish   |
-| `~/projects/stock-vibes`            | 2026-11-07 | GitHub mode (two humans); branch `chore/vibes-adoption` | first collaborator repo; merges when the tools are published |
+| `~/projects/stock-vibes`            | 2026-11-07 | GitHub mode (two humans); branch `chore/vibes-adoption` | first collaborator repo; tools are published, so it merges on the owner's word and the ruleset |
 | `~/projects/vibes-package`          | 2026-11-08 | hot branch `main`; no remote     | package policy and tools; takes over pkg-doctor and the package skills |
