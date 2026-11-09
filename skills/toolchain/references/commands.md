@@ -208,7 +208,7 @@ local checkout: not vibes-repo's tools, not another repo's package. A repo that 
 `read:packages` token for another repo's private ones; toolchain `references/sharing.md`).
 vibes-repo's tools reach such a repo only once they are published.
 
-**Links between repos** are not root scripts: `yarn pkg-doctor link <path>`, `pin <name>` and
+**Links between repos** are not root scripts: `yarn repo-doctor link <path>`, `pin <name>` and
 `links` are the one verb set for both languages (`cross-repo` skill).
 
 **Caching.** Every run installs the same locked dependencies, so the downloads are cached.
