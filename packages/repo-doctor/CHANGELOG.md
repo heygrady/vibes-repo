@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.4.0 (2026-11-09)
+
+### Features
+
+- feat(repo-doctor): repo rules, check, storage, registry; link TS sets (b49047c)
+
 ## 0.3.0 (2026-11-09)
 
 ### Notes
