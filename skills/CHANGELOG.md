@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.4.0 (2026-11-09)
+
+### Features
+
+- feat(toolchain): the committed check and link hops (67124d8)
+
 ## 0.3.0 (2026-11-09)
 
 ### Features
