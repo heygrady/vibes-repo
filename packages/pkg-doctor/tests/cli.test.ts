@@ -68,6 +68,8 @@ describe("pkg-doctor", () => {
       ["fix", "--rule", "no-such-rule"],
       ["new-repo"],
       ["new-repo", "/tmp/never-made", "--name", "acme", "--keep", "ts,rb"],
+      ["pin"],
+      ["pin", "--latest", "--tag", "x@0.1.0"],
     ];
     for (const argv of cases) {
       const { code, out, err } = await run(...argv);

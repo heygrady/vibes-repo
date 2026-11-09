@@ -1,12 +1,15 @@
 import { define } from "gunshi";
-import { findLinks, withDrift } from "../links/index.ts";
+import { findLinks, STANDARD_PACKAGES, STANDARD_ROOT, withDrift } from "../links/index.ts";
 
 export default define({
   args: {
     json: { type: "boolean", description: "The links as JSON, for programs" },
   },
   run: ({ values }) => {
-    const links = withDrift(findLinks(process.cwd()));
+    // The standard's own tools are listed only when a pinned one is behind its checkout.
+    const links = withDrift(findLinks(process.cwd(), STANDARD_ROOT, { standingPins: true })).filter(
+      (l) => l.latest || !STANDARD_PACKAGES.includes(l.name),
+    );
     if (values.json) {
       console.log(JSON.stringify(links, null, 2));
       return;
@@ -17,7 +20,7 @@ export default define({
     }
     for (const l of links) {
       const at = l.tag ? `${l.target} @ ${l.tag}` : l.target;
-      const behind = l.latest ? `  behind: ${l.latest}` : "";
+      const behind = l.latest ? `  behind: ${l.latest} (pkg-doctor pin --latest)` : "";
       console.log(
         `${l.language}  ${l.state.padEnd(6)}  ${l.name}  ${at}  (${l.manifest})${behind}`,
       );

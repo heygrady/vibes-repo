@@ -1,10 +1,19 @@
 import { define } from "gunshi";
-import { pin } from "../links/index.ts";
+import { findLinks, pin, pinLatest, STANDARD_ROOT, withDrift } from "../links/index.ts";
 import { report, sync } from "./sync.ts";
 
 export default define({
   args: {
-    name: { type: "positional", description: "The linked or pinned package's name" },
+    name: {
+      type: "positional",
+      required: false,
+      description: "The linked or pinned package's name (with --latest: none, for every one)",
+    },
+    latest: {
+      type: "boolean",
+      description:
+        "Re-pin to the host checkout's newest tag: the named package, or every pinned one that is behind",
+    },
     tag: {
       type: "string",
       description: "The <folder>@<version> tag to pin (default: the host's newest)",
@@ -24,18 +33,49 @@ export default define({
   },
   run: ({ values }) => {
     const root = process.cwd();
+    if (values.latest && values.tag) return usage("--latest and --tag do not go together");
+    if (values.latest && !values.name) {
+      const results = pinLatest(root);
+      if (typeof results === "string") return refuse(results);
+      if (results.length === 0) console.log("every pinned package is at its host's newest tag");
+      for (const r of results) report(root, r, values.sync);
+      return;
+    }
+    if (!values.name) return usage("a package name is required (or --latest for every one)");
+    let tag = values.tag;
+    if (values.latest) {
+      const latest = findLatest(root, values.name);
+      if (!latest) {
+        console.log(`${values.name}: already at its host's newest tag (or no checkout here)`);
+        return;
+      }
+      tag = latest;
+    }
     const result = pin(root, values.name, {
-      tag: values.tag,
+      tag,
       backend: values.backend as "git" | "index" | undefined,
       index: values.index,
       indexUrl: values["index-url"],
     });
-    if (typeof result === "string") {
-      console.error(`pkg-doctor: ${result}`);
-      process.exitCode = 1;
-      return;
-    }
+    if (typeof result === "string") return refuse(result);
     if (result.changed.length === 0) console.log(`${values.name}: already pinned there`);
     report(root, result, values.sync);
   },
 });
+
+function usage(why: string): void {
+  console.error(`pkg-doctor: ${why}`);
+  process.exitCode = 2;
+}
+
+function refuse(why: string): void {
+  console.error(`pkg-doctor: ${why}`);
+  process.exitCode = 1;
+}
+
+/** The newer tag for one pinned package, from the host's local checkout. */
+function findLatest(root: string, name: string): string | undefined {
+  return withDrift(findLinks(root, STANDARD_ROOT, { standingPins: true })).find(
+    (l) => l.name === name && l.state === "pinned" && l.latest,
+  )?.latest;
+}
