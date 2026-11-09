@@ -11,9 +11,17 @@ The table in the [README](../README.md) lists every rule. Two need the reasoning
 
 - **`yarn-github-scope`** (error, fixable): a repo that takes an `@heygrady` package from the
   registry (any range that is not `workspace:`, `portal:`, `link:` or `file:`) needs `.yarnrc.yml`
-  to hold `npmScopes.heygrady` (GitHub Packages) and `npmPreapprovedPackages: ["@heygrady/*"]`.
-  Without the preapproval Yarn's age gate refuses a fresh version as "quarantined". `pkg-doctor fix`
-  writes both (repo-doctor's `src/rules/yarnrc.ts`, `yarnrcMissing` and `fixYarnrc`); nothing is skipped silently.
+  to hold `npmScopes.heygrady` (GitHub Packages), or Yarn looks for it on npmjs. `pkg-doctor fix`
+  writes the route and the scope's exemption from the age gate (repo-doctor's `fixYarnrc`).
+- **`age-gate`** (error and warnings, by key; repo-doctor `src/rules/age-gate.ts`): the 7-day
+  gate is a default in every repo (toolchain skill, `references/sharing.md`). `exempt` (error,
+  fixable by a bare `fix`): a scope `.yarnrc.yml` routes to its own registry in `npmScopes` is
+  ours and must be in `npmPreapprovedPackages`, or Yarn refuses our fresh version as
+  "quarantined". `gate` (warning, `fix --rule age-gate`): `npmMinimalAgeGate` unset or under 7
+  days; `vibes.json` `ageGate: { "disabled": "<reason>" }` opts out. `dependabot` (warning): an
+  npm entry in `.github/dependabot.yml` whose `cooldown` is shorter or does not exclude a routed
+  scope. `yarn` (warning, alone): the repo's Yarn (`yarnPath`, else `packageManager`) is before
+  4.10, which refuses both keys, so `fix` writes nothing until Yarn is upgraded.
 - **`publish`** (warning): in a repo that publishes to a registry, every TS workspace outside
   `apps/` is a library (`src/rules/publish.ts`): not `"private": true`, a `publishConfig`, a
   `build` script; every app is `"private": true`. `templates/` is not a workspace root, so

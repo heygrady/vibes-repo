@@ -101,4 +101,4 @@
 ["visibility"] error vibes-config         .
                            vibes.json visibility must be one of private, public (toolchain skill, references/vibes-config.md).
 ["yarnrc"] error yarn-github-scope    .
-                           .yarnrc.yml is missing npmScopes.heygrady (GitHub Packages) and npmPreapprovedPackages: ["@heygrady/*"]: the repo installs @heygrady packages from GitHub Packages, and Yarn's age gate refuses a fresh version as "quarantined" without them. (fixable: pkg-doctor fix)
+                           .yarnrc.yml is missing npmScopes.heygrady (GitHub Packages): the repo installs @heygrady packages from GitHub Packages, and without the route Yarn looks for them on npmjs. (fixable: pkg-doctor fix)
