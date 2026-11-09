@@ -13,7 +13,15 @@ Where data lives in a repo, and the rules that keep what cannot be rebuilt safe.
 Every asset needs a record (`asset.json` or a row in `docs/storage.md`: designation, system of
 record, lease; `disk-upkeep`, `local-upkeep`, `archive-upkeep` skills), checked by
 `yarn repo-doctor storage` (`yarn pkg-doctor storage` until the repo adds `@heygrady/repo-doctor`).
-Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not committed.
+Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not committed
+(lockfiles and `.yarn/releases` aside): history keeps the bytes even after the file is removed.
+`yarn repo-doctor check` (and so `yarn check`, through pkg-doctor) enforces what may be committed
+over the tracked files: `commit-size` fails a file over the limit, `devnotes-content` an image,
+PDF or binary under `.devnotes/` (below), and `devnotes-layout` warns on a top-level `.devnotes/`
+entry outside the work-loop layout. A file the repo means to keep over the limit (a fixture, a
+resource) gets a glob in `vibes.json` `committed.exempt`, or the limit moves with
+`committed.maxMB`, with the reason in its docs ([vibes-config.md](vibes-config.md)).
+
 Three rules keep data that cannot be rebuilt safe:
 
 - **Resolve a link before writing, moving or deleting through it** (`realpath .archive/corpus`):
