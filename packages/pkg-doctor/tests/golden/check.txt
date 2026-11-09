@@ -1,0 +1,104 @@
+[""] error config               pkg-doctor.json
+                           dependencies.exceptions[0] (x): rule must be one of dependency-unused, dependency-undeclared, dependency-level.
+[""] error folder-name          packages/a
+                           the folder name a is also tools/a: the folder is the package's identity (its tag a@<version>, its changeset, its commit scope), so the versions collide. Rename all but one (a repo job).
+[""] error folder-name          tools/a
+                           the folder name a is also packages/a: the folder is the package's identity (its tag a@<version>, its changeset, its commit scope), so the versions collide. Rename all but one (a repo job).
+[""] error manifest             tools/both
+                           both package.json and pyproject.toml: a workspace is TS or Python, not both.
+[""] error manifest             tools/scripts
+                           no package.json, pyproject.toml or deno.json: tools see a folder, not a workspace. Add one; a folder of Python scripts can start as a virtual uv member ([tool.uv] package = false; package-doctor skill, migrations).
+[""] error node-esm             packages/b
+                           package.json needs "type": "module". (fixable: pkg-doctor fix)
+[""] error uv-member            packages/beta
+                           missing from [tool.uv.workspace].members in the root pyproject.toml. (fixable: pkg-doctor fix)
+[""] error uv-member            packages/virt
+                           missing from [tool.uv.workspace].members in the root pyproject.toml. (fixable: pkg-doctor fix)
+[""] error uv-root-dependency   packages/beta
+                           beta is not a root dependency, so uv sync skips it. (fixable: pkg-doctor fix)
+[""] error uv-root-dependency   packages/virt
+                           virt is not a root dependency, so uv sync skips it. (fixable: pkg-doctor fix)
+[""] error uv-source            packages/beta
+                           beta has no { workspace = true } entry in [tool.uv.sources]. (fixable: pkg-doctor fix)
+[""] error uv-source            packages/virt
+                           virt has no { workspace = true } entry in [tool.uv.sources]. (fixable: pkg-doctor fix)
+[""] warn  deno-only            packages/c
+                           deno.json with no package.json: migrate to package.json; Deno is a per-package exception (toolchain skill).
+[""] warn  docs                 packages/a
+                           no docs/ saying how it works (mirrors src/; test-doctor skill).
+[""] warn  docs                 packages/b
+                           no docs/ saying how it works (mirrors src/; test-doctor skill).
+[""] warn  docs                 packages/beta
+                           no docs/ saying how it works (mirrors src/; test-doctor skill).
+[""] warn  docs                 packages/c
+                           no docs/ saying how it works (mirrors the code; test-doctor skill).
+[""] warn  docs                 packages/virt
+                           no docs/ saying how it works (mirrors src/; test-doctor skill).
+[""] warn  docs                 tools/a
+                           no docs/ saying how it works (mirrors src/; test-doctor skill).
+[""] warn  node-entry           packages/b
+                           no src/index.ts entry file.
+[""] warn  node-entry           tools/a
+                           no src/index.ts entry file.
+[""] warn  node-exports         packages/b
+                           exports "." should be "./src/index.ts" (used from source).
+[""] warn  python-layout        packages/virt
+                           no src/virt/__init__.py: move the code into src/virt/ (package-doctor skill, flat to src).
+[""] warn  python-requires      packages/virt
+                           no requires-python; copy the root's.
+[""] warn  python-virtual       packages/virt
+                           virtual member ([tool.uv] package = false): registered, not importable by name. Fine for scripts; packages get src/ and a backend.
+[""] warn  readme               packages/a
+                           no README.md saying what it owns.
+[""] warn  readme               packages/b
+                           no README.md saying what it owns.
+[""] warn  readme               packages/beta
+                           no README.md saying what it owns.
+[""] warn  readme               packages/c
+                           no README.md saying what it owns.
+[""] warn  readme               packages/virt
+                           no README.md saying what it owns.
+[""] warn  readme               tools/a
+                           no README.md saying what it owns.
+[""] warn  tests                packages/a
+                           no tests/ folder.
+[""] warn  tests                packages/beta
+                           no tests/ folder.
+[""] warn  tests                packages/c
+                           no tests/ folder.
+[""] warn  tests                packages/virt
+                           no tests/ folder.
+[""] warn  tests                tools/a
+                           no tests/ folder.
+[""] warn  tests-layout         packages/b
+                           1 test file(s) outside tests/ (e.g. src/b.test.ts). (fixable: pkg-doctor fix --rule tests-layout)
+["@demo/a"] error node-internal-dep    packages/b
+                           @demo/a is a workspace: depend on it as "workspace:*". (fixable: pkg-doctor fix)
+["environments"] error vibes-config         .
+                           vibes.json environments is required (toolchain skill, references/vibes-config.md).
+["level lodash"] warn  dependency-level     .
+                           lodash is a root dependency, but only packages/a uses it: move it into packages/a/package.json, then `yarn`. Packages own their deps and sources; the root holds tooling and members (toolchain dependencies.md).
+["link @heygrady/rig-other"] warn  cross-repo-link      .
+                           @heygrady/rig-other is linked to ../rig/packages/other (package.json). Fine while developing; `pkg-doctor pin @heygrady/rig-other` switches to the published version once the host publishes. A repo with collaborators or GitHub workflows keeps links off main (cross-repo skill).
+["lock uv"] warn  lock-stale           .
+                           uv.lock is out of date with the manifests (error: stale): run `uv lock` (online if it must) and commit it in the same change.
+["lock yarn"] warn  lock-stale           .
+                           yarn.lock is out of date with the manifests (error: stale): run `yarn` and commit the lock in the same change.
+["pre-push"] warn  hooks                .
+                           no .githooks/pre-push: nothing stops a push straight to main. Run `yarn vibes-hooks install` and commit .githooks/ (git-hooks package).
+["publish"] error vibes-config         .
+                           vibes.json publish is required (toolchain skill, references/vibes-config.md).
+["undeclared left-pad"] warn  dependency-undeclared packages/a
+                           imports left-pad, which packages/a/package.json does not declare: `yarn workspace @demo/a add left-pad` (toolchain dependencies.md).
+["undeclared requests"] warn  dependency-undeclared packages/beta
+                           imports requests (requests), which packages/beta/pyproject.toml does not declare: `uv add --package beta requests` (toolchain dependencies.md).
+["unused @demo/a"] warn  dependency-unused    packages/b
+                           declares @demo/a, but nothing in it imports it, runs its bin or names it in a config: remove it, or list it in pkg-doctor.json dependencies.exceptions with the reason.
+["unused is-odd"] warn  dependency-unused    packages/b
+                           declares is-odd, but nothing in it imports it, runs its bin or names it in a config: remove it, or list it in pkg-doctor.json dependencies.exceptions with the reason.
+["unused lodash"] warn  dependency-unused    packages/a
+                           declares lodash, but nothing in it imports it, runs its bin or names it in a config: remove it, or list it in pkg-doctor.json dependencies.exceptions with the reason.
+["visibility"] error vibes-config         .
+                           vibes.json visibility must be one of private, public (toolchain skill, references/vibes-config.md).
+["yarnrc"] error yarn-github-scope    .
+                           .yarnrc.yml is missing npmScopes.heygrady (GitHub Packages) and npmPreapprovedPackages: ["@heygrady/*"]: the repo installs @heygrady packages from GitHub Packages, and Yarn's age gate refuses a fresh version as "quarantined" without them. (fixable: pkg-doctor fix)

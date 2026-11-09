@@ -38,11 +38,6 @@ export function checkPython(root: string, w: WorkspaceDir): Finding[] {
         "no [build-system] and no [tool.uv] package = false: uv will try to build it with setuptools. Add a backend, or mark it virtual.",
       fixable: false,
     });
-  else if (virtual)
-    warn(
-      "python-virtual",
-      "virtual member ([tool.uv] package = false): registered, not importable by name. Fine for scripts; packages get src/ and a backend.",
-    );
   if (!stringValue(toml, "project", "requires-python"))
     warn("python-requires", "no requires-python; copy the root's.");
   const stray = strayTests(root, w.dir, true);

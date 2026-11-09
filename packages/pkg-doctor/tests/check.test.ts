@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkWorkspaces } from "../src/index.ts";
 import { ALPHA_PYPROJECT, healthyRepo } from "./fixtures.ts";
@@ -101,5 +103,21 @@ describe("checkWorkspaces", () => {
       "packages/b/package.json": pkg("@demo/b", { "@demo/a": "^1.0.0" }),
     });
     expect(rules(root)).toContain("node-internal-dep packages/b");
+  });
+
+  it("silence the findings they cover in the check", () => {
+    const root = healthyRepo({ "packages/alpha/src/alpha/a.py": "import torch\n" });
+    expect(checkWorkspaces(root).map((f) => f.key)).toEqual(["undeclared torch"]);
+    writeFileSync(
+      join(root, "pkg-doctor.json"),
+      JSON.stringify({
+        dependencies: {
+          exceptions: [
+            { package: "torch", rule: "dependency-undeclared", reason: "runs in the GPU image" },
+          ],
+        },
+      }),
+    );
+    expect(checkWorkspaces(root)).toEqual([]);
   });
 });

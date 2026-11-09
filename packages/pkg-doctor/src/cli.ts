@@ -32,11 +32,6 @@ const commands = {
     description:
       "Link the skills package's core skills (and --add optional ones) into .agents/skills, relatively; repairs absolute and checkout links",
   }),
-  storage: lazy(async () => (await import("./commands/storage.ts")).default, {
-    name: "storage",
-    description:
-      "Read-only storage doctor: assets under .local and .archive against asset.json and docs/storage.md; exit 1 when any is off policy (disk-upkeep skill)",
-  }),
   // repo-doctor's commands, listed in --help; main() hands them over before parsing.
   ...Object.fromEntries(
     MOVED.map((name) => [name, define({ name, description: moved(name), run: () => {} })]),

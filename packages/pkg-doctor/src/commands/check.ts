@@ -1,5 +1,5 @@
 import { define } from "gunshi";
-import { formatFindings } from "../finding.ts";
+import { formatFindings } from "@heygrady/repo-doctor";
 import { looseCheck, summaryLine } from "../loose.ts";
 import { config, folders, refuseMissing } from "./folders.ts";
 

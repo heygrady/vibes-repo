@@ -12,10 +12,9 @@ version (cli-feature skill).
 | `pkg-doctor new <kind> <dir> -d "..." [--dry-run]` | a new workspace on policy (`create.ts`, `templates/`) |
 | `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`, `py-model-package` |
 | `pkg-doctor skills [--add <name>] [--drop <name>] [--package <name>] [--dry-run]` | link a skills package's core skills (and `--add` optional ones) into `.agents/skills` relatively; repairs absolute and checkout links; also runs after repo-doctor's `pin`, `link` and `pin --latest` of a skills package; `links` says when it has work ([skills.md](skills.md)) |
-| `pkg-doctor storage [--json] [--doc <file>]` | read-only: assets under `.local/` and `.archive/` against `asset.json` and the tracked table; exit 1 when any is off policy ([storage.md](storage.md)) |
 
 **Moved to repo-doctor** (aliases for one release): `gh`, `new-repo`, `link`, `pin`, `unlink`,
-`links` and `rename` run as `repo-doctor <command>` (its `docs/run.md`). `pkg-doctor <command>`
+`links`, `rename` and `storage` run as `repo-doctor <command>` (its `docs/run.md`). `pkg-doctor <command>`
 still works: it prints `moved: yarn repo-doctor <command>` on stderr, runs the command in-process
 (a repo may not have the repo-doctor bin yet) and exits with its code.
 
@@ -52,5 +51,8 @@ is not set").
   folder or with an unknown kind, a folder or a `--config` that does not exist (`no such folder`, `no such config`, so a typo is
   not reported as "ok").
 
-Tests: `tests/cli.test.ts` (in-process for help, version, usage and the aliases' line and exit
+Tests: `tests/golden.test.ts` holds the umbrella to its output while the repo half moves:
+`check` on one repo that trips most rules of both layers gives the same findings, message for
+message (sorted, so the merge order is not part of it; `tests/golden/check.txt`).
+`tests/cli.test.ts` (in-process for help, version, usage and the aliases' line and exit
 code; spawned in a temp repo for the commands that work on the current directory).
