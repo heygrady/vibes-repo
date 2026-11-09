@@ -321,3 +321,5 @@ Five releases in one session (PRs #22-#28), measured for agent effort.
   the ceremony correctly versioned nothing. Recovered with hand-written changesets on the next
   branch. A move that also changes behavior gets its own `feat`/`fix` commit, or the group takes
   the strongest type in it; the commit plan cannot tell a move from a feature, so the brief must.
+  Since the same day a content package (`"vibes": { "kind": "skills" }`) bumps a patch on `docs`,
+  so skill prose is `docs(<skill>)` again, and `feat(<skill>)` is kept for a change customers act on.
