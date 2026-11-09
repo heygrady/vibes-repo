@@ -19,6 +19,7 @@ TS: no code in repo config.
 | `archive`      | no       | `root` (`.archive`), `target`, docs                                           | toolchain storage |
 | `index`        | no       | `models`: the model packages (name, path, docs)                               | model-package skill |
 | `committed`    | no       | `maxMB` (default 1) and `exempt` globs added to the defaults (lockfiles, `.yarn/releases`) | repo-doctor check (`commit-size`) |
+| `ageGate`      | no       | the age gate's opt-out: `disabled` (required, the reason) and `docs`; the gate is a default | repo-doctor check (`age-gate`) |
 
 Facts per class (the schema has each): `local` memory, budget, reserve, disk floor,
 accelerator, hosts; `worker` host (required), scheduler, queue, gpu, gpuMemoryGiB, sharedWith,

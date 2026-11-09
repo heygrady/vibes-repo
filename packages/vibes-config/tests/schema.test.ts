@@ -45,6 +45,14 @@ describe("validate", () => {
     ]);
   });
 
+  it("takes the age gate's opt-out only with a reason", () => {
+    expect(validate({ ...MINIMAL, ageGate: { disabled: "a lab box" } })).toEqual([]);
+    expect(validate({ ...MINIMAL, ageGate: {} })).toEqual([
+      { path: "ageGate.disabled", message: "is required" },
+    ]);
+    expect(validate({ ...MINIMAL, ageGate: { disabled: "" } })[0]?.path).toBe("ageGate.disabled");
+  });
+
   it("walks arrays and enums", () => {
     const errors = validate({ ...MINIMAL, publish: { strategy: "tags", destinations: ["ftp"] } });
     expect(errors[0]?.path).toBe("publish.destinations.0");

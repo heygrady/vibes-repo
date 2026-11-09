@@ -70,6 +70,9 @@
     },
     "committed": {
       "$ref": "#/$defs/committed"
+    },
+    "ageGate": {
+      "$ref": "#/$defs/ageGate"
     }
   },
   "$defs": {
@@ -469,6 +472,22 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "docs": {
+          "$ref": "#/$defs/docs"
+        }
+      }
+    },
+    "ageGate": {
+      "description": "The package age gate (toolchain skill, references/sharing.md; repo-doctor's age-gate rule). A default, so it is declared only to turn it off. Scopes .yarnrc.yml routes to their own registry in npmScopes stay exempt either way.",
+      "type": "object",
+      "required": ["disabled"],
+      "additionalProperties": false,
+      "properties": {
+        "disabled": {
+          "description": "Why the repo's .yarnrc.yml does not set the 7-day gate (npmMinimalAgeGate).",
+          "type": "string",
+          "minLength": 1
         },
         "docs": {
           "$ref": "#/$defs/docs"
