@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.13.0 (2026-11-09)
+
+### Notes
+
+- `gh`, `new-repo`, `link`, `pin`, `unlink`, `links` and `rename` moved to repo-doctor (PR #31); each still works here, printing `moved: yarn repo-doctor <command>` and running it in-process.
+
 ## 0.12.1 (2026-11-09)
 
 ### Fixes
