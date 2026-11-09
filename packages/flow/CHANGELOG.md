@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.8.0 (2026-11-09)
+
+### Features
+
+- feat(flow): commit plan warns about slow tests; ceremony shell helpers (c7a9a28)
+
 ## 0.7.0 (2026-11-09)
 
 ### Features
