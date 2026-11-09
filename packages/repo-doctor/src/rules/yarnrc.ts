@@ -1,4 +1,4 @@
-import { OWN_SCOPE, yarnrcMissing } from "@heygrady/repo-doctor";
+import { OWN_SCOPE, yarnrcMissing } from "../links/yarnrc.ts";
 import type { Finding } from "../finding.ts";
 
 /**

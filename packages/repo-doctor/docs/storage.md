@@ -1,4 +1,4 @@
-# The storage doctor (`src/storage/`, `pkg-doctor storage`)
+# The storage doctor (`src/storage/`, `repo-doctor storage`)
 
 Read-only check of a repo's `.local/` and `.archive/` against the asset records and the tracked
 table (`disk-upkeep`, `local-upkeep` and `archive-upkeep` skills). It reports and never deletes,

@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { link } from "../links/ops.ts";
+import { partialLinks } from "../links/ts-set.ts";
 import { readText } from "../workspaces.ts";
 import { extractTemplate, templateHead } from "./copy.ts";
 import {
@@ -40,6 +42,8 @@ export interface RepoReport {
   readonly renamed: number;
   /** `file:line` still naming a dropped example: for the agent to rewrite. */
   readonly stale: string[];
+  /** Manifest changes from linking the rest of a linked package's set (`link`). */
+  readonly linked: string[];
 }
 
 const NAME = /^[a-z][a-z0-9-]*[a-z0-9]$/;
@@ -102,7 +106,20 @@ function build(dir: string, options: RepoOptions): Omit<RepoReport, "target"> {
     }),
     removed,
   );
-  return { templateName, head, kept, added, dropped, renamed, stale };
+  return { templateName, head, kept, added, dropped, renamed, stale, linked: linkSets(dir) };
+}
+
+/**
+ * The template's links to the standard's tools as complete sets: a linked package whose
+ * same-checkout `workspace:` deps lack a portal is linked again, the way `link` links a set.
+ */
+function linkSets(dir: string): string[] {
+  return partialLinks(dir).flatMap((p) => {
+    const done = link(dir, p.dir);
+    return typeof done === "string"
+      ? []
+      : done.changed.filter((line) => line.includes("(a workspace dep"));
+  });
 }
 
 function git(cwd: string, args: string[]): void {

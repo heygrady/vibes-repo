@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { ghDoctor, offCount, renderReport } from "../../src/gh/index.ts";
-import { repo } from "../fixtures.ts";
+import { home, repo } from "../fixtures.ts";
 import { json, RULESET, recorded } from "./recorded.ts";
 
 const VIBES = JSON.stringify({
@@ -26,18 +26,23 @@ function demo(extra: Record<string, string | null> = {}): string {
 }
 
 const rows = (root: string, overrides = {}) =>
-  ghDoctor(recorded(overrides), root, "heygrady/demo").rows;
+  ghDoctor(recorded(overrides), root, "heygrady/demo", HOME).rows;
 const byCheck = (found: ReturnType<typeof rows>, check: string) =>
   found.filter((r) => r.check === check);
 
+/** A home whose rc files are as `repo-doctor registry --apply` writes them. */
+const HOME = home({}, true);
+
 describe("ghDoctor", () => {
   it("is ok for a GitHub-mode repo that is as it should be", () => {
-    const report = ghDoctor(recorded(), demo(), "heygrady/demo");
+    const report = ghDoctor(recorded(), demo(), "heygrady/demo", HOME);
     expect(report.mode).toBe("github");
     expect(report.rows.filter((r) => r.status === "warn")).toEqual([]);
     expect(report.rows.map((r) => r.check)).toEqual([
       "gh auth",
       "registry token",
+      "home secrets",
+      "registry config",
       "repo settings",
       "main ruleset",
       "required checks",
@@ -55,8 +60,8 @@ describe("ghDoctor", () => {
     const run = recorded({
       "gh repo view --json nameWithOwner": json({ nameWithOwner: "heygrady/demo" }),
     });
-    expect(ghDoctor(run, demo()).repo).toBe("heygrady/demo");
-    expect(() => ghDoctor(recorded(), demo())).toThrow(AggregateError);
+    expect(ghDoctor(run, demo(), undefined, HOME).repo).toBe("heygrady/demo");
+    expect(() => ghDoctor(recorded(), demo(), undefined, HOME)).toThrow(AggregateError);
   });
 
   it("flags a gh token without the scopes the repo's workflows need", () => {
@@ -235,6 +240,7 @@ describe("ghDoctor", () => {
           : recorded()(cmd, args),
       demo(),
       "heygrady/demo",
+      HOME,
     );
     expect(offCount(report)).toBeGreaterThan(4);
   });

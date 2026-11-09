@@ -2,7 +2,24 @@
  * The repo layer: what holds for the repo as a whole (workspace discovery, registration, root
  * config, links to other repos' packages). pkg-doctor, the package layer, builds on it.
  */
+export { checkRepo, fixRepo, type RepoCheckOptions } from "./check.ts";
 export { COMMANDS, main } from "./cli.ts";
+export {
+  DEPENDENCY_RULES,
+  type DependencyException,
+  excepted,
+  isDevContext,
+  type NodeManifest,
+  nodeDeclared,
+  readExceptions,
+  readNodeManifest,
+  type Runner,
+  type RunResult,
+  runOffline,
+  sourceFiles,
+  tsImports,
+} from "./deps/index.ts";
+export { type Finding, formatFindings, REPO_RULES, type RepoRule } from "./finding.ts";
 export {
   type FindOptions,
   findLinks,

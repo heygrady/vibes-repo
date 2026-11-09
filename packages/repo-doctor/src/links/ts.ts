@@ -38,14 +38,18 @@ function declarers(root: string, name: string): string[] {
  * What `yarn link <dir>` writes: `"<name>": "portal:<absolute dir>"` in the root `resolutions`
  * (Yarn reads resolutions only at the root). A package nothing declares yet also gets `"*"`:
  * in the dependencies of the workspace `to` names, or else in the root devDependencies (root
- * tooling, as the standing links to vibes-repo's tools are), so it installs.
+ * tooling, as the standing links to vibes-repo's tools are), so it installs. A `sibling` (a
+ * `workspace:` dependency of a linked package, from its checkout) gets the portal alone.
  */
-export function linkTs(root: string, host: Host, to?: string): string[] {
+export function linkTs(root: string, host: Host, to?: string, sibling = false): string[] {
   const pkg = read(root, "package.json");
   const lines: string[] = [];
   pkg.resolutions = { ...pkg.resolutions, [host.name]: `portal:${host.dir}` };
-  lines.push(`package.json: resolutions ${host.name} -> portal:${host.dir}`);
-  const declared = declarers(root, host.name).length > 0;
+  lines.push(
+    `package.json: resolutions ${host.name} -> portal:${host.dir}${sibling ? " (a workspace dep of the link, same checkout)" : ""}`,
+  );
+  // A sibling needs only its portal: Yarn resolves the linked package's `workspace:` dep by it.
+  const declared = sibling || declarers(root, host.name).length > 0;
   const into = to?.replace(/\/+$/, "");
   if (!declared && into && into !== ".") {
     const path = `${into}/package.json`;

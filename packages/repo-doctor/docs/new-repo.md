@@ -44,7 +44,10 @@ In order:
    - make `vibes.json` the new repo's: `kind` `library` (the template's is `template`),
      `publish.push` true only with `--remote`, `apps` only for kept apps (none left: no `app`
      environment either).
-6. **`git init -b main`**, plus `origin` given `--remote`. No commit, no installs.
+6. **Link sets**: a TS link the template carries whose same-checkout `workspace:` deps lack a
+   portal (pkg-doctor linked without repo-doctor) is linked again through `link`, which adds the
+   rest of the set ([links.md](links.md)); the report lists each `linked:` line.
+7. **`git init -b main`**, plus `origin` given `--remote`. No commit, no installs.
 
 The report gives the kept, added and dropped kinds, the count of renamed files, and the
 `file:line` of each line that still names a dropped example (its folder, or what prose calls

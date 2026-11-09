@@ -1,11 +1,13 @@
 # repo-doctor
 
 Repo-layer policy: what holds for a vibes-style repo as a whole, below any one package. Workspace
-discovery, registration with Yarn and uv, links to other repos' packages, the GitHub doctor and
-new repos live here; the repo's own rules move here from pkg-doctor pass by pass. pkg-doctor (the
-package layer) builds on it, and `pkg-doctor check` stays the one entry until the move is done.
+discovery, registration with Yarn and uv, the repo rules, links to other repos' packages, the
+GitHub doctor, the machine's registry config, the storage doctor and new repos live here.
+pkg-doctor (the package layer) builds on it, and `pkg-doctor check` stays the one entry: it runs
+these rules and its own, with one baseline.
 
 ```sh
+repo-doctor check                 # the repo layer's findings alone, strict (no baseline); exit 1 on errors
 repo-doctor links                 # what this repo takes from other repos, linked and pinned
 repo-doctor link ~/projects/other/packages/rig-core   # use another repo's package (into the member that declares it)
 repo-doctor pin rig-core          # the portable form; a Python package with its host siblings, at one tag
@@ -13,9 +15,13 @@ repo-doctor pin --latest          # every pinned package behind its host checkou
 repo-doctor rename packages/x     # its published name, @heygrady/<repo>-x, on a first cross-repo customer
 repo-doctor gh                    # the repo's GitHub side, read-only (--json, --repo; gh secrets, gh protect)
 repo-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from text-geometry (--keep none)
+repo-doctor registry              # ~/.yarnrc.yml and ~/.npmrc from one policy; dry run (--apply writes)
+repo-doctor storage               # the storage doctor, read-only: .local and .archive assets (--json)
 ```
 
-Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill). The
+The repo rules: [docs/check.md](docs/check.md). The machine's registry config:
+[docs/registry.md](docs/registry.md). The storage doctor: [docs/storage.md](docs/storage.md)
+(disk-upkeep skill). Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill). The
 GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). New repos:
 [docs/new-repo.md](docs/new-repo.md) (repo-create skill). Skill links:
 [docs/skills.md](docs/skills.md). How to run it: [docs/run.md](docs/run.md).
@@ -30,6 +36,16 @@ GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). New repos:
   and external sources, PEP 503 names.
 - `src/register.ts`: registering a workspace with uv (`registerPython`, `unregisterPython`,
   `dropMembers`) and a CLI's bin with the root (`registerBin`).
+- `src/check.ts`: `checkRepo` and `fixRepo`, the repo layer's findings and fixes, over
+  `src/rules/` (one file per family: `manifest`, `registration`, `members`, `hooks`, `links`,
+  `vibes`, `yarnrc`) and `src/deps/` (`level`, `locks`; the exceptions, declared names and TS
+  import scan pkg-doctor's orphan rules share). `src/finding.ts`: `REPO_RULES`, the `Finding`
+  shape both doctors report, and its format.
+- `src/registry/`: `registry` (`policy.ts` the one source; `plan.ts` the two files' plans and the
+  write; `home.ts` the literal-token and drift reads the gh doctor's machine rows use; `yaml.ts`,
+  `npmrc.ts` just enough of each format).
+- `src/storage/`: `storage` (`asset.ts` the record, `table.ts` the tracked table, `check.ts` the
+  walk and the findings).
 - `src/links/`: `link`, `pin`, `links`, `rename` (`ops.ts` the verbs, `ts.ts` and `py.ts` per
   language, `py-set.ts` and `py-agree.ts` the pin-as-a-set policy, `drift.ts`, `yarnrc.ts` the
   `.yarnrc.yml` the `yarn-github-scope` rule asks for).

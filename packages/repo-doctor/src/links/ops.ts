@@ -10,6 +10,7 @@ import { linkedPyDir, linkPy, pinPy } from "./py.ts";
 import { disagreement, pyCheckouts } from "./py-agree.ts";
 import { pinSet, type PinRequest } from "./py-set.ts";
 import { linkedTsDir, linkTs, pinTs } from "./ts.ts";
+import { tsSiblings } from "./ts-set.ts";
 
 /** What a link or a pin changed, and the install that makes it real. */
 export interface LinkResult {
@@ -31,8 +32,14 @@ export function link(at: string, path: string, to?: string): LinkResult | string
   const host = readHost(path);
   if (typeof host === "string") return host;
   if (host.repo === root) return `${path} is in this repo: use a workspace dependency instead`;
-  if (host.language === "ts")
-    return { language: "ts", name: host.name, changed: linkTs(root, host, to), sync: [["yarn"]] };
+  if (host.language === "ts") {
+    // Its same-checkout workspace deps resolve only through a portal of their own: link the set.
+    const changed = [
+      ...linkTs(root, host, to),
+      ...tsSiblings(host).flatMap((sibling) => linkTs(root, sibling, undefined, true)),
+    ];
+    return { language: "ts", name: host.name, changed, sync: [["yarn"]] };
+  }
   const changed = linkPy(root, host, to);
   if (typeof changed === "string") return changed;
   // The lock first, so it is never left stale; then the install, inexact so extras stay.

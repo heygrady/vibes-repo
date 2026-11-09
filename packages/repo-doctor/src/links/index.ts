@@ -22,4 +22,5 @@ export {
 } from "./ops.ts";
 export { disagreement, pyCheckouts } from "./py-agree.ts";
 export { closure, graphAt, pinSet, pyCheckout, type PinRequest } from "./py-set.ts";
+export { type PartialLink, partialLinks, tsSiblings } from "./ts-set.ts";
 export { DEFAULT_SCOPE, publishedName, renameForPublish, type RenameResult } from "./rename.ts";

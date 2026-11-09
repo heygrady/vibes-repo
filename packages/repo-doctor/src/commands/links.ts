@@ -1,5 +1,11 @@
 import { define } from "gunshi";
-import { findLinks, STANDARD_PACKAGES, STANDARD_ROOT, withDrift } from "../links/index.ts";
+import {
+  findLinks,
+  partialLinks,
+  STANDARD_PACKAGES,
+  STANDARD_ROOT,
+  withDrift,
+} from "../links/index.ts";
 import { skillsStatus } from "../skills/link.ts";
 
 export default define({
@@ -11,12 +17,18 @@ export default define({
     const links = withDrift(findLinks(process.cwd(), STANDARD_ROOT, { standingPins: true })).filter(
       (l) => l.latest || !STANDARD_PACKAGES.includes(l.name),
     );
+    // A TS link without its same-checkout workspace deps: `yarn` fails, so it is said either way.
+    const partial = partialLinks(process.cwd());
     if (values.json) {
       console.log(JSON.stringify(links, null, 2));
       return;
     }
     const skills = skillsStatus(process.cwd());
     if (skills) console.log(skills);
+    for (const p of partial)
+      console.log(
+        `warn: ${p.name} is linked without its workspace deps from the same checkout (${p.missing.join(", ")}): pkg-doctor link ${p.dir}`,
+      );
     if (links.length === 0) {
       console.log("no links to other repos");
       return;
