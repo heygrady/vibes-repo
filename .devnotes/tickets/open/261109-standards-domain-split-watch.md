@@ -46,3 +46,4 @@ its shape.
   `references/domains-to-repos.md` (linked from the skill and from `repo-create`); the assessment
   above is for the owner. Owner to decide: storage (watch, tip at the scheduler's phase 2),
   ceremony tools (keep), `agy-jobs` (move to vibes-model), links (keep, with repo-doctor).
+- 2026-11-09: recorded too early as approved; the owner is still reading the recommendations ("I don't understand this yet. I'll read up"). Pending. 261109-standards-agy-jobs-to-vibes-model is parked on this call.

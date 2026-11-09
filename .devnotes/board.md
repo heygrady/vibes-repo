@@ -21,7 +21,6 @@ None open.
 | [261107-standards-code-rules-file-bytes](tickets/open/261107-standards-code-rules-file-bytes.md) | code-rules rule for files over a byte limit (stock-vibes' 1 MB gate), lockfiles and `.yarn/releases` exempt |
 | [261107-standards-github-mode-for-vibes-repos](tickets/open/261107-standards-github-mode-for-vibes-repos.md) | Move vibes-repo and vibes-model to GitHub mode: PRs to `main`, customers pin versions instead of hotlinking; first trial PR from disk-upkeep |
 | [261107-standards-tecmo-disk-burndown](tickets/open/261107-standards-tecmo-disk-burndown.md) | tecmo disk burndown: `docs/storage.md` designations, about 18 GB expirable scratch and research, leak fixes, duplicate caches (for tecmo's agent) |
-| [261109-standards-pkg-doctor-report-snags](tickets/open/261109-standards-pkg-doctor-report-snags.md) | Five small pkg-doctor fixes from customer reports (yarnrc comment false positive, link drops comments, hooksPath, gh secrets, 0.x carets) |
 | [261109-standards-flow-hooks-report-snags](tickets/open/261109-standards-flow-hooks-report-snags.md) | vibes-flow `unhold` short form; optional commit-msg hook in vibes-hooks |
 | [261108-publish-unique-tag-names](tickets/open/261108-publish-unique-tag-names.md) | vibes-publish and pkg-doctor: folder names unique across apps/packages/tools, plan all tags before any version commit (track `tooling`) |
 | [261108-standards-pin-same-tag-for-workspace-deps](tickets/open/261108-standards-pin-same-tag-for-workspace-deps.md) | pkg-doctor pin: one tag for Python packages that depend on each other, and agree with a tagged link's own pins |
@@ -30,8 +29,8 @@ None open.
 | [261108-standards-local-repos-feature-branch](tickets/open/261108-standards-local-repos-feature-branch.md) | Local-only repos (text-geometry...) move to a feature-branch hot branch at their next ceremony |
 | [261107-standards-libraries-publish](tickets/open/261107-standards-libraries-publish.md) | Every workspace outside apps/ publishes; pkg-doctor rule done, customers and template still to follow |
 | [261107-standards-transitive-links-and-backends](tickets/open/261107-standards-transitive-links-and-backends.md) | `cross-repo-link` follows a linked package's own links; one Python build backend across linked packages |
-| [261109-standards-generality-followups](tickets/open/261109-standards-generality-followups.md) | Generality audit follow-ups: `vibes-flow commit --apply` pushes only when the repo opts in; skills that depend on docs/; owner calls |
 | [261109-standards-domain-split-watch](tickets/open/261109-standards-domain-split-watch.md) | Domain-split watch: when a vibes-repo domain gets its own repo, and today's candidates (owner call pending) |
+| [261109-standards-py-model-package-to-vibes-model](tickets/open/261109-standards-py-model-package-to-vibes-model.md) | pkg-doctor's py-model-package kind moves to vibes-model; vibes-model owns an hf skill (3 boxes open, pointer ticket first) |
 
 ## adoption
 
@@ -46,3 +45,4 @@ None open.
 | --- | --- |
 | [261107-standards-devnotes-layout-check](tickets/parked/261107-standards-devnotes-layout-check.md) | code-rules check: no images, data or unknown top-level entries under `.devnotes/` (reopen when a repo drifts) |
 | [261107-standards-merge-tool-config-into-vibes-json](tickets/parked/261107-standards-merge-tool-config-into-vibes-json.md) | Fold `pkg-doctor.json` and `code-rules.json` into `vibes.json` sections (a small win, not worth the churn now) |
+| [261109-standards-agy-jobs-to-vibes-model](tickets/parked/261109-standards-agy-jobs-to-vibes-model.md) | Move the agy-jobs skill to vibes-model, beside label-rig (owner's call; parked until then) |
