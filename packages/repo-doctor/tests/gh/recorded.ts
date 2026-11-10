@@ -27,6 +27,7 @@ export const HEALTHY: Record<string, RunResult> = {
       allow_squash_merge: false,
       allow_rebase_merge: false,
       delete_branch_on_merge: true,
+      allow_auto_merge: true,
     }),
     stderr: "",
   },

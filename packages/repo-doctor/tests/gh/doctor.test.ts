@@ -44,6 +44,8 @@ describe("ghDoctor", () => {
       "home secrets",
       "registry config",
       "repo settings",
+      "auto-merge",
+      "delete on merge",
       "main ruleset",
       "required checks",
       "classic protection",
@@ -100,7 +102,7 @@ describe("ghDoctor", () => {
     );
   });
 
-  it("wants merge commits only and delete-on-merge in GitHub mode, not in backup mode", () => {
+  it("wants merge commits only, auto-merge and delete-on-merge in GitHub mode, not in backup mode", () => {
     const squash = {
       "gh api repos/heygrady/demo": json({
         private: true,
@@ -109,11 +111,26 @@ describe("ghDoctor", () => {
         delete_branch_on_merge: false,
       }),
     };
-    const row = byCheck(rows(demo(), squash), "repo settings")[0];
+    const found = rows(demo(), squash);
+    const row = byCheck(found, "repo settings")[0];
     expect(row?.status).toBe("warn");
     expect(row?.fix).toContain("-X PATCH repos/heygrady/demo");
+    expect(byCheck(found, "auto-merge")[0]).toMatchObject({
+      status: "warn",
+      fix: "gh api -X PATCH repos/heygrady/demo -F allow_auto_merge=true",
+    });
+    expect(byCheck(found, "delete on merge")[0]).toMatchObject({
+      status: "warn",
+      fix: "gh api -X PATCH repos/heygrady/demo -F delete_branch_on_merge=true",
+    });
+    const optOut = demo({
+      "vibes.json": VIBES.replace('"prs":true', '"prs":true,"autoMerge":false'),
+    });
+    expect(byCheck(rows(optOut, squash), "auto-merge")[0]?.status).toBe("ok");
     const backup = demo({ "vibes.json": VIBES.replace(',"prs":true', "") });
-    expect(byCheck(rows(backup, squash), "repo settings")[0]?.status).toBe("ok");
+    const quiet = rows(backup, squash);
+    expect(byCheck(quiet, "repo settings")[0]?.status).toBe("ok");
+    expect([...byCheck(quiet, "auto-merge"), ...byCheck(quiet, "delete on merge")]).toEqual([]);
   });
 
   it("flags a vibes.json visibility that GitHub contradicts", () => {
@@ -124,7 +141,7 @@ describe("ghDoctor", () => {
     expect(row?.detail).toContain("vibes.json says private, GitHub says public");
   });
 
-  it("flags a required status check on main as off policy", () => {
+  it("flags a required status check on main as off policy where a version PR runs", () => {
     const found = rows(demo(), {
       "gh api repos/heygrady/demo/rulesets/1": {
         status: 0,
