@@ -3,7 +3,7 @@
 Open work, one row per ticket. Tracks in [README.md](README.md).
 
 
-**Waiting on the owner:** the stock-vibes merge, when its branch is ready (tools are published; [261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md), last box); vibes-scheduler plan, seven decisions ([261108-standards-vibes-scheduler](tickets/open/261108-standards-vibes-scheduler.md)): prefer-5090 threshold, where the block store is built, shared host asset root, a second copy of the archive record, the Marker queue's home, scheduler home, local budget numbers.
+**Waiting on the owner:** nothing open. The stock-vibes merge is the owner's own (its branch stays as it is).
 
 ## workflow
 
