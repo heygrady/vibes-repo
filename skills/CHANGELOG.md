@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.7.5 (2026-11-10)
+
+### Docs
+
+- docs(cli-feature): say nothing imports the TS bin (11fe3cf)
+
 ## 0.7.4 (2026-11-10)
 
 ### Docs
