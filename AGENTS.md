@@ -33,8 +33,8 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 - Work loop; GitHub mode, shared hot PR branch: `main` only by merged PR from the one feature
   branch checked out in the tree (work-loop `references/github-mode.md`; look for it before
   branching, respect `RELEASE CEREMONY` log lines). CI is `yarn check` and `yarn test`. Releases:
-  `yarn vibes-publish version`, then `yarn vibes-publish release`. Tags publish the tools via
-  `.github/workflows/publish.yml`.
+  `yarn vibes-flow ceremony` lands the PR (`vibes-flow land`); `.github/workflows/release.yml`
+  (`vibes-publish ci`) opens the version PR on `main` and tags and publishes when it merges.
 - Toolchain: Vite+ and Yarn for the TS packages, one uv workspace (ruff, ty, pytest) for the
   Python one (the `toolchain` skill; Node 24, Python 3.12). `yarn fmt` fixes what it can;
   `yarn check` is `check:ts` (`vp check`), `check:py`, code-rules and pkg-doctor; `yarn test` is

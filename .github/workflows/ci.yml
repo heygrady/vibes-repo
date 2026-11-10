@@ -1,7 +1,8 @@
 name: CI
 
-# yarn check and the fast tests, on PRs and on main (the work loop's CI contract). The job is the
-# required status check on main (repo-doctor gh protect), so GitHub's auto-merge merges on green.
+# yarn check and the fast tests, on PRs and on main (the work loop's CI contract). It is not a
+# required status check: the version PR the release workflow opens never runs it (gh-repo skill);
+# `yarn vibes-flow land` waits for it on the feature PR before merging.
 on:
   pull_request:
   push:

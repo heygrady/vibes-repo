@@ -1,0 +1,56 @@
+name: Release
+
+# The release on main (GitHub mode; publish skill, `vibes-publish ci`, packages/publish/docs/ci.md).
+# Every push to main runs one step, which decides from the repo's state:
+# - versions with no <folder>@<version> tag (a version PR just merged): tag them on the commits
+#   that set them, build, publish to GitHub Packages, then push the tags. The tags are pushed with
+#   this workflow's token, which starts no workflow, so publishing happens here, in the same job.
+# - changesets pending: rewrite the branch chore/version-packages from main with
+#   `vibes-publish version` and open or update its one PR. That PR's CI never runs (this token
+#   opened it); the bumps are deterministic. `yarn vibes-flow land` merges it with the owner's gh
+#   login, and that merge, a user push, runs this workflow again.
+# - nothing pending: an open version PR is closed.
+# Rerun by hand (publishes again; already-published versions are skipped):
+#   gh workflow run release.yml -R heygrady/vibes-repo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One run at a time on main, never cancelled mid-publish; a queued run is replaced by a newer one,
+# which reads the newer main and so does both runs' work.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: write
+
+env:
+  VP_GIT_HOOKS: "0"
+  YARN_NPM_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # tags and history: each package's last version is found from them
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: yarn
+      - uses: astral-sh/setup-uv@v7 # uv lock for the Python members' version bumps
+        with:
+          enable-cache: true
+      - run: yarn install --immutable
+      - run: yarn vibes-publish ci
