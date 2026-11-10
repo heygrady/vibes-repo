@@ -1,7 +1,7 @@
 name: CI
 
-# yarn check and the fast tests, on PRs and on main (the work loop's CI contract). Merge is the
-# agent's call once this is green; it is not a required status check (gh-repo skill).
+# yarn check and the fast tests, on PRs and on main (the work loop's CI contract). The job is the
+# required status check on main (repo-doctor gh protect), so GitHub's auto-merge merges on green.
 on:
   pull_request:
   push:
