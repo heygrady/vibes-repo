@@ -1,5 +1,11 @@
 # @heygrady/vibes-config
 
+## 0.6.0 (2026-11-10)
+
+### Features
+
+- feat(vibes-config): remove the publish.autoMerge key (c7e3db8)
+
 ## 0.5.0 (2026-11-09)
 
 ### Features
