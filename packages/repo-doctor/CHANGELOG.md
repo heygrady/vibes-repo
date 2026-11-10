@@ -1,5 +1,15 @@
 # @heygrady/repo-doctor
 
+## 0.11.0 (2026-11-10)
+
+### Features
+
+- feat(repo-doctor): gh doctor drops required checks, checks Actions PRs (ab0b23d)
+
+### Notes
+
+- Dependency bumps: vibes-config 0.6.0
+
 ## 0.10.0 (2026-11-09)
 
 ### Features
