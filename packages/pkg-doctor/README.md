@@ -47,6 +47,7 @@ here, and the findings merge into one list and one baseline.
 | `python-name`        | package | warning  | no      | `pyproject.toml` has no `[project]` name                          |
 | `node-exports`       | package | warning  | no      | `exports "."` is not `./src/index.ts` (packages and tools)        |
 | `node-entry`         | package | warning  | no      | no `src/index.ts` (packages and tools)                            |
+| `bin-entry`          | package | error    | no      | a TS bin (`package.json` `bin`) that another `src/` file imports: the build moves its `import.meta.main` guard into a shared chunk and the published bin prints nothing; keep the bin thin, `main` in `src/main.ts` |
 | `deno-only`          | package | warning  | no      | `deno.json` with no `package.json`: migrate; Deno is a per-package exception |
 | `tests-layout`       | package | warning  | yes     | test files outside `tests/` (in `test/`, `__tests__/` or `src/`); fix moves them, mirroring `src/`, and rewrites relative TS imports |
 | `tests`, `readme`    | package | warning  | no      | no `tests/`, no `README.md`                                       |

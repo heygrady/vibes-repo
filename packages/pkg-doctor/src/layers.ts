@@ -6,6 +6,7 @@ export const PACKAGE_RULES = [
   "node-esm",
   "node-exports",
   "node-entry",
+  "bin-entry",
   "deno-only",
   "python-name",
   "python-layout",
