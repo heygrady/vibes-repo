@@ -25,10 +25,12 @@ same commit and a new edge in the ownership map.
    manifest, `src/` entry, a first test and a README, and registers a Python package with uv.
    The manifest records the kind (`"vibes": { "kind": "ts" }` in `package.json`, `[tool.vibes]
    kind = "py"` in pyproject), so rules key on it later; leave it in.
-   Add `--dry-run` to see the files first; `new --list` shows the kinds. A command-line tool is
+   Add `--dry-run` to see the files first; `new --list` shows the kinds: the base kinds plus
+   those of each brand `vibes.json` declares (`"brands"`: a package from another repo that adds
+   kinds, rules and release steps; vibes-repo pkg-doctor `docs/brands.md`). A command-line tool is
    `ts-cli` or `py-cli`: the `cli-feature` skill has its shape and contract. A trained or rule model
    is `py-model-package` (a stable interface, `features/`, a registry, on vibes-model's
-   rig-core; the `model-package` skill there).
+   rig-core; the `model-package` skill there). A brand's kind comes with its brand's skill.
 3. **Install.** `uv sync` (Python) or `yarn` (TS).
 4. **Ownership map.** Add the row: what it owns (the README's first line), what it may depend on.
 5. **Move the first code in**, replacing the placeholder module, test and docstring, and the
