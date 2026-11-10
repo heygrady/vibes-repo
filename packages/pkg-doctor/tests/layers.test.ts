@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { LAYERS, RULES, type RuleId } from "../src/index.ts";
+import { LAYERS, layerOf, RULES, type RuleId } from "../src/index.ts";
 
 const PKG = join(import.meta.dirname, "..");
 
@@ -48,7 +48,7 @@ describe("rule layers", () => {
     const repo = literals(join(PKG, "../repo-doctor/src"));
     expect(own.size + repo.size).toBeGreaterThan(10);
     expect([...own].filter((rule) => !(rule in LAYERS))).toEqual([]);
-    expect([...repo].filter((rule) => LAYERS[rule as RuleId] !== "repo")).toEqual([]);
+    expect([...repo].filter((rule) => layerOf(rule as RuleId) !== "repo")).toEqual([]);
   });
 
   it("matches the README table, one row per workspace rule", () => {

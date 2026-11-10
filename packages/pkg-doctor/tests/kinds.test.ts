@@ -116,7 +116,7 @@ describe("the kind rule", () => {
       ["packages/m", "unknown", "warning"],
       ["packages/p", "manifest", "warning"],
     ]);
-    expect(found[0]?.message).toContain("no brand this repo declares supplies it");
+    expect(found[0]?.message).toContain('vibes.json declares no brands ("brands") to supply it');
   });
 
   it("is quiet for a workspace with both manifests: the manifest error comes first", () => {

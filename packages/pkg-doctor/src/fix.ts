@@ -2,10 +2,10 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkWorkspaces } from "./check.ts";
 import type { Finding } from "./finding.ts";
-import { LAYERS, type RuleId } from "./layers.ts";
+import { layerOf, type RuleId } from "./layers.ts";
 import { findWorkspaceDirs, fixRepo, readText, withKind } from "@heygrady/repo-doctor";
 import { kindManifest } from "./kinds/infer.ts";
-import { knownKinds } from "./kinds/registry.ts";
+import { knownKinds } from "./kinds/brands.ts";
 import { inferredKind } from "./rules/kind.ts";
 import { moveStrayTests } from "./tests-layout.ts";
 import type { PackageJson } from "./rules/index.ts";
@@ -37,7 +37,7 @@ export function fixWorkspaces(
   );
   fixRepo(
     root,
-    fixable.filter((f) => LAYERS[f.rule] === "repo"),
+    fixable.filter((f) => layerOf(f.rule) === "repo"),
   );
   const left: Finding[] = [];
   for (const f of fixable) {

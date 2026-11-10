@@ -11,11 +11,16 @@ const WHERE = {
 /**
  * `kind`, a warning: the workspace's manifest records its package kind, one the repo knows, in
  * the manifest that kind lives in. A missing kind is fixable when the evidence names exactly one
- * (`fix` records it); an unknown one is only a warning, since a brand the repo declares later may
- * supply it. A workspace with both manifests, neither, or only `deno.json` is skipped: its
+ * (`fix` records it); an unknown one is only a warning, naming the declared brands, since a brand
+ * the repo declares later may supply it. A workspace with both manifests, neither, or only `deno.json` is skipped: its
  * `manifest` or `deno-only` finding comes first.
  */
-export function checkKind(root: string, w: WorkspaceDir, registry: KindRegistry): Finding[] {
+export function checkKind(
+  root: string,
+  w: WorkspaceDir,
+  registry: KindRegistry,
+  brands: readonly string[] = [],
+): Finding[] {
   const manifest = kindManifest(w);
   if (!manifest) return [];
   const warn = (key: string, message: string, fixable = false): Finding[] => [
@@ -40,11 +45,16 @@ export function checkKind(root: string, w: WorkspaceDir, registry: KindRegistry)
     );
   }
   const spec = registry[w.kind];
-  if (!spec)
+  if (!spec) {
+    const declared =
+      brands.length > 0
+        ? `none of the brands vibes.json declares (${brands.join(", ")}) supplies it`
+        : 'vibes.json declares no brands ("brands") to supply it';
     return warn(
       "unknown",
-      `kind "${w.kind}" is not a base kind and no brand this repo declares supplies it; the kinds it knows for ${manifest}: ${fitting.join(", ")}.`,
+      `kind "${w.kind}" is not a base kind, and ${declared}; the kinds it knows for ${manifest}: ${fitting.join(", ")}.`,
     );
+  }
   if (spec.manifest !== manifest)
     return warn(
       "manifest",

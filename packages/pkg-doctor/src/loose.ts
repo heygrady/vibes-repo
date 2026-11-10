@@ -15,7 +15,9 @@ import {
 } from "@heygrady/code-rules";
 import { checkWorkspaces } from "./check.ts";
 import type { Finding } from "./finding.ts";
+import { packageBrands } from "./kinds/brands.ts";
 import { LAYERS, type RuleId } from "./layers.ts";
+import { brandRuleIds } from "./rules/brand.ts";
 import { findWorkspaceDirs, manifestsOf } from "@heygrady/repo-doctor";
 
 export const CONFIG_FILE = "pkg-doctor.json";
@@ -28,6 +30,11 @@ const ENTRIES_KEY = "workspaces";
  * hint names `--rule`).
  */
 export const RULES: readonly RuleId[] = Object.keys(LAYERS) as RuleId[];
+
+/** The rules an `off` entry may name in the repo at `root`: `RULES` and its brands' rules. */
+export function rulesFor(root: string): readonly RuleId[] {
+  return [...RULES, ...brandRuleIds(packageBrands(root).brands)];
+}
 
 const FOLDER_KINDS: Readonly<Record<string, string>> = {
   apps: "app",
@@ -66,7 +73,7 @@ function loadConfig(
 
 export function looseCheck(root: string, only: readonly string[] = [], configPath?: string): Loose {
   const config = loadConfig(root, configPath);
-  const { entries, problems } = validateOff(config.raw.off, root, config.label, RULES);
+  const { entries, problems } = validateOff(config.raw.off, root, config.label, rulesFor(root));
   const dirs = new Map(findWorkspaceDirs(root).map((d) => [d.dir, d]));
   const offFor = (f: Finding): boolean => {
     const w = dirs.get(f.path);

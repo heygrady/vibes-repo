@@ -73,6 +73,9 @@
     },
     "ageGate": {
       "$ref": "#/$defs/ageGate"
+    },
+    "brands": {
+      "$ref": "#/$defs/brands"
     }
   },
   "$defs": {
@@ -492,6 +495,14 @@
         "docs": {
           "$ref": "#/$defs/docs"
         }
+      }
+    },
+    "brands": {
+      "description": "The brands this repo uses, by package name: each adds package kinds, rules keyed by kind, release steps per environment and its skills (pkg-doctor docs/brands.md). Resolved as installed packages from the repo root, so a brand is pinned or linked like any tool; a declared brand that is not installed is an error (repo-doctor's brand rule).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
       }
     },
     "disabled": {

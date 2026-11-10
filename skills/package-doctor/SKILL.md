@@ -23,7 +23,11 @@ calmly, without changing what the code does.
    `uv sync` or `yarn`. A `kind` warning (no package kind in the manifest): `fix --rule kind`
    records it when the evidence names one (a `bin` is `ts-cli`, `[project.scripts]` `py-cli`,
    `packages/` alone `ts` or `py`, `apps/` an app); when it lists choices, record the right one
-   by hand. An unknown kind is a warning too, since a brand the repo declares may supply it.
+   by hand. An unknown kind is a warning too, naming the brands `vibes.json` declares: declare
+   the brand that supplies it (`"brands"`, installed like any tool). A `brand` error is a
+   declared brand that is not installed or will not load: install or pin it (`yarn`). A
+   finding named `<brand>/<rule>` is that brand's rule for the kind; its skill says how to fix
+   it, and `off` and the baseline take it like any rule (vibes-repo pkg-doctor `docs/brands.md`).
 3. **Work through the rest** with the matching migration in
    [references/migrations.md](references/migrations.md): no manifest, flat Python layout, missing
    build backend, TS entry and exports, tests and README.

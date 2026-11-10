@@ -55,5 +55,8 @@ GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). New repos:
 - `src/gh/`: `gh` (`runner.ts` the one injectable door to `gh`; one module per family of rows).
 - `src/new-repo/`: `new-repo` (`create.ts` runs it; `copy`, `prune`, `rename`, `reset`; the
   template's examples in `examples.ts`).
+- `src/brands/`: the brand extension point both doctors and publish load (`api.ts` the `Brand`
+  interface and `BRAND_API`; `load.ts` resolving the declared brands from the root, and the
+  `brand` findings). The contract: pkg-doctor `docs/brands.md`.
 - `src/skills/`: `.agents/skills` links into a skills package, and its catalog.
 - `src/cli.ts` and `src/commands/`: the command line (gunshi). pkg-doctor's aliases call `main`.

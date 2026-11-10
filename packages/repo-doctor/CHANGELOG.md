@@ -1,5 +1,15 @@
 # @heygrady/repo-doctor
 
+## 0.9.0 (2026-11-09)
+
+### Features
+
+- feat(repo-doctor): brand API, loader and the brand rule (571d5b7)
+
+### Notes
+
+- Dependency bumps: vibes-config 0.4.0
+
 ## 0.8.0 (2026-11-09)
 
 ### Features

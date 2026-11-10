@@ -26,8 +26,8 @@ export interface Evidence {
 
 /**
  * One package kind: what `new` makes and what `fix` infers. The same shape for the base kinds
- * here and, through the brand extension point, for the kinds a brand declared in `vibes.json`
- * adds (261109-standards-brand-extension-point): a brand's registry is merged over these.
+ * here (the built-in brand, `brands.ts`) and for the kinds a brand declared in `vibes.json` adds
+ * (docs/brands.md): `knownKinds(root)` merges a brand's over these.
  */
 export interface KindSpec {
   /** The manifest that records it: a TS kind's `package.json`, a Python kind's pyproject. */
@@ -109,15 +109,6 @@ export const BASE_KINDS: KindRegistry = {
       "a package of agent skills: content, not code (a README catalog, one folder per skill); the TS rules do not apply",
   },
 };
-
-/**
- * The kinds the repo at `root` knows: the base kinds today. The brand extension point merges in
- * the kinds of each brand `vibes.json` declares; until then a kind from a brand is unknown here,
- * which `checkKind` reports as a warning, never an error.
- */
-export function knownKinds(_root?: string): KindRegistry {
-  return BASE_KINDS;
-}
 
 /** The kinds `new` can make, and what each gets: those with a template. */
 export function makeableKinds(registry: KindRegistry = BASE_KINDS): Record<string, string> {

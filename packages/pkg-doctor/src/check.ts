@@ -1,6 +1,7 @@
 import { checkDependencies } from "./deps/index.ts";
 import type { Finding } from "./finding.ts";
-import { knownKinds } from "./kinds/registry.ts";
+import { mergeKinds, packageBrands } from "./kinds/brands.ts";
+import { checkBrandRules } from "./rules/brand.ts";
 import {
   checkDeno,
   checkKind,
@@ -10,11 +11,17 @@ import {
   checkSkills,
 } from "./rules/index.ts";
 import { readVibesConfig } from "@heygrady/vibes-config";
-import { checkRepo, findWorkspaceDirs, type RepoCheckOptions } from "@heygrady/repo-doctor";
+import {
+  checkRepo,
+  declaredBrands,
+  findWorkspaceDirs,
+  type RepoCheckOptions,
+} from "@heygrady/repo-doctor";
 
 /**
  * Every finding for the repo at `root`, optionally narrowed to some workspace folders: the repo
- * layer's (repo-doctor's `checkRepo`), then the package layer's, workspace by workspace.
+ * layer's (repo-doctor's `checkRepo`), then the package layer's, workspace by workspace, then
+ * the rules of the brands `vibes.json` declares (docs/brands.md).
  */
 export function checkWorkspaces(
   root: string,
@@ -24,7 +31,9 @@ export function checkWorkspaces(
   const dirs = findWorkspaceDirs(root);
   const vibes = readVibesConfig(root);
   const strategy = vibes.ok ? vibes.config.publish.strategy : undefined;
-  const kinds = knownKinds(root);
+  const { brands, findings: brandKinds } = packageBrands(root);
+  const kinds = mergeKinds(brands);
+  const declared = declaredBrands(root);
   const findings = [
     // The root-level lock check only when the whole repo or the root is asked for.
     ...checkRepo(root, {
@@ -38,8 +47,10 @@ export function checkWorkspaces(
       ...(w.kind === "skills" ? checkSkills(root, w) : checkNode(root, w)),
       ...checkDeno(root, w),
       ...checkPublish(root, w, strategy),
-      ...checkKind(root, w, kinds),
+      ...checkKind(root, w, kinds, declared),
     ]),
+    ...brandKinds,
+    ...checkBrandRules(root, dirs, brands),
     ...checkDependencies(root, dirs),
   ];
   const wanted = only.map((p) => p.replace(/\/+$/, ""));

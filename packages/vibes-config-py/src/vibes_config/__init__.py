@@ -4,6 +4,7 @@ from vibes_config.classes import CLASSES, EnvName, parse_env_name
 from vibes_config.config import (
     CONFIG_FILE,
     Declared,
+    declared_brands,
     declared_environments,
     find_vibes_config,
     read_vibes_config,
@@ -18,6 +19,7 @@ __all__ = [
     "Detected",
     "EnvName",
     "decide",
+    "declared_brands",
     "declared_environments",
     "detect_env",
     "find_vibes_config",

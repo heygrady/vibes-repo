@@ -1,5 +1,15 @@
 # @heygrady/publish
 
+## 0.8.0 (2026-11-09)
+
+### Features
+
+- feat(publish): brands' release steps per stage (ca0fcf1)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.9.0, vibes-config 0.4.0
+
 ## 0.7.1 (2026-11-09)
 
 ### Notes

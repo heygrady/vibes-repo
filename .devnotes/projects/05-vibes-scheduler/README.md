@@ -150,6 +150,18 @@ fishy or short-sighted"):**
 | 6 | `packages/scheduler` in vibes-repo | **Held.** Phase 1 code sits in football-scans `tools/rented-gpu` (`assets.py`, `job_spec.py`), a shadow of the scheduler until 2a moves it. |
 | 7 | local budget: heavy at 2 GiB, two heavy slots, 6 GiB memory and 15 GiB disk free, 75% cores | **Held, short-sighted in one place:** job admission alone cannot keep the disk floor. The floor broke because a hot store's WAL grew, not because of a job's declared output. Added: a store-level WAL alarm, and a rule against long transactions ([job-contract.md](job-contract.md)). |
 
+**Owner answers (2026-11-09), final:**
+
+| # | Decision |
+| --- | --- |
+| 1 | **Confirmed:** prefer the 5090 over 15 min, over 4 GiB peak, or any GPU job. |
+| 2 | **football-scans' call, not ours.** Writing on the 5090 "makes some sense", but "we need to be careful on the home for a critical db. I would prefer to figure this out with care." Moving the store's home to the 5090 is "fine for now but 5090 is a poor 'permanent' home." |
+| 3 | **Confirmed:** one shared asset root on the 5090, keyed by asset (`~/gpu-jobs/assets/<asset>/<version>/`), owner in the registry. |
+| 4 | **Confirmed:** "HF is the system of record for this, like GitHub holds the code." A second copy goes to the archive volume only if an asset needs one; HF is the industry standard. |
+| 5 | **Confirmed, widened:** Mac jobs move to the 5090 by default. "Mac is slow and we need to debug why a job can't move and stop hammering the dev machine for jobs that run faster and better and more reliably on the 5090." A job that cannot move is a bug to find, not a reason to stay. |
+| 6 | **Confirmed:** two domains, asset storage and job scheduling: two packages, possibly two repos later (the way vibes-model split off). |
+| 7 | **Confirmed:** the local budget as held, plus the store-level WAL alarm. |
+
 1. **The default rule.** "Prefer the 5090" as a threshold: proposed over 15 min, over 4 GiB peak,
    or any GPU work, unless the agent has a reason (interactive, needs the hot store's latest
    write, the 5090 is down). Or no threshold, and agents judge.

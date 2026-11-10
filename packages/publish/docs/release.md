@@ -1,4 +1,4 @@
-# The release step and GitHub mode (`src/release.ts`, `src/release-facts.ts`)
+# The release step and GitHub mode (`src/release.ts`, `src/release-facts.ts`, `src/tags.ts`)
 
 Owner's words (2026-11-06): **version** updates all package versions automatically; **release**
 ensures the packages and apps are at their destination; **publish** (the skill) does both, as
@@ -31,6 +31,14 @@ preconditions, is the publish skill's (The stages). This is how the code does it
    (with workflows), `gh pr merge --merge`, switch to `main`, pull `--ff-only`, `git branch -d`, `git push origin --delete`, a `git ls-remote --heads` check that origin no longer has it, `git fetch --prune` (the merge and clean-up are `mergePullRequest` and `deleteMergedBranch` in `src/merge.ts`, exported for `vibes-flow finish`), then `tagUntagged` for version commits that rode in the PR, a push of exactly those tags, and `yarn release:destinations` unless a workflow has a `tags:` trigger. Before pushing, the local stage refuses a PR branch holding a root `resolutions` `portal:`/`link:` or a uv `path` source that leaves the repo (`src/links-guard.ts`).
 4. **web host**: prints `run` (CI deploys the listed apps) or why it is a no-op; it runs nothing.
 
+**Brand steps** (`src/brand-release.ts`): before anything runs, `release` (and
+`releaseAfterMerge`) loads the brands `vibes.json` declares through repo-doctor's `loadBrands`,
+and refuses when one did not load (not installed, built for a newer brand API...), since its steps
+would be a silent skip. Each stage that runs ends by asking each brand's `release(pkg, stage)`
+about every versioned package that records one of the brand's kinds (`local`, `github`,
+`web-host`), and prints `  <brand>/<step> <folder>: run (...)` or `: no-op: <reason>`. A step
+that throws stops the release like a built-in one. The contract: pkg-doctor `docs/brands.md`.
+
 Every stage and step prints `run (...)` or `no-op: <reason>`. A failing command (a red `gh run
 watch`, a refused merge) stops the release with its message; what already ran stays.
 
@@ -38,6 +46,8 @@ Tests (`tests/release.test.ts`): temp repos with a bare repo as the remote and a
 `PATH`; nothing real is pushed or released. They hold the no-upstream run, the refusal of a
 dirty tree, local branch finishing, the opt-out, the push gate, the main path (push, CI wait,
 resync, web host), a red CI run, CI not waiting on itself, and the PR path.
+`tests/brand-release.test.ts` holds a brand's step running in its stage, its explicit no-op,
+and the refusal when a declared brand is not installed.
 
 ## GitHub mode (opt-in repos)
 

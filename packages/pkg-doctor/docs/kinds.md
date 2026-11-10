@@ -10,10 +10,11 @@ recorded by hand. A workspace with both manifests, neither, or only `deno.json` 
 finding until its `manifest` or `deno-only` one is fixed.
 
 The registry (`src/kinds/registry.ts`) is one shape per kind, `{ manifest, describe, make?,
-evidence?, fallback? }`. The base kinds ship here; a brand declared in `vibes.json` will merge
-its own in through `knownKinds(root)`, which `new`, `new --list`, `check` and `fix` all read.
-Until then a brand's kind is unknown here, which is a warning, not an error. A kind named
-`*-cli` is a CLI (code-rules `main-guard`).
+evidence?, fallback? }`. The base kinds ship here as the built-in brand (`src/kinds/brands.ts`);
+each brand declared in `vibes.json` merges its own in through `knownKinds(root)`, which `new`,
+`new --list`, `check` and `fix` all read, a later brand winning a name ([brands.md](brands.md)).
+A kind no declared brand supplies is unknown here: a warning that names the declared brands,
+not an error. A kind named `*-cli` is a CLI (code-rules `main-guard`).
 
 Inference is exactly-one-wins (`src/kinds/infer.ts`): the kinds of the workspace's manifest
 whose evidence matches, the strong ones first; a fallback kind (the folder alone) counts only

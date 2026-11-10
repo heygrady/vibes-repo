@@ -1,12 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { type BrandSteps, brandSteps } from "./brand-release.ts";
 import { git, tryGit } from "./git.ts";
-import { tagName, versionCommit } from "./history.ts";
 import { deleteMergedBranch, mergePullRequest } from "./merge.ts";
 import { linksToOtherRepos } from "./links-guard.ts";
-import { findPackages } from "./packages.ts";
 import { MAIN, type ReleaseFacts, releaseFacts } from "./release-facts.ts";
+import { pushedWithPr, tagsWorkflow, tagUntagged } from "./tags.ts";
 
 export interface ReleaseOptions {
   /** `--push` or `--no-push`: overrides vibes.json `publish.push` for one run. */
@@ -23,6 +21,8 @@ export interface ReleaseOptions {
 }
 
 type Say = (line: string) => void;
+/** The options as the stages see them: with the declared brands' steps (`brand-release.ts`). */
+type Run = ReleaseOptions & { readonly steps: BrandSteps };
 
 function spawn(root: string, o: ReleaseOptions, bin: string, args: string[], live: boolean) {
   const done = spawnSync(bin, args, {
@@ -45,20 +45,6 @@ function exec(root: string, o: ReleaseOptions, bin: string, args: string[], live
   return (done.stdout ?? "").trim();
 }
 
-/** Tag every versioned package whose version has no `<folder>@<version>` tag yet. */
-function tagUntagged(root: string): string[] {
-  const out: string[] = [];
-  for (const pkg of findPackages(root)) {
-    if (pkg.version === "0.0.0") continue;
-    const tag = tagName(pkg);
-    if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) continue;
-    const at = versionCommit(root, pkg) ?? "HEAD";
-    git(root, ["tag", "-a", tag, "-m", tag, at]);
-    out.push(`${tag} at ${at.slice(0, 7)}`);
-  }
-  return out;
-}
-
 const sleep = (seconds: number) =>
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
 
@@ -72,7 +58,7 @@ function finish(root: string, merged: string | undefined, say: Say): void {
  * merged into main (unless it goes through a PR), tags; with no GitHub stage, the branch is
  * finished here. Returns the merged branch the GitHub stage finishes, if any.
  */
-function localStage(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say) {
+function localStage(root: string, f: ReleaseFacts, o: Run, say: Say) {
   say("local: run");
   if (git(root, ["status", "--porcelain"]) !== "")
     throw new Error("the tree is not fully committed: commit everything first (publish skill)");
@@ -105,6 +91,7 @@ function localStage(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say) 
         : "  tags: no-op: every version is tagged",
     );
   }
+  o.steps("local", say);
   if (f.github.run) return merged;
   finish(root, merged, say);
   return undefined;
@@ -126,7 +113,7 @@ function waitForRuns(root: string, f: ReleaseFacts, o: ReleaseOptions, sha: stri
 }
 
 /** The GitHub stage from a branch in a PR repo: push, PR, CI, merge, resync, finish. */
-function prPath(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say): void {
+function prPath(root: string, f: ReleaseFacts, o: Run, say: Say): void {
   git(root, ["push", "-q", "-u", f.remote, f.branch]);
   say(`  push: run (${f.branch} to ${f.remote})`);
   const open = spawn(root, o, "gh", ["pr", "view", f.branch, "--json", "number"], false);
@@ -152,25 +139,7 @@ function prPath(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say): voi
   deleteMergedBranch(root, f.branch, { vars: o.vars, remote: f.remote });
   say(`  finish: run (deleted ${f.branch})`);
   releaseMerged(root, f, o, say);
-}
-
-/** A workflow that runs on pushed tags publishes them itself (vibes-repo's publish.yml). */
-function tagsWorkflow(root: string): boolean {
-  const dir = join(root, ".github/workflows");
-  return readdirSync(dir).some(
-    (n) => /\.ya?ml$/.test(n) && /^\s+tags:/m.test(readFileSync(join(dir, n), "utf8")),
-  );
-}
-
-/** Version tags whose commits rode in the merged PR (HEAD^1..HEAD^2) and are on the remote. */
-function pushedWithPr(root: string): string[] {
-  const rode = new Set(
-    (tryGit(root, ["rev-list", "HEAD^1..HEAD^2"]) ?? "").split("\n").filter(Boolean),
-  );
-  if (rode.size === 0) return [];
-  return (tryGit(root, ["tag", "--merged", "HEAD", "--list", "*@*"]) ?? "")
-    .split("\n")
-    .filter((n) => n && rode.has(tryGit(root, ["rev-list", "-n1", n]) ?? ""));
+  o.steps("github", say);
 }
 
 /**
@@ -234,13 +203,17 @@ export function releaseAfterMerge(root: string, options: ReleaseOptions = {}): s
     options.say?.(line);
   };
   const facts = releaseFacts(root, options.push, options.vars);
+  const steps = brandSteps(root);
   if (!facts.github.run) say(`github: no-op: ${facts.github.reason}`);
-  else releaseMerged(root, facts, { ...options, say }, say);
+  else {
+    releaseMerged(root, facts, { ...options, say }, say);
+    steps("github", say);
+  }
   return lines;
 }
 
 /** The GitHub stage: runs only with an upstream (`facts.github`). */
-function githubStage(root: string, f: ReleaseFacts, o: ReleaseOptions, merged?: string): void {
+function githubStage(root: string, f: ReleaseFacts, o: Run, merged?: string): void {
   const say = o.say ?? (() => {});
   if (!f.github.run) return say(`github: no-op: ${f.github.reason}`);
   say(`github: run (upstream ${f.remote})`);
@@ -258,22 +231,27 @@ function githubStage(root: string, f: ReleaseFacts, o: ReleaseOptions, merged?: 
     git(root, ["pull", "-q", "--ff-only", f.remote, MAIN]);
     say(`  resync: run (${MAIN} matches ${f.remote})`);
   }
+  o.steps("github", say);
   finish(root, merged, say);
 }
 
 /** The web host stage: CI deploys; it needs GitHub and an app with a host. */
-function webHostStage(f: ReleaseFacts, say: Say): void {
+function webHostStage(f: ReleaseFacts, o: Run, say: Say): void {
   const apps = f.apps.join(", ");
   if (f.apps.length === 0) say("web host: no-op: no app deployment target (vibes.json apps)");
   else if (!f.github.run) say(`web host: no-op: CI deploys, and needs GitHub (${f.github.reason})`);
   else if (!f.workflows) say(`web host: no-op: no .github/workflows deploys ${apps}`);
-  else say(`web host: run (CI deploys ${apps}; the github stage waited for it)`);
+  else {
+    say(`web host: run (CI deploys ${apps}; the github stage waited for it)`);
+    o.steps("web-host", say);
+  }
 }
 
 /**
  * Publish's release, as three stages, one per environment (publish skill): **local** (always),
  * **github** (only with an upstream) and **web host** (only with an app deployment target;
- * deployed by CI). Every stage and step says `run` or `no-op: <reason>`, never a silent skip.
+ * deployed by CI). Every stage and step says `run` or `no-op: <reason>`, never a silent skip;
+ * each stage that runs ends with the declared brands' steps for it (`brand-release.ts`).
  */
 export function release(root: string, options: ReleaseOptions = {}): string[] {
   const lines: string[] = [];
@@ -281,10 +259,10 @@ export function release(root: string, options: ReleaseOptions = {}): string[] {
     lines.push(line);
     options.say?.(line);
   };
-  const o = { ...options, say };
   const facts = releaseFacts(root, options.push, options.vars);
+  const o: Run = { ...options, say, steps: brandSteps(root) };
   const merged = localStage(root, facts, o, say);
   githubStage(root, facts, o, merged);
-  webHostStage(facts, say);
+  webHostStage(facts, o, say);
   return lines;
 }

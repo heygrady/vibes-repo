@@ -9,7 +9,7 @@ README table lists them with the package layer's, each with its layer, severity 
 
 - **`checkRepo(root, { locks, run, dirs })`** returns the findings, in this order: manifests,
   folder names, registration, membership (`node-internal-dep`, `python-virtual`), links,
-  repo-doctor as a root dependency, `vibes.json`, hooks, `.yarnrc.yml` (scope, age gate), what may be committed, the dependency
+  repo-doctor as a root dependency, `vibes.json`, its declared brands (`brand`), hooks, `.yarnrc.yml` (scope, age gate), what may be committed, the dependency
   exceptions' shape (`config`), level, locks. `locks: false` skips the lock checks (for a caller that only edits manifests); `run` is the
   injectable runner they use.
 - **`fixRepo(root, findings)`** applies the repo fixes among the findings it is handed: uv
@@ -31,6 +31,12 @@ pkg-doctor's prefix (`^`, `~` or none); a linked pkg-doctor (a `portal:` resolut
 repo-doctor checkout beside it, as `repo-doctor link` writes it (`"*"` and the portal). With
 neither known (pkg-doctor not installed, a spec like `workspace:` or `latest`, no checkout
 beside it) it warns only. The repo that hosts repo-doctor as a workspace (vibes-repo) is exempt.
+
+**`brand`** (error; `src/brands/`): each brand `vibes.json` `"brands"` declares is loaded as an
+installed package from the root (`loadBrands`). One not installed (`missing`), that throws while
+loading (`broken`), is not a brand (`invalid`) or is built for a newer brand API than `BRAND_API`
+(`api`) is an error, keyed `<case> <package>`: a declared brand is relied on, and skipping it
+would be a silent skip. The interface and the brand-author contract: pkg-doctor `docs/brands.md`.
 
 **`age-gate`** (`src/rules/age-gate.ts` over `src/age-gate/`; toolchain skill,
 `references/sharing.md`, The age gate): the policy is `AGE_GATE` (`policy.ts`: 7 days, the Yarn
