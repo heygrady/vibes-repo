@@ -17,8 +17,9 @@ not a request for permission.
 With `vibes-flow` linked (`yarn vibes-flow --help`), the steps below are commands: `status` (where
 the work stands, read only), `branch <type>/<slug> "<what>"` (open or join, BRANCH OPEN line,
 push), `commit --plan` / `--apply <plan>` (the commit pass), `hold` / `unhold` (a known snag blocks
-the merge), `finish` (merge, resync, delete the branch everywhere), `ceremony` (the release
-ceremony up to its ready-to-merge checkpoint) and `ceremony --merge` (the merge and what follows). The hand steps stay as the fallback and as the description of what
+the merge), `finish` (land a PR GitHub merged: resync, delete the branch, release; or merge a green
+one), `ceremony` (the release ceremony, ending by arming GitHub auto-merge) and `ceremony --merge`
+(the merge and what follows, only when auto-merge could not be armed). The hand steps stay as the fallback and as the description of what
 the tool does.
 
 - **`main` is guarded by CI, not a hot branch.** Every change reaches it through a PR from a
@@ -83,15 +84,23 @@ work-loop step 1a), merged to `main` locally with `--no-ff` at its release cerem
 
 ### The release ceremony
 
-**With `vibes-flow`, two commands.** `yarn vibes-flow ceremony [--next <type>/<slug> "<what>"]`
-does steps 1, 3, 4 and 5 and step 6 up to green CI, then stops at the **ready-to-merge checkpoint**
-(exit 0). `yarn vibes-flow ceremony --merge`, run by the session that holds the owner's approval,
-does the rest: merge, resync, clean-up, the done line, the release stages and `--next` (step 7).
-Both resume from the step that stopped. Every stop (the checkpoint, a refusal, `vibes-flow
-status`) prints the steps as check boxes with the next command on the first open one. The tool
-calls the agent back only at the checkpoint, for a red check, a warning or a hold. `--through`
-runs it all in one go, for a session that holds the approval itself. The steps are the hand
-fallback.
+**With `vibes-flow`, one command, and GitHub merges.** `yarn vibes-flow ceremony [--next
+<type>/<slug> "<what>"]` does steps 1, 3, 4 and 5 and step 6 up to the PR, then **arms GitHub
+auto-merge** (`gh pr merge <n> --auto --merge`) and stops (exit 0): GitHub merges with a merge
+commit when the required CI check passes. No local CI wait, no merge by hand (owner, 2026-11-09:
+"seems smart and removes some ceremony"). Once it has merged, `yarn vibes-flow finish` (or
+`ceremony` again, or `vibes-flow branch` for the next work) does the rest: pull `main`, delete the
+branch, prune, the done line, the release stages and `--next` (step 7). Red CI after arming:
+GitHub does not merge, `vibes-flow status` names the failing check's URL; fix it and push, and
+auto-merge stays armed. Every stop (armed, a refusal, `status`) prints the steps as check boxes
+with the next command on the first open one. The steps are the hand fallback.
+
+**The fallback.** When auto-merge cannot be armed (`vibes.json` `publish.autoMerge: false`, `main`
+requires no status check, or `gh` refuses: the repo has auto-merge off), the ceremony says why and
+does what it did before: it waits for green CI, stops at the **ready-to-merge checkpoint**, and
+`yarn vibes-flow ceremony --merge`, run by the session that holds the owner's approval, does the
+merge and the rest. `--through` runs it all in one go and merges itself, for a session that holds
+the approval.
 
 The agent whose work reaches a milestone (a version to hand to a consumer, or the feature done)
 starts it. It is a repo job:
@@ -122,17 +131,20 @@ starts it. It is a repo job:
 Merging is ok. If you are expecting a review or have some snags and red flags to report, then you
 know those hold the merge anyway. Don't propose a merge you don't stand behind. And don't hold a
 merge that is ready to go with no known issues." So a green PR with no known issues is merged at
-once, never offered to the owner as a question. Red CI or a known snag holds it: document it in
-the PR and fix it. If the merge step itself is blocked by a permission prompt, say so in one line
+once, never offered to the owner as a question; arming auto-merge at once is how the ceremony
+does it. Red CI or a known snag holds it: document it in
+the PR and fix it. GitHub does not read the log, so a snag found after arming also takes
+`gh pr merge <n> --disable-auto` beside its HOLD line (arm again by rerunning the ceremony). If the merge step itself is blocked by a permission prompt, say so in one line
 with the command and stop.
 
-**The main session runs the merge; delegates take everything before it.** In Claude Code's auto
-mode (one harness; others may differ) an action is judged against the conversation it runs in, so
-a subagent cannot inherit the owner's approval, and a command that merges the PR is denied to a
-delegate even with an allow rule. Delegate board upkeep, the commit pass and `yarn vibes-flow
-ceremony` (it stops before the merge); at the checkpoint, run `yarn vibes-flow ceremony --merge`
-yourself, in the conversation that holds the owner's go, at once (Merge without asking, above). An
-allow rule for the command helps outside auto mode.
+**Nobody merges by hand; GitHub merges on green.** Delegate board upkeep, the commit pass and
+`yarn vibes-flow ceremony`: the merge itself is GitHub's, and the main session no longer runs
+one. On the fallback only, the main session runs the merge: in Claude Code's auto mode (one
+harness; others may differ) an action is judged against the conversation it runs in, so a subagent
+cannot inherit the owner's approval, and a command that merges the PR is denied to a delegate even
+with an allow rule. At the checkpoint, run `yarn vibes-flow ceremony --merge` yourself, in the
+conversation that holds the owner's go, at once (Merge without asking, above). An allow rule for
+the command helps outside auto mode.
 
 CI that fails because of something outside the repo (a missing secret) is documented in the PR
 and the ticket and does not block holding agents longer than the ceremony.
@@ -171,17 +183,19 @@ Then, in place of the local merge (6) and the backup push (8):
 
    ```sh
    git push -u origin HEAD && gh pr create --fill   # then write the description
+   gh pr merge <n> --auto --merge                    # GitHub merges on green
+   # without auto-merge: wait for the checks, then merge
    until [ "$(gh pr checks <n> | wc -l)" -gt 0 ]; do sleep 5; done
    gh pr checks <n> --watch --interval 15 && gh pr merge <n> --merge
    ```
 
-   Run the wait in the background; do not switch the tree to `main` until the PR merges, or the
+   Run a wait in the background; do not switch the tree to `main` until the PR merges, or the
    branch's files seem to vanish.
 2. **The description is the handoff**, for someone who has not seen the session: what changed,
    how it was checked, what was decided and on whose word, what is open and which ticket holds
    it. Use the repo's `.github/pull_request_template.md`; a small PR can be a few lines.
-3. **Agents merge their own PRs** once CI is green, with a merge commit (the atomic commits
-   survive), and post the link.
+3. **GitHub merges the PR** once CI is green (auto-merge), with a merge commit (the atomic
+   commits survive); without auto-merge, agents merge their own green PRs. Post the link.
 4. **CI red:** read the logs and fix the cause. Re-running is almost never the fix.
 5. **Worktree, if any:** after the merge, `git worktree remove ../<repo>.<slug>` and
    `git branch -d <type>/<slug>` from the main checkout.
@@ -199,13 +213,14 @@ Then, in place of the local merge (6) and the backup push (8):
   make it wait.
 - **Repo machinery is on the stop list**: CI and release workflows, branch protection, repo
   settings, Actions secrets. Others depend on it.
-- **Hooks surface; CI gates by policy.** The commit hooks stay non-blocking (`vibes-hooks.json`
-  `block: false`), so a red commit on a branch is reported and fixed before the PR, and the
-  merge waits for CI green because the loop says so (Finish), **not because GitHub requires a
-  check**. A required status check guards nothing here (both humans can bypass it, and agents
-  act as them) and blocks the one PR CI never runs on, the changesets action's version PR
-  (owner, 2026-11-07: "a guard protecting nothing and blocking the only sane pathway"). A cheap, hard-to-undo check (a file too big to commit, the commit
-  message) may block in its own hook.
+- **Hooks surface; CI gates the merge.** The commit hooks stay non-blocking (`vibes-hooks.json`
+  `block: false`), so a red commit on a branch is reported and fixed before the PR. The merge
+  waits for CI green because `main` requires the CI check (gh-repo skill, Settings by mode): it is
+  what makes auto-merge wait, and the ruleset has no bypass actors. A repo whose version PR comes
+  from the changesets action requires none: CI never runs on that PR, so the check would block it
+  (owner, 2026-11-07: "a guard protecting nothing and blocking the only sane pathway"); there the
+  loop's policy gates the merge (Finish). A cheap, hard-to-undo check (a file too big to commit,
+  the commit message) may block in its own hook.
 
 ## Access for collaborators
 
@@ -224,10 +239,13 @@ stock-vibes' `docs/accounts.md`). The usual set:
 
 ## Setting a repo up
 
-- `vibes.json` `publish`: `strategy`, `push: true`, `remote: "origin"`, `prs: true`.
+- `vibes.json` `publish`: `strategy`, `push: true`, `remote: "origin"`, `prs: true` (and
+  `autoMerge: false` only to keep the `--merge` checkpoint).
 - `.github/workflows/ci.yml` runs the CI contract on PRs and on `main`; `release.yml` is the
   changesets action around `vibes-publish` (vibes-repo `packages/publish/docs/release.md`).
 - `.github/pull_request_template.md` with the handoff's sections.
 - The "main by PR only" ruleset (no deletion, no force push, PR required with 0 approvals, no
-  bypass actors, no required status checks): `yarn repo-doctor gh protect` then `--apply`, standard
-  for every GitHub repo. Never bypass it and never merge with `--admin` (gh-repo skill).
+  bypass actors, the CI check required where the repo versions in-branch): `yarn repo-doctor gh
+  protect` then `--apply`, standard for every GitHub repo. Never bypass it and never merge with
+  `--admin` (gh-repo skill). Repo settings: merge commits only, auto-merge allowed, delete branch
+  on merge (`yarn repo-doctor gh` proposes each fix).

@@ -50,9 +50,9 @@ delegate cannot see in the files (a re-ingest you ran, a count): low-effort dele
 brief says; use low effort for both. Board upkeep goes before the commit pass, so the notes land in
 the commits. Trust the delegate: its commits are good as they are, so don't re-check or rewrite
 them; read its report for anything red or open. Small notes you can write. Ask a delegate for
-results as data files (TSV, JSON): harnesses may refuse a subagent writing a `.md`. **The merge is
-not delegated**: a delegate runs `vibes-flow ceremony` to its checkpoint, the main session runs
-`--merge` (in auto mode a delegate cannot inherit the owner's approval; github-mode).
+results as data files (TSV, JSON): harnesses may refuse a subagent writing a `.md`. **Nobody merges
+by hand**: a delegate runs `vibes-flow ceremony`, which arms auto-merge; GitHub merges on green. On
+its fallback the main session runs `--merge` (a delegate cannot inherit the owner's approval).
 
 ## 1. Ticket and log
 
@@ -172,7 +172,7 @@ and carry on with the recommended path.
    commit pass first.
 7. **Publish, when the owner says something is ready to release** (a model, a corpus version, a
    package another repo pins): the `publish` skill, after the commit pass; in GitHub mode with
-   `vibes-flow`, `yarn vibes-flow ceremony`, then `--merge` from the main session. Most finishes
+   `vibes-flow`, `yarn vibes-flow ceremony` (GitHub merges on green; then `vibes-flow finish`). Most finishes
    skip this: versions iterate only here and at a release ceremony (`publish` skill, When).
 8. **Backup** (opt-in). `git push --follow-tags` only if the repo's `AGENTS.md` says it backs up
    to a remote. Links to other repos may ride on a hot branch; a repo with collaborators or
