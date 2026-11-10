@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.7.3 (2026-11-09)
+
+### Docs
+
+- docs(work-loop): GitHub merges on green (44fe0e8)
+- docs(toolchain): GitHub merges on green (0748eca)
+- docs(repo-create): GitHub merges on green (9bbddb4)
+- docs(publish): GitHub merges on green (a07e9ac)
+- docs(gh-repo): GitHub merges on green (807a9a6)
+
 ## 0.7.2 (2026-11-09)
 
 ### Docs
