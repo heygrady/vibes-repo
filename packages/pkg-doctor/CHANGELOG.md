@@ -1,5 +1,15 @@
 # @heygrady/pkg-doctor
 
+## 0.16.3 (2026-11-10)
+
+### Fixes
+
+- fix(pkg-doctor): add a bin-entry rule for bin files src imports (d525075)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.11.1
+
 ## 0.16.2 (2026-11-10)
 
 ### Notes
