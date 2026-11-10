@@ -1,5 +1,14 @@
 # @heygrady/vibes-repo-skills
 
+## 0.7.2 (2026-11-09)
+
+### Docs
+
+- docs(toolchain): brands (a2e1826)
+- docs(publish): brands (0dda19b)
+- docs(package-doctor): brands (883a840)
+- docs(package-create): brands (271a4a9)
+
 ## 0.7.1 (2026-11-09)
 
 ### Docs
