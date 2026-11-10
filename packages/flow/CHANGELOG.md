@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.10.1 (2026-11-10)
+
+### Fixes
+
+- fix(flow): refuse a draft PR in land and the ceremony (2e7895d)
+
+### Notes
+
+- Dependency bumps: publish 0.9.1, repo-doctor 0.11.1
+
 ## 0.10.0 (2026-11-10)
 
 ### Features
