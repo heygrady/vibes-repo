@@ -11,6 +11,7 @@ case "$1 $2" in
   "run watch") if [ -f "$d/watch-exit" ]; then exit "$(cat "$d/watch-exit")"; fi; exit 0 ;;
   "pr view") exit 1 ;;
   "pr create") echo "https://github.com/demo/demo/pull/1"; exit 0 ;;
+  "pr list") if [ -f "$d/pr-list" ]; then cat "$d/pr-list"; fi; exit 0 ;;
   "pr checks") exit 0 ;;
   "pr merge")
     bare=$(cat "$d/merge-bare")

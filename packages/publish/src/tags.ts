@@ -4,18 +4,28 @@ import { git, tryGit } from "./git.ts";
 import { tagName, versionCommit } from "./history.ts";
 import { findPackages } from "./packages.ts";
 
+/** A version with no `<folder>@<version>` tag yet, and the commit that set it. */
+export interface Untagged {
+  readonly tag: string;
+  readonly at: string;
+}
+
+/** Every versioned package (not 0.0.0) whose version has no tag yet: a release left undone. */
+export function untaggedVersions(root: string): Untagged[] {
+  return findPackages(root).flatMap((pkg) => {
+    if (pkg.version === "0.0.0") return [];
+    const tag = tagName(pkg);
+    if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) return [];
+    return [{ tag, at: versionCommit(root, pkg) ?? git(root, ["rev-parse", "HEAD"]) }];
+  });
+}
+
 /** Tag every versioned package whose version has no `<folder>@<version>` tag yet. */
 export function tagUntagged(root: string): string[] {
-  const out: string[] = [];
-  for (const pkg of findPackages(root)) {
-    if (pkg.version === "0.0.0") continue;
-    const tag = tagName(pkg);
-    if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) continue;
-    const at = versionCommit(root, pkg) ?? "HEAD";
+  return untaggedVersions(root).map(({ tag, at }) => {
     git(root, ["tag", "-a", tag, "-m", tag, at]);
-    out.push(`${tag} at ${at.slice(0, 7)}`);
-  }
-  return out;
+    return `${tag} at ${at.slice(0, 7)}`;
+  });
 }
 
 /** A workflow that runs on pushed tags publishes them itself (vibes-repo's publish.yml). */

@@ -1,4 +1,8 @@
 export { changelogSection, prependChangelog } from "./changelog.ts";
+export { ci } from "./ci.ts";
+export type { CiOptions } from "./ci.ts";
+export { decideCi, VERSION_BRANCH, VERSION_TITLE, versionPrBody } from "./ci-facts.ts";
+export type { CiInputs, CiPlan, VersionPrAction } from "./ci-facts.ts";
 export {
   CHANGESET_DIR,
   CONFIG,
@@ -34,6 +38,8 @@ export { deleteMergedBranch, mergePullRequest, onRemote } from "./merge.ts";
 export type { MergeOptions } from "./merge.ts";
 export { release, releaseAfterMerge } from "./release.ts";
 export { MAIN, releaseFacts } from "./release-facts.ts";
+export { tagUntagged, untaggedVersions } from "./tags.ts";
+export type { Untagged } from "./tags.ts";
 export type { Gate, ReleaseFacts } from "./release-facts.ts";
 export type { ReleaseOptions } from "./release.ts";
 export { applyVersions, describePlan, describePlans, planVersions } from "./version.ts";

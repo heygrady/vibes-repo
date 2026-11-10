@@ -27,8 +27,16 @@ preconditions, is the publish skill's (The stages). This is how the code does it
    (polled, 12 times 5 s) then `gh run watch <id> --exit-status` for each run, unless in CI or
    without workflows; `yarn release:destinations` when the registry gate is met; `git pull
    --ff-only <remote> main` (not in CI); deletes the merged branch. From a branch with
-   `publish.prs`: `git push -u`, `gh pr view` or `gh pr create --fill`, `gh pr checks --watch`
-   (with workflows), `gh pr merge --merge`, switch to `main`, pull `--ff-only`, `git branch -d`, `git push origin --delete`, a `git ls-remote --heads` check that origin no longer has it, `git fetch --prune` (the merge and clean-up are `mergePullRequest` and `deleteMergedBranch` in `src/merge.ts`, exported for `vibes-flow finish`), then `tagUntagged` for version commits that rode in the PR, a push of exactly those tags, and `yarn release:destinations` unless a workflow has a `tags:` trigger. Before pushing, the local stage refuses a PR branch holding a root `resolutions` `portal:`/`link:` or a uv `path` source that leaves the repo (`src/links-guard.ts`).
+   `publish.prs` (GitHub mode): `git push -u`, `gh pr view` or `gh pr create --fill`, and it
+   stops: `merge: no-op`. It never merges its own PR: `vibes-flow land` waits for its CI and
+   merges it, and CI on `main` versions, tags and publishes ([ci.md](ci.md)). Before pushing, the
+   local stage refuses a PR branch holding a root `resolutions` `portal:`/`link:` or a uv `path`
+   source that leaves the repo (`src/links-guard.ts`).
+   `releaseAfterMerge` is the tail of a ceremony outside GitHub mode (versioned on the branch,
+   merged by `vibes-flow finish`): `tagUntagged` for the version commits that rode in, a push of
+   exactly those tags, and `yarn release:destinations` unless a workflow has a `tags:` trigger.
+   The merge and clean-up are `mergePullRequest` and `deleteMergedBranch` in `src/merge.ts`,
+   exported for `vibes-flow finish`.
 4. **web host**: prints `run` (CI deploys the listed apps) or why it is a no-op; it runs nothing.
 
 **Brand steps** (`src/brand-release.ts`): before anything runs, `release` (and
@@ -45,46 +53,21 @@ watch`, a refused merge) stops the release with its message; what already ran st
 Tests (`tests/release.test.ts`): temp repos with a bare repo as the remote and a stub `gh` on
 `PATH`; nothing real is pushed or released. They hold the no-upstream run, the refusal of a
 dirty tree, local branch finishing, the opt-out, the push gate, the main path (push, CI wait,
-resync, web host), a red CI run, CI not waiting on itself, and the PR path.
+resync, web host), a red CI run, CI not waiting on itself, the PR path stopping at the PR (never
+a merge), and `releaseAfterMerge` pushing the tags that rode in.
 `tests/brand-release.test.ts` holds a brand's step running in its stage, its explicit no-op,
 and the refusal when a declared brand is not installed.
 
 ## GitHub mode (opt-in repos)
 
-Same commands, the changesets action around them. On a branch the post-commit hook keeps the
-changesets as it does on `main`; the version and release happen on `main` after the PR lands:
+CI on `main` versions into a version PR and publishes when it merges: `vibes-publish ci`, run by
+the release workflow ([ci.md](ci.md)); `vibes-flow land` merges the feature PR and the version PR
+locally with the owner's `gh`. Nothing versions on a branch.
 
-```yaml
-name: Publish
-on: { push: { branches: [main] } }
-concurrency: ${{ github.workflow }}-${{ github.ref }}
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # tags and history: the last version is found from them
-      - uses: actions/setup-node@v4
-        with: { node-version-file: .node-version }
-      - uses: astral-sh/setup-uv@v6 # only for uv members (uv lock)
-      - run: yarn
-      - run: yarn vibes-publish changeset # catches up if a hook was skipped
-      - uses: changesets/action@v2
-        with:
-          version-script: yarn vibes-publish version --no-commit
-          publish-script: yarn vibes-publish release --push
-          commit-message: "chore(version): version packages"
-          pr-title: "chore(version): version packages"
-        env:
-          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
-          YARN_NPM_AUTH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" # GitHub Packages, both ways
-```
-
-The action's v2 renamed its inputs (`version` to `version-script`, `publish` to
-`publish-script`, `commit` to `commit-message`, `title` to `pr-title`; checked against
-v2.1.2's `action.yml`). The job needs `permissions: contents: write, pull-requests: write,
-packages: write`. stock-vibes is the first repo to run it.
-
-With changesets in `.changeset/`, the action opens or updates the "version packages" PR with our
-version step's result. When that PR merges, there are none left, so it runs the release step:
-tags, destinations, push of the tags.
+A repo may instead run `changesets/action` around these commands (stock-vibes did first): its
+`version-script` is `yarn vibes-publish version --no-commit`, its `publish-script`
+`yarn vibes-publish release --push`, with `fetch-depth: 0`, uv for uv members, and the action's
+v2 input names (`version-script`, `publish-script`, `commit-message`, `pr-title`; checked against
+v2.1.2's `action.yml`). Its version PR's branch is `changeset-release/main`, which
+`vibes-flow land` also finds. The job needs `contents: write`, `pull-requests: write` and
+`packages: write`.

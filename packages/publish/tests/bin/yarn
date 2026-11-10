@@ -1,0 +1,5 @@
+#!/bin/sh
+# The stub yarn for publish's tests (fixtures.ts stubGh puts tests/bin first on PATH): logs to
+# the stub gh's log as `yarn <args>` and succeeds, so no test builds or publishes for real.
+echo "yarn $*" >> "$GH_STUB_DIR/gh.log"
+exit 0
