@@ -40,36 +40,6 @@ export const RULESET: Ruleset = {
   ],
 };
 
-/**
- * The ruleset with the repo's CI checks required (GitHub-mode repos that version in-branch): with a
- * required check, GitHub's auto-merge waits for CI, so a PR merges itself on green. Without one it
- * is RULESET as is. Not strict: the branch need not be up to date with `main` to merge.
- */
-export function rulesetFor(checks: readonly string[]): Ruleset {
-  if (checks.length === 0) return RULESET;
-  return {
-    ...RULESET,
-    rules: [
-      ...RULESET.rules,
-      {
-        type: "required_status_checks",
-        parameters: {
-          strict_required_status_checks_policy: false,
-          required_status_checks: checks.map((context) => ({ context })),
-        },
-      },
-    ],
-  };
-}
-
-const contexts = (rules: readonly Rule[] | undefined): string[] =>
-  (
-    (rules?.find((r) => r.type === "required_status_checks")?.parameters?.required_status_checks ??
-      []) as { context: string }[]
-  )
-    .map((c) => c.context)
-    .toSorted();
-
 interface Existing {
   readonly id: number;
   readonly name: string;
@@ -101,28 +71,20 @@ function differences(have: Existing, want: Ruleset): string[] {
   if (types.join() !== wantTypes.join()) off.push(`rules are ${types.join(", ") || "none"}`);
   const pr = have.rules?.find((r) => r.type === "pull_request")?.parameters;
   if (pr && pr.required_approving_review_count !== 0) off.push("the PR rule wants approvals");
-  const [got, wanted] = [contexts(have.rules), contexts(want.rules)];
-  if (wanted.length > 0 && got.join() !== wanted.join())
-    off.push(`required checks are ${got.join(", ") || "none"}, want ${wanted.join(", ")}`);
   return off;
 }
 
 /**
  * `repo-doctor gh protect`: dry run says whether the "main by PR only" ruleset exists on the repo
- * and how it differs; `checks` are the status checks it requires (the repo's CI jobs on PRs). With `apply` it POSTs the ruleset when absent, PUTs it when the same-named
+ * and how it differs. With `apply` it POSTs the ruleset when absent, PUTs it when the same-named
  * one differs, and does nothing when it matches (idempotent, never a duplicate). The body goes in
- * on stdin; nothing is bypassed and no admin override is used.
+ * on stdin; nothing is bypassed and no admin override is used. It requires no status check, and a
+ * `required_status_checks` rule on the same-named ruleset is a difference it removes: the version
+ * PR that CI opens never runs its checks, so a required one would block it (gh-repo skill).
  */
-export function runProtect(
-  run: Runner,
-  repo: string,
-  apply: boolean,
-  checks: readonly string[] = [],
-): ProtectOutcome {
-  const want = rulesetFor(checks);
-  const lines = [
-    `${repo}: ${apply ? "apply" : "dry run"} (ruleset "${RULESET_NAME}"${checks.length ? `, requiring ${checks.join(", ")}` : ""})`,
-  ];
+export function runProtect(run: Runner, repo: string, apply: boolean): ProtectOutcome {
+  const want = RULESET;
+  const lines = [`${repo}: ${apply ? "apply" : "dry run"} (ruleset "${RULESET_NAME}")`];
   const list = ghJson<{ id: number; name: string }[]>(run, ["api", `repos/${repo}/rulesets`]);
   if (list === undefined)
     return {

@@ -1,4 +1,4 @@
-import { type Context, wantedChecks } from "./context.ts";
+import type { Context } from "./context.ts";
 import { ok, type Row, warn } from "./row.ts";
 import { ghJson, type Runner } from "./runner.ts";
 
@@ -9,17 +9,13 @@ interface RepoInfo {
   readonly allow_squash_merge?: boolean;
   readonly allow_rebase_merge?: boolean;
   readonly delete_branch_on_merge?: boolean;
-  readonly allow_auto_merge?: boolean;
 }
 
 const SKILL = "gh-repo skill, Settings by mode";
 
 const patch = (repo: string, flags: string) => `gh api -X PATCH repos/${repo} ${flags}`;
 
-/**
- * Visibility against `vibes.json`; in GitHub mode, merge commits only, then a row each for
- * auto-merge (the release ceremony arms it, unless `publish.autoMerge` is false) and delete-on-merge.
- */
+/** Visibility against `vibes.json`; in GitHub mode, merge commits only and delete-on-merge. */
 export function checkSettings(run: Runner, ctx: Context): Row[] {
   const info = ghJson<RepoInfo>(run, ["api", `repos/${ctx.repo}`]);
   if (info === undefined)
@@ -27,15 +23,6 @@ export function checkSettings(run: Runner, ctx: Context): Row[] {
   const rows = [repoSettings(info, ctx)];
   if (!ctx.prs) return rows;
   rows.push(
-    !ctx.autoMerge
-      ? ok("auto-merge", "not wanted (vibes.json publish.autoMerge is false)")
-      : info.allow_auto_merge
-        ? ok("auto-merge", "allowed: the release ceremony arms it, GitHub merges on green")
-        : warn(
-            "auto-merge",
-            `off: the release ceremony cannot arm it and falls back to the CI wait and --merge (${SKILL})`,
-            patch(ctx.repo, "-F allow_auto_merge=true"),
-          ),
     info.delete_branch_on_merge
       ? ok("delete on merge", "on: GitHub deletes the branch when it merges")
       : warn(
@@ -99,9 +86,8 @@ const RULESET_FIX = (repo: string) =>
 
 /**
  * The rulesets on `main`: no deletion and no force push, which protect history. No PR rule is
- * expected (`gh protect` adds it). A GitHub-mode repo that versions in-branch requires its CI
- * checks, so auto-merge waits for green; a repo with a version PR requires none, since that PR's
- * CI never runs.
+ * expected (`gh protect` adds it). A repo with a version PR (GitHub mode, or `changesets/action`)
+ * requires no status check: CI opens that PR with the workflow's token, so its checks never run.
  */
 export function checkRulesets(run: Runner, ctx: Context): Row[] {
   const sets = mainRulesets(run, ctx.repo);
@@ -137,9 +123,11 @@ export function checkRulesets(run: Runner, ctx: Context): Row[] {
   return rows;
 }
 
-const PROTECT = "yarn repo-doctor gh protect --apply";
-
-/** The `required checks` row: missing warns in GitHub mode without a version PR; present warns with one. */
+/**
+ * The `required checks` row: where a version PR comes (GitHub mode, or `changesets/action`), a
+ * required check is the warning, since that PR's checks never run and it could not merge; in
+ * backup mode the checks are listed, not judged.
+ */
 function requiredChecksRow(sets: readonly Ruleset[], ctx: Context): Row {
   const required = sets
     .flatMap((r) => r.rules ?? [])
@@ -147,38 +135,15 @@ function requiredChecksRow(sets: readonly Ruleset[], ctx: Context): Row {
     .flatMap((r) => r.parameters?.required_status_checks ?? [])
     .map((c) => c.context);
   const has = sets.some((r) => (r.rules ?? []).some((x) => x.type === "required_status_checks"));
-  if (ctx.versionPr)
+  if (ctx.prs || ctx.versionPr)
     return has
       ? warn(
           "required checks",
-          "main requires a status check: off policy here (it blocks the version PR, whose CI never runs)",
-          `remove the required_status_checks rule from the ruleset on github.com/${ctx.repo}/rules`,
+          `main requires ${required.join(", ") || "a status check"}: off policy here (CI opens the version PR with its own token, so that PR's checks never run and it could not merge)`,
+          `yarn repo-doctor gh protect --apply, or remove the required_status_checks rule at github.com/${ctx.repo}/rules`,
         )
-      : ok("required checks", "none on main (a version PR's CI never runs)");
-  if (!ctx.prs)
-    return ok(
-      "required checks",
-      has ? `main requires ${required.join(", ")}` : "none (backup mode)",
-    );
-  const want = wantedChecks(ctx);
-  if (want.length === 0)
-    return warn(
-      "required checks",
-      "no workflow runs on pull_request: there is no CI check to require",
-    );
-  const missing = want.filter((c) => !required.includes(c));
-  if (missing.length === 0)
-    return ok(
-      "required checks",
-      `main requires ${required.join(", ")}: auto-merge waits for green`,
-    );
-  return warn(
-    "required checks",
-    required.length === 0
-      ? `main requires no status check, so auto-merge would merge before CI (want ${want.join(", ")})`
-      : `main requires ${required.join(", ")}, not ${missing.join(", ")}`,
-    PROTECT,
-  );
+      : ok("required checks", "none on main (the version PR's checks never run)");
+  return ok("required checks", has ? `main requires ${required.join(", ")}` : "none (backup mode)");
 }
 
 interface ActionsPermissions {
@@ -186,24 +151,36 @@ interface ActionsPermissions {
   readonly can_approve_pull_request_reviews?: boolean;
 }
 
-/** The default token reads only; Actions may open PRs when a workflow runs the changesets action. */
-export function checkActions(run: Runner, ctx: Context): Row {
-  if (ctx.workflows.size === 0) return ok("actions", "no workflows");
+const ACTIONS_FIX = (repo: string, prs: boolean) =>
+  `gh api -X PUT repos/${repo}/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=${prs}`;
+
+/**
+ * Two rows: `actions` (the default token reads only) and, where a version PR comes (GitHub mode,
+ * or `changesets/action`), `actions PRs`: Actions may create PRs, since CI opens the version PR.
+ */
+export function checkActions(run: Runner, ctx: Context): Row[] {
+  if (ctx.workflows.size === 0) return [ok("actions", "no workflows")];
   const perms = ghJson<ActionsPermissions>(run, [
     "api",
     `repos/${ctx.repo}/actions/permissions/workflow`,
   ]);
-  if (perms === undefined) return warn("actions", "cannot read the workflow permissions");
-  const needsPrs = [...ctx.workflows.values()].some((t) => t.includes("changesets/action"));
-  const off: string[] = [];
-  if (perms.default_workflow_permissions !== "read") off.push("the default token should be read");
-  if (needsPrs && !perms.can_approve_pull_request_reviews)
-    off.push("Actions must be allowed to create PRs (a workflow runs changesets/action)");
-  if (off.length === 0)
-    return ok("actions", `default token read${needsPrs ? "; Actions may create PRs" : ""}`);
-  return warn(
-    "actions",
-    off.join("; "),
-    `gh api -X PUT repos/${ctx.repo}/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=${needsPrs}`,
-  );
+  if (perms === undefined) return [warn("actions", "cannot read the workflow permissions")];
+  const needsPrs = ctx.prs || ctx.versionPr;
+  const prs = !!perms.can_approve_pull_request_reviews;
+  const rows = [
+    perms.default_workflow_permissions === "read"
+      ? ok("actions", "default token read")
+      : warn("actions", "the default token should be read", ACTIONS_FIX(ctx.repo, prs || needsPrs)),
+  ];
+  if (needsPrs)
+    rows.push(
+      prs
+        ? ok("actions PRs", "Actions may create PRs (CI opens the version PR)")
+        : warn(
+            "actions PRs",
+            `Actions may not create PRs, so CI cannot open the version PR (${SKILL})`,
+            ACTIONS_FIX(ctx.repo, true),
+          ),
+    );
+  return rows;
 }

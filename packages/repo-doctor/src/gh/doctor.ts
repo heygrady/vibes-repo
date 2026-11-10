@@ -32,7 +32,7 @@ export function ghDoctor(
     checkRegistryConfig(home),
     ...checkSettings(run, ctx),
     ...checkRulesets(run, ctx),
-    checkActions(run, ctx),
+    ...checkActions(run, ctx),
     ...checkSecrets(run, ctx),
     checkCollaborators(run, ctx),
     checkPackages(run, ctx),

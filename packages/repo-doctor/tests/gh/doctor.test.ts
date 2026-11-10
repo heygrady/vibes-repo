@@ -44,12 +44,12 @@ describe("ghDoctor", () => {
       "home secrets",
       "registry config",
       "repo settings",
-      "auto-merge",
       "delete on merge",
       "main ruleset",
       "required checks",
       "classic protection",
       "actions",
+      "actions PRs",
       "actions secrets",
       "dependabot secrets",
       "collaborators",
@@ -102,7 +102,7 @@ describe("ghDoctor", () => {
     );
   });
 
-  it("wants merge commits only, auto-merge and delete-on-merge in GitHub mode, not in backup mode", () => {
+  it("wants merge commits only and delete-on-merge in GitHub mode, not in backup mode", () => {
     const squash = {
       "gh api repos/heygrady/demo": json({
         private: true,
@@ -115,22 +115,16 @@ describe("ghDoctor", () => {
     const row = byCheck(found, "repo settings")[0];
     expect(row?.status).toBe("warn");
     expect(row?.fix).toContain("-X PATCH repos/heygrady/demo");
-    expect(byCheck(found, "auto-merge")[0]).toMatchObject({
-      status: "warn",
-      fix: "gh api -X PATCH repos/heygrady/demo -F allow_auto_merge=true",
-    });
+    // No auto-merge row: the release command merges with gh, GitHub's auto-merge is not used.
+    expect(byCheck(found, "auto-merge")).toEqual([]);
     expect(byCheck(found, "delete on merge")[0]).toMatchObject({
       status: "warn",
       fix: "gh api -X PATCH repos/heygrady/demo -F delete_branch_on_merge=true",
     });
-    const optOut = demo({
-      "vibes.json": VIBES.replace('"prs":true', '"prs":true,"autoMerge":false'),
-    });
-    expect(byCheck(rows(optOut, squash), "auto-merge")[0]?.status).toBe("ok");
     const backup = demo({ "vibes.json": VIBES.replace(',"prs":true', "") });
     const quiet = rows(backup, squash);
     expect(byCheck(quiet, "repo settings")[0]?.status).toBe("ok");
-    expect([...byCheck(quiet, "auto-merge"), ...byCheck(quiet, "delete on merge")]).toEqual([]);
+    expect(byCheck(quiet, "delete on merge")).toEqual([]);
   });
 
   it("flags a vibes.json visibility that GitHub contradicts", () => {
@@ -190,19 +184,28 @@ describe("ghDoctor", () => {
     expect(row?.status).toBe("warn");
   });
 
-  it("wants the default token read, and PR creation when changesets/action runs", () => {
+  it("wants the default token read, and Actions allowed to create PRs where a version PR comes", () => {
     const write = {
       "gh api repos/heygrady/demo/actions/permissions/workflow": json({
         default_workflow_permissions: "write",
         can_approve_pull_request_reviews: false,
       }),
     };
-    const row = byCheck(rows(demo(), write), "actions")[0];
-    expect(row?.detail).toContain("default token should be read");
-    expect(row?.detail).toContain("create PRs");
-    expect(row?.fix).toContain("can_approve_pull_request_reviews=true");
-    const plain = demo({ ".github/workflows/release.yml": "jobs: {}\n" });
-    expect(byCheck(rows(plain, write), "actions")[0]?.detail).not.toContain("create PRs");
+    const found = rows(demo(), write);
+    expect(byCheck(found, "actions")[0]?.detail).toContain("default token should be read");
+    // GitHub mode: CI opens the version PR with the workflow's token.
+    const prs = byCheck(found, "actions PRs")[0];
+    expect(prs).toMatchObject({ status: "warn" });
+    expect(prs?.detail).toContain("cannot open the version PR");
+    expect(prs?.fix).toBe(
+      "gh api -X PUT repos/heygrady/demo/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true",
+    );
+    // Backup mode with no changesets/action: no version PR, no row.
+    const plain = demo({
+      "vibes.json": VIBES.replace(',"prs":true', ""),
+      ".github/workflows/release.yml": "jobs: {}\n",
+    });
+    expect(byCheck(rows(plain, write), "actions PRs")).toEqual([]);
   });
 
   it("says no workflows when the repo has none", () => {

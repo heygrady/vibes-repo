@@ -30,12 +30,12 @@ approve. Secrets are listed by name; no token or value is read or printed. The t
 | `home secrets` | `~/.yarnrc.yml` and `~/.npmrc` name their tokens (`${NAME}`); none holds one literally or is world-readable while it does ([registry.md](registry.md)) | both |
 | `registry config` | the two files agree on our scope's route, the token's source and the age gate, and each exempts every scope it routes to its own registry (`repo-doctor registry --apply` writes both) | both |
 | `repo settings` | visibility matches `vibes.json`; merge commits only | the merge rules in GitHub mode |
-| `auto-merge` | `allow_auto_merge` on, so the release ceremony can arm it (ok, not wanted, when `vibes.json` `publish.autoMerge` is false); fix `gh api -X PATCH repos/<r> -F allow_auto_merge=true` | GitHub mode |
 | `delete on merge` | `delete_branch_on_merge` on; fix `gh api -X PATCH repos/<r> -F delete_branch_on_merge=true` | GitHub mode |
 | `main ruleset` | active rulesets on `main` forbid deletion and force push (the PR rule comes from `gh protect`) | both |
-| `required checks` | GitHub mode, versioning in-branch: `main` requires every CI check (`src/gh/workflows.ts`: the job names of the workflows that run on `pull_request`), so auto-merge waits for green; missing is the warning, fix `yarn repo-doctor gh protect --apply`. A repo whose workflow runs `changesets/action`: none required (it blocks the version PR, whose CI never runs). Backup mode: listed, not judged | both |
+| `required checks` | none on `main` where a version PR comes (GitHub mode, or a workflow runs `changesets/action`): CI opens that PR with the workflow's `GITHUB_TOKEN`, so its checks never run and a required one would block it for good. Present is the warning, naming the checks; fix `yarn repo-doctor gh protect --apply` (it removes the rule from "main by PR only") or remove it at `github.com/<r>/rules`. Backup mode: listed, not judged | both |
 | `classic protection` | none (rulesets replace it) | both |
-| `actions` | default token `read`; Actions may create PRs when a workflow runs `changesets/action` | repos with workflows |
+| `actions` | default token `read` | repos with workflows |
+| `actions PRs` | "Allow GitHub Actions to create and approve pull requests" on (`can_approve_pull_request_reviews`), since CI opens the version PR; fix `gh api -X PUT repos/<r>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true` | GitHub mode, or `changesets/action` |
 | `actions secrets`, `dependabot secrets` | every `secrets.NAME` in `.github/workflows` (Actions) or `.github/dependabot.yml` (Dependabot) is in its store; `GITHUB_TOKEN` is the runner's and skipped; a secret nothing reads is noted | both |
 | `collaborators` | listed, never judged: one human with CI is a fine GitHub-mode repo | both |
 | `packages` | the repo's npm packages are as private as the repo | `registry` |
@@ -77,12 +77,13 @@ appears in no captured stdout or stderr and in no `gh` argv.
 Standard for every GitHub repo (owner, 2026-11-08: feature-branch ceremony is the baseline). The
 ruleset "main by PR only": target `branch`, include `~DEFAULT_BRANCH`, rules `deletion`,
 `non_fast_forward` and `pull_request` (0 approvals), **no bypass actors**, active. Never bypass it,
-never merge with `--admin`. In a GitHub-mode repo that versions in-branch (no `changesets/action`
-workflow) it also has `required_status_checks`: the working folder's CI checks (above), not strict.
-Without a required check GitHub's auto-merge merges a clean PR at once, before CI has run.
+never merge with `--admin`. **No required status check** (decided 2026-11-09, again): the version
+PR that CI opens never runs its checks, so a required one would block it; the release command
+(`vibes-flow land`) waits for the feature PR's CI itself. A `required_status_checks` rule on the
+same-named ruleset is a difference, and `--apply` removes it.
 
 - **Dry run (default):** reads `repos/<r>/rulesets` and says `in place`, `missing`, or `differs`
-  with what differs (bypass actors, rules, enforcement, coverage, required checks). Exit 1 when not
+  with what differs (bypass actors, rules, enforcement, coverage). Exit 1 when not
   in place.
 - **`--apply`:** `gh api -X POST repos/<r>/rulesets --input -` when absent; `-X PUT
   repos/<r>/rulesets/<id>` when the same-named ruleset differs; nothing when it matches. The body
@@ -90,6 +91,6 @@ Without a required check GitHub's auto-merge merges a clean PR at once, before C
 
 Design goals (`tests/gh/protect.test.ts`, a stub `gh` on PATH): a dry run writes nothing; apply
 creates once with the exact body; a second apply is a no-op; a differing ruleset is updated, never
-duplicated; an unreadable API is a reported failure; an in-branch GitHub-mode repo's CI job is
-required. `tests/gh/workflows.test.ts`: the `pull_request` trigger in its spellings and the job
-names. `tests/gh/required-checks.test.ts`: the row warns on a missing check and names it.
+duplicated; an unreadable API is a reported failure; a required check found on the ruleset is
+removed, in GitHub mode too. `tests/gh/required-checks.test.ts`: the row is ok with none in GitHub
+mode, warns on one there naming it and the fix, and only lists one in backup mode.
