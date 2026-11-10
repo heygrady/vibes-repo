@@ -1,5 +1,15 @@
 # @heygrady/pkg-doctor
 
+## 0.16.0 (2026-11-09)
+
+### Features
+
+- feat(pkg-doctor): kinds and kind rules from declared brands (0e02e35)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.9.0, vibes-config 0.4.0
+
 ## 0.15.0 (2026-11-09)
 
 ### Features
