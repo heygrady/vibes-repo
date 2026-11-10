@@ -1,6 +1,6 @@
 ---
 title: "GitHub auto-merge ends the release ceremony: no local wait, no local --merge"
-status: open
+status: closed
 track: workflow
 created: 2026-11-09
 updated: 2026-11-09
@@ -30,6 +30,15 @@ merge on green. Owner (2026-11-09): "seems smart and removes some ceremony".
 - [ ] vibes-repo's settings applied (owner's go-ahead, 2026-11-09): auto-merge on,
       delete-on-merge on, the ruleset updated; then the next ceremony runs end to end without
       `--merge`.
+- [ ] The ceremony ends clean: after arming it waits for GitHub's merge (a delegate's wait,
+      no checkpoint), then lands (pull, delete the branch, prune, done line) and releases, so the
+      tree is on an up-to-date `main` with no branch open. Red CI or a merge conflict hands back.
+      Owner (2026-11-09): it should "leave us on a final clean state and then next picks up from
+      there".
+- [ ] Before arming, the ceremony checks that `main`'s required checks match the CI jobs that
+      run on `pull_request` (`repo-doctor`'s `wantedChecks`); on a mismatch (a renamed CI job) it
+      does not arm and says to run `yarn repo-doctor gh protect --apply`, instead of leaving a PR
+      waiting on a check that never reports.
 - [ ] Customers in GitHub mode (stock-vibes) get a pointer.
 
 ## Log
@@ -54,3 +63,16 @@ merge on green. Owner (2026-11-09): "seems smart and removes some ceremony".
   26811732 would gain `required_status_checks` [check-test]; doctor wants `allow_auto_merge`,
   `delete_branch_on_merge` and merge-commits-only. `yarn check`, `yarn test` green. Box 4 is the
   coordinator's (settings after the release).
+- 2026-11-09: PR #42 merged (last manual `--merge`). Settings applied on the owner's go-ahead: `repo-doctor gh protect --apply` (ruleset 26811732 now requires `check-test`), `allow_auto_merge` and `delete_branch_on_merge` on, merge commits only (squash and rebase off, per gh-repo). Box 4's last part, a ceremony end to end without `--merge`, is the next release.
+- 2026-11-09: two boxes added from the owner's review: land in the same run (clean end state), and refuse to arm on a stale required-check name.
+- 2026-11-09: **closed, superseded by 261109-flow-ci-versioning.** The owner's intent was
+  tone-studio's flow scripted (`merge-and-release.js`: merge the feature PR with `gh`, CI opens a
+  version PR, merge that with `gh`, finish), not GitHub auto-merge: "this automerge thing doesn't
+  feel like it's aligned with changesets or any of our other repos and might be a
+  misunderstanding". A required check cannot coexist with a CI-opened version PR (its CI never
+  runs; blog #66/#64 and tone-studio #76/#74 show 0 checks). Settings reverted on the owner's
+  word: `required_status_checks` removed from ruleset 26811732 (backup in the session
+  scratchpad), `allow_auto_merge` off; kept `delete_branch_on_merge` and merge commits only. The
+  arming code in flow 0.9.0 now falls back to the CI wait and `--merge` (main requires no check);
+  its removal, and repo-doctor's `required checks` rule (which would re-add the check: do not
+  run `gh protect --apply` until it changes), are boxes on the new ticket. `land.ts` stays.

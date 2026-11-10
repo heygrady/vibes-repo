@@ -9,7 +9,7 @@ Open work, one row per ticket. Tracks in [README.md](README.md).
 
 | Ticket | Summary |
 | --- | --- |
-| [261109-flow-auto-merge](tickets/open/261109-flow-auto-merge.md) | GitHub auto-merge ends the release ceremony; required CI check; no local --merge (owner chose option B, 2026-11-09) |
+| [261109-flow-ci-versioning](tickets/open/261109-flow-ci-versioning.md) | Merge and release in code: CI opens a version PR, one local command merges both and finishes clean (tone-studio's flow; replaces auto-merge) |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
 
 ## standards
