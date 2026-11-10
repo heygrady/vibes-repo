@@ -70,6 +70,8 @@ export interface VibesConfig {
   readonly index?: { readonly models?: readonly ModelEntry[] };
   readonly committed?: CommittedConfig;
   readonly ageGate?: AgeGateConfig;
+  /** The brands the repo uses, by package name (pkg-doctor `docs/brands.md`). */
+  readonly brands?: readonly string[];
 }
 
 /** The age gate's opt-out: a default in every repo, so only turning it off is declared. */

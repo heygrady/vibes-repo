@@ -53,6 +53,12 @@ describe("validate", () => {
     expect(validate({ ...MINIMAL, ageGate: { disabled: "" } })[0]?.path).toBe("ageGate.disabled");
   });
 
+  it("takes brands as a list of package names", () => {
+    expect(validate({ ...MINIMAL, brands: ["@heygrady/vibes-model-brand"] })).toEqual([]);
+    expect(validate({ ...MINIMAL, brands: [""] })[0]?.path).toBe("brands.0");
+    expect(validate({ ...MINIMAL, brands: "x" })[0]?.path).toBe("brands");
+  });
+
   it("walks arrays and enums", () => {
     const errors = validate({ ...MINIMAL, publish: { strategy: "tags", destinations: ["ftp"] } });
     expect(errors[0]?.path).toBe("publish.destinations.0");
