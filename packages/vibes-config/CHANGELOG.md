@@ -1,5 +1,11 @@
 # @heygrady/vibes-config
 
+## 0.5.0 (2026-11-09)
+
+### Features
+
+- feat(vibes-config): publish.autoMerge opts a repo out of auto-merge (1064105)
+
 ## 0.4.0 (2026-11-09)
 
 ### Features

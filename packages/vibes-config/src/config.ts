@@ -18,6 +18,8 @@ export interface PublishConfig {
   readonly remote?: string;
   /** The repo merges through PRs (work-loop GitHub mode). */
   readonly prs?: boolean;
+  /** GitHub mode: the ceremony arms GitHub auto-merge (default true); false keeps the --merge checkpoint. */
+  readonly autoMerge?: boolean;
   readonly destinations?: readonly Destination[];
 }
 

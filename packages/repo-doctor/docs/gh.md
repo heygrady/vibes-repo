@@ -29,9 +29,11 @@ approve. Secrets are listed by name; no token or value is read or printed. The t
 | `registry token` | `yarn npm whoami --scope <owner>` works (Yarn's classic token, not gh's) | `publish.strategy` is `registry` |
 | `home secrets` | `~/.yarnrc.yml` and `~/.npmrc` name their tokens (`${NAME}`); none holds one literally or is world-readable while it does ([registry.md](registry.md)) | both |
 | `registry config` | the two files agree on our scope's route, the token's source and the age gate, and each exempts every scope it routes to its own registry (`repo-doctor registry --apply` writes both) | both |
-| `repo settings` | visibility matches `vibes.json`; merge commits only and delete-on-merge | the merge rules in GitHub mode |
+| `repo settings` | visibility matches `vibes.json`; merge commits only | the merge rules in GitHub mode |
+| `auto-merge` | `allow_auto_merge` on, so the release ceremony can arm it (ok, not wanted, when `vibes.json` `publish.autoMerge` is false); fix `gh api -X PATCH repos/<r> -F allow_auto_merge=true` | GitHub mode |
+| `delete on merge` | `delete_branch_on_merge` on; fix `gh api -X PATCH repos/<r> -F delete_branch_on_merge=true` | GitHub mode |
 | `main ruleset` | active rulesets on `main` forbid deletion and force push (the PR rule comes from `gh protect`) | both |
-| `required checks` | no `required_status_checks` rule on `main` (off policy: it blocks the version PR, whose CI never runs) | both |
+| `required checks` | GitHub mode, versioning in-branch: `main` requires every CI check (`src/gh/workflows.ts`: the job names of the workflows that run on `pull_request`), so auto-merge waits for green; missing is the warning, fix `yarn repo-doctor gh protect --apply`. A repo whose workflow runs `changesets/action`: none required (it blocks the version PR, whose CI never runs). Backup mode: listed, not judged | both |
 | `classic protection` | none (rulesets replace it) | both |
 | `actions` | default token `read`; Actions may create PRs when a workflow runs `changesets/action` | repos with workflows |
 | `actions secrets`, `dependabot secrets` | every `secrets.NAME` in `.github/workflows` (Actions) or `.github/dependabot.yml` (Dependabot) is in its store; `GITHUB_TOKEN` is the runner's and skipped; a secret nothing reads is noted | both |
@@ -75,14 +77,19 @@ appears in no captured stdout or stderr and in no `gh` argv.
 Standard for every GitHub repo (owner, 2026-11-08: feature-branch ceremony is the baseline). The
 ruleset "main by PR only": target `branch`, include `~DEFAULT_BRANCH`, rules `deletion`,
 `non_fast_forward` and `pull_request` (0 approvals), **no bypass actors**, active. Never bypass it,
-never merge with `--admin`.
+never merge with `--admin`. In a GitHub-mode repo that versions in-branch (no `changesets/action`
+workflow) it also has `required_status_checks`: the working folder's CI checks (above), not strict.
+Without a required check GitHub's auto-merge merges a clean PR at once, before CI has run.
 
 - **Dry run (default):** reads `repos/<r>/rulesets` and says `in place`, `missing`, or `differs`
-  with what differs (bypass actors, rules, enforcement, coverage). Exit 1 when not in place.
+  with what differs (bypass actors, rules, enforcement, coverage, required checks). Exit 1 when not
+  in place.
 - **`--apply`:** `gh api -X POST repos/<r>/rulesets --input -` when absent; `-X PUT
   repos/<r>/rulesets/<id>` when the same-named ruleset differs; nothing when it matches. The body
   goes on stdin. Exit 1 if the API is unreadable or a write fails.
 
 Design goals (`tests/gh/protect.test.ts`, a stub `gh` on PATH): a dry run writes nothing; apply
 creates once with the exact body; a second apply is a no-op; a differing ruleset is updated, never
-duplicated; an unreadable API is a reported failure.
+duplicated; an unreadable API is a reported failure; an in-branch GitHub-mode repo's CI job is
+required. `tests/gh/workflows.test.ts`: the `pull_request` trigger in its spellings and the job
+names. `tests/gh/required-checks.test.ts`: the row warns on a missing check and names it.

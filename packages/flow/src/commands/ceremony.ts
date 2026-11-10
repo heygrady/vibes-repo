@@ -1,6 +1,7 @@
 import { define } from "gunshi";
 import { usage } from "../errors.ts";
 import { ceremony } from "../features/ceremony/ceremony.ts";
+import type { CeremonyResult } from "../features/ceremony/ceremony.ts";
 import { type CeremonyMode, progressLines, STEPS } from "../features/ceremony/progress.ts";
 import { readRecord } from "../features/ceremony/resume.ts";
 import { run } from "./run.ts";
@@ -10,11 +11,12 @@ export default define({
     merge: {
       type: "boolean",
       description:
-        "From the ready-to-merge checkpoint: merge, clean up, release, --next. Run it in the session that holds the owner's approval (the main session, not a subagent)",
+        "Only when auto-merge could not be armed: from the ready-to-merge checkpoint, merge, clean up, release, --next. Run it in the session that holds the owner's approval (the main session, not a subagent)",
     },
     through: {
       type: "boolean",
-      description: "Run every step in one go, the merge included (no checkpoint)",
+      description:
+        "Run every step in one go and merge here, with no auto-merge (the CI wait, no checkpoint)",
     },
     next: { type: "string", description: "Cut this <type>/<slug> branch after the merge" },
     what: {
@@ -51,16 +53,33 @@ export default define({
         });
       } catch (error) {
         // Every stop shows where the ceremony is and the command that goes on.
-        for (const line of progressLines(readRecord(root)?.done ?? [], mode)) console.error(line);
+        printProgress(root, mode);
         throw error;
       }
       if (values.json) return console.log(JSON.stringify(r));
-      const done = r.merged ? STEPS : (readRecord(root)?.done ?? []);
-      for (const line of progressLines(done, mode)) console.error(line);
-      console.log(
-        r.merged
-          ? `done: ${r.branch} merged as PR #${r.pr}${r.next ? `; now on ${r.next}` : ""}`
-          : `ready to merge: PR #${r.pr} is green. Next, in the session that holds the owner's approval: yarn vibes-flow ceremony --merge`,
-      );
+      printProgress(root, mode, r);
+      console.log(outcome(r));
     }),
 });
+
+/** The check boxes on stderr: where the ceremony stands, from its record (all done once merged). */
+export function printProgress(
+  root: string,
+  mode: CeremonyMode = "checkpoint",
+  r?: CeremonyResult,
+): void {
+  const record = readRecord(root);
+  const lines = r?.merged
+    ? progressLines(STEPS, mode, r.path)
+    : progressLines(record?.done ?? [], mode, record?.merge, record?.why);
+  for (const line of lines) console.error(line);
+}
+
+/** The last line, on stdout: merged, armed, or at the checkpoint. */
+export function outcome(r: CeremonyResult): string {
+  if (r.merged)
+    return `done: ${r.branch} merged as PR #${r.pr}${r.next ? `; now on ${r.next}` : ""}`;
+  if (r.armed)
+    return `armed: GitHub merges PR #${r.pr} when the checks pass; nobody merges by hand. Then: yarn vibes-flow finish (pull main, clean up, release), or yarn vibes-flow branch for the next work`;
+  return `ready to merge: PR #${r.pr} is green. Next, in the session that holds the owner's approval: yarn vibes-flow ceremony --merge`;
+}

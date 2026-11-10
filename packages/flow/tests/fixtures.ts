@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -74,6 +74,10 @@ export interface GhStub {
   readonly merge?: { readonly branch: string; readonly bare: string };
   /** There is no PR until `gh pr create` runs; then `pr view` prints this. `body()` is what create was given. */
   readonly created?: object;
+  /** The status checks `main` requires (`gh api .../rules/branches/main`); undefined: gh fails. */
+  readonly required?: readonly string[];
+  /** `gh pr merge --auto` fails with this message (auto-merge off for the repo). */
+  readonly autoRefuse?: string;
 }
 
 /** The one stub `gh` script (tests/bin/gh); each call of `stubGh` gives it its own answers. */
@@ -86,7 +90,12 @@ const GH_BIN = join(import.meta.dirname, "bin");
 export function stubGh(
   pr: object | undefined,
   more: GhStub = {},
-): { env: NodeJS.ProcessEnv; calls: () => string[]; body: () => string } {
+): {
+  env: NodeJS.ProcessEnv;
+  calls: () => string[];
+  body: () => string;
+  githubMerges: () => string;
+} {
   const dir = mkdtempSync(join(tmpdir(), "vibes-flow-gh-"));
   writeFileSync(join(dir, "gh.log"), "");
   if (pr !== undefined) writeFileSync(join(dir, "pr.json"), JSON.stringify(pr));
@@ -95,6 +104,18 @@ export function stubGh(
     writeFileSync(join(dir, "merge-bare"), more.merge.bare);
     writeFileSync(join(dir, "merge-branch"), more.merge.branch);
   }
+  if (more.required)
+    writeFileSync(
+      join(dir, "rules.json"),
+      JSON.stringify([
+        { type: "deletion" },
+        {
+          type: "required_status_checks",
+          parameters: { required_status_checks: more.required.map((context) => ({ context })) },
+        },
+      ]),
+    );
+  if (more.autoRefuse) writeFileSync(join(dir, "auto-refuse"), more.autoRefuse);
   if (more.created) {
     writeFileSync(join(dir, "created.json"), JSON.stringify(more.created));
     writeFileSync(
@@ -111,5 +132,34 @@ export function stubGh(
     },
     calls: () => readFileSync(join(dir, "gh.log"), "utf8").trim().split("\n").filter(Boolean),
     body: () => readFileSync(join(dir, "body.md"), "utf8"),
+    // GitHub merges on green: the merge commit lands on the bare's main, the branch is deleted
+    // (delete-on-merge), and `pr view` answers MERGED with the commit. Returns the merge commit.
+    githubMerges: () => {
+      const { bare, branch } = more.merge!;
+      const g = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["--git-dir", bare, "-c", "user.email=t@e", "-c", "user.name=T", ...args],
+          {
+            encoding: "utf8",
+          },
+        ).trim();
+      const tree = g("merge-tree", "--write-tree", "main", branch);
+      const oid = g("commit-tree", tree, "-p", "main", "-p", branch, "-m", "Merge pull request");
+      g("update-ref", "refs/heads/main", oid);
+      const head = g("rev-parse", branch);
+      g("update-ref", "-d", `refs/heads/${branch}`);
+      const view = JSON.parse(
+        readFileSync(
+          join(dir, existsSync(join(dir, "state.json")) ? "state.json" : "pr.json"),
+          "utf8",
+        ),
+      ) as object;
+      writeFileSync(
+        join(dir, "state.json"),
+        JSON.stringify({ ...view, state: "MERGED", headRefOid: head, mergeCommit: { oid } }),
+      );
+      return oid;
+    },
   };
 }

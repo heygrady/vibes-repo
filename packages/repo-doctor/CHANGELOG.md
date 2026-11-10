@@ -1,5 +1,15 @@
 # @heygrady/repo-doctor
 
+## 0.10.0 (2026-11-09)
+
+### Features
+
+- feat(repo-doctor): gh protect requires CI; auto-merge doctor rows (305ae31)
+
+### Notes
+
+- Dependency bumps: vibes-config 0.5.0
+
 ## 0.9.0 (2026-11-09)
 
 ### Features

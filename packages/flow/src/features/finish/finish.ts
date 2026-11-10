@@ -2,6 +2,7 @@ import { deleteMergedBranch, mergePullRequest } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
 import { status } from "../../status.ts";
 import { appendLine, ceremonyDoneLine } from "../ceremony/log.ts";
+import { land } from "./land.ts";
 
 export interface FinishResult {
   readonly branch: string;
@@ -23,10 +24,19 @@ export interface FinishOptions {
  * The scripted tail of a ceremony: gate, merge, resync, delete the branch (verified), done line.
  * The gate is `status`'s blockers (a green PR, no hold, no hot link, a clean pushed tree), so a
  * refusal here is exactly what `status` already showed. The merge is `--merge` and nothing else.
+ * A PR GitHub already merged (auto-merge) is not merged again: finish only lands it locally.
  */
 export function finish(root: string, options: FinishOptions = {}): FinishResult {
   const say = options.say ?? (() => {});
   const report = status(root, { env: options.env });
+  const { pr: facts } = report;
+  if (facts.state === "merged" && !report.reusedBranch && report.branch && report.dirty === 0)
+    return land(
+      root,
+      report.branch,
+      { number: facts.number!, mergeCommit: facts.mergeCommit },
+      options,
+    );
   if (report.blockers.length > 0) throw new RefusalError(report.blockers);
   const branch = report.branch!;
   const pr = report.pr.number!;

@@ -30,7 +30,7 @@ export function ghDoctor(
     checkRegistryToken(run, ctx),
     checkHomeSecrets(home),
     checkRegistryConfig(home),
-    checkSettings(run, ctx),
+    ...checkSettings(run, ctx),
     ...checkRulesets(run, ctx),
     checkActions(run, ctx),
     ...checkSecrets(run, ctx),

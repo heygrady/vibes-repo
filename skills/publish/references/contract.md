@@ -88,6 +88,7 @@ upload). Merge the version PR when a human is around to watch the run.
 **The version PR's own CI.** GitHub does not start workflows for a PR opened with the
 workflow's `GITHUB_TOKEN`, so the changesets action's "version packages" PR shows no checks.
 That is fine: it only changes versions and changelogs, and `main` already passed CI. It merges
-with the plain merge button, which is why `main` has **no required
-status checks** (gh-repo skill, Settings by mode). Never add a token or a bypass step to work
-around a required check: drop the check.
+with the plain merge button, which is why a repo with a version PR has **no required
+status checks** on `main` (gh-repo skill, Settings by mode; a repo that versions in-branch
+requires its CI check instead). Never add a token or a bypass step to work around a required
+check: drop the check.

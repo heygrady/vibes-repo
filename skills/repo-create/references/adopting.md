@@ -82,14 +82,16 @@ comes from the template (toolchain `references/sharing.md`).
 these in one pass; each has its home in the skills:
 
 - `vibes-flow` linked or pinned (it runs branch, commit, finish and the release ceremony), and
-  `vibes.json` `publish.prs`. The ceremony stops at its ready-to-merge checkpoint, so a delegate
-  may run `yarn vibes-flow ceremony`; `ceremony --merge` is the main session's, since in an auto
+  `vibes.json` `publish.prs`. The ceremony arms GitHub auto-merge and GitHub merges on green, so
+  a delegate may run `yarn vibes-flow ceremony`; on its fallback (auto-merge not armed) it stops at
+  the ready-to-merge checkpoint, and `ceremony --merge` is the main session's, since in an auto
   mode a subagent cannot inherit the owner's approval. In Claude Code, an allow rule for both in
   `.claude/settings.json` helps outside auto mode (work-loop `references/github-mode.md`, The
   release ceremony);
 - `vibes-hooks.json` `protectedBranches` and the pre-push hook (`yarn vibes-hooks install`);
-- CI (toolchain `references/commands.md`, The CI contract) and the `main` ruleset
-  (`repo-doctor gh protect`, `gh-repo` skill);
+- CI (toolchain `references/commands.md`, The CI contract) and the `main` ruleset with the CI
+  check required, plus auto-merge and delete-on-merge on (`repo-doctor gh protect`, `repo-doctor
+  gh`, `gh-repo` skill);
 - `.yarnrc.yml` with the `npmScopes.heygrady` block, the age gate and
   `npmPreapprovedPackages: ["@heygrady/*"]` before the first pin (cross-repo skill, Pinning
   traps; `yarn pkg-doctor fix --rule age-gate` writes the gate and exemptions);

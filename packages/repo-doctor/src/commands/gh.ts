@@ -1,5 +1,12 @@
 import { define } from "gunshi";
-import { loadContext, resolveRepo } from "../gh/context.ts";
+import {
+  loadContext,
+  readWorkflows,
+  resolveRepo,
+  usesVersionPr,
+  wantedChecks,
+} from "../gh/context.ts";
+import { readVibesConfig } from "@heygrady/vibes-config";
 import {
   ghDoctor,
   offCount,
@@ -18,11 +25,21 @@ function secrets(repoArg: string | undefined, flag: string | undefined, apply: b
   if (outcome.code !== 0) process.exitCode = 1;
 }
 
-/** `repo-doctor gh protect [<owner/repo>] [--apply]`: the "main by PR only" ruleset. */
+/**
+ * `repo-doctor gh protect [<owner/repo>] [--apply]`: the "main by PR only" ruleset, requiring the
+ * CI checks of the working folder's workflows in a GitHub-mode repo that versions in-branch.
+ */
 function protect(repoArg: string | undefined, flag: string | undefined, apply: boolean): void {
   const repo = repoArg ?? resolveRepo(spawnRunner, flag);
   if (!repo) throw new AggregateError([new Error("no repo found: pass owner/name")]);
-  const outcome = runProtect(spawnRunner, repo, apply);
+  const vibes = readVibesConfig(process.cwd());
+  const workflows = readWorkflows(process.cwd());
+  const checks = wantedChecks({
+    prs: vibes.ok && vibes.config.publish.prs === true,
+    versionPr: usesVersionPr(workflows),
+    workflows,
+  });
+  const outcome = runProtect(spawnRunner, repo, apply, checks);
   console.log(outcome.lines.join("\n"));
   if (outcome.code !== 0) process.exitCode = 1;
 }

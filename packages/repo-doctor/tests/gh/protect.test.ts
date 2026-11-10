@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { main } from "../../src/cli.ts";
-import { RULESET } from "../../src/gh/protect.ts";
+import { RULESET, rulesetFor } from "../../src/gh/protect.ts";
 
 let dir: string;
 const saved = { cwd: process.cwd(), path: process.env.PATH };
@@ -116,5 +116,40 @@ describe("repo-doctor gh protect", () => {
     const done = await run("gh", "protect", "x/y");
     expect(done.code).toBe(1);
     expect(done.out).toContain("cannot read");
+  });
+
+  it("requires the CI job as a status check in a GitHub-mode repo that versions in-branch", async () => {
+    const repo = join(dir, "repo");
+    mkdirSync(join(repo, ".github/workflows"), { recursive: true });
+    writeFileSync(
+      join(repo, "vibes.json"),
+      JSON.stringify({
+        kind: "library",
+        visibility: "private",
+        publish: { strategy: "tags", prs: true },
+        environments: {},
+      }),
+    );
+    writeFileSync(
+      join(repo, ".github/workflows/ci.yml"),
+      "on:\n  pull_request:\njobs:\n  check-test:\n    runs-on: ubuntu-latest\n",
+    );
+    process.env.FAKE_LIST = '[{"id":7,"name":"main by PR only"}]';
+    process.env.FAKE_BODY = JSON.stringify({ id: 7, ...RULESET });
+    const dry = await run("gh", "protect", "o/r");
+    expect(dry.code).toBe(1);
+    expect(dry.out).toContain("requiring check-test");
+    expect(dry.out).toContain("required checks are none, want check-test");
+    expect(writes()).toBe("");
+    expect((await run("gh", "protect", "o/r", "--apply")).code).toBe(0);
+    const sent = JSON.parse(writes().trim().split("\n")[1] ?? "{}");
+    expect(sent).toEqual(rulesetFor(["check-test"]));
+    expect(sent.rules.at(-1)).toEqual({
+      type: "required_status_checks",
+      parameters: {
+        strict_required_status_checks_policy: false,
+        required_status_checks: [{ context: "check-test" }],
+      },
+    });
   });
 });

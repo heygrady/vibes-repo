@@ -42,7 +42,7 @@ describe("the PR state machine", () => {
     const none = stubGh(undefined);
     expect(readPr(root, "feat/x", none.env)).toEqual({ state: "none" });
     expect(none.calls()).toEqual([
-      "pr view feat/x --json state,mergeable,statusCheckRollup,number,url,headRefOid",
+      "pr view feat/x --json state,mergeable,statusCheckRollup,number,url,headRefOid,autoMergeRequest,mergeCommit",
     ]);
     const open = stubGh({
       state: "OPEN",
@@ -164,7 +164,13 @@ describe("refusals and the next step", () => {
     expect(step({ pr: { state: "merged", number: 2 }, reusedBranch: true })).toContain(
       "already merged",
     );
-    expect(step({ pr: { state: "merged", number: 2 } })).toContain("delete this branch");
+    expect(step({ pr: { state: "merged", number: 2, mergeCommit: "abcdef123" } })).toContain(
+      "merged at abcdef1: run `vibes-flow finish`",
+    );
+    expect(step({ pr: { state: "open-pending", number: 2 }, armed: true })).toContain(
+      "auto-merge armed: GitHub merges PR #2",
+    );
+    expect(step({ pr: { state: "open-red" }, armed: true })).toContain("auto-merge stays armed");
   });
 
   it("formats a refusal with its rule and fix, and has no way around the rules", () => {

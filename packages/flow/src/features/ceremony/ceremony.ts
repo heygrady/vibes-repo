@@ -1,16 +1,17 @@
 import { applyVersions, planVersions, releaseAfterMerge } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, git, tryGit } from "../../git.ts";
+import { currentBranch, git } from "../../git.ts";
 import { dirtyGroups, formatDirty } from "../finish/dirty.ts";
 import { openBranch } from "../branch/open.ts";
 import { finish } from "../finish/finish.ts";
-import { createPr } from "../finish/create-pr.ts";
-import { readPr } from "../finish/pr.ts";
+import { land } from "../finish/land.ts";
+import { type PrFacts, readPr } from "../finish/pr.ts";
 import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
+import { armAutoMerge, armedNext, tryArm } from "./auto-merge.ts";
 import { appendLine, ceremonyLine, clockOf, LOG_DIR, dayOf, readEvents } from "./log.ts";
 import { hotLinks, pinAll, relinkAll } from "./pin.ts";
-import type { CeremonyMode } from "./progress.ts";
-import { prBody } from "./pr-body.ts";
+import type { CeremonyMode, MergePath } from "./progress.ts";
+import { prStep } from "./pr-step.ts";
 import { type CeremonyRecord, clearRecord, readRecord, writeRecord } from "./resume.ts";
 import { realShell, type Shell, tail } from "./shell.ts";
 import { ceremonyOpen, openState } from "./state.ts";
@@ -24,8 +25,10 @@ export interface CeremonyOptions {
   /** Runs `yarn check`, `yarn test` and the pin installs; tests inject a stub. */
   readonly shell?: Shell;
   readonly wait?: WaitOptions;
-  /** Where to stop: at the ready-to-merge checkpoint (default), from it (`merge`), or nowhere. */
+  /** Where to stop: armed or at the checkpoint (default), from the checkpoint (`merge`), or nowhere. */
   readonly mode?: CeremonyMode;
+  /** Refuse (`armed`) rather than stop when auto-merge is armed and GitHub has not merged yet. */
+  readonly requireMerged?: boolean;
   /** Version what the changesets compute (default true); false is `--skip-version`. */
   readonly version?: boolean;
 }
@@ -33,9 +36,13 @@ export interface CeremonyOptions {
 export interface CeremonyResult {
   readonly branch: string;
   readonly pr: number;
-  /** False at the checkpoint: the PR is green and waits for `--merge`. */
+  /** False when it stopped: armed (GitHub merges on green) or at the checkpoint (waits for `--merge`). */
   readonly merged: boolean;
   readonly checkpoint: boolean;
+  /** Auto-merge is armed and GitHub has not merged yet. */
+  readonly armed: boolean;
+  /** How the PR merged or will: GitHub's auto-merge, or the CI wait and `--merge`. */
+  readonly path?: MergePath;
   readonly mergeCommit?: string;
   /** The steps this run did, in order (a resumed run lists only the rest). */
   readonly steps: readonly string[];
@@ -43,8 +50,11 @@ export interface CeremonyResult {
 }
 
 /**
- * The release ceremony (docs/run.md). By default it stops at the ready-to-merge checkpoint after
- * the CI wait; `mode: "merge"` goes on from there, `"through"` runs every step. Each step is recorded in `.git/vibes-flow-ceremony.json`
+ * The release ceremony (docs/run.md). After the PR it arms GitHub auto-merge and stops; a rerun
+ * once GitHub has merged pulls `main`, cleans up, releases and cuts `next`. When auto-merge cannot
+ * be armed (opted out, no required check, gh refuses) it says why and falls back to the CI wait and
+ * the ready-to-merge checkpoint; `mode: "merge"` goes on from there, `"through"` runs every step
+ * and merges itself. Each step is recorded in `.git/vibes-flow-ceremony.json`
  * when it succeeds; a refusal or failure stops with the record in place and a rerun resumes at the
  * step that stopped. A record from another branch is refused, never overwritten.
  */
@@ -55,7 +65,7 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   const here = currentBranch(root);
   const mode = o.mode ?? "checkpoint";
   let record = readRecord(root);
-  if (mode === "merge" && !record?.done.includes("wait"))
+  if (mode === "merge" && !record?.done.includes("wait") && record?.merge !== "auto")
     throw new RefusalError(
       ["ceremony-state"],
       "not at its ready-to-merge checkpoint: run `vibes-flow ceremony` first; it stops there",
@@ -73,7 +83,11 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   const branch = record.branch;
   const steps: string[] = [];
   const save = (patch: Partial<CeremonyRecord>, step?: string) => {
-    record = { ...record!, ...patch, done: step ? [...record!.done, step] : record!.done };
+    record = {
+      ...record!,
+      ...patch,
+      done: step ? [...record!.done, step] : (patch.done ?? record!.done),
+    };
     writeRecord(root, record);
     if (step) steps.push(step);
   };
@@ -150,32 +164,66 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     save({}, "version");
   }
 
-  if (todo("pr")) {
-    git(root, ["push", "-q", "-u", "origin", "HEAD", "--follow-tags"]);
-    const existing = readPr(root, branch, o.env);
-    if (existing.state.startsWith("open")) say(`pr: reusing #${existing.number}`);
-    else {
-      const what = openState(readEvents(root)).branches.find((b) => b.text === branch)?.what;
-      const subjects = (
-        tryGit(root, ["log", "--format=%s", "--reverse", "origin/main..HEAD"]) ?? ""
-      )
-        .split("\n")
-        .filter(Boolean);
-      const body = prBody(root, {
-        summary: what ?? branch,
-        changes: subjects.slice(0, 40),
-        validation: ["[x] `yarn check` and `yarn test` passed (run by `vibes-flow ceremony`)"],
-        artifacts: record.pinned.length
-          ? `Links pinned before the merge: ${record.pinned.map((p) => p.name).join(", ")}.`
-          : "None.",
-      });
-      const url = createPr(root, branch, what ?? subjects[0] ?? branch, body, o.env);
-      say(`pr: opened ${url}`);
+  if (todo("pr")) save({ pr: prStep(root, branch, record.pinned, o.env, (l) => say(l)) }, "pr");
+
+  // After the PR: arm GitHub auto-merge, or say why not and fall back to the wait and checkpoint.
+  if (record.merge === undefined && todo("wait")) {
+    const armed = mode === "through" ? { ok: false, why: "" } : tryArm(root, record.pr!, o.env);
+    if (armed.ok) {
+      say(`arm: auto-merge armed on PR #${record.pr}; GitHub merges it when the checks pass`);
+      save({ merge: "auto" }, "arm");
+    } else {
+      if (armed.why)
+        say(`arm: not armed, ${armed.why}; falling back to the CI wait and the --merge checkpoint`);
+      save({ merge: "manual", ...(armed.why ? { why: armed.why } : {}) });
     }
-    save({}, "pr");
   }
 
-  if (todo("wait")) {
+  // Armed: GitHub merges on green. Read the PR once; merged lands, anything else stops or refuses.
+  let landing: PrFacts | undefined;
+  if (record.merge === "auto" && todo("finish")) {
+    const pr = readPr(root, branch, o.env);
+    const state = armedNext(pr);
+    if (state === "red")
+      throw new RefusalError(
+        ["red-ci"],
+        `failing: ${(pr.failing ?? []).join(", ")}; GitHub will not merge it. Push the fix: auto-merge stays armed`,
+      );
+    if (state === "unknown") throw new Error(`cannot read the PR: ${pr.error}`);
+    if (state === "closed")
+      throw new Error(`the PR for ${branch} is ${pr.state}, not open or merged`);
+    // Turned off on GitHub meanwhile (by hand for a snag, or by GitHub): arm again, unless held.
+    let rearmed = true;
+    if (state === "waiting" && pr.autoMerge === false) {
+      const holds = openState(readEvents(root)).holds;
+      if (holds.length > 0) throw new RefusalError(["hold"], holds.map((h) => h.text).join("; "));
+      const again = armAutoMerge(root, record.pr!, o.env);
+      if (again.ok) say(`arm: auto-merge was off on PR #${record.pr}; armed again`);
+      else {
+        say(`arm: cannot arm again, ${again.why}; falling back to the CI wait and --merge`);
+        save({ merge: "manual", why: again.why, done: record.done.filter((d) => d !== "arm") });
+        rearmed = false;
+      }
+    }
+    if (state === "land") landing = pr;
+    else if (rearmed) {
+      if (o.requireMerged)
+        throw new RefusalError(["armed"], `PR #${record.pr} is ${pr.state}, not merged yet`);
+      return { branch, pr: record.pr!, merged: false, checkpoint: false, armed: true, steps };
+    }
+  }
+
+  if (landing) {
+    const r = land(
+      root,
+      branch,
+      { number: landing.number ?? record.pr!, mergeCommit: landing.mergeCommit },
+      { env: o.env, now, say: (l) => say(`finish: ${l}`) },
+    );
+    save({ mergeCommit: r.mergeCommit }, "finish");
+  }
+
+  if (record.merge !== "auto" && todo("wait")) {
     const pr = waitForChecks(root, branch, { env: o.env, ...o.wait });
     say(`wait: checks green on #${pr.number}`);
     save({ pr: pr.number }, "wait");
@@ -183,7 +231,7 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
 
   // The checkpoint: the merge belongs to the session that holds the owner's approval.
   if (mode === "checkpoint" && todo("finish"))
-    return { branch, pr: record.pr!, merged: false, checkpoint: true, steps };
+    return { branch, pr: record.pr!, merged: false, checkpoint: true, armed: false, steps };
 
   if (todo("finish")) {
     const r = finish(root, { env: o.env, now, say: (l) => say(`finish: ${l}`) });
@@ -216,11 +264,13 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     save({}, "next");
   }
 
-  const result = {
+  const result: CeremonyResult = {
     branch,
     pr: record.pr!,
     merged: true,
     checkpoint: false,
+    armed: false,
+    path: record.merge === "auto" ? "auto" : "manual",
     mergeCommit: record.mergeCommit,
     steps,
     next,

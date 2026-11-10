@@ -20,6 +20,12 @@ export interface PrFacts {
    * is then `open-pending`, whatever those older checks say.
    */
   readonly staleHead?: boolean;
+  /** GitHub auto-merge is armed on the open PR (gh's `autoMergeRequest`); unset when gh did not say. */
+  readonly autoMerge?: boolean;
+  /** The PR's head commit (for a merged PR, the commit that merged). */
+  readonly head?: string;
+  /** The merge commit of a merged PR. */
+  readonly mergeCommit?: string;
   /** Why gh could not answer (not installed, not signed in); the state is then `none`. */
   readonly error?: string;
 }
@@ -40,6 +46,8 @@ interface GhPr {
   readonly number?: number;
   readonly url?: string;
   readonly headRefOid?: string;
+  readonly autoMergeRequest?: object | null;
+  readonly mergeCommit?: { readonly oid?: string } | null;
 }
 
 const BAD = new Set([
@@ -78,6 +86,9 @@ export function prFromGh(pr: GhPr): PrFacts {
     mergeable: pr.mergeable,
     checks: rollup.length,
     ...(failing.length > 0 ? { failing } : {}),
+    ...("autoMergeRequest" in pr ? { autoMerge: !!pr.autoMergeRequest } : {}),
+    ...(pr.mergeCommit?.oid ? { mergeCommit: pr.mergeCommit.oid } : {}),
+    ...(pr.headRefOid ? { head: pr.headRefOid } : {}),
   };
   const state = pr.state.toUpperCase();
   if (state === "MERGED") return { ...base, state: "merged" };
@@ -96,7 +107,13 @@ export function readPr(
 ): PrFacts {
   const done = spawnSync(
     "gh",
-    ["pr", "view", branch, "--json", "state,mergeable,statusCheckRollup,number,url,headRefOid"],
+    [
+      "pr",
+      "view",
+      branch,
+      "--json",
+      "state,mergeable,statusCheckRollup,number,url,headRefOid,autoMergeRequest,mergeCommit",
+    ],
     { cwd: root, encoding: "utf8", env },
   );
   if (done.error) return { state: "none", error: `gh not available: ${done.error.message}` };

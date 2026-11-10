@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.9.0 (2026-11-09)
+
+### Features
+
+- feat(flow): ceremony arms GitHub auto-merge; finish lands the merge (b3d360a)
+
+### Notes
+
+- Dependency bumps: publish 0.8.1, repo-doctor 0.10.0, vibes-config 0.5.0
+
 ## 0.8.7 (2026-11-09)
 
 ### Notes
