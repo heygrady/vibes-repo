@@ -1,5 +1,15 @@
 # @heygrady/publish
 
+## 0.9.0 (2026-11-10)
+
+### Features
+
+- feat(publish): add vibes-publish ci for a version PR and a release (328c75d)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.11.0, vibes-config 0.6.0
+
 ## 0.8.1 (2026-11-09)
 
 ### Notes
