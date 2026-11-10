@@ -52,6 +52,10 @@ const commands = {
   result otherwise; `main` restores the caller's `process.exitCode`, so tests can call it freely.
 - **`if (import.meta.main) process.exitCode = await main(process.argv.slice(2));`** runs it as
   a program (Node 24, Deno; true through yarn's bin link too).
+- **Exporting `main`** (another package calls it): move the route table and `main` to
+  `src/main.ts`, export them from the index, and leave `src/cli.ts` as the shebang, one import and
+  the guard. The bin file must stay an entry nothing imports, or `dist/cli.js` is an empty
+  re-export (pkg-doctor `bin-entry`).
 
 ## A command (`src/commands/<name>.ts`)
 

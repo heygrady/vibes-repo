@@ -55,6 +55,10 @@ tools/report/                         Python
 - **The entry has a main guard** (`import.meta.main`, `if __name__ == "__main__"`), so loading it
   runs nothing. code-rules' `main-guard` warning flags a `bin` file or `[project.scripts]` module
   without one.
+- **Nothing imports the TS bin.** When other code needs `main` (another package's aliases), it
+  lives in `src/main.ts`, the index exports it, and `src/cli.ts` only runs it under the guard.
+  A bin the index re-exports is moved by the build into a shared chunk, guard and all, and the
+  published bin prints nothing and exits 0 (repo-doctor 0.11.0; pkg-doctor's `bin-entry` error).
 - **Commands are thin.** Parse, call the domain, print. The logic lives in modules the tests
   and other code can use without a command line.
 
