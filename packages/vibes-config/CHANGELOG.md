@@ -1,5 +1,11 @@
 # @heygrady/vibes-config
 
+## 0.4.0 (2026-11-09)
+
+### Features
+
+- feat(vibes-config): brands in vibes.json (b73923a)
+
 ## 0.3.0 (2026-11-09)
 
 ### Features
