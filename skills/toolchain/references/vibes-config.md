@@ -20,6 +20,7 @@ its `docs/vibes-config.md`); `pkg-doctor` validates the file on every `yarn chec
 | `index`        | entries other skills read: `models` (the model-package skill)                           |
 | `committed`    | what may be committed: `maxMB` (default 1) and `exempt` globs beyond lockfiles ([storage.md](storage.md)) |
 | `ageGate`      | the age gate's opt-out: `disabled` (the reason), `docs`; a default, so only turning it off is written ([sharing.md](sharing.md), The age gate) |
+| `brands`       | the brands the repo uses, by package name: each adds package kinds, rules keyed by kind, release steps per environment and its skills; installed like any tool (pinned, or linked), and one not installed is an error (vibes-repo pkg-doctor `docs/brands.md`) |
 
 ## Environment classes
 
