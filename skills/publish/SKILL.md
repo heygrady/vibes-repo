@@ -68,6 +68,12 @@ from `vibes.json` `publish` and `apps` (toolchain `references/vibes-config.md`) 
 | **github** | an upstream: `publish.remote` (default `origin`) is not `none` and exists in git, and `publish.push` is not false (default true; `--push`/`--no-push` for one run) | on `main`: push HEAD and tags; wait for CI (`gh run watch` on the pushed commit's runs, only with `.github/workflows`); registry (`release:destinations`, with `strategy: "registry"`); resync `main` (`pull --ff-only`); finish the merged branch. From a branch with `publish.prs: true`: refuse if it holds a link to another repo (pin first), push it, open or reuse its PR, wait for its checks, merge with a merge commit, resync `main`, delete the branch, then tag the version commits that rode in the PR (`vibes-publish version` on the branch), push those tags and run the registry step unless a workflow on pushed tags does |
 | **web host** | an app in `vibes.json` `apps` with a host, the github stage ran, and the repo has workflows | nothing locally: CI deploys (e.g. the blog to Firebase), and the github stage's CI wait covers it |
 
+**Brand steps.** Each brand `vibes.json` declares (`"brands"`) may add a release step per stage
+for packages of its kinds (a model's hub upload in the github stage, say). Each stage that runs
+ends with them, printed `<brand>/<step> <folder>: run` or `no-op: <reason>` like the built-in
+steps; a declared brand that is not installed stops the release before anything runs (vibes-repo
+pkg-doctor `docs/brands.md`).
+
 So: **no upstream** is a local build, branch finishing and tags. **An upstream** adds push,
 wait for CI, resync and finish. **A web host** is deployed by CI. `publish.remote: "none"`
 opts a repo out of GitHub fully, even with a remote (by default repos use GitHub for backup and
