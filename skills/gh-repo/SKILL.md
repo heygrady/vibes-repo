@@ -29,8 +29,8 @@ devDependency, `yarn pkg-doctor gh ...` runs the same command after a `moved:` l
 new, with no alias; it writes the machine's files, so run it from any repo that has repo-doctor
 (vibes-repo does).
 
-It checks gh auth and scopes, the registry token, merge settings, the `main` rulesets (a required
-status check is off policy), Actions permissions, every secret the
+It checks gh auth and scopes, the registry token, merge settings, auto-merge and delete-on-merge,
+the `main` rulesets (the CI check required, by Settings by mode), Actions permissions, every secret the
 workflows and `dependabot.yml` read, collaborators and packages, and this machine's rc files
 (`home secrets`: no token held literally; `registry config`: the two files agree); exit 1 when
 anything is off. The raw commands below are the fallback, and what each row runs. `R=heygrady/<repo>`.
@@ -38,7 +38,8 @@ anything is off. The raw commands below are the fallback, and what each row runs
 ```sh
 gh auth status                                           # who, and the OAuth token's scopes
 yarn npm whoami --scope heygrady                         # the registry token Yarn uses works
-gh api repos/$R --jq '{visibility,default_branch,allow_merge_commit,allow_squash_merge,allow_rebase_merge,delete_branch_on_merge}'
+gh api repos/$R --jq '{visibility,default_branch,allow_merge_commit,allow_squash_merge,allow_rebase_merge,delete_branch_on_merge,allow_auto_merge}'
+gh api repos/$R/rules/branches/main --jq '.[]|.type'     # what main enforces now, any reader
 gh api repos/$R/rulesets --jq '.[].id' | xargs -I{} gh api repos/$R/rulesets/{} \
   --jq '{name,enforcement,rules:[.rules[].type],bypass:[.bypass_actors[]?.actor_type]}'
 gh api repos/$R/branches/main/protection 2>&1 | head -1  # classic protection (rulesets replace it)
@@ -107,8 +108,9 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 
 | Setting | GitHub mode | Backup only |
 | --- | --- | --- |
-| Merge methods | merge commits only; delete branch on merge | defaults are fine |
-| `main` ruleset | **"main by PR only" in every repo, standard** (`repo-doctor gh protect --apply`): target the default branch (`~DEFAULT_BRANCH`), no deletion, no force push, a PR with 0 approvals, **no bypass actors**, no required status checks (a required check blocks the version PR, whose CI never runs). Never bypass it, never `--admin` | same: backup-only repos on GitHub get it too |
+| Merge methods | merge commits only; delete branch on merge; allow auto-merge (the release ceremony arms it and GitHub merges on green, unless `vibes.json` `publish.autoMerge` is false) | defaults are fine |
+| `main` ruleset | **"main by PR only" in every repo, standard** (`repo-doctor gh protect --apply`): target the default branch (`~DEFAULT_BRANCH`), no deletion, no force push, a PR with 0 approvals, **no bypass actors**. Never bypass it, never `--admin` | same: backup-only repos on GitHub get it too |
+| Required check | **the CI check is required** where the repo versions in-branch (`gh protect` reads the job names of the workflows that run on `pull_request`): auto-merge merges once the required checks pass, and with none it would merge a clean PR before CI ran. A repo whose version PR comes from the changesets action requires none: that PR's CI never runs, so a required check would block it | none |
 | Actions | default token `read`; allow Actions to create PRs (the changesets action opens one) | only if the repo has workflows |
 | Secrets | only what CI needs, named for their use | none |
 
@@ -164,5 +166,7 @@ See repo-doctor `docs/gh.md`.
 
 Owner, 2026-11-08: feature-branch ceremony is the baseline for every repo. `yarn repo-doctor gh
 protect [owner/repo]` is a dry run that says whether the "main by PR only" ruleset exists or
-differs; `--apply` creates it (POST), or updates a same-named one (PUT), never a duplicate. Run it
-for every new GitHub repo, and once per existing one. Details: repo-doctor `docs/gh.md`.
+differs; `--apply` creates it (POST), or updates a same-named one (PUT), never a duplicate. In a
+GitHub-mode repo that versions in-branch it also requires the CI check (Settings by mode), so
+renaming the CI job means running it again. Run it for every new GitHub repo, and once per existing
+one. Details: repo-doctor `docs/gh.md`.
