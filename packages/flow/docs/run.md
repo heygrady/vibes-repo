@@ -11,13 +11,13 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 
 | Command                                       | Pass | Does                                                                                          |
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
-| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, the done line carried on `main` (expected, not dirt), PR state, links, the open ceremony's check boxes, next step |
-| `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN |
+| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, the done line carried on `main` (expected, not dirt), PR state (`auto-merge armed`, `merged at <sha>`, a `failing: <url>` line per red check), links, the open ceremony's check boxes, next step |
+| `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN. An armed ceremony whose PR GitHub merged is carried on first (pull, clean up, done line, release), then the branch opens from the merged `main` |
 | `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in |
-| `finish [--json]`                             | 4 (done) | The scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge`, which also runs the release steps and `--next` |
+| `finish [--json]`                             | 4 (done) | With an armed ceremony (auto-merge): once GitHub has merged, pull `main`, delete the branch locally (and on origin if left), prune, the done line, then the ceremony's release and `--next`; before that it refuses (`armed`). A PR GitHub merged with no record: the same local landing, no release. Otherwise the scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge`, which also runs the release steps and `--next` |
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
 | `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge. `unhold` takes the snag text or an unambiguous start of it (case ignored) and writes the full text; none or several matching is `no-hold` with the open holds listed |
-| `ceremony [--merge \| --through] [--next <type>/<slug> "<what>"]` | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, versions, opens the PR from the template, waits for CI, then stops at the ready-to-merge checkpoint (exit 0). `--merge`, from the session that holds the owner's approval: merges when green with no hold, deletes the branch locally and on origin and verifies it, switches to `main` and pulls, runs publish's release, cuts the next branch and relinks, writes the done and BRANCH OPEN lines. `--through` runs both halves in one go. Resumable from the step it stopped at |
+| `ceremony [--merge \| --through] [--next <type>/<slug> "<what>"]` | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, versions, opens the PR from the template, arms GitHub auto-merge and stops (exit 0); a rerun after GitHub merges lands, releases and cuts `--next`. When auto-merge cannot be armed it says why and falls back: waits for CI, then stops at the ready-to-merge checkpoint (exit 0). `--merge`, from the session that holds the owner's approval: merges when green with no hold, deletes the branch locally and on origin and verifies it, switches to `main` and pulls, runs publish's release, cuts the next branch and relinks, writes the done and BRANCH OPEN lines. `--through` runs both halves in one go. Resumable from the step it stopped at |
 
 Built: all of them. Every step prints what
 it did and the next step.
@@ -50,22 +50,38 @@ exits 1.
 
 ## The ceremony, step by step
 
-`vibes-flow ceremony [--skip-version] [--next <type>/<slug> "<what>"]` runs steps 1-7 in order,
-then stops at the **ready-to-merge checkpoint** (exit 0): the PR is green and nothing is merged.
-`vibes-flow ceremony --merge` runs steps 8-10. It belongs to the session that holds the owner's
-approval: in an auto mode a subagent cannot inherit it (owner approved the split, 2026-11-09). A
-delegate may run the first half and report. `--merge` before the checkpoint is refused
-(`ceremony-state`). `--through` runs all ten in one go, for a person or a session that holds the
-approval itself. A `--next` given to the first half is kept for the merge.
+`vibes-flow ceremony [--skip-version] [--next <type>/<slug> "<what>"]` runs steps 1-6, then
+**arms GitHub auto-merge** (`gh pr merge <n> --auto --merge`) and stops (exit 0): GitHub merges
+the PR with a merge commit when its required checks pass. Nobody merges by hand, and nothing waits
+for CI locally (owner, 2026-11-09: "seems smart and removes some ceremony"). Once GitHub has merged,
+`vibes-flow finish` (or `ceremony` again, or `branch` for the next work) runs the rest: the local
+landing, release and next. Red CI after arming: GitHub does not merge; `status` shows each failing
+check's URL, a rerun refuses `red-ci` with them, and a pushed fix keeps auto-merge armed.
 
-Each step that succeeds is recorded in `.git/vibes-flow-ceremony.json` (never committed). A
-refusal stops it with the record in place; fix the cause and run the same command again: it
-resumes at the step that stopped. A record for another branch is refused (`ceremony-state`),
-never overwritten.
+**The fallback.** The ceremony arms only when GitHub will wait for CI. It says why it does not, in
+one `arm: not armed, <why>` line and in the progress, and goes on with the CI wait and the
+ready-to-merge checkpoint as before (step 7's wait), when:
 
-Every stop prints the progress as check boxes: the checkpoint and the end on stdout, a refusal
-or failure on stderr before its message, and `status` while a record is open. The first open
-step carries the command that goes on:
+- `vibes.json` `publish.autoMerge` is `false` (the opt-out; default true);
+- `main` requires no status check (`gh api repos/{owner}/{repo}/rules/branches/main`): GitHub
+  would merge a clean PR at once, before CI ran. `repo-doctor gh protect --apply` adds the check;
+- those rules cannot be read, or `gh pr merge --auto` refuses (the repo has `allow_auto_merge`
+  off: `repo-doctor gh` proposes the fix).
+
+On the fallback `vibes-flow ceremony --merge` runs the merge, and belongs to the session that holds
+the owner's approval: in an auto mode a subagent cannot inherit it (owner approved the split,
+2026-11-09). `--merge` before the checkpoint is refused (`ceremony-state`). `--through` runs every
+step in one go and merges itself, with no auto-merge, for a person or a session that holds the
+approval. A `--next` given to the first run is kept for the rest.
+
+Each step that succeeds is recorded in `.git/vibes-flow-ceremony.json` (never committed), with
+the path taken (`merge`: `auto` or `manual`, and `why` for a fallback). A refusal stops it with
+the record in place; fix the cause and run the same command again: it resumes at the step that
+stopped. A record for another branch is refused (`ceremony-state`), never overwritten.
+
+Every stop prints the progress as check boxes: the stop and the end on stderr, a refusal or
+failure on stderr before its message, and `status` while a record is open. The first open step
+carries the command (or the event) that goes on. Armed:
 
 ```text
 [x] announce
@@ -74,6 +90,19 @@ step carries the command that goes on:
 [x] gate
 [x] version
 [x] pr
+[x] arm
+--- GitHub merges on green (auto-merge); nobody merges by hand
+[ ] merge     <- next: GitHub merges on green; then yarn vibes-flow finish
+[ ] release
+[ ] next
+armed: GitHub merges PR #21 when the checks pass; nobody merges by hand. Then: yarn vibes-flow finish (pull main, clean up, release), or yarn vibes-flow branch for the next work
+```
+
+The fallback, at its checkpoint:
+
+```text
+[x] pr
+--- auto-merge not armed: gh refused auto-merge: Auto merge is not allowed for this repository
 [x] wait
 --- ready to merge (the session that holds the owner's approval runs --merge)
 [ ] merge     <- next: yarn vibes-flow ceremony --merge
@@ -99,14 +128,19 @@ hold (`hold`). A refused start leaves no announce commit and no record.
 6. **pr:** push the branch with tags; reuse the open PR or open one. The body is
    `.github/pull_request_template.md` with Summary (the BRANCH OPEN text), Changes (the
    commit subjects), Validation and Artifacts filled; the other sections keep the template's text.
-7. **wait:** poll the PR's checks (15 s, up to an hour). Red is `red-ci` naming each failing check's
+7. **arm:** `gh pr merge <n> --auto --merge`, or the fallback above. Armed, the run stops; each
+   later run reads the PR once: merged goes on to step 8, red refuses `red-ci` with the URLs, open
+   stops again (`finish` refuses `armed`); auto-merge turned off on GitHub meanwhile (by hand,
+   for a snag) is armed again, unless a hold is open, or falls back if `gh` refuses. **wait** (the fallback only): poll the PR's checks (15 s, up to an hour). Red is `red-ci` naming each failing check's
    URL; a timeout is `ci-timeout`. A repo with workflows gets a few looks for the first check.
    Only checks on the PR's current head count: while GitHub's head is not yet the commit last
    pushed to `origin/<branch>` (`staleHead`), the PR reads as pending and the older run is never
    read, so a fix pushed after a red run is not refused `red-ci`. The wait for the head to catch up
    is bounded like the first-check wait (12 looks), then `ci-timeout`. `finish` and `status` read
    the PR the same way.
-8. **finish:** the command above. Its done line is written on `main` and left uncommitted
+8. **finish:** armed, the local landing (`src/features/finish/land.ts`): fetch, switch to `main`,
+   `pull --ff-only`, `git branch -d`, delete on origin if GitHub left it, verify, prune, the done
+   line with the merge commit. On the fallback, the `finish` command's merge above. The done line is written on `main` and left uncommitted
    (main takes PRs only); `status` reports it as `carried:`, not as dirt.
 9. **release:** publish's tail for a merged PR (`releaseAfterMerge`): tag the version commits that
    rode in, push exactly those tags, run the registry step unless a tags workflow does. Each is a
@@ -201,6 +235,11 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
   refusal applies for its condition; the next step follows urgency; gh failures never throw.
 - `tests/features/branch/open.test.ts`: names are validated; open cuts from `origin/main` and pushes; join never switches; carried files are counted.
 - `tests/features/finish/finish.test.ts`: finish merges with `--merge` only and deletes the branch locally and on origin; each gate rule refuses with nothing merged; hold, unhold and log close write their lines.
+- `tests/features/ceremony/auto-merge.test.ts`: the arm decision (opt-out, no required check,
+  unreadable rules) and the armed PR's next move are pure; through the stub `gh`, the ceremony arms
+  with `--auto --merge` and never merges itself, red after arming names the URL, `finish` refuses
+  until GitHub merges, then lands, releases and clears, and `branch` lands and opens the next; a
+  refused arm falls back to the wait and checkpoint, saying why.
 - `tests/features/ceremony/ceremony.test.ts`: every step runs against temp repos with a bare remote and a stub `gh`; a failing step stops with the record and a rerun resumes at it; red CI names the failing URL; the next branch starts with the done line.
 - `tests/features/ceremony/pin.test.ts`: the same-tag rule picks the depending package's tag; one batch and one install for Python links; a refused pin (no remote, no tag) leaves the tree as it was; standing links are hot only with `prs`; an upstream with unreleased code refuses early, its own pin and relink edits do not. `tests/features/finish/pr.test.ts` also covers the stale head.
 - `tests/features/commit/commit.test.ts`: groups and scopes; apply commits only a group's paths; the old tools' git edge cases (renames, case-only renames, delete and re-add, symlinks, mode changes, mid-merge).

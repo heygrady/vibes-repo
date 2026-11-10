@@ -26,7 +26,18 @@ case "$1 $2" in
     cat "$d/merged.json"
     exit 0
     ;;
+  "api repos/{owner}/{repo}/rules/branches/main")
+    [ -f "$d/rules.json" ] || exit 1
+    cat "$d/rules.json"
+    exit 0
+    ;;
   "pr merge")
+    # --auto arms GitHub auto-merge: nothing merges now (the test merges with githubMerges()).
+    case "$*" in *--auto*)
+      if [ -f "$d/auto-refuse" ]; then cat "$d/auto-refuse" >&2; exit 1; fi
+      exit 0
+      ;;
+    esac
     [ -f "$d/merge-bare" ] || exit 1
     bare=$(cat "$d/merge-bare")
     branch=$(cat "$d/merge-branch")

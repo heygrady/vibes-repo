@@ -14,7 +14,7 @@ import {
   dirtyGroups,
   formatDirty,
 } from "./features/finish/dirty.ts";
-import { aheadOfMain, currentBranch, hasUpstream, unpushedCount } from "./git.ts";
+import { aheadOfMain, currentBranch, hasUpstream, tryGit, unpushedCount } from "./git.ts";
 
 export interface StatusReport {
   readonly branch: string | null;
@@ -34,7 +34,13 @@ export interface StatusReport {
   readonly reusedBranch: boolean;
   readonly links: { readonly linked: readonly Link[]; readonly pinned: number };
   /** The open ceremony's record: its branch and the steps done (`.git/vibes-flow-ceremony.json`). */
-  readonly ceremony: { readonly branch: string; readonly done: readonly string[] } | null;
+  readonly ceremony: {
+    readonly branch: string;
+    readonly done: readonly string[];
+    /** `auto`: GitHub auto-merge is armed; `manual`: the CI wait and `--merge`, with `why`. */
+    readonly merge?: "auto" | "manual";
+    readonly why?: string;
+  } | null;
   /** What a merge would be refused for right now; empty means it could go. */
   readonly blockers: readonly Refusal[];
   readonly next: string;
@@ -52,7 +58,11 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const onFeature = branch !== undefined && branch !== "main";
   const pr: PrFacts = onFeature ? readPr(root, branch, options.env) : { state: "none" };
   const ahead = aheadOfMain(root);
-  const reusedBranch = pr.state === "merged" && (ahead ?? 0) > 0;
+  // A merged PR whose head is this commit is this branch's own, even before `origin/main` is fetched
+  // (GitHub merged it on green); new commits past it mean the name is being reused.
+  const reusedBranch =
+    pr.state === "merged" &&
+    (pr.head ? tryGit(root, ["rev-parse", "HEAD"]) !== pr.head : (ahead ?? 0) > 0);
   const all = crossRepoLinks(root);
   const record = readRecord(root);
   const linked = all.filter((l) => l.state === "linked");
@@ -66,6 +76,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     holds: log.holds.length,
     ceremonies: log.ceremonies.length,
     linked: linked.length,
+    armed: record?.merge === "auto" && record.branch === branch,
   };
   return {
     branch: branch ?? null,
@@ -81,7 +92,14 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     pr,
     reusedBranch,
     links: { linked, pinned: all.length - linked.length },
-    ceremony: record ? { branch: record.branch, done: record.done } : null,
+    ceremony: record
+      ? {
+          branch: record.branch,
+          done: record.done,
+          ...(record.merge ? { merge: record.merge } : {}),
+          ...(record.why ? { why: record.why } : {}),
+        }
+      : null,
     blockers: blockers(facts),
     next: nextStep(facts),
   };
@@ -111,13 +129,23 @@ export function formatStatus(r: StatusReport): string[] {
     );
   lines.push(`holds: ${r.holds.length ? r.holds.map((h) => h.text).join("; ") : "none"}`);
   const pr = r.pr;
+  const notes = [
+    ...(pr.autoMerge ? ["auto-merge armed"] : []),
+    ...(pr.state === "merged" && pr.mergeCommit ? [`merged at ${pr.mergeCommit.slice(0, 7)}`] : []),
+    ...(r.reusedBranch ? ["a previous PR on this branch name; new commits since"] : []),
+  ];
   lines.push(
-    `pr: ${pr.state}${pr.number ? ` #${pr.number}` : ""}${pr.url ? ` ${pr.url}` : ""}${r.reusedBranch ? " (a previous PR on this branch name; new commits since)" : ""}${pr.error ? ` [${pr.error}]` : ""}`,
+    `pr: ${pr.state}${pr.number ? ` #${pr.number}` : ""}${pr.url ? ` ${pr.url}` : ""}${notes.length ? ` (${notes.join("; ")})` : ""}${pr.error ? ` [${pr.error}]` : ""}`,
+    ...(pr.failing ?? []).map((url) => `failing: ${url}`),
   );
   lines.push(
     `links: ${r.links.linked.length} hot${r.links.linked.length ? ` (${[...new Set(r.links.linked.map((l) => l.name))].join(", ")})` : ""}, ${r.links.pinned} pinned`,
   );
-  if (r.ceremony) lines.push(`ceremony: ${r.ceremony.branch}`, ...progressLines(r.ceremony.done));
+  if (r.ceremony)
+    lines.push(
+      `ceremony: ${r.ceremony.branch}`,
+      ...progressLines(r.ceremony.done, "checkpoint", r.ceremony.merge, r.ceremony.why),
+    );
   lines.push(`next: ${r.next}`);
   return lines;
 }

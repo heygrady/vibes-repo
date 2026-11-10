@@ -28,6 +28,7 @@ export type RefusalId =
   | "ci-timeout"
   | "pin-failed"
   | "ceremony-state"
+  | "armed"
   | "plan-invalid"
   | "mid-merge";
 
@@ -101,6 +102,11 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     id: "pin-failed",
     message: "a cross-repo link could not be pinned",
     fix: "version the linked package in its own repo (publish skill), then rerun vibes-flow ceremony",
+  },
+  armed: {
+    id: "armed",
+    message: "auto-merge is armed and GitHub has not merged the PR yet",
+    fix: "wait: GitHub merges on green (vibes-flow status shows the checks); then rerun",
   },
   "ceremony-state": {
     id: "ceremony-state",

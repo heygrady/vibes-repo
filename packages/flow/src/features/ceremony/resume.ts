@@ -17,6 +17,12 @@ export interface CeremonyRecord {
   readonly pinned: readonly PinnedLink[];
   readonly pr?: number;
   readonly mergeCommit?: string;
+  /**
+   * How the PR merges, decided after the `pr` step: `auto` (GitHub auto-merge is armed: GitHub
+   * merges on green) or `manual` (the CI wait and the `--merge` checkpoint), with `why` it fell back.
+   */
+  readonly merge?: "auto" | "manual";
+  readonly why?: string;
   readonly next?: { readonly name: string; readonly what: string };
 }
 
