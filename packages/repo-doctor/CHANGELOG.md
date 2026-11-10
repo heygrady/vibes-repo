@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.11.1 (2026-11-10)
+
+### Fixes
+
+- fix(repo-doctor): make the published bin run main, not the thin cli (f232f2a)
+
 ## 0.11.0 (2026-11-10)
 
 ### Features
