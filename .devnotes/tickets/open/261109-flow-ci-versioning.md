@@ -52,7 +52,10 @@ merge commits only kept.
       may create PRs". Until then, do not run `gh protect --apply` (it would re-add the check).
 - [x] Skills say it once: publish, work-loop `references/github-mode.md`, gh-repo (Settings by
       mode, the required-check rule back to "none", with the reason).
-- [ ] vibes-repo's next release runs end to end through the command with no hand steps.
+- [x] vibes-repo's next release runs end to end through the command with no hand steps.
+- [x] `land` (and the ceremony) refuse a draft PR outright, saying so, before any wait or merge:
+      a draft branch is never to merge (owner, 2026-11-09, about stock-vibes' `chore/vibes-adoption`).
+      GitHub refuses a draft merge anyway; this makes it our rule, not theirs.
 - [ ] Customers in GitHub mode (stock-vibes) get a pointer.
 
 ## Log
@@ -95,3 +98,11 @@ merge commits only kept.
   newer `release.yml` run on main succeeded (that run saw main with the commit in it), pending
   while one runs, red otherwise. `releaseVerdict` in flow's `land/steps.ts` replaces
   `runsVerdict`, tested as a table; two landing tests added (never started, superseded).
+- 2026-11-09: first run end to end: `vibes-flow ceremony` opened PR #43, `land` merged it, release.yml opened version PR #44 (chore/version-packages), `land` merged it, the release run tagged and published (flow 0.10.0, publish 0.9.0, repo-doctor 0.11.0, vibes-config 0.6.0, pkg-doctor 0.16.2, git-hooks 0.6.6, skills 0.7.4; tags on origin, flow and publish verified on GitHub Packages), then finished on an up-to-date main with the branch deleted locally and on origin. No hand steps.
+- 2026-11-09 (fix/repo-doctor-bin): draft box done. `gh pr view` now asks for `isDraft`; a new
+  refusal `draft` ("PR #n is a draft; drafts never merge"; fix: `gh pr ready <n>`) is raised by
+  `land` on its first read of the PR (before the CI wait, and again on a resume before the
+  merge), on a draft version PR, by `waitForChecks` at its first look (the ceremony outside
+  GitHub mode), and listed by `blockers`/`status`. Tests: land (fresh and resumed), the ceremony
+  in GitHub mode with a reused draft, the CI wait. Same branch: repo-doctor's empty published
+  bin fixed (log, field notes).
