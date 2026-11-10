@@ -11,6 +11,22 @@ export {
   type RepoGate,
   routedScopes,
 } from "./age-gate/index.ts";
+export {
+  type Brand,
+  BRAND_API,
+  type BrandFinding,
+  type BrandLoad,
+  type BrandRule,
+  type BrandWorkspace,
+  checkBrands,
+  declaredBrands,
+  type LoadedBrand,
+  loadBrands,
+  RELEASE_STAGES,
+  type ReleasePackage,
+  type ReleaseStage,
+  type ReleaseStep,
+} from "./brands/index.ts";
 export { checkRepo, fixRepo, type RepoCheckOptions } from "./check.ts";
 export { COMMANDS, main } from "./cli.ts";
 export {
