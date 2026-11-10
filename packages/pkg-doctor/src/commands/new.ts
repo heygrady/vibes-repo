@@ -1,5 +1,6 @@
 import { define } from "gunshi";
-import { createWorkspace, isPackageKind, planWorkspace, TEMPLATES } from "../create.ts";
+import { createWorkspace, planWorkspace } from "../create.ts";
+import { knownKinds, makeableKinds } from "../kinds/registry.ts";
 
 const USAGE = `pkg-doctor new <kind> <packages|tools|apps>/<name> -d "what it owns" [--dry-run]; kinds: pkg-doctor new --list`;
 
@@ -16,22 +17,22 @@ export default define({
     list: { type: "boolean", description: "The kinds it can make and what each gets" },
   },
   run: ({ values }) => {
+    const root = process.cwd();
+    const templates = makeableKinds(knownKinds(root));
     if (values.list) {
-      for (const [k, what] of Object.entries(TEMPLATES)) console.log(`${k}  ${what}`);
+      for (const [k, what] of Object.entries(templates)) console.log(`${k}  ${what}`);
       return;
     }
     const { kind, dir } = values;
-    if (!kind || !isPackageKind(kind) || !dir) {
-      console.error(
-        `pkg-doctor: ${kind && !isPackageKind(kind) ? `no kind "${kind}"; ` : ""}usage: ${USAGE}`,
-      );
+    const makeable = kind !== undefined && Object.hasOwn(templates, kind);
+    if (!kind || !makeable || !dir) {
+      console.error(`pkg-doctor: ${kind && !makeable ? `no kind "${kind}"; ` : ""}usage: ${USAGE}`);
       process.exitCode = 2;
       return;
     }
-    const root = process.cwd();
     const description = values.description ?? "";
+    const plan = planWorkspace(root, kind, dir, description);
     if (values["dry-run"]) {
-      const plan = planWorkspace(root, kind, dir, description);
       console.log(`would create ${dir} (${plan.name}), writing nothing:`);
       for (const f of plan.files) console.log(`  ${f.path}`);
       if (plan.registersWithUv)
@@ -40,7 +41,7 @@ export default define({
       return;
     }
     const name = createWorkspace(root, kind, dir, description);
-    const install = kind.startsWith("py") ? "uv sync" : "yarn";
+    const install = plan.registersWithUv ? "uv sync" : "yarn";
     console.log(
       `created ${dir} (${name}). Next: ${install}, add its ownership-map row, yarn check.`,
     );

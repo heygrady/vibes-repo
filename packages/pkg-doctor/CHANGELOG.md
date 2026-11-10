@@ -1,5 +1,15 @@
 # @heygrady/pkg-doctor
 
+## 0.15.0 (2026-11-09)
+
+### Features
+
+- feat(pkg-doctor): kind registry and rule; new records it, fix infers it (418145d)
+
+### Notes
+
+- Dependency bumps: code-rules 0.4.0, repo-doctor 0.8.0
+
 ## 0.14.3 (2026-11-09)
 
 ### Fixes

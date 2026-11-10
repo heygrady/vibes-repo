@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.8.0 (2026-11-09)
+
+### Features
+
+- feat(repo-doctor): read and write the package kind in both manifests (9fc7ef8)
+
 ## 0.7.0 (2026-11-09)
 
 ### Features

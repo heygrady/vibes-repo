@@ -68,6 +68,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/alpha"]
+
+[tool.vibes]
+kind = "py"
 `;
 
 /** A repo whose one Python package is on policy. */

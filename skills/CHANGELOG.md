@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.7.1 (2026-11-09)
+
+### Docs
+
+- docs(package-doctor): the kind warning and fix --rule kind (e4c3643)
+- docs(package-create): new records the kind (c1c41f3)
+
 ## 0.7.0 (2026-11-09)
 
 ### Features

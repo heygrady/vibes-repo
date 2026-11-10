@@ -20,7 +20,10 @@ calmly, without changing what the code does.
    internal dependencies as `workspace:*`; then it runs `uv lock`. Baselined and `off` findings
    are left alone. A fixable warning (`tests-layout` moves test files: on a hot branch, a repo
    job) takes `--rule <rule>` or `--all`; `--dry-run` lists what it would do first. Then
-   `uv sync` or `yarn`.
+   `uv sync` or `yarn`. A `kind` warning (no package kind in the manifest): `fix --rule kind`
+   records it when the evidence names one (a `bin` is `ts-cli`, `[project.scripts]` `py-cli`,
+   `packages/` alone `ts` or `py`, `apps/` an app); when it lists choices, record the right one
+   by hand. An unknown kind is a warning too, since a brand the repo declares may supply it.
 3. **Work through the rest** with the matching migration in
    [references/migrations.md](references/migrations.md): no manifest, flat Python layout, missing
    build backend, TS entry and exports, tests and README.

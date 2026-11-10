@@ -19,7 +19,7 @@ code-rules baseline --init       # a legacy repo: record today's debt once; then
 | `single-module-folder` | warning         | a folder wrapping one module in an index                                 |
 | `bucket-name`          | warning         | `utils`, `helpers`, `common`... names a container, not a domain          |
 | `ownership-map`        | warning         | a workspace with no row in the ownership map                             |
-| `main-guard`           | warning         | a `bin` file or `[project.scripts]` module with no `import.meta.main` / `if __name__ == "__main__":` guard |
+| `main-guard`           | warning         | a `bin` file or `[project.scripts]` module with no `import.meta.main` / `if __name__ == "__main__":` guard, whatever the kind; a workspace whose recorded kind is `*-cli` with no entry in its manifest |
 | `agents-md`            | error / warning | an AGENTS.md naming a `yarn` script, `deno task` or link that does not exist; over budget (150 root, 60 nested); a nested one with no `CLAUDE.md` beside it |
 | `root-scripts`         | error           | a root `package.json` script or `deno.json` task outside the command contract (or a part of one, `check:py`) that the root AGENTS.md does not list |
 | `root-fanout`          | error / warning | a root `test:slow` or `test:e2e` fan-out to a colon script no workspace declares (it recurses: error), or one that runs a test runner itself (warning) |

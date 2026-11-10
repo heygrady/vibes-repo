@@ -78,6 +78,7 @@ describe("checkWorkspaces", () => {
       type: "module",
       exports: "./dist/index.js",
       publishConfig: {},
+      vibes: { kind: "ts" },
     });
     const root = healthyRepo({
       "packages/lib/package.json": lib,

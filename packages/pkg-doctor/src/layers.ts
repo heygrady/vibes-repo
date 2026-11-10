@@ -21,6 +21,7 @@ export const PACKAGE_RULES = [
   "dependency-unused",
   "dependency-undeclared",
   "skills-catalog",
+  "kind",
 ] as const;
 
 export type RuleId = RepoRule | (typeof PACKAGE_RULES)[number];

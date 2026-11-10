@@ -3,7 +3,10 @@ import { join } from "node:path";
 import { checkWorkspaces } from "./check.ts";
 import type { Finding } from "./finding.ts";
 import { LAYERS, type RuleId } from "./layers.ts";
-import { fixRepo, readText } from "@heygrady/repo-doctor";
+import { findWorkspaceDirs, fixRepo, readText, withKind } from "@heygrady/repo-doctor";
+import { kindManifest } from "./kinds/infer.ts";
+import { knownKinds } from "./kinds/registry.ts";
+import { inferredKind } from "./rules/kind.ts";
 import { moveStrayTests } from "./tests-layout.ts";
 import type { PackageJson } from "./rules/index.ts";
 
@@ -39,6 +42,7 @@ export function fixWorkspaces(
   const left: Finding[] = [];
   for (const f of fixable) {
     if (f.rule === "node-esm") fixEsm(root, f.path);
+    else if (f.rule === "kind") fixKind(root, f.path);
     else if (f.rule === "tests-layout")
       for (const why of moveStrayTests(
         root,
@@ -55,4 +59,14 @@ function fixEsm(root: string, dir: string): void {
   const pkg = JSON.parse(readText(root, path)) as PackageJson & Record<string, unknown>;
   pkg.type = "module";
   writeFileSync(join(root, path), `${JSON.stringify(pkg, null, 2)}\n`);
+}
+
+/** Record the kind the evidence names (`kind`'s fix: only offered when it names exactly one). */
+function fixKind(root: string, dir: string): void {
+  const w = findWorkspaceDirs(root).find((d) => d.dir === dir);
+  const manifest = w && kindManifest(w);
+  const kind = w && inferredKind(root, w, knownKinds(root));
+  if (!manifest || !kind) return;
+  const path = `${dir}/${manifest}`;
+  writeFileSync(join(root, path), withKind(manifest, readText(root, path), kind));
 }

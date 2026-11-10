@@ -1,5 +1,11 @@
 # @heygrady/code-rules
 
+## 0.4.0 (2026-11-09)
+
+### Features
+
+- feat(code-rules): main-guard keys on the recorded kind (a10da89)
+
 ## 0.3.0 (2026-11-09)
 
 ### Features

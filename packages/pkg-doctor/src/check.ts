@@ -1,6 +1,14 @@
 import { checkDependencies } from "./deps/index.ts";
 import type { Finding } from "./finding.ts";
-import { checkDeno, checkNode, checkPublish, checkPython, checkSkills } from "./rules/index.ts";
+import { knownKinds } from "./kinds/registry.ts";
+import {
+  checkDeno,
+  checkKind,
+  checkNode,
+  checkPublish,
+  checkPython,
+  checkSkills,
+} from "./rules/index.ts";
 import { readVibesConfig } from "@heygrady/vibes-config";
 import { checkRepo, findWorkspaceDirs, type RepoCheckOptions } from "@heygrady/repo-doctor";
 
@@ -16,6 +24,7 @@ export function checkWorkspaces(
   const dirs = findWorkspaceDirs(root);
   const vibes = readVibesConfig(root);
   const strategy = vibes.ok ? vibes.config.publish.strategy : undefined;
+  const kinds = knownKinds(root);
   const findings = [
     // The root-level lock check only when the whole repo or the root is asked for.
     ...checkRepo(root, {
@@ -29,6 +38,7 @@ export function checkWorkspaces(
       ...(w.kind === "skills" ? checkSkills(root, w) : checkNode(root, w)),
       ...checkDeno(root, w),
       ...checkPublish(root, w, strategy),
+      ...checkKind(root, w, kinds),
     ]),
     ...checkDependencies(root, dirs),
   ];

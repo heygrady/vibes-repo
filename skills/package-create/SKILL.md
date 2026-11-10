@@ -23,6 +23,8 @@ same commit and a new edge in the ownership map.
    `yarn pkg-doctor new py packages/<name> -d "what it owns"` (or `ts`). It copies the repo's
    naming prefix, build backend and `requires-python` from the existing workspaces, writes the
    manifest, `src/` entry, a first test and a README, and registers a Python package with uv.
+   The manifest records the kind (`"vibes": { "kind": "ts" }` in `package.json`, `[tool.vibes]
+   kind = "py"` in pyproject), so rules key on it later; leave it in.
    Add `--dry-run` to see the files first; `new --list` shows the kinds. A command-line tool is
    `ts-cli` or `py-cli`: the `cli-feature` skill has its shape and contract. A trained or rule model
    is `py-model-package` (a stable interface, `features/`, a registry, on vibes-model's

@@ -47,15 +47,38 @@ function scriptFiles(root: string, ws: Workspace): string[] {
   return files;
 }
 
+/** The manifest names an entry at all: a `bin`, or a `[project.scripts]` table. */
+function declaresEntry(root: string, ws: Workspace): boolean {
+  const pkg = read(root, `${ws.dir}/package.json`);
+  if (pkg !== undefined && /"bin"\s*:/.test(pkg)) return true;
+  return /^\[project\.scripts\][ \t]*$/m.test(read(root, `${ws.dir}/pyproject.toml`) ?? "");
+}
+
+/** A kind named `*-cli` is a CLI (pkg-doctor's kind registry). */
+export function isCliKind(kind: string | undefined): boolean {
+  return kind?.endsWith("-cli") ?? false;
+}
+
 /**
  * `main-guard`, a warning: a CLI entry (a `bin` file, a `[project.scripts]` module) must do its
  * work behind `if (import.meta.main)` or `if __name__ == "__main__":`, so importing it (a load
  * check, a test) runs nothing; one without the guard once overwrote archive data on import. An
- * entry file that is not there is left to the tools that run it.
+ * entry file that is not there is left to the tools that run it. The recorded kind says which
+ * workspaces are CLIs: one whose kind is `*-cli` but whose manifest names no entry is warned
+ * (key `entry`). Every entry a manifest names is checked whatever the kind, unrecorded included:
+ * a model package with a CLI imports as unsafely as a CLI does.
  */
 export function checkMainGuard(root: string, workspaces: readonly Workspace[]): Violation[] {
   const violations: Violation[] = [];
   for (const ws of workspaces) {
+    if (isCliKind(ws.packageKind) && !declaresEntry(root, ws))
+      violations.push({
+        rule: "main-guard",
+        severity: "warning",
+        path: ws.dir,
+        key: "entry",
+        message: `kind ${ws.packageKind} is a CLI, but its manifest names no entry (a \`bin\` or \`[project.scripts]\`); add it, or record the kind it is (cli-feature skill).`,
+      });
     for (const path of new Set(binFiles(root, ws))) {
       const text = read(root, path);
       if (text === undefined || /\.(?:cjs|sh)$|^[^.]*$/.test(posix.basename(path))) continue;
