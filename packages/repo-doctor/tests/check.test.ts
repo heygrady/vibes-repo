@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { checkRepo, fixRepo } from "../src/check.ts";
-import { main } from "../src/cli.ts";
+import { main } from "../src/main.ts";
 import { ALPHA_PYPROJECT, healthyRepo } from "./fixtures.ts";
 
 const pkg = (name: string, deps: Record<string, string> = {}) =>

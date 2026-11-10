@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { main } from "../../src/cli.ts";
+import { main } from "../../src/main.ts";
 
 const SECRET = "ghp_SUPER_secret_value_123";
 

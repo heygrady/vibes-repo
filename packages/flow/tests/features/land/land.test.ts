@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
 import { readRecord } from "../../../src/features/ceremony/resume.ts";
 import { landPr } from "../../../src/features/land/land-pr.ts";
-import { readLandRecord } from "../../../src/features/land/record.ts";
+import { readLandRecord, writeLandRecord } from "../../../src/features/land/record.ts";
 import { commit, sh, stubGh, templated, write } from "../../fixtures.ts";
 import { branchWork, fast, green, logFile, now, passing, withPending } from "../ceremony/work.ts";
 
@@ -180,6 +180,21 @@ describe("vibes-flow land, through the stub gh", () => {
     expect(merges(gh.calls())).toEqual([]);
   });
 
+  it("refuses a draft PR outright, before any wait or merge, and again on resume", () => {
+    const { root, bare } = githubWork();
+    const draft = stubGh({ ...green, isDraft: true }, { merge: { branch: "feat/x", bare } });
+    expect(() => landPr(root, { env: draft.env, wait: fast, watch })).toThrow(
+      /refused \(draft\)[\s\S]*PR #21 is a draft; drafts never merge/,
+    );
+    expect(merges(draft.calls())).toEqual([]);
+    // Two looks (find the branch's PR, read it by number), no polling.
+    expect(draft.calls().filter((c) => c.startsWith("pr view")).length).toBe(2);
+    // A landing resumed past its CI wait still refuses a PR turned back into a draft.
+    writeLandRecord(root, { branch: "feat/x", pr: 21, done: ["ci"] });
+    expect(() => landPr(root, { env: draft.env, wait: fast, watch })).toThrow(/refused \(draft\)/);
+    expect(merges(draft.calls())).toEqual([]);
+  });
+
   it("from main with no landing open, lands an open version PR; with none, does nothing", () => {
     const { root, bare } = githubWork();
     sh(root, "switch", "-q", "main");
@@ -231,5 +246,28 @@ describe("the ceremony in GitHub mode", () => {
     expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
     expect(sh(root, "branch", "--show-current")).toBe("main");
     expect(readRecord(root)).toBeUndefined();
+  });
+
+  it("refuses a reused draft PR before the landing waits or merges", () => {
+    const { root, bare } = withPending();
+    write(
+      root,
+      "vibes.json",
+      JSON.stringify({
+        kind: "workbench",
+        visibility: "private",
+        publish: { strategy: "tags", prs: true },
+        environments: { local: {} },
+      }),
+    );
+    sh(root, "add", ".");
+    sh(root, "commit", "-q", "-m", "chore(repo): GitHub mode");
+    sh(root, "push", "-q", "origin", "feat/x");
+    const gh = stubGh({ ...green, isDraft: true }, { merge: { branch: "feat/x", bare } });
+    expect(() => ceremony(root, { env: gh.env, shell: passing, now, wait: fast, watch })).toThrow(
+      /refused \(draft\)/,
+    );
+    expect(merges(gh.calls())).toEqual([]);
+    expect(readRecord(root)?.done).toContain("pr");
   });
 });

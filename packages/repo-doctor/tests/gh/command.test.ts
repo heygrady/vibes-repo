@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { main } from "../../src/cli.ts";
+import { main } from "../../src/main.ts";
 import { offCount, renderReport } from "../../src/gh/index.ts";
 
 async function run(...argv: string[]): Promise<{ code: number; out: string; err: string }> {

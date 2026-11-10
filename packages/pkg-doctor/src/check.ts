@@ -3,6 +3,7 @@ import type { Finding } from "./finding.ts";
 import { mergeKinds, packageBrands } from "./kinds/brands.ts";
 import { checkBrandRules } from "./rules/brand.ts";
 import {
+  checkBinEntry,
   checkDeno,
   checkKind,
   checkNode,
@@ -46,6 +47,7 @@ export function checkWorkspaces(
       // A skills package is content: its own rule instead of the TS ones.
       ...(w.kind === "skills" ? checkSkills(root, w) : checkNode(root, w)),
       ...checkDeno(root, w),
+      ...checkBinEntry(root, w),
       ...checkPublish(root, w, strategy),
       ...checkKind(root, w, kinds, declared),
     ]),

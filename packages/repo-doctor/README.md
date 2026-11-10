@@ -59,4 +59,4 @@ GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). New repos:
   interface and `BRAND_API`; `load.ts` resolving the declared brands from the root, and the
   `brand` findings). The contract: pkg-doctor `docs/brands.md`.
 - `src/skills/`: `.agents/skills` links into a skills package, and its catalog.
-- `src/cli.ts` and `src/commands/`: the command line (gunshi). pkg-doctor's aliases call `main`.
+- `src/main.ts` (the route table and `main`) and `src/commands/`: the command line (gunshi); pkg-doctor's aliases call `main`. `src/cli.ts` is the bin alone: it only runs `main`, and nothing imports it.

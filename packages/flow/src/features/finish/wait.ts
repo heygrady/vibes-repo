@@ -3,6 +3,11 @@ import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
 import { type PrFacts, readPr } from "./pr.ts";
 
+/** `draft`: refused outright, before any wait or merge (a draft never merges). */
+export function refuseDraft(n: number | undefined): never {
+  throw new RefusalError(["draft"], `PR #${n ?? "?"} is a draft; drafts never merge`);
+}
+
 export interface WaitOptions {
   readonly env?: NodeJS.ProcessEnv;
   /** Seconds between looks (default 15) and how many looks before giving up (default 240: an hour). */
@@ -16,7 +21,7 @@ const sleep = (seconds: number) =>
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
 
 /**
- * Wait for the PR's checks. Green returns; red refuses naming each failing check's URL; a PR
+ * Wait for the PR's checks. A draft refuses at once (`draft`). Green returns; red refuses naming each failing check's URL; a PR
  * that merged or closed meanwhile is an error. A repo with workflows and no checks yet is given a
  * few looks (right after a push GitHub has not registered them). A PR whose head is not yet the
  * pushed commit (`staleHead`) is waited on, bounded the same way, never read for its old checks.
@@ -28,6 +33,7 @@ export function waitForChecks(root: string, branch: string, o: WaitOptions = {})
   for (let i = 0; i < (o.polls ?? 240); i++) {
     const pr = readPr(root, branch, o.env);
     if (pr.error) throw new Error(`cannot read the PR: ${pr.error}`);
+    if (pr.draft && pr.state.startsWith("open")) refuseDraft(pr.number);
     // GitHub still shows the head before our push: its checks are the old commit's. Wait, bounded.
     if (pr.staleHead && stale++ >= (o.emptyPolls ?? 12))
       throw new RefusalError(

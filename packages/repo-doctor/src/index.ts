@@ -28,7 +28,7 @@ export {
   type ReleaseStep,
 } from "./brands/index.ts";
 export { checkRepo, fixRepo, type RepoCheckOptions } from "./check.ts";
-export { COMMANDS, main } from "./cli.ts";
+export { COMMANDS, main } from "./main.ts";
 export {
   DEPENDENCY_RULES,
   type DependencyException,

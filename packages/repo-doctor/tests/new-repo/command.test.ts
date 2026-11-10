@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { main } from "../../src/cli.ts";
+import { main } from "../../src/main.ts";
 import { templateRepo } from "./template.ts";
 
 afterEach(() => {

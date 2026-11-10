@@ -323,3 +323,20 @@ Five releases in one session (PRs #22-#28), measured for agent effort.
   the strongest type in it; the commit plan cannot tell a move from a feature, so the brief must.
   Since the same day a content package (`"vibes": { "kind": "skills" }`) bumps a patch on `docs`,
   so skill prose is `docs(<skill>)` again, and `feat(<skill>)` is kept for a change customers act on.
+
+## 2026-11-09: a published bin that did nothing
+
+repo-doctor 0.11.0 shipped a `dist/cli.js` that only re-exported a chunk: pkg-doctor imports
+`main` from repo-doctor's index, so the bundler moved `cli.ts` (guard included) into a shared
+chunk, and `import.meta.main` was false in every customer install. `--help` printed nothing and
+exited 0; a customer found it, not us.
+
+- *The workspace never runs what customers run.* Our bins point at `src/cli.ts` and the
+  published manifest swaps in `dist/`, so every test and every dogfood run exercised the source.
+  What the build changes (chunking, the `publishConfig` swap) was untested.
+- *Catch the cause in source when it has one.* The shape that breaks the build (a bin file that
+  another module imports) is visible without building, so it became a pkg-doctor error,
+  `bin-entry`, in the fast tier. A build-and-run smoke (`node dist/cli.js --help` per bin) would
+  catch causes we have not named; it belongs in the release path (CI before publishing), not on
+  every commit. Open question, not built.
+

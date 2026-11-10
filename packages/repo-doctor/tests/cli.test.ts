@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import manifest from "../package.json" with { type: "json" };
-import { main } from "../src/cli.ts";
+import { main } from "../src/main.ts";
 
 /** Run the CLI in-process and keep what it printed. */
 async function run(...argv: string[]): Promise<{ code: number; out: string; err: string }> {

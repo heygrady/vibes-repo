@@ -32,6 +32,8 @@ message and a fix; `status` already lists the ones a merge would hit.
    protection or a red check (`admin`). Nothing in the package passes `--admin` to `gh`.
 2. **Red CI or an open hold blocks the merge** (`red-ci`, `pending-ci`, `hold`, `not-mergeable`).
    A green PR with no hold is merged at once, never offered as a question.
+   A **draft never merges** (`draft`): `land`, the ceremony and the CI wait refuse it at the first
+   look, before any wait or merge, and a resumed landing looks again before it merges.
 3. **A merged branch is deleted**, locally and on origin, and the deletion is verified
    (`git ls-remote` shows it gone). Deleting a merged branch is policy, not a risk. A failed
    verification is a refusal, not a warning.
@@ -149,7 +151,8 @@ up. tone-studio's `release-workflow` skill (`merge-and-release.js`) is the model
 the policy in code. Each step prints its check box as it finishes (`[x] ci: checks green on PR
 #43`), and every stop prints all six.
 
-1. **ci:** the CI wait above (`finish/wait.ts`). Red is `red-ci` with each failing check's URL.
+1. **ci:** the CI wait above (`finish/wait.ts`). Red is `red-ci` with each failing check's URL;
+   a draft (feature or version PR) is `draft` before this step, and on a resume before the merge.
 2. **merge:** the merge gate first (an open hold, a hot link, and on the branch a dirty tree or
    unpushed commits; a PR GitHub says conflicts is `not-mergeable`: `blockers` in
    `finish/next-step.ts`), then `gh pr merge <n> --merge`, then `gh pr view <n>` for the merge

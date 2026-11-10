@@ -22,6 +22,7 @@ export function blockers(f: FlowFacts): Refusal[] {
   if (!open) out.push(REFUSALS["no-pr"]);
   if (f.pr.state === "open-red") out.push(REFUSALS["red-ci"]);
   if (f.pr.state === "open-pending") out.push(REFUSALS["pending-ci"]);
+  if (open && f.pr.draft) out.push(REFUSALS.draft);
   if (open && f.pr.mergeable === "CONFLICTING") out.push(REFUSALS["not-mergeable"]);
   if (f.holds > 0) out.push(REFUSALS.hold);
   if (f.linked > 0) out.push(REFUSALS.links);
@@ -35,6 +36,8 @@ export function nextStep(f: FlowFacts): string {
   if (f.branch === undefined || f.branch === "main")
     return "on main: open a feature branch before any edit (work-loop, GitHub mode)";
   const { state } = f.pr;
+  if (f.pr.draft && state.startsWith("open"))
+    return `PR #${f.pr.number} is a draft: mark it ready (gh pr ready ${f.pr.number}) when it is meant to land`;
   if (state === "open-red") return "CI is red: fix the cause on the branch and push";
   if (state === "open-pending") return "checks are running: wait for CI";
   if (f.dirty > 0) return `${f.dirty} dirty files: commit them (the commit-everything skill)`;
