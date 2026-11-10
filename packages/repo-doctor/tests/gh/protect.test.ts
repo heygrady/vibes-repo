@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { main } from "../../src/cli.ts";
+import { main } from "../../src/main.ts";
 import { RULESET } from "../../src/gh/protect.ts";
 
 let dir: string;

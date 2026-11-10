@@ -2,7 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { checkHomeSecrets, checkRegistryConfig } from "../../src/gh/home.ts";
-import { main } from "../../src/cli.ts";
+import { main } from "../../src/main.ts";
 import { gateDays, registryDrift, runRegistry } from "../../src/registry/index.ts";
 import { home } from "../fixtures.ts";
 
