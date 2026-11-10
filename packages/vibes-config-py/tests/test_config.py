@@ -7,7 +7,13 @@ import re
 from pathlib import Path
 
 import pytest
-from vibes_config import CLASSES, declared_environments, find_vibes_config, read_vibes_config
+from vibes_config import (
+    CLASSES,
+    declared_brands,
+    declared_environments,
+    find_vibes_config,
+    read_vibes_config,
+)
 
 SCHEMA = Path(__file__).resolve().parents[2] / "vibes-config" / "vibes.schema.json"
 
@@ -32,3 +38,13 @@ def test_bad_json_raises(tmp_path: Path) -> None:
     (tmp_path / "vibes.json").write_text("{")
     with pytest.raises(ValueError, match="not JSON"):
         read_vibes_config(tmp_path)
+
+
+def test_brands_match_the_schema_and_read() -> None:
+    brands = json.loads(SCHEMA.read_text())["$defs"]["brands"]
+    assert brands["type"] == "array"
+    assert brands["items"]["type"] == "string"
+    assert declared_brands({"brands": ["@heygrady/vibes-model-brand", ""]}) == [
+        "@heygrady/vibes-model-brand"
+    ]
+    assert declared_brands({"environments": {}}) == []

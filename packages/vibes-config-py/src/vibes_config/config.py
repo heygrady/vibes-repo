@@ -51,3 +51,11 @@ def declared_environments(config: dict[str, Any]) -> list[Declared]:
         if env is not None:
             out.append(Declared(env=env, entry=entry if isinstance(entry, dict) else {}))
     return out
+
+
+def declared_brands(config: dict[str, Any]) -> list[str]:
+    """The brands the repo declares (``"brands"``), by package name; the TS tools load them."""
+    brands = config.get("brands", [])
+    if not isinstance(brands, list):
+        return []
+    return [b for b in brands if isinstance(b, str) and b]
