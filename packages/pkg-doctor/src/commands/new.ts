@@ -1,6 +1,7 @@
 import { define } from "gunshi";
 import { createWorkspace, planWorkspace } from "../create.ts";
-import { knownKinds, makeableKinds } from "../kinds/registry.ts";
+import { knownKinds } from "../kinds/brands.ts";
+import { makeableKinds } from "../kinds/registry.ts";
 
 const USAGE = `pkg-doctor new <kind> <packages|tools|apps>/<name> -d "what it owns" [--dry-run]; kinds: pkg-doctor new --list`;
 

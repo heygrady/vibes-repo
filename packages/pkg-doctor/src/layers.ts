@@ -24,15 +24,22 @@ export const PACKAGE_RULES = [
   "kind",
 ] as const;
 
-export type RuleId = RepoRule | (typeof PACKAGE_RULES)[number];
-export type Layer = "repo" | "package";
+/** A rule a brand adds, reported as `<brand>/<rule>` (docs/brands.md). */
+export type BrandRuleId = `${string}/${string}`;
+export type RuleId = RepoRule | (typeof PACKAGE_RULES)[number] | BrandRuleId;
+export type Layer = "repo" | "package" | "brand";
 
 /**
  * Every rule pkg-doctor reports, tagged with the layer that owns it: `repo` (the workspace as a
  * whole: registration, root config, locks, links, storage; repo-doctor runs them) or `package`
- * (one workspace's own shape).
+ * (one workspace's own shape). A brand's rules are tagged `brand` (`layerOf`).
  */
 export const LAYERS = Object.fromEntries([
   ...REPO_RULES.map((rule) => [rule, "repo"]),
   ...PACKAGE_RULES.map((rule) => [rule, "package"]),
-]) as Readonly<Record<RuleId, Layer>>;
+]) as Readonly<Record<Exclude<RuleId, BrandRuleId>, Layer>>;
+
+/** The layer a rule belongs to: a namespaced rule (`<brand>/<rule>`) is its brand's. */
+export function layerOf(rule: RuleId): Layer {
+  return rule.includes("/") ? "brand" : LAYERS[rule as Exclude<RuleId, BrandRuleId>];
+}

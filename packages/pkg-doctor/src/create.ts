@@ -12,7 +12,8 @@ import {
   sectionText,
   stringValue,
 } from "@heygrady/repo-doctor";
-import { BASE_KINDS, type KindSpec, knownKinds, makeableKinds } from "./kinds/registry.ts";
+import { knownKinds } from "./kinds/brands.ts";
+import { BASE_KINDS, type KindSpec, makeableKinds } from "./kinds/registry.ts";
 import type { PlannedFile, TemplateContext } from "./templates/context.ts";
 
 /** The kinds `new` can make, for `pkg-doctor new --list`: the registry's kinds with a template. */

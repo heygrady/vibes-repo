@@ -20,7 +20,8 @@ pkg-doctor fix --rule kind      # record each workspace's kind where the evidenc
 pkg-doctor skills --add agy-jobs # .agents/skills links into the skills package: core, plus optional ones
 ```
 
-Skills packages: [docs/skills.md](docs/skills.md).
+Skills packages: [docs/skills.md](docs/skills.md). Brands (kinds, rules and release steps from
+another repo, declared in `vibes.json` `"brands"`): [docs/brands.md](docs/brands.md).
 `gh`, `new-repo`, `link`, `pin`, `unlink`, `links`, `rename` and `storage` moved to repo-doctor
 (`yarn repo-doctor <command>`; its README); `pkg-doctor <command>` is an alias for one release.
 
@@ -53,7 +54,7 @@ here, and the findings merge into one list and one baseline.
 | `e2e-script`         | package | warning  | no      | tests in `e2e/` and no `test:e2e` script: they never run          |
 | `docs`               | package | warning  | no      | no `docs/` (mirrors `src/`, the spec the tests check)             |
 | `skills-catalog`     | package | warning  | no      | a skills package (`"vibes": { "kind": "skills" }`): a skill folder its README catalog does not list, a row with no folder, or a folder with no `SKILL.md`. A skills package is content: the TS rules (ESM, exports, entry, tests, docs, build) do not apply to it |
-| `kind`               | package | warning  | yes     | the manifest records no package kind (`package.json` `"vibes": { "kind": ... }`, pyproject `[tool.vibes] kind`), records one the repo does not know (a base kind, or later a declared brand's), or records it in the other language's manifest; fixable when the evidence names exactly one kind (see Kinds below) |
+| `kind`               | package | warning  | yes     | the manifest records no package kind (`package.json` `"vibes": { "kind": ... }`, pyproject `[tool.vibes] kind`), records one the repo does not know (neither a base kind nor a declared brand's; the warning names the declared brands), or records it in the other language's manifest; fixable when the evidence names exactly one kind (see Kinds below) |
 | `dependency-level`   | repo    | warning  | no      | a root dependency or source (not a member) that one member uses, or none ([docs/dependencies.md](docs/dependencies.md)) |
 | `lock-stale`         | repo    | warning  | no      | `uv.lock` or `yarn.lock` out of date with the manifests (checked offline, under a second) |
 | `dependency-unused`  | package | warning  | no      | declared, but nothing in the workspace imports it, runs its bin or names it in a config |
@@ -69,11 +70,15 @@ here, and the findings merge into one list and one baseline.
 | `vibes-config`       | repo    | both     | no      | the root `vibes.json`: missing or off its schema (error), a cross-check (warning: an app or model folder, a registry destination with no script), or a `pin` left in `pkg-doctor.json` (error) ([docs/vibes-config.md](docs/vibes-config.md)) |
 | `vibes-home`         | repo    | error    | no      | `vibes.json` copies a key with a natural home (package.json, pyproject, tsconfig, Slurm...); a `docs` pointer that resolves to nothing is a warning |
 | `hooks`              | repo    | warning  | no      | no `.githooks/pre-push` (`yarn vibes-hooks install`), or `core.hooksPath` pointing elsewhere so the hooks do not run |
+| `brand`              | repo    | error    | no      | a brand `vibes.json` declares (`"brands"`) that is not installed, does not load, is not a brand, is built for a newer brand API, or declares a kind badly ([docs/brands.md](docs/brands.md)) |
 | `config`             | repo    | both     | no      | `pkg-doctor.json` itself: an `off` entry or baseline that is malformed, or a baseline over its ceiling ([docs/loose-mode.md](docs/loose-mode.md)) |
 
 Layer is the layer that owns the rule ([src/layers.ts](src/layers.ts), where every rule id is
 registered; a finding with an unregistered id fails the type check): `repo` for the workspace
 as a whole, `package` for one workspace's own shape. The repo rules are moving to repo-doctor.
+A brand's rules are a third layer, `brand`, reported as `<brand>/<rule>` on the workspaces of
+the kinds they are keyed to; `off` entries and the baseline take them like any rule
+([docs/brands.md](docs/brands.md)).
 
 A workspace is TS or Python: `package.json` or `pyproject.toml`. A `deno.json` beside a
 `package.json` is that package's Deno exception (it needs WebGPU or another web API Node lacks;
@@ -109,7 +114,9 @@ guessing: `new` writes it, `fix --rule kind` infers it ([docs/kinds.md](docs/kin
 - `src/fix.ts`: the package fixes (`node-esm`, `tests-layout`, `kind`), after repo-doctor's
   `fixRepo` for the repo ones; `src/create.ts`, `src/names.ts`: `new`, with one module per kind
   in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`, `py-model-package`; `context.ts`
-  shared); `src/kinds/`: the kind registry and the inference `fix` uses. The kind itself is read
+  shared); `src/kinds/`: the kind registry, the inference `fix` uses, and `brands.ts` (the
+  built-in brand and the declared brands' kinds, merged in `knownKinds(root)`);
+  `src/rules/brand.ts` runs the brands' rules. The kind itself is read
   and written by repo-doctor (`WorkspaceDir.kind`, `withKind`).
 - `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
 - Finding workspace folders, just enough TOML, registration, the repo rules, the `Finding` shape
