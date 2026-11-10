@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.10.0 (2026-11-10)
+
+### Features
+
+- feat(flow): add the land command and drop auto-merge arming (b44ef3a)
+
+### Notes
+
+- Dependency bumps: publish 0.9.0, repo-doctor 0.11.0, vibes-config 0.6.0
+
 ## 0.9.0 (2026-11-09)
 
 ### Features
