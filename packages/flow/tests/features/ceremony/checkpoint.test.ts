@@ -57,7 +57,7 @@ describe("the ready-to-merge checkpoint", () => {
 
 describe("progress", () => {
   it("checks off the done steps and puts the next command on the first open one", () => {
-    expect(progressLines(["announce", "clean", "pin"], "checkpoint", "manual")).toEqual([
+    expect(progressLines(["announce", "clean", "pin"], "checkpoint")).toEqual([
       "[x] announce",
       "[x] clean",
       "[x] pin",

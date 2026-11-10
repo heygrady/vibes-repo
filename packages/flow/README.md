@@ -17,7 +17,11 @@ yarn vibes-flow status --json
 - `src/features/finish/`: the PR state machine, the typed refusals and the next step.
 - `branch`, `finish`, `hold`, `unhold`, `log close`: open or join, the scripted merge tail, holds, the late done line.
 - `src/features/branch/`: the name validator and open or join.
-- `ceremony`: the resumable release ceremony, stopping ready to merge for `--merge` (the main session); `commit --plan` / `--apply`: the commit flow.
-  Both are in [docs/run.md](docs/run.md).
+- `land` (`src/features/land/`): GitHub mode's merge and release in code: wait for the PR's CI,
+  merge it, watch the release workflow, merge the version PR CI opens, watch publish, finish on an
+  up-to-date `main`. Resumable, with check-box progress.
+- `ceremony`: the resumable release ceremony; in GitHub mode it ends by landing the PR, outside it
+  it stops ready to merge for `--merge` (the main session); `commit --plan` / `--apply`: the
+  commit flow. All are in [docs/run.md](docs/run.md).
 
 How it works: [docs/run.md](docs/run.md).

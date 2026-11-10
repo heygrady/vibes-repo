@@ -11,13 +11,14 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 
 | Command                                       | Pass | Does                                                                                          |
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
-| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, the done line carried on `main` (expected, not dirt), PR state (`auto-merge armed`, `merged at <sha>`, a `failing: <url>` line per red check), links, the open ceremony's check boxes, next step |
-| `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN. An armed ceremony whose PR GitHub merged is carried on first (pull, clean up, done line, release), then the branch opens from the merged `main` |
+| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, the done line carried on `main` (expected, not dirt), PR state (`merged at <sha>`, a `failing: <url>` line per red check), links, the open ceremony's or landing's check boxes, next step |
+| `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN |
 | `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in |
-| `finish [--json]`                             | 4 (done) | With an armed ceremony (auto-merge): once GitHub has merged, pull `main`, delete the branch locally (and on origin if left), prune, the done line, then the ceremony's release and `--next`; before that it refuses (`armed`). A PR GitHub merged with no record: the same local landing, no release. Otherwise the scripted tail of the ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge`, which also runs the release steps and `--next` |
+| `land [--json]`                               | 7 (done) | GitHub mode's merge and release, in code (below). Waits for the PR's CI, merges it, watches the workflows on `main`, merges the version PR CI opened, watches publish, then finishes on an up-to-date `main`. Resumable from any step, from the branch or from `main`; check-box progress; hands back only on red CI, a conflict, a hold, a failed workflow or a timeout. On `main` with nothing open it lands a waiting version PR, or says there is nothing to land |
+| `finish [--json]`                             | 4 (done) | In GitHub mode, `land`. Otherwise the scripted tail of a ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit; a PR already merged is only landed locally. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge` (or, in GitHub mode, `ceremony`) |
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
 | `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge. `unhold` takes the snag text or an unambiguous start of it (case ignored) and writes the full text; none or several matching is `no-hold` with the open holds listed |
-| `ceremony [--merge \| --through] [--next <type>/<slug> "<what>"]` | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, versions, opens the PR from the template, arms GitHub auto-merge and stops (exit 0); a rerun after GitHub merges lands, releases and cuts `--next`. When auto-merge cannot be armed it says why and falls back: waits for CI, then stops at the ready-to-merge checkpoint (exit 0). `--merge`, from the session that holds the owner's approval: merges when green with no hold, deletes the branch locally and on origin and verifies it, switches to `main` and pulls, runs publish's release, cuts the next branch and relinks, writes the done and BRANCH OPEN lines. `--through` runs both halves in one go. Resumable from the step it stopped at |
+| `ceremony [--next <type>/<slug> "<what>"]` (outside GitHub mode also `[--merge \| --through] [--skip-version]`) | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, opens the PR from the template. In GitHub mode it then lands it (`land`, in the same run) and cuts `--next`. Outside GitHub mode it versions on the branch, waits for CI and stops at the ready-to-merge checkpoint (exit 0); `--merge`, from the session that holds the owner's approval, merges, cleans up, releases, cuts `--next`; `--through` runs both halves in one go. Resumable from the step it stopped at |
 
 Built: all of them. Every step prints what
 it did and the next step.
@@ -50,59 +51,51 @@ exits 1.
 
 ## The ceremony, step by step
 
-`vibes-flow ceremony [--skip-version] [--next <type>/<slug> "<what>"]` runs steps 1-6, then
-**arms GitHub auto-merge** (`gh pr merge <n> --auto --merge`) and stops (exit 0): GitHub merges
-the PR with a merge commit when its required checks pass. Nobody merges by hand, and nothing waits
-for CI locally (owner, 2026-11-09: "seems smart and removes some ceremony"). Once GitHub has merged,
-`vibes-flow finish` (or `ceremony` again, or `branch` for the next work) runs the rest: the local
-landing, release and next. Red CI after arming: GitHub does not merge; `status` shows each failing
-check's URL, a rerun refuses `red-ci` with them, and a pushed fix keeps auto-merge armed.
+`vibes-flow ceremony [--next <type>/<slug> "<what>"]`. Which path it takes is the repo's mode:
 
-**The fallback.** The ceremony arms only when GitHub will wait for CI. It says why it does not, in
-one `arm: not armed, <why>` line and in the progress, and goes on with the CI wait and the
-ready-to-merge checkpoint as before (step 7's wait), when:
+- **GitHub mode** (`vibes.json` `publish.prs`): steps 1-4 and 6, then **land** (step 7: `land`
+  below, in the same run, no checkpoint) and **next**. It versions nothing: CI on `main` does,
+  into a version PR (publish `docs/ci.md`). Owner (2026-11-09): "the exact same as a local agent
+  babysitting the ceremony but all of it in code instead"; the merges this command drives are
+  approved, so a delegate may run it end to end.
+- **Outside GitHub mode**: steps 1-6 (with **version**), the CI **wait**, then the
+  **ready-to-merge checkpoint** (exit 0). `vibes-flow ceremony --merge` goes on from there and
+  belongs to the session that holds the owner's approval: in an auto mode a subagent cannot
+  inherit it (owner approved the split, 2026-11-09). `--merge` before the checkpoint is refused
+  (`ceremony-state`); `--through` runs both halves in one go. `--skip-version` skips the version
+  step and names the pending packages. In GitHub mode these flags do nothing (said in one line).
 
-- `vibes.json` `publish.autoMerge` is `false` (the opt-out; default true);
-- `main` requires no status check (`gh api repos/{owner}/{repo}/rules/branches/main`): GitHub
-  would merge a clean PR at once, before CI ran. `repo-doctor gh protect --apply` adds the check;
-- those rules cannot be read, or `gh pr merge --auto` refuses (the repo has `allow_auto_merge`
-  off: `repo-doctor gh` proposes the fix).
-
-On the fallback `vibes-flow ceremony --merge` runs the merge, and belongs to the session that holds
-the owner's approval: in an auto mode a subagent cannot inherit it (owner approved the split,
-2026-11-09). `--merge` before the checkpoint is refused (`ceremony-state`). `--through` runs every
-step in one go and merges itself, with no auto-merge, for a person or a session that holds the
-approval. A `--next` given to the first run is kept for the rest.
-
-Each step that succeeds is recorded in `.git/vibes-flow-ceremony.json` (never committed), with
-the path taken (`merge`: `auto` or `manual`, and `why` for a fallback). A refusal stops it with
-the record in place; fix the cause and run the same command again: it resumes at the step that
-stopped. A record for another branch is refused (`ceremony-state`), never overwritten.
+A `--next` given to the first run is kept for the rest. Each step that succeeds is recorded in
+`.git/vibes-flow-ceremony.json` (never committed); the landing keeps its own record
+(`.git/vibes-flow-land.json`). A refusal stops with the records in place; fix the cause and run
+the same command again: it resumes at the step that stopped. A record for another branch is
+refused (`ceremony-state`), never overwritten.
 
 Every stop prints the progress as check boxes: the stop and the end on stderr, a refusal or
 failure on stderr before its message, and `status` while a record is open. The first open step
-carries the command (or the event) that goes on. Armed:
+carries the command that goes on. GitHub mode, handed back while landing:
 
 ```text
 [x] announce
 [x] clean
 [x] pin
 [x] gate
-[x] version
 [x] pr
-[x] arm
---- GitHub merges on green (auto-merge); nobody merges by hand
-[ ] merge     <- next: GitHub merges on green; then yarn vibes-flow finish
-[ ] release
+--- lands on green: merge, CI versions on main, the version PR, publish
+[x] ci
+[x] merge
+[ ] release   <- next: yarn vibes-flow ceremony
+[ ] version PR
+[ ] publish
+[ ] finish
 [ ] next
-armed: GitHub merges PR #21 when the checks pass; nobody merges by hand. Then: yarn vibes-flow finish (pull main, clean up, release), or yarn vibes-flow branch for the next work
+vibes-flow: refused (workflow-failed): a workflow run on main failed (...) (the workflows on 3f2a1c9: Release: https://github.com/o/r/actions/runs/7)
 ```
 
-The fallback, at its checkpoint:
+Outside GitHub mode, at its checkpoint:
 
 ```text
 [x] pr
---- auto-merge not armed: gh refused auto-merge: Auto merge is not allowed for this repository
 [x] wait
 --- ready to merge (the session that holds the owner's approval runs --merge)
 [ ] merge     <- next: yarn vibes-flow ceremony --merge
@@ -124,31 +117,67 @@ hold (`hold`). A refused start leaves no announce commit and no record.
    host) is pinned at the depending package's tag, so both resolve to one version. Only within one host repo: a tag is never handed across repos.
    Release first: a link whose host folder changed since its tag refuses (`pin-failed`, "Release <repo> first"); manifest link lines (`[tool.uv.sources]` path or git entries, `portal:` resolutions, version ranges) are not code, so the upstream's own pins and relinks never trigger it.
 4. **gate:** `yarn check`, then `yarn test`; either failing is `gate-failed` with the output's tail.
-5. **version:** on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--skip-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --skip-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold. `--skip-version` makes no new versions; it does not hold back tags: the release still tags any manifest version that has no `<folder>@<version>` tag yet (publish `docs/release.md`), because a version without its tag is a release left undone, whatever set it (decided 2026-11-09).
+5. **version** (outside GitHub mode): on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--skip-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --skip-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold. `--skip-version` makes no new versions; it does not hold back tags: the release still tags any manifest version that has no `<folder>@<version>` tag yet (publish `docs/release.md`), because a version without its tag is a release left undone, whatever set it (decided 2026-11-09).
 6. **pr:** push the branch with tags; reuse the open PR or open one. The body is
    `.github/pull_request_template.md` with Summary (the BRANCH OPEN text), Changes (the
    commit subjects), Validation and Artifacts filled; the other sections keep the template's text.
-7. **arm:** `gh pr merge <n> --auto --merge`, or the fallback above. Armed, the run stops; each
-   later run reads the PR once: merged goes on to step 8, red refuses `red-ci` with the URLs, open
-   stops again (`finish` refuses `armed`); auto-merge turned off on GitHub meanwhile (by hand,
-   for a snag) is armed again, unless a hold is open, or falls back if `gh` refuses. **wait** (the fallback only): poll the PR's checks (15 s, up to an hour). Red is `red-ci` naming each failing check's
-   URL; a timeout is `ci-timeout`. A repo with workflows gets a few looks for the first check.
-   Only checks on the PR's current head count: while GitHub's head is not yet the commit last
-   pushed to `origin/<branch>` (`staleHead`), the PR reads as pending and the older run is never
-   read, so a fix pushed after a red run is not refused `red-ci`. The wait for the head to catch up
-   is bounded like the first-check wait (12 looks), then `ci-timeout`. `finish` and `status` read
-   the PR the same way.
-8. **finish:** armed, the local landing (`src/features/finish/land.ts`): fetch, switch to `main`,
-   `pull --ff-only`, `git branch -d`, delete on origin if GitHub left it, verify, prune, the done
-   line with the merge commit. On the fallback, the `finish` command's merge above. The done line is written on `main` and left uncommitted
-   (main takes PRs only); `status` reports it as `carried:`, not as dirt.
-9. **release:** publish's tail for a merged PR (`releaseAfterMerge`): tag the version commits that
-   rode in, push exactly those tags, run the registry step unless a tags workflow does. Each is a
-   run or a stated no-op.
+7. **land** (GitHub mode): `land`, below, for the PR the ceremony opened.
+   **wait** (outside GitHub mode): poll the PR's checks (15 s, up to an hour). Red is `red-ci`
+   naming each failing check's URL; a timeout is `ci-timeout`. A repo with workflows gets a few
+   looks for the first check. Only checks on the PR's current head count: while GitHub's head is
+   not yet the commit last pushed to `origin/<branch>` (`staleHead`), the PR reads as pending and
+   the older run is never read, so a fix pushed after a red run is not refused `red-ci`. The wait
+   for the head to catch up is bounded like the first-check wait (12 looks), then `ci-timeout`.
+   `land`, `finish` and `status` read the PR the same way.
+8. **finish** (outside GitHub mode, the `--merge` half): the `finish` command's merge above. The
+   done line is written on `main` and left uncommitted (main takes PRs only); `status` reports it
+   as `carried:`, not as dirt.
+9. **release** (outside GitHub mode): publish's tail for a merged PR (`releaseAfterMerge`): tag
+   the version commits that rode in, push exactly those tags, run the registry step unless a tags
+   workflow does. Each is a run or a stated no-op.
 10. **next:** with `--next`, cut the branch from `origin/main` (the done line carries over), commit
     the done line and the new BRANCH OPEN together, link the pinned packages again
     (`chore(repo): relink ...`) and push. Without `--next`, it says the done line is uncommitted and
     the next `vibes-flow branch` carries it.
+
+## `land`: merge and release in code (GitHub mode)
+
+`vibes-flow land`, from the feature branch (or `main`, to resume). The owner's five steps
+(2026-11-09): normal PR workflow; when the PR is ready `gh` merges it; CI on `main` creates a
+version PR; `gh` merges that; branch finishing leaves an up-to-date `main` with branches cleaned
+up. tone-studio's `release-workflow` skill (`merge-and-release.js`) is the model; this is it with
+the policy in code. Each step prints its check box as it finishes (`[x] ci: checks green on PR
+#43`), and every stop prints all six.
+
+1. **ci:** the CI wait above (`finish/wait.ts`). Red is `red-ci` with each failing check's URL.
+2. **merge:** the merge gate first (an open hold, a hot link, and on the branch a dirty tree or
+   unpushed commits; a PR GitHub says conflicts is `not-mergeable`: `blockers` in
+   `finish/next-step.ts`), then `gh pr merge <n> --merge`, then `gh pr view <n>` for the merge
+   commit. A PR already merged (on GitHub, by hand) is read, not merged again.
+3. **release:** the `release.yml` run on the merge commit (`gh run list --workflow release.yml
+   --commit <sha>`, 15 s looks, up to 30 minutes). It must appear within 3 minutes, or the
+   landing hands back with `ci-timeout` (the workflow never started); then it must finish green.
+   Only that run gates the version PR: it is what opens or updates it (`main`'s CI is not waited
+   for). A run cancelled because a newer run of the workflow on `main` queued (its concurrency
+   group) is **superseded** when that newer run succeeds, since it saw a `main` holding this
+   commit; while the newer run goes, the watch waits. Any other failure, or a cancel with no
+   newer success, is `workflow-failed` with the run's URL. A repo without
+   `.github/workflows/release.yml` has nothing to watch.
+4. **version PR:** the open PR whose branch is `chore/version-packages` (publish's `ci`) or
+   `changeset-release/main` (the changesets action), merged with `gh pr merge <n> --merge`. None
+   open means nothing was pending: steps 4 and 5 are done with that said. A conflicting one is
+   `not-mergeable` (CI rewrites it on the next push to `main`).
+5. **publish:** the same watch on the version PR's merge commit: the release run there tags and
+   publishes.
+6. **finish:** `src/features/finish/land.ts`: fetch, switch to `main`, `pull --ff-only`,
+   `git branch -d`, delete on origin if GitHub left it, verify, prune, then the `RELEASE CEREMONY
+   done` line naming the PR, its merge commit and the version PR, uncommitted on `main`.
+
+Each step is recorded in `.git/vibes-flow-land.json` as it succeeds; a refusal stops with the
+record in place and the rerun resumes, from the branch or from `main` (the tree may be moved by
+hand meanwhile). On `main` with no record, an open version PR is landed (steps 4-6); with none,
+`nothing to land`. The decisions are pure and tested apart from `gh`: `releaseVerdict` and
+`pickVersionPr` (`src/features/land/steps.ts`); the `gh` calls are `src/features/land/github.ts`.
 
 ## `commit`
 
@@ -180,7 +209,8 @@ outside the group is staged.
 - **stdout:** the result. **stderr:** `vibes-flow: <why>`.
 - **`--json`:** the same result as one JSON document on stdout, nothing else printed. For
   `status` that is the report (`branch`, `upstream`, `dirty`, `unpushed`, `openBranches`,
-  `openCeremonies`, `holds`, `pr`, `reusedBranch`, `links`, `blockers`, `next`).
+  `openCeremonies`, `holds`, `pr`, `reusedBranch`, `links`, `ceremony`, `landing`, `github`,
+  `blockers`, `next`).
 - **Exit codes:** 0 ok; 1 a refusal (it names its rule and fix) or a failure (not in a git
   repository); 2 usage: no command, an unknown command or flag, an extra argument.
 
@@ -235,11 +265,15 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
   refusal applies for its condition; the next step follows urgency; gh failures never throw.
 - `tests/features/branch/open.test.ts`: names are validated; open cuts from `origin/main` and pushes; join never switches; carried files are counted.
 - `tests/features/finish/finish.test.ts`: finish merges with `--merge` only and deletes the branch locally and on origin; each gate rule refuses with nothing merged; hold, unhold and log close write their lines.
-- `tests/features/ceremony/auto-merge.test.ts`: the arm decision (opt-out, no required check,
-  unreadable rules) and the armed PR's next move are pure; through the stub `gh`, the ceremony arms
-  with `--auto --merge` and never merges itself, red after arming names the URL, `finish` refuses
-  until GitHub merges, then lands, releases and clears, and `branch` lands and opens the next; a
-  refused arm falls back to the wait and checkpoint, saying why.
+- `tests/features/land/steps.test.ts`: the runs on a commit read red, pending, green or none; the
+  version PR is found by either branch name; the landing's and the GitHub-mode ceremony's check
+  boxes, with the command beside the first open step.
+- `tests/features/land/land.test.ts`: through the stub `gh` and a bare remote, `land` merges with
+  `--merge` only (never `--admin` or `--auto`), merges the version PR and finishes on an
+  up-to-date `main` with the branch gone everywhere; red CI and an open hold refuse with nothing
+  merged; a failed workflow hands back and a rerun from `main` resumes without merging again; no
+  version PR finishes after the release run; from `main` it lands a lone version PR; the
+  GitHub-mode ceremony versions nothing and lands in the same run.
 - `tests/features/ceremony/ceremony.test.ts`: every step runs against temp repos with a bare remote and a stub `gh`; a failing step stops with the record and a rerun resumes at it; red CI names the failing URL; the next branch starts with the done line.
 - `tests/features/ceremony/pin.test.ts`: the same-tag rule picks the depending package's tag; one batch and one install for Python links; a refused pin (no remote, no tag) leaves the tree as it was; standing links are hot only with `prs`; an upstream with unreleased code refuses early, its own pin and relink edits do not. `tests/features/finish/pr.test.ts` also covers the stale head.
 - `tests/features/commit/commit.test.ts`: groups and scopes; apply commits only a group's paths; the old tools' git edge cases (renames, case-only renames, delete and re-add, symlinks, mode changes, mid-merge).

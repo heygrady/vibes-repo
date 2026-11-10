@@ -4,6 +4,9 @@ import { openState } from "./features/ceremony/state.ts";
 import { readEvents, type LogEvent } from "./features/ceremony/log.ts";
 import { progressLines } from "./features/ceremony/progress.ts";
 import { readRecord } from "./features/ceremony/resume.ts";
+import { githubMode } from "./features/land/mode.ts";
+import { type LandRecord, readLandRecord } from "./features/land/record.ts";
+import { landProgress } from "./features/land/steps.ts";
 import { blockers, type FlowFacts, nextStep } from "./features/finish/next-step.ts";
 import { readPr, type PrFacts } from "./features/finish/pr.ts";
 import { staleBranches, type StaleBranch } from "./features/finish/stale.ts";
@@ -34,13 +37,11 @@ export interface StatusReport {
   readonly reusedBranch: boolean;
   readonly links: { readonly linked: readonly Link[]; readonly pinned: number };
   /** The open ceremony's record: its branch and the steps done (`.git/vibes-flow-ceremony.json`). */
-  readonly ceremony: {
-    readonly branch: string;
-    readonly done: readonly string[];
-    /** `auto`: GitHub auto-merge is armed; `manual`: the CI wait and `--merge`, with `why`. */
-    readonly merge?: "auto" | "manual";
-    readonly why?: string;
-  } | null;
+  readonly ceremony: { readonly branch: string; readonly done: readonly string[] } | null;
+  /** An open landing (`vibes-flow land`, `.git/vibes-flow-land.json`): how far it got. */
+  readonly landing: LandRecord | null;
+  /** GitHub mode (`vibes.json` `publish.prs`): the ceremony lands with `vibes-flow land`. */
+  readonly github: boolean;
   /** What a merge would be refused for right now; empty means it could go. */
   readonly blockers: readonly Refusal[];
   readonly next: string;
@@ -76,8 +77,8 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     holds: log.holds.length,
     ceremonies: log.ceremonies.length,
     linked: linked.length,
-    armed: record?.merge === "auto" && record.branch === branch,
   };
+  const landing = readLandRecord(root) ?? null;
   return {
     branch: branch ?? null,
     upstream: hasUpstream(root),
@@ -92,16 +93,13 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     pr,
     reusedBranch,
     links: { linked, pinned: all.length - linked.length },
-    ceremony: record
-      ? {
-          branch: record.branch,
-          done: record.done,
-          ...(record.merge ? { merge: record.merge } : {}),
-          ...(record.why ? { why: record.why } : {}),
-        }
-      : null,
+    ceremony: record ? { branch: record.branch, done: record.done } : null,
+    landing,
+    github: githubMode(root),
     blockers: blockers(facts),
-    next: nextStep(facts),
+    next: landing
+      ? `a landing is open for ${landing.branch ?? "the version PR"}${landing.pr ? ` (PR #${landing.pr})` : ""}: \`vibes-flow ${record ? "ceremony" : "land"}\` resumes it`
+      : nextStep(facts),
   };
 }
 
@@ -130,7 +128,6 @@ export function formatStatus(r: StatusReport): string[] {
   lines.push(`holds: ${r.holds.length ? r.holds.map((h) => h.text).join("; ") : "none"}`);
   const pr = r.pr;
   const notes = [
-    ...(pr.autoMerge ? ["auto-merge armed"] : []),
     ...(pr.state === "merged" && pr.mergeCommit ? [`merged at ${pr.mergeCommit.slice(0, 7)}`] : []),
     ...(r.reusedBranch ? ["a previous PR on this branch name; new commits since"] : []),
   ];
@@ -144,7 +141,12 @@ export function formatStatus(r: StatusReport): string[] {
   if (r.ceremony)
     lines.push(
       `ceremony: ${r.ceremony.branch}`,
-      ...progressLines(r.ceremony.done, "checkpoint", r.ceremony.merge, r.ceremony.why),
+      ...progressLines(r.ceremony.done, "checkpoint", r.github, r.landing?.done),
+    );
+  else if (r.landing)
+    lines.push(
+      `landing: ${r.landing.branch ?? "the version PR"}${r.landing.pr ? ` (PR #${r.landing.pr})` : ""}`,
+      ...landProgress(r.landing.done),
     );
   lines.push(`next: ${r.next}`);
   return lines;

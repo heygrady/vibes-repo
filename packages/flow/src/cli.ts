@@ -23,12 +23,17 @@ const commands = {
   ceremony: lazy(async () => (await import("./commands/ceremony.ts")).default, {
     name: "ceremony",
     description:
-      "The release ceremony, resumable: pin, check, version, PR, CI, then stop ready to merge; --merge (the session with the owner's approval) merges, cleans up, releases, opens --next",
+      "The release ceremony, resumable: pin, check, PR, then land it (GitHub mode) and open --next; outside GitHub mode it versions, waits for CI and stops ready to merge (--merge goes on)",
+  }),
+  land: lazy(async () => (await import("./commands/land.ts")).default, {
+    name: "land",
+    description:
+      "GitHub mode, resumable: wait for the PR's CI, merge it, watch main's release, merge the version PR, watch publish, then pull main and delete the branch everywhere",
   }),
   finish: lazy(async () => (await import("./commands/finish.ts")).default, {
     name: "finish",
     description:
-      "Merge the green PR, resync main, delete the branch everywhere (verified), log done; the main session runs it (with an open ceremony, use ceremony --merge)",
+      "Merge the green PR, resync main, delete the branch everywhere (verified), log done; in GitHub mode it is land",
   }),
   hold: lazy(async () => (await import("./commands/hold.ts")).default, {
     name: "hold",

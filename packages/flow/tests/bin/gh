@@ -6,6 +6,9 @@ d="$GH_STUB_DIR"
 echo "$*" >> "$d/gh.log"
 case "$1 $2" in
   "pr view")
+    # A PR by number has its own answer once it has one (view-<n>.json: set by a test, or by a
+    # merge below); otherwise the branch's PR.
+    if [ -f "$d/view-$3.json" ]; then cat "$d/view-$3.json"; exit 0; fi
     if [ -f "$d/state.json" ]; then cat "$d/state.json"; exit 0; fi
     if [ -f "$d/pr.json" ]; then cat "$d/pr.json"; exit 0; fi
     echo 'no pull requests found for branch "x"' >&2
@@ -23,29 +26,30 @@ case "$1 $2" in
     exit 0
     ;;
   "pr list")
-    cat "$d/merged.json"
+    case "$*" in
+      *"--state open"*) if [ -f "$d/open.json" ]; then cat "$d/open.json"; else echo "[]"; fi ;;
+      *) cat "$d/merged.json" ;;
+    esac
     exit 0
     ;;
-  "api repos/{owner}/{repo}/rules/branches/main")
-    [ -f "$d/rules.json" ] || exit 1
-    cat "$d/rules.json"
+  "run list")
+    case "$*" in
+      *"--branch main"*) f="$d/main-runs.json" ;;
+      *) f="$d/runs.json" ;;
+    esac
+    if [ -f "$f" ]; then cat "$f"; else echo "[]"; fi
     exit 0
     ;;
   "pr merge")
-    # --auto arms GitHub auto-merge: nothing merges now (the test merges with githubMerges()).
-    case "$*" in *--auto*)
-      if [ -f "$d/auto-refuse" ]; then cat "$d/auto-refuse" >&2; exit 1; fi
-      exit 0
-      ;;
-    esac
     [ -f "$d/merge-bare" ] || exit 1
     bare=$(cat "$d/merge-bare")
-    branch=$(cat "$d/merge-branch")
-    # Merge in the bare repo itself, as GitHub would: no clone, no push.
+    if [ -f "$d/merge-branch-$3" ]; then branch=$(cat "$d/merge-branch-$3"); else branch=$(cat "$d/merge-branch"); fi
+    # Merge in the bare repo itself, as GitHub would: no clone, no push. Then PR <n> reads merged.
     g="git --git-dir=$bare -c user.email=t@e -c user.name=T"
     if tree=$($g merge-tree --write-tree main "$branch" 2>/dev/null); then
-      c=$($g commit-tree "$tree" -p main -p "$branch" -m "Merge pull request") &&
-        $g update-ref refs/heads/main "$c"
+      c=$($g commit-tree "$tree" -p main -p "$branch" -m "Merge pull request #$3") &&
+        $g update-ref refs/heads/main "$c" &&
+        echo "{\"state\":\"MERGED\",\"number\":$3,\"mergeCommit\":{\"oid\":\"$c\"}}" > "$d/view-$3.json"
     fi
     exit 0
     ;;

@@ -1,6 +1,8 @@
+import { LAND_STEPS, landLabel } from "../land/steps.ts";
+
 /**
- * The ceremony's steps, in order. After `pr` it takes one of two paths: `arm` (GitHub auto-merge,
- * the default) or `wait` (the local CI wait, then the ready-to-merge checkpoint).
+ * The ceremony's steps outside GitHub mode, in order: it versions on the branch, waits for CI,
+ * and stops at the ready-to-merge checkpoint before `finish` (the merge).
  */
 export const STEPS = [
   "announce",
@@ -9,7 +11,6 @@ export const STEPS = [
   "gate",
   "version",
   "pr",
-  "arm",
   "wait",
   "finish",
   "release",
@@ -17,71 +18,86 @@ export const STEPS = [
 ] as const;
 
 /**
- * `checkpoint` (the default) stops after arming auto-merge, or on the fallback after the CI wait;
- * `merge` runs the fallback's merge (the session that holds the owner's approval); `through` runs
- * every step in one go and merges itself, with no auto-merge.
+ * The ceremony's steps in GitHub mode: no version step (CI versions on `main`), and after the PR
+ * one `land` step, which is `vibes-flow land`'s own steps (`LAND_STEPS`), then `next`.
+ */
+export const GITHUB_STEPS = ["announce", "clean", "pin", "gate", "pr", "land", "next"] as const;
+
+/**
+ * Outside GitHub mode: `checkpoint` (the default) stops after the CI wait; `merge` goes on from
+ * there (the session that holds the owner's approval); `through` runs every step in one go. In
+ * GitHub mode the ceremony lands the PR itself and the mode is not read.
  */
 export type CeremonyMode = "checkpoint" | "merge" | "through";
-
-/** `auto`: GitHub merges on green. `manual`: the CI wait and the `--merge` checkpoint. */
-export type MergePath = "auto" | "manual";
-
-/** The path a ceremony is on: manual once it waited or fell back, or under `--through`. */
-export function mergePath(
-  done: readonly string[],
-  mode: CeremonyMode = "checkpoint",
-  merge?: MergePath,
-): MergePath {
-  if (mode === "through") return "manual";
-  return merge ?? (done.includes("wait") ? "manual" : "auto");
-}
 
 const LABEL: Readonly<Record<string, string>> = { finish: "merge" };
 
 const after = (step: string, than: string): boolean =>
   STEPS.indexOf(step as (typeof STEPS)[number]) >= STEPS.indexOf(than as (typeof STEPS)[number]);
 
-/** The command (or the event) that takes `step` next. */
-function commandFor(step: string, mode: CeremonyMode, path: MergePath): string {
+/** The command that takes `step` next, outside GitHub mode. */
+function commandFor(step: string, mode: CeremonyMode): string {
   if (mode === "through") return "yarn vibes-flow ceremony --through";
-  if (!after(step, "finish")) return "yarn vibes-flow ceremony";
-  return path === "auto"
-    ? "GitHub merges on green; then yarn vibes-flow finish"
-    : "yarn vibes-flow ceremony --merge";
+  return after(step, "finish") ? "yarn vibes-flow ceremony --merge" : "yarn vibes-flow ceremony";
+}
+
+/** A check box (its label, done or not, the command that takes it) or a divider line. */
+type Entry =
+  | { readonly label: string; readonly done: boolean; readonly command: string }
+  | { readonly divider: string };
+
+/** `[x]` done, `[ ]` to do, and the command beside the first open box. */
+function render(entries: readonly Entry[]): string[] {
+  let pointed = false;
+  return entries.map((e) => {
+    if ("divider" in e) return e.divider;
+    if (e.done) return `[x] ${e.label}`;
+    if (pointed) return `[ ] ${e.label}`;
+    pointed = true;
+    return `[ ] ${e.label.padEnd(9)} <- next: ${e.command}`;
+  });
 }
 
 /**
- * The ceremony as check boxes, printed at every stop: `[x]` done, `[ ]` to do, the next command on
- * the first open step, and a line where the merge changes hands: GitHub's auto-merge, or the
- * ready-to-merge checkpoint after the CI wait (with `why` auto-merge was not armed).
+ * The ceremony as check boxes, printed at every stop. Outside GitHub mode a line marks the
+ * ready-to-merge checkpoint. In GitHub mode the `land` step shows as the landing's own steps,
+ * each done from `landDone` (the landing's record) until the whole landing is.
  */
 export function progressLines(
   done: readonly string[],
   mode: CeremonyMode = "checkpoint",
-  merge?: MergePath,
-  why?: string,
+  github = false,
+  landDone: readonly string[] = [],
 ): string[] {
-  const path = mergePath(done, mode, merge);
-  const out: string[] = [];
-  let pointed = false;
-  for (const step of STEPS) {
-    if (step === (path === "auto" ? "wait" : "arm")) {
-      if (step === "arm" && why) out.push(`--- auto-merge not armed: ${why}`);
-      continue;
-    }
-    if (step === "finish" && mode !== "through")
-      out.push(
-        path === "auto"
-          ? "--- GitHub merges on green (auto-merge); nobody merges by hand"
-          : "--- ready to merge (the session that holds the owner's approval runs --merge)",
-      );
-    const label = LABEL[step] ?? step;
-    if (done.includes(step)) out.push(`[x] ${label}`);
-    else if (pointed) out.push(`[ ] ${label}`);
-    else {
-      pointed = true;
-      out.push(`[ ] ${label.padEnd(9)} <- next: ${commandFor(step, mode, path)}`);
-    }
-  }
-  return out;
+  if (!github)
+    return render(
+      STEPS.flatMap((step): Entry[] => {
+        const box = {
+          label: LABEL[step] ?? step,
+          done: done.includes(step),
+          command: commandFor(step, mode),
+        };
+        return step === "finish" && mode !== "through"
+          ? [
+              {
+                divider:
+                  "--- ready to merge (the session that holds the owner's approval runs --merge)",
+              },
+              box,
+            ]
+          : [box];
+      }),
+    );
+  const command = "yarn vibes-flow ceremony";
+  const landed = done.includes("land") ? [...LAND_STEPS] : landDone;
+  return render(
+    GITHUB_STEPS.flatMap((step): Entry[] =>
+      step === "land"
+        ? [
+            { divider: "--- lands on green: merge, CI versions on main, the version PR, publish" },
+            ...LAND_STEPS.map((s) => ({ label: landLabel(s), done: landed.includes(s), command })),
+          ]
+        : [{ label: step, done: done.includes(step), command }],
+    ),
+  );
 }
