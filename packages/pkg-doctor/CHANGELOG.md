@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.16.2 (2026-11-10)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.11.0, vibes-config 0.6.0
+
 ## 0.16.1 (2026-11-09)
 
 ### Notes
