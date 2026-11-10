@@ -28,7 +28,7 @@ export type RefusalId =
   | "ci-timeout"
   | "pin-failed"
   | "ceremony-state"
-  | "armed"
+  | "workflow-failed"
   | "plan-invalid"
   | "mid-merge";
 
@@ -95,18 +95,18 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   },
   "ci-timeout": {
     id: "ci-timeout",
-    message: "the checks did not finish in time",
-    fix: "look at the PR's checks; rerun vibes-flow ceremony to keep waiting",
+    message: "the checks or workflow runs did not finish in time",
+    fix: "look at them on GitHub (the detail names what); rerun the same command to keep waiting",
   },
   "pin-failed": {
     id: "pin-failed",
     message: "a cross-repo link could not be pinned",
     fix: "version the linked package in its own repo (publish skill), then rerun vibes-flow ceremony",
   },
-  armed: {
-    id: "armed",
-    message: "auto-merge is armed and GitHub has not merged the PR yet",
-    fix: "wait: GitHub merges on green (vibes-flow status shows the checks); then rerun",
+  "workflow-failed": {
+    id: "workflow-failed",
+    message: "a workflow run on main failed (the release, the publish, or main's CI)",
+    fix: "read it (gh run view <id> --log-failed); a flake: gh run rerun <id> --failed, then rerun vibes-flow land; a real fault: fix it in a new PR",
   },
   "ceremony-state": {
     id: "ceremony-state",

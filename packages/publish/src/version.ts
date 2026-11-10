@@ -79,8 +79,13 @@ export function describePlans(plan: readonly PlannedVersion[]): string {
 }
 
 export interface VersionOptions {
-  /** Commit and tag each package (default). CI passes false: the changesets action commits. */
+  /** Commit and tag each package (default). The changesets action passes false: it commits. */
   readonly commit?: boolean;
+  /**
+   * Tag each version commit (default true). `vibes-publish ci` passes false for the version PR:
+   * the tags are made on `main` once that PR merges (`ci.ts`), never on a branch CI rewrites.
+   */
+  readonly tag?: boolean;
   readonly date?: string;
 }
 
@@ -129,6 +134,10 @@ export function applyVersions(
     }
     const tag = tagName(v.pkg, v.to);
     const sha = commitOnly(root, paths, message(v, tag));
+    if (options.tag === false) {
+      lines.push(`${sha} chore(version): ${tag}`);
+      continue;
+    }
     git(root, ["tag", "-a", tag, "-m", tag]);
     lines.push(`${sha} chore(version): ${tag}, tagged`);
   }

@@ -2,8 +2,15 @@ import { define } from "gunshi";
 import { usage } from "../errors.ts";
 import { ceremony } from "../features/ceremony/ceremony.ts";
 import type { CeremonyResult } from "../features/ceremony/ceremony.ts";
-import { type CeremonyMode, progressLines, STEPS } from "../features/ceremony/progress.ts";
+import {
+  type CeremonyMode,
+  GITHUB_STEPS,
+  progressLines,
+  STEPS,
+} from "../features/ceremony/progress.ts";
 import { readRecord } from "../features/ceremony/resume.ts";
+import { githubMode } from "../features/land/mode.ts";
+import { readLandRecord } from "../features/land/record.ts";
 import { run } from "./run.ts";
 
 export default define({
@@ -11,12 +18,12 @@ export default define({
     merge: {
       type: "boolean",
       description:
-        "Only when auto-merge could not be armed: from the ready-to-merge checkpoint, merge, clean up, release, --next. Run it in the session that holds the owner's approval (the main session, not a subagent)",
+        "Outside GitHub mode: from the ready-to-merge checkpoint, merge, clean up, release, --next. Run it in the session that holds the owner's approval (the main session, not a subagent)",
     },
     through: {
       type: "boolean",
       description:
-        "Run every step in one go and merge here, with no auto-merge (the CI wait, no checkpoint)",
+        "Outside GitHub mode: run every step in one go and merge here (the CI wait, no checkpoint)",
     },
     next: { type: "string", description: "Cut this <type>/<slug> branch after the merge" },
     what: {
@@ -26,7 +33,8 @@ export default define({
     },
     "skip-version": {
       type: "boolean",
-      description: "Skip the version step (it versions what the changesets compute by default)",
+      description:
+        "Outside GitHub mode: skip the version step (in GitHub mode CI versions on main, always)",
     },
     // The old spelling, kept working. Hidden: gunshi reads a `no-` key as the negation of
     // `version` (its own --version flag) and would print that flag's help on this line.
@@ -43,6 +51,10 @@ export default define({
       if (values.merge && values.through) throw usage("give --merge or --through, not both");
       const mode: CeremonyMode = values.merge ? "merge" : values.through ? "through" : "checkpoint";
       const say = values.json ? undefined : (l: string) => console.error(l);
+      if (githubMode(root) && (values.merge || values.through))
+        say?.(
+          "note: GitHub mode: the ceremony lands the PR itself; --merge and --through do nothing",
+        );
       let r;
       try {
         r = ceremony(root, {
@@ -68,18 +80,18 @@ export function printProgress(
   mode: CeremonyMode = "checkpoint",
   r?: CeremonyResult,
 ): void {
-  const record = readRecord(root);
-  const lines = r?.merged
-    ? progressLines(STEPS, mode, r.path)
-    : progressLines(record?.done ?? [], mode, record?.merge, record?.why);
-  for (const line of lines) console.error(line);
+  const github = githubMode(root);
+  const done = r?.merged ? [...(github ? GITHUB_STEPS : STEPS)] : (readRecord(root)?.done ?? []);
+  for (const line of progressLines(done, mode, github, readLandRecord(root)?.done))
+    console.error(line);
 }
 
-/** The last line, on stdout: merged, armed, or at the checkpoint. */
+/** The last line, on stdout: landed, merged, or at the checkpoint. */
 export function outcome(r: CeremonyResult): string {
+  const next = r.next ? `; now on ${r.next}` : "; on an up-to-date main";
+  if (r.landed)
+    return `done: ${r.branch} landed as PR #${r.pr}${r.landed.versionPr ? `, version PR #${r.landed.versionPr} merged and published` : ", nothing to version"}${next}`;
   if (r.merged)
     return `done: ${r.branch} merged as PR #${r.pr}${r.next ? `; now on ${r.next}` : ""}`;
-  if (r.armed)
-    return `armed: GitHub merges PR #${r.pr} when the checks pass; nobody merges by hand. Then: yarn vibes-flow finish (pull main, clean up, release), or yarn vibes-flow branch for the next work`;
   return `ready to merge: PR #${r.pr} is green. Next, in the session that holds the owner's approval: yarn vibes-flow ceremony --merge`;
 }

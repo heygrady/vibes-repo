@@ -1,11 +1,11 @@
 import { define } from "gunshi";
 import { RefusalError } from "../errors.ts";
-import { armedRecord } from "../features/ceremony/auto-merge.ts";
-import { ceremony } from "../features/ceremony/ceremony.ts";
 import { readRecord } from "../features/ceremony/resume.ts";
 import { finish } from "../features/finish/finish.ts";
+import { landPr } from "../features/land/land-pr.ts";
+import { githubMode } from "../features/land/mode.ts";
 import { currentBranch } from "../git.ts";
-import { outcome, printProgress } from "./ceremony.ts";
+import { landOutcome } from "./land.ts";
 import { run } from "./run.ts";
 
 export default define({
@@ -15,26 +15,20 @@ export default define({
   run: ({ values }) =>
     run((root) => {
       const say = values.json ? undefined : (l: string) => console.error(l);
-      // Armed: GitHub merges on green; finish carries the ceremony on once it has (pull, clean up,
-      // release, --next), and refuses (`armed`) until then.
-      if (armedRecord(root)) {
-        let r;
-        try {
-          r = ceremony(root, { requireMerged: true, say });
-        } catch (error) {
-          if (!values.json) printProgress(root);
-          throw error;
-        }
-        if (values.json) return console.log(JSON.stringify(r));
-        printProgress(root, "checkpoint", r);
-        return console.log(outcome(r));
-      }
       const record = readRecord(root);
+      const github = githubMode(root);
       if (record && record.branch === currentBranch(root))
         throw new RefusalError(
           ["ceremony-state"],
-          `a ceremony is open for ${record.branch}: merge with \`vibes-flow ceremony --merge\`, which also runs the release steps and --next`,
+          github
+            ? `a ceremony is open for ${record.branch}: rerun \`vibes-flow ceremony\`, which lands it and runs --next`
+            : `a ceremony is open for ${record.branch}: merge with \`vibes-flow ceremony --merge\`, which also runs the release steps and --next`,
         );
+      // GitHub mode: finishing a PR is landing it (the version PR CI opens included).
+      if (github) {
+        const r = landPr(root, { say });
+        return console.log(values.json ? JSON.stringify(r) : landOutcome(r));
+      }
       const r = finish(root, { say });
       if (values.json) console.log(JSON.stringify(r));
       else

@@ -17,31 +17,28 @@ export interface CeremonyRecord {
   readonly pinned: readonly PinnedLink[];
   readonly pr?: number;
   readonly mergeCommit?: string;
-  /**
-   * How the PR merges, decided after the `pr` step: `auto` (GitHub auto-merge is armed: GitHub
-   * merges on green) or `manual` (the CI wait and the `--merge` checkpoint), with `why` it fell back.
-   */
-  readonly merge?: "auto" | "manual";
-  readonly why?: string;
   readonly next?: { readonly name: string; readonly what: string };
 }
 
-/** The record's file per checkout: its git dir does not move, so ask git once, not per read. */
+/** Each record file per checkout: its git dir does not move, so ask git once, not per read. */
 const recordPaths = new Map<string, string>();
 
-/** Inside the git dir: never committed, never dirty, shared by every worktree-less agent. */
-function recordPath(root: string): string {
-  let path = recordPaths.get(root);
+/**
+ * A flow record's file, inside the git dir: never committed, never dirty, shared by every
+ * worktree-less agent. The ceremony's is `vibes-flow-ceremony.json`, the landing's
+ * `vibes-flow-land.json`.
+ */
+export function gitDirFile(root: string, name: string): string {
+  const key = `${root}\0${name}`;
+  let path = recordPaths.get(key);
   if (path === undefined) {
-    path = resolve(
-      root,
-      tryGit(root, ["rev-parse", "--git-path", "vibes-flow-ceremony.json"]) ??
-        ".git/vibes-flow-ceremony.json",
-    );
-    recordPaths.set(root, path);
+    path = resolve(root, tryGit(root, ["rev-parse", "--git-path", name]) ?? `.git/${name}`);
+    recordPaths.set(key, path);
   }
   return path;
 }
+
+const recordPath = (root: string): string => gitDirFile(root, "vibes-flow-ceremony.json");
 
 export function readRecord(root: string): CeremonyRecord | undefined {
   const file = recordPath(root);

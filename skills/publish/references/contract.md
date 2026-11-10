@@ -62,7 +62,8 @@ Two shadow domains the hosts show, each to settle when an app first deploys:
 
 A release always comes back to `main`, and almost always with a hiccup the first time. **`main`
 is never left undefined**: the manifests on `main` say what the versions are, and every release
-step catches up to them. `vibes-publish release` tags only versions without a tag, and
+step catches up to them. `vibes-publish release` and `vibes-publish ci` tag only versions
+without a tag (`ci` pushes them only after publishing), and
 `release:destinations` runs with `--tolerate-republish`. A failed release is a release that has
 not finished.
 
@@ -83,12 +84,12 @@ not finished.
 **Before a big release** (the first one, or many packages at once), from the branch:
 `yarn vibes-publish version --dry-run` (what will bump), `yarn build`, and
 `yarn workspaces foreach -A --no-private npm publish --dry-run` (what each package would
-upload). Merge the version PR when a human is around to watch the run.
+upload). In GitHub mode `vibes-flow land` merges the version PR and watches the release run; a
+red run hands back with its URL (step 1 above).
 
 **The version PR's own CI.** GitHub does not start workflows for a PR opened with the
-workflow's `GITHUB_TOKEN`, so the changesets action's "version packages" PR shows no checks.
-That is fine: it only changes versions and changelogs, and `main` already passed CI. It merges
-with the plain merge button, which is why a repo with a version PR has **no required
-status checks** on `main` (gh-repo skill, Settings by mode; a repo that versions in-branch
-requires its CI check instead). Never add a token or a bypass step to work around a required
-check: drop the check.
+workflow's `GITHUB_TOKEN`, so the version PR (`vibes-publish ci`'s, or the changesets action's
+"version packages") shows no checks. That is fine: it only changes versions and changelogs, and
+`main` already passed CI. The owner's `gh` merges it (`vibes-flow land`), which is why a repo
+with a version PR has **no required status checks** on `main` (gh-repo skill, Settings by
+mode). Never add a token or a bypass step to work around a required check: drop the check.

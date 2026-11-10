@@ -109,7 +109,7 @@ describe("the command line", () => {
     expect(commit).toMatch(/--push\s+With --apply: push/);
     expect(commit).toMatch(/--no-push\s+Negatable of --push/);
     const ceremony = (await run("ceremony", "--help")).out;
-    expect(ceremony).toMatch(/--skip-version\s+Skip the version step/);
+    expect(ceremony).toMatch(/--skip-version\s+Outside GitHub mode: skip the version step/);
     expect(ceremony).not.toContain("--no-version");
   });
 

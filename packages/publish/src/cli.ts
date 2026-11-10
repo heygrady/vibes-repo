@@ -22,6 +22,11 @@ const commands = {
     name: "release",
     description: "The release stages: local, github (with an upstream), web host (CI deploys)",
   }),
+  ci: lazy(async () => (await import("./commands/ci.ts")).default, {
+    name: "ci",
+    description:
+      "The release workflow's step on main (GitHub mode): tag and publish what a merged version PR brought, then open, update or close the version PR",
+  }),
 };
 
 const entry = define({

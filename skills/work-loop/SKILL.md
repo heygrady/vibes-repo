@@ -50,9 +50,9 @@ delegate cannot see in the files (a re-ingest you ran, a count): low-effort dele
 brief says; use low effort for both. Board upkeep goes before the commit pass, so the notes land in
 the commits. Trust the delegate: its commits are good as they are, so don't re-check or rewrite
 them; read its report for anything red or open. Small notes you can write. Ask a delegate for
-results as data files (TSV, JSON): harnesses may refuse a subagent writing a `.md`. **Nobody merges
-by hand**: a delegate runs `vibes-flow ceremony`, which arms auto-merge; GitHub merges on green. On
-its fallback the main session runs `--merge` (a delegate cannot inherit the owner's approval).
+results as data files (TSV, JSON): harnesses may refuse a subagent writing a `.md`. **Nobody
+merges by hand**: in GitHub mode a delegate runs `vibes-flow ceremony`, which lands the PR in code
+(`land`). Outside it the main session runs `--merge` (a delegate cannot inherit the approval).
 
 ## 1. Ticket and log
 
@@ -100,8 +100,8 @@ job, and noted in the log. Your track and ticket are your branch.
   managers, process groups, `atexit`): [references/processes.md](references/processes.md).
 - **Worktree** only for the exceptional change that cannot land in small green passes: `git
   worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in step 6.
-- **GitHub mode** (PR, CI, merge on green; opt-in: `vibes.json` `publish.prs` and a line in
-  `AGENTS.md`) replaces the local merge and backup of the finish; nothing else changes:
+- **GitHub mode** (PR, CI, merge on green, CI versions on `main`; opt-in: `vibes.json`
+  `publish.prs` and a line in `AGENTS.md`) replaces the local merge and backup of the finish:
   [references/github-mode.md](references/github-mode.md). Where `vibes-flow` is linked, it
   carries the branch steps (`status`, `branch <type>/<slug> "<what>"`, `hold`/`unhold`); the
   hand steps are the fallback.
@@ -172,8 +172,8 @@ and carry on with the recommended path.
    commit pass first.
 7. **Publish, when the owner says something is ready to release** (a model, a corpus version, a
    package another repo pins): the `publish` skill, after the commit pass; in GitHub mode with
-   `vibes-flow`, `yarn vibes-flow ceremony` (GitHub merges on green; then `vibes-flow finish`). Most finishes
-   skip this: versions iterate only here and at a release ceremony (`publish` skill, When).
+   `vibes-flow`, `yarn vibes-flow ceremony` (it lands the PR; CI on `main` versions and publishes
+   through a version PR). Outside GitHub mode most finishes skip this (`publish` skill, When).
 8. **Backup** (opt-in). `git push --follow-tags` only if the repo's `AGENTS.md` says it backs up
    to a remote. Links to other repos may ride on a hot branch; a repo with collaborators or
    GitHub workflows keeps them off `main` (`cross-repo` skill).

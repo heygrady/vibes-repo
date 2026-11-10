@@ -91,6 +91,8 @@ export interface GhStub {
   readonly watchExit?: string;
   /** `gh pr merge` merges this branch (default: its argument) into main on this bare remote. */
   readonly merge?: { readonly bare: string; readonly branch?: string };
+  /** What `gh pr list` prints (default nothing: no PR open). */
+  readonly prList?: string;
 }
 
 const GH_BIN = join(import.meta.dirname, "bin");
@@ -107,6 +109,7 @@ export function stubGh(more: GhStub = {}): {
   writeFileSync(join(dir, "gh.log"), "");
   if (more.run) writeFileSync(join(dir, "run"), more.run);
   if (more.watchExit) writeFileSync(join(dir, "watch-exit"), more.watchExit);
+  if (more.prList) writeFileSync(join(dir, "pr-list"), more.prList);
   if (more.merge) {
     writeFileSync(join(dir, "merge-bare"), more.merge.bare);
     if (more.merge.branch) writeFileSync(join(dir, "merge-branch"), more.merge.branch);

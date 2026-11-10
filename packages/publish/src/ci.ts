@@ -1,0 +1,178 @@
+import { spawnSync } from "node:child_process";
+import { brandSteps } from "./brand-release.ts";
+import { type CiPlan, decideCi, VERSION_BRANCH, VERSION_TITLE, versionPrBody } from "./ci-facts.ts";
+import { git } from "./git.ts";
+import { MAIN, releaseFacts } from "./release-facts.ts";
+import { untaggedVersions } from "./tags.ts";
+import { applyVersions, describePlan, planVersions } from "./version.ts";
+
+export interface CiOptions {
+  /** The environment (`GITHUB_EVENT_NAME`, `GH_TOKEN`, PATH for `gh`); default `process.env`. */
+  readonly vars?: Readonly<Record<string, string | undefined>>;
+  /** Each line as it happens; the lines are also returned. */
+  readonly say?: (line: string) => void;
+  /** Say what it would do and touch nothing. */
+  readonly dryRun?: boolean;
+  /** Let `yarn` write to the terminal; default captured. */
+  readonly stream?: boolean;
+}
+
+type Vars = Readonly<Record<string, string | undefined>>;
+
+function exec(root: string, vars: Vars, bin: string, args: string[], live = false): string {
+  const done = spawnSync(bin, args, {
+    cwd: root,
+    env: { ...vars },
+    encoding: "utf8",
+    stdio: live ? "inherit" : "pipe",
+  });
+  if (done.error) throw new Error(`${bin} ${args[0]}: ${done.error.message}`);
+  if (done.status !== 0) {
+    const why = (done.stderr || done.stdout || "").trim();
+    throw new Error(`${bin} ${args.join(" ")} failed${why ? `: ${why}` : ""}`);
+  }
+  return (done.stdout ?? "").trim();
+}
+
+/** The open version PR's number, from `gh pr list --head <VERSION_BRANCH>`. */
+function openVersionPr(root: string, vars: Vars): number | undefined {
+  const out = exec(root, vars, "gh", [
+    "pr",
+    "list",
+    "--head",
+    VERSION_BRANCH,
+    "--state",
+    "open",
+    "--json",
+    "number",
+    "--jq",
+    ".[0].number",
+  ]);
+  const n = Number(out);
+  return out && Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
+const gate = (name: string, g: { run: boolean; reason?: string }, what: string) =>
+  g.run ? `${name}: run (${what})` : `${name}: no-op: ${g.reason}`;
+
+/**
+ * The release workflow's step on `main` (`vibes-publish ci`, GitHub mode), decided by
+ * `decideCi`: tag the versions a merged version PR brought (on the commits that set them),
+ * publish (`yarn build`, `release:destinations`), push the tags, the brands' github steps; then
+ * open, update or close the one version PR. Every step says `run (...)` or `no-op: <reason>`.
+ * The tags are pushed by the workflow's token, which starts no workflow, so publishing happens
+ * here, in the same job.
+ */
+export function ci(root: string, o: CiOptions = {}): string[] {
+  const lines: string[] = [];
+  const say = (line: string) => {
+    lines.push(line);
+    o.say?.(line);
+  };
+  const vars = o.vars ?? process.env;
+  const facts = releaseFacts(root, undefined, vars);
+  const branch = facts.branch === "HEAD" ? (vars.GITHUB_REF_NAME ?? "HEAD") : facts.branch;
+  const untagged = untaggedVersions(root);
+  const versions = planVersions(root);
+  const steps = brandSteps(root);
+  const decided: CiPlan = decideCi({
+    branch,
+    github: facts.github,
+    registry: facts.registry,
+    untagged: untagged.map((u) => u.tag),
+    pending: versions.map(describePlan),
+    versionPr: facts.github.run ? openVersionPr(root, vars) : undefined,
+    dispatch: vars.GITHUB_EVENT_NAME === "workflow_dispatch",
+  });
+  const tags = untagged.map((u) => u.tag).join(", ");
+  if (o.dryRun) {
+    say(gate("tag", decided.tag, tags));
+    say(gate("publish", decided.publish, "yarn build, release:destinations"));
+    say(`version PR: ${describeAction(decided)}`);
+    return lines;
+  }
+
+  if (decided.tag.run) {
+    for (const u of untagged) git(root, ["tag", "-a", u.tag, "-m", u.tag, u.at]);
+    say(`tag: run (${untagged.map((u) => `${u.tag} at ${u.at.slice(0, 7)}`).join(", ")})`);
+  } else say(gate("tag", decided.tag, ""));
+  if (decided.publish.run) {
+    if (facts.build.run) exec(root, vars, "yarn", ["build"], o.stream);
+    exec(root, vars, "yarn", ["release:destinations"], o.stream);
+    say(`publish: run (${facts.build.run ? "yarn build, " : ""}release:destinations)`);
+  } else say(gate("publish", decided.publish, ""));
+  if (decided.tag.run) {
+    git(root, ["push", "-q", facts.remote, ...untagged.map((u) => `refs/tags/${u.tag}`)]);
+    say(`push tags: run (${tags} to ${facts.remote})`);
+    steps("github", say);
+  } else say("push tags: no-op: nothing was tagged");
+
+  versionPr(root, vars, facts.remote, decided, versions, say);
+  return lines;
+}
+
+function describeAction(p: CiPlan): string {
+  const a = p.versionPr;
+  if (a.action === "none") return `no-op: ${a.reason}`;
+  if (a.action === "open") return "run (open it)";
+  if (a.action === "update") return `run (update #${a.pr})`;
+  return `run (close #${a.pr}: no changesets pending)`;
+}
+
+/** Rewrite the version branch from `main`, force-push it, then open or edit its PR (or close it). */
+function versionPr(
+  root: string,
+  vars: Vars,
+  remote: string,
+  decided: CiPlan,
+  plan: ReturnType<typeof planVersions>,
+  say: (line: string) => void,
+): void {
+  const a = decided.versionPr;
+  if (a.action === "none") return say(`version PR: no-op: ${a.reason}`);
+  if (a.action === "close") {
+    exec(root, vars, "gh", [
+      "pr",
+      "close",
+      String(a.pr),
+      "--delete-branch",
+      "--comment",
+      "Nothing is pending on main any more; closed by vibes-publish ci.",
+    ]);
+    return say(`version PR: run (closed #${a.pr}: no changesets pending)`);
+  }
+  git(root, ["switch", "-q", "-C", VERSION_BRANCH]);
+  try {
+    const made = applyVersions(root, plan, { tag: false });
+    git(root, ["push", "-q", "-f", remote, `${VERSION_BRANCH}:${VERSION_BRANCH}`]);
+    const body = versionPrBody(plan.map(describePlan));
+    if (a.action === "update") {
+      exec(root, vars, "gh", [
+        "pr",
+        "edit",
+        String(a.pr),
+        "--title",
+        VERSION_TITLE,
+        "--body",
+        body,
+      ]);
+      say(`version PR: run (updated #${a.pr}: ${made.length} version commit(s))`);
+    } else {
+      const url = exec(root, vars, "gh", [
+        "pr",
+        "create",
+        "--base",
+        MAIN,
+        "--head",
+        VERSION_BRANCH,
+        "--title",
+        VERSION_TITLE,
+        "--body",
+        body,
+      ]);
+      say(`version PR: run (opened ${url}: ${made.length} version commit(s))`);
+    }
+  } finally {
+    git(root, ["switch", "-q", MAIN]);
+  }
+}

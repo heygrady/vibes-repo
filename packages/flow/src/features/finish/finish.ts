@@ -21,10 +21,11 @@ export interface FinishOptions {
 }
 
 /**
- * The scripted tail of a ceremony: gate, merge, resync, delete the branch (verified), done line.
- * The gate is `status`'s blockers (a green PR, no hold, no hot link, a clean pushed tree), so a
- * refusal here is exactly what `status` already showed. The merge is `--merge` and nothing else.
- * A PR GitHub already merged (auto-merge) is not merged again: finish only lands it locally.
+ * The scripted tail of a ceremony outside GitHub mode: gate, merge, resync, delete the branch
+ * (verified), done line. The gate is `status`'s blockers (a green PR, no hold, no hot link, a
+ * clean pushed tree), so a refusal here is exactly what `status` already showed. The merge is
+ * `--merge` and nothing else. A PR already merged (on GitHub, by hand) is not merged again:
+ * finish only lands it locally (`land.ts`).
  */
 export function finish(root: string, options: FinishOptions = {}): FinishResult {
   const say = options.say ?? (() => {});

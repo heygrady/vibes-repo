@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { type BrandSteps, brandSteps } from "./brand-release.ts";
 import { git, tryGit } from "./git.ts";
-import { deleteMergedBranch, mergePullRequest } from "./merge.ts";
 import { linksToOtherRepos } from "./links-guard.ts";
 import { MAIN, type ReleaseFacts, releaseFacts } from "./release-facts.ts";
 import { pushedWithPr, tagsWorkflow, tagUntagged } from "./tags.ts";
@@ -82,7 +81,7 @@ function localStage(root: string, f: ReleaseFacts, o: Run, say: Say) {
     merged = f.branch;
     say(`  branch: run (merged ${f.branch} into ${MAIN})`);
   }
-  if (f.viaPr) say("  tags: no-op: tagged on main after the PR merges (github)");
+  if (f.viaPr) say("  tags: no-op: CI tags on main when the version PR merges (github)");
   else {
     const tagged = tagUntagged(root);
     say(
@@ -112,7 +111,11 @@ function waitForRuns(root: string, f: ReleaseFacts, o: ReleaseOptions, sha: stri
   say(`  ci: run (watched ${ids.length} run(s), green)`);
 }
 
-/** The GitHub stage from a branch in a PR repo: push, PR, CI, merge, resync, finish. */
+/**
+ * The GitHub stage from a branch in a PR repo: push, open or reuse the PR, and stop. It does not
+ * merge: `vibes-flow land` waits for the PR's CI and merges it, CI on `main` opens the version PR,
+ * and when that merges CI tags and publishes (`ci.ts`).
+ */
 function prPath(root: string, f: ReleaseFacts, o: Run, say: Say): void {
   git(root, ["push", "-q", "-u", f.remote, f.branch]);
   say(`  push: run (${f.branch} to ${f.remote})`);
@@ -123,29 +126,17 @@ function prPath(root: string, f: ReleaseFacts, o: Run, say: Say): void {
     const url = exec(root, o, "gh", ["pr", "create", "--fill", "--head", f.branch]);
     say(`  pr: run (opened ${url})`);
   }
-  if (f.workflows) {
-    // Right after a push GitHub has not registered the checks yet ("no checks reported").
-    for (let i = 0; i < (o.polls ?? 12); i++) {
-      const seen = spawn(root, o, "gh", ["pr", "checks", f.branch], false);
-      if (!/no checks reported/.test(`${seen.stdout}${seen.stderr}`)) break;
-      sleep(o.pollSeconds ?? 5);
-    }
-    exec(root, o, "gh", ["pr", "checks", f.branch, "--watch", "--interval", "15"], true);
-    say("  ci: run (checks green)");
-  } else say("  ci: no-op: no .github/workflows");
-  mergePullRequest(root, f.branch, { vars: o.vars, remote: f.remote });
-  say("  merge: run (merge commit)");
-  say(`  resync: run (${MAIN} pulled from ${f.remote})`);
-  deleteMergedBranch(root, f.branch, { vars: o.vars, remote: f.remote });
-  say(`  finish: run (deleted ${f.branch})`);
-  releaseMerged(root, f, o, say);
+  say(
+    "  merge: no-op: `vibes-flow land` merges it on green; CI on main versions, tags and publishes",
+  );
   o.steps("github", say);
 }
 
 /**
- * After the merge, on main: the version commits that rode in the PR (`vibes-publish version` on
- * the branch, before the ceremony's push) get their tags, the tags are pushed, and the registry
- * step runs unless CI publishes pushed tags. Nothing to tag means every step is a no-op.
+ * After a merge outside GitHub mode, on main: the version commits that rode in the PR
+ * (`vibes-publish version` on the branch, before the ceremony's push) get their tags, the tags
+ * are pushed, and the registry step runs unless CI publishes pushed tags. Nothing to tag means
+ * every step is a no-op.
  */
 function releaseMerged(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Say): void {
   const tagged = tagUntagged(root);
@@ -192,7 +183,8 @@ function releaseMerged(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Sa
 }
 
 /**
- * The tail of a PR ceremony, run on `main` after `vibes-flow finish` merged the PR: tag the
+ * The tail of a PR ceremony outside GitHub mode (versioned on the branch), run on `main` after
+ * `vibes-flow finish` merged the PR: tag the
  * version commits that rode in, push those tags and run the registry step (or leave it to a tags
  * workflow). Pushes no branch. With no upstream every step is a no-op, said as such.
  */

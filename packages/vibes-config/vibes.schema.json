@@ -123,11 +123,7 @@
           }
         },
         "prs": {
-          "description": "The repo merges through PRs (work-loop GitHub mode): from a branch, the GitHub stage pushes it, opens or reuses its PR, waits for CI, merges, resyncs main and finishes the branch. Default false.",
-          "type": "boolean"
-        },
-        "autoMerge": {
-          "description": "GitHub mode: the release ceremony (vibes-flow) arms GitHub auto-merge on its PR, so GitHub merges on green and nobody merges by hand. Default true; false keeps the local CI wait and the --merge checkpoint.",
+          "description": "The repo merges through PRs (work-loop GitHub mode): CI on main versions into a version PR and publishes when it merges; from a branch the GitHub stage pushes it and opens or reuses its PR, and vibes-flow land merges it, merges the version PR and finishes the branch. Default false.",
           "type": "boolean"
         }
       }

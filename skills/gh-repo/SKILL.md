@@ -29,8 +29,9 @@ devDependency, `yarn pkg-doctor gh ...` runs the same command after a `moved:` l
 new, with no alias; it writes the machine's files, so run it from any repo that has repo-doctor
 (vibes-repo does).
 
-It checks gh auth and scopes, the registry token, merge settings, auto-merge and delete-on-merge,
-the `main` rulesets (the CI check required, by Settings by mode), Actions permissions, every secret the
+It checks gh auth and scopes, the registry token, merge settings and delete-on-merge, the `main`
+rulesets (no required check where a version PR comes, by Settings by mode), Actions permissions
+(Actions may create PRs, in GitHub mode), every secret the
 workflows and `dependabot.yml` read, collaborators and packages, and this machine's rc files
 (`home secrets`: no token held literally; `registry config`: the two files agree); exit 1 when
 anything is off. The raw commands below are the fallback, and what each row runs. `R=heygrady/<repo>`.
@@ -93,9 +94,10 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 - **A repo that both installs another repo's packages and publishes its own** sets the secret
   for the job and overrides `YARN_NPM_AUTH_TOKEN` with `GITHUB_TOKEN` on the publish step
   (e.g. stock-vibes' `release.yml`).
-- **Publishing a hot-branch repo's packages** (e.g. vibes-repo): `.github/workflows/publish.yml` on
-  pushed `<folder>@<version>` tags or `gh workflow run publish.yml`, with `GITHUB_TOKEN`. The
-  owner's Mac token stays read-only.
+- **Publishing a GitHub-mode repo's packages** (e.g. vibes-repo): `.github/workflows/release.yml`
+  on every push to `main` (`vibes-publish ci`: the version PR, then tags and publish when it
+  merges) or `gh workflow run release.yml`, with `GITHUB_TOKEN`. The owner's Mac token stays
+  read-only.
 - **A collaborator installing it:** access to the owner repo, and their own classic
   `read:packages` token (the keychain section below). On a **user-owned repo there is no Read
   role**: `PUT .../collaborators/<login> -f permission=pull` is refused ("Cannot assign ...
@@ -108,10 +110,10 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 
 | Setting | GitHub mode | Backup only |
 | --- | --- | --- |
-| Merge methods | merge commits only; delete branch on merge; allow auto-merge (the release ceremony arms it and GitHub merges on green, unless `vibes.json` `publish.autoMerge` is false) | defaults are fine |
+| Merge methods | merge commits only; delete branch on merge. No auto-merge: `vibes-flow land` merges with the owner's `gh` once CI is green | defaults are fine |
 | `main` ruleset | **"main by PR only" in every repo, standard** (`repo-doctor gh protect --apply`): target the default branch (`~DEFAULT_BRANCH`), no deletion, no force push, a PR with 0 approvals, **no bypass actors**. Never bypass it, never `--admin` | same: backup-only repos on GitHub get it too |
-| Required check | **the CI check is required** where the repo versions in-branch (`gh protect` reads the job names of the workflows that run on `pull_request`): auto-merge merges once the required checks pass, and with none it would merge a clean PR before CI ran. A repo whose version PR comes from the changesets action requires none: that PR's CI never runs, so a required check would block it | none |
-| Actions | default token `read`; allow Actions to create PRs (the changesets action opens one) | only if the repo has workflows |
+| Required check | **none**: CI opens the version PR with `GITHUB_TOKEN`, so that PR's checks never run and a required one would block it for good (owner, 2026-11-07: "a guard protecting nothing and blocking the only sane pathway"; again 2026-11-09). `vibes-flow land` waits for the feature PR's CI before it merges, and the ruleset still needs the PR | none |
+| Actions | default token `read`; allow Actions to create PRs (CI opens the version PR) | only if the repo has workflows |
 | Secrets | only what CI needs, named for their use | none |
 
 ## Debugging a CI run

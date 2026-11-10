@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { release, releaseFacts } from "../src/index.ts";
+import { release, releaseAfterMerge, releaseFacts } from "../src/index.ts";
 import { commit, NODE_MANIFEST, remoteRepo, sh, stubGh, tempRepo, write } from "./fixtures.ts";
 
 function vibes(root: string, publish: object, extra: object = {}): void {
@@ -144,7 +144,7 @@ describe("the github stage", () => {
     expect(gh.calls()).toEqual([]);
   });
 
-  it("from a branch in a PR repo: push, PR, CI, merge, resync main, finish the branch", () => {
+  it("from a branch in a PR repo: push and PR, then stop; it never merges", () => {
     const { root, bare } = remoteRepo();
     write(root, ".github/workflows/ci.yml", "on: pull_request\n");
     vibes(root, { strategy: "tags", prs: true });
@@ -157,21 +157,16 @@ describe("the github stage", () => {
       "  committed: run (clean tree)",
       "  build: no-op: no root build script",
       "  branch: no-op: feat/b goes through its PR (github)",
-      "  tags: no-op: tagged on main after the PR merges (github)",
+      "  tags: no-op: CI tags on main when the version PR merges (github)",
       "github: run (upstream origin)",
       "  push: run (feat/b to origin)",
       "  pr: run (opened https://github.com/demo/demo/pull/1)",
-      "  ci: run (checks green)",
-      "  merge: run (merge commit)",
-      "  resync: run (main pulled from origin)",
-      "  finish: run (deleted feat/b)",
-      "  tags: no-op: no version commit came with the PR",
-      "  registry: no-op: nothing was tagged",
+      "  merge: no-op: `vibes-flow land` merges it on green; CI on main versions, tags and publishes",
       "web host: no-op: no app deployment target (vibes.json apps)",
     ]);
-    expect(sh(root, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
-    expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "main"));
-    expect(sh(root, "log", "-1", "--format=%s", "HEAD^2")).toBe("feat(web): b");
+    expect(gh.calls().some((c) => c.startsWith("pr merge"))).toBe(false);
+    expect(sh(root, "rev-parse", "--abbrev-ref", "HEAD")).toBe("feat/b");
+    expect(sh(bare, "rev-parse", "feat/b")).toBe(sh(root, "rev-parse", "HEAD"));
   });
 
   it("refuses a PR branch that holds a link to another repo", () => {
@@ -191,38 +186,38 @@ describe("the github stage", () => {
     expect(() => release(root, { ...quiet, vars: gh.vars })).toThrow(/pin first.*x -> portal:/s);
   });
 
-  it("after the merge, pushes the version tags that rode in the PR", () => {
+  it("after a merge outside GitHub mode, pushes the version tags that rode in the PR", () => {
     const { root, bare } = remoteRepo();
-    write(root, ".github/workflows/ci.yml", "on: pull_request\n");
-    vibes(root, { strategy: "tags", prs: true });
+    vibes(root, { strategy: "tags" });
     sh(root, "push", "-q", "origin", "main");
     sh(root, "switch", "-q", "-c", "feat/d");
     commit(root, "packages/web/d.ts", "d", "chore(version): web@0.1.0");
     sh(root, "tag", "-a", "web@0.1.0", "-m", "web@0.1.0");
-    const gh = stubGh({ merge: { bare } });
-    const lines = release(root, { ...quiet, vars: gh.vars });
+    sh(root, "switch", "-q", "main");
+    sh(root, "merge", "-q", "--no-ff", "-m", "Merge feat/d", "feat/d");
+    const lines = releaseAfterMerge(root, { ...quiet, vars: stubGh().vars });
     expect(lines).toContain("  tags: run (web@0.1.0)");
     expect(lines).toContain("  push tags: run (1 to origin)");
     expect(sh(bare, "tag", "--list")).toBe("web@0.1.0");
   });
 
   it("reports tags pushed before the PR as such, not as nothing to tag", () => {
-    const { root, bare } = remoteRepo();
-    write(root, ".github/workflows/ci.yml", "on: pull_request\n");
+    const { root } = remoteRepo();
     write(root, ".github/workflows/publish.yml", "on:\n  push:\n    tags: ['*@*']\n");
     write(
       root,
       "package.json",
       JSON.stringify({ name: "demo", scripts: { "release:destinations": "true" } }),
     );
-    vibes(root, { strategy: "registry", prs: true });
+    vibes(root, { strategy: "registry" });
     sh(root, "push", "-q", "origin", "main");
     sh(root, "switch", "-q", "-c", "feat/e");
     commit(root, "packages/web/e.ts", "e", "chore(version): web@0.1.0");
     sh(root, "tag", "-a", "web@0.1.0", "-m", "web@0.1.0");
     sh(root, "push", "-q", "origin", "feat/e", "--follow-tags");
-    const gh = stubGh({ merge: { bare } });
-    const lines = release(root, { ...quiet, vars: gh.vars });
+    sh(root, "switch", "-q", "main");
+    sh(root, "merge", "-q", "--no-ff", "-m", "Merge feat/e", "feat/e");
+    const lines = releaseAfterMerge(root, { ...quiet, vars: stubGh().vars });
     expect(lines).toContain("  tags: no-op: already pushed before the PR (web@0.1.0)");
     expect(lines).toContain("  registry: no-op: CI publishes on the tag push");
     expect(lines.join("\n")).not.toContain("no version commit came with the PR");
