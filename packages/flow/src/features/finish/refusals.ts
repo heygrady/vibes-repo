@@ -15,6 +15,7 @@ export type RefusalId =
   | "on-main"
   | "no-pr"
   | "not-mergeable"
+  | "draft"
   | "red-ci"
   | "pending-ci"
   | "hold"
@@ -47,6 +48,11 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     id: "not-mergeable",
     message: "GitHub says the PR cannot merge cleanly (conflicts with main)",
     fix: "merge origin/main into the branch, resolve, commit and push; never force-push",
+  },
+  draft: {
+    id: "draft",
+    message: "the PR is a draft; drafts never merge",
+    fix: "when it is meant to land, mark it ready (gh pr ready <n>), then rerun",
   },
   "red-ci": {
     id: "red-ci",
@@ -105,7 +111,8 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   },
   "workflow-failed": {
     id: "workflow-failed",
-    message: "a workflow run on main failed (the release, the publish, or main's CI)",
+    message:
+      "the release workflow's run on main failed (it opens the version PR, tags and publishes)",
     fix: "read it (gh run view <id> --log-failed); a flake: gh run rerun <id> --failed, then rerun vibes-flow land; a real fault: fix it in a new PR",
   },
   "ceremony-state": {

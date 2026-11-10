@@ -24,6 +24,8 @@ export interface PrFacts {
   readonly head?: string;
   /** The merge commit of a merged PR. */
   readonly mergeCommit?: string;
+  /** A draft PR: it never merges (refusal `draft`). */
+  readonly draft?: boolean;
   /** Why gh could not answer (not installed, not signed in); the state is then `none`. */
   readonly error?: string;
 }
@@ -45,6 +47,7 @@ interface GhPr {
   readonly url?: string;
   readonly headRefOid?: string;
   readonly mergeCommit?: { readonly oid?: string } | null;
+  readonly isDraft?: boolean;
 }
 
 const BAD = new Set([
@@ -85,6 +88,7 @@ export function prFromGh(pr: GhPr): PrFacts {
     ...(failing.length > 0 ? { failing } : {}),
     ...(pr.mergeCommit?.oid ? { mergeCommit: pr.mergeCommit.oid } : {}),
     ...(pr.headRefOid ? { head: pr.headRefOid } : {}),
+    ...(pr.isDraft ? { draft: true } : {}),
   };
   const state = pr.state.toUpperCase();
   if (state === "MERGED") return { ...base, state: "merged" };
@@ -108,7 +112,7 @@ export function readPr(
       "view",
       branch,
       "--json",
-      "state,mergeable,statusCheckRollup,number,url,headRefOid,mergeCommit",
+      "state,mergeable,statusCheckRollup,number,url,headRefOid,mergeCommit,isDraft",
     ],
     { cwd: root, encoding: "utf8", env },
   );

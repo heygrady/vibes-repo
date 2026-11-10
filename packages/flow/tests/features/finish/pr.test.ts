@@ -42,7 +42,7 @@ describe("the PR state machine", () => {
     const none = stubGh(undefined);
     expect(readPr(root, "feat/x", none.env)).toEqual({ state: "none" });
     expect(none.calls()).toEqual([
-      "pr view feat/x --json state,mergeable,statusCheckRollup,number,url,headRefOid,mergeCommit",
+      "pr view feat/x --json state,mergeable,statusCheckRollup,number,url,headRefOid,mergeCommit,isDraft",
     ]);
     const open = stubGh({
       state: "OPEN",
@@ -104,6 +104,16 @@ describe("checks on the PR's current head", () => {
     expect(() =>
       waitForChecks(root, "feat/x", { env: stubGh(red).env, pollSeconds: 0, polls: 3 }),
     ).toThrow(/red-ci[\s\S]*https:\/\/ci\/run\/9/);
+  });
+
+  it("refuses a draft at the first look, green or not, without waiting", () => {
+    const { root, head } = pushed();
+    const draft = stubGh({ ...prAt(head, [{ status: "IN_PROGRESS" }]), isDraft: true });
+    expect(() =>
+      waitForChecks(root, "feat/x", { env: draft.env, pollSeconds: 0, polls: 3 }),
+    ).toThrow(/refused \(draft\)[\s\S]*drafts never merge/);
+    expect(draft.calls()).toHaveLength(1);
+    expect(prFromGh({ state: "OPEN", isDraft: true }).draft).toBe(true);
   });
 
   it("times out on checks that stay pending", () => {

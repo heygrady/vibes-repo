@@ -7,7 +7,7 @@ import { dirtyGroups } from "../finish/dirty.ts";
 import { land } from "../finish/land.ts";
 import { blockers } from "../finish/next-step.ts";
 import { type PrFacts, readPr } from "../finish/pr.ts";
-import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
+import { refuseDraft, waitForChecks, type WaitOptions } from "../finish/wait.ts";
 import { mergePr, openPrs, type Watched, watchRelease, type WatchOptions } from "./github.ts";
 import { clearLandRecord, type LandRecord, readLandRecord, writeLandRecord } from "./record.ts";
 import { type LandStep, landLabel, pickVersionPr } from "./steps.ts";
@@ -133,6 +133,7 @@ export function landPr(root: string, o: LandOptions = {}): LandResult {
       save({ mergeCommit: facts.mergeCommit }, "merge", `PR #${record.pr} was already merged`);
     } else if (facts.state === "closed")
       throw new Error(`PR #${record.pr} was closed without merging`);
+    else if (facts.draft) refuseDraft(record.pr);
   }
 
   if (todo("ci")) {
@@ -167,6 +168,7 @@ export function landPr(root: string, o: LandOptions = {}): LandResult {
       save({ versionPr: found.number });
       let facts = prByNumber(root, found.number, env);
       if (facts.state.startsWith("open")) {
+        if (facts.draft) refuseDraft(found.number);
         if (facts.mergeable === "CONFLICTING")
           throw new RefusalError(
             ["not-mergeable"],
