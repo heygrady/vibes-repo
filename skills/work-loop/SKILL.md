@@ -116,6 +116,12 @@ job, and noted in the log. Your track and ticket are your branch.
   tool or fix touches only what its errors name, or says first exactly what else it will change.
   A side quest that was aligned, on policy and done well is a good thing, even unplanned: record
   it after the fact (ticket, log, commit) and nobody unwinds it.
+- **Plan resources before a job runs** at real scale (training, a corpus pass, a GPU job): its
+  memory peak and what drives it, disk written and cleaned, CPU workers or GPU spec, and which
+  machine. Write the plan in the ticket. Not knowing the peak means a self-review step is missing:
+  measure on a tiny input first. On the Mac, an overrun is bad, so plan it, book it, then schedule
+  it; on a leased GPU worker, using most of the memory is fine
+  ([references/resources.md](references/resources.md)).
 - Commit as you go when a piece stands on its own, or leave it all for step 6. Both are fine.
 - Throwaway output goes in the repo's scratch area, never loose in the tree. A result that matters
   does not live only in scratch.
