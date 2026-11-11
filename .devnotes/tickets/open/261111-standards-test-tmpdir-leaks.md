@@ -39,10 +39,34 @@ count where it was) is optional.
 
 ## Done when
 
-- [ ] Every helper above removes what it makes.
-- [ ] Running `yarn test` twice leaves `$TMPDIR` with no new `vibes-*`, `repo-doctor-*`, `code-rules-*`, `pkg-doctor-*` entries.
-- [ ] `test-doctor` or `test-tiers` states the rule: a test cleans its temp folders.
+- [x] Every helper above removes what it makes.
+- [x] Running `yarn test` twice leaves `$TMPDIR` with no new `vibes-*`, `repo-doctor-*`, `code-rules-*`, `pkg-doctor-*` entries.
+- [x] `test-doctor` or `test-tiers` states the rule: a test cleans its temp folders.
 
 ## Log
 
 - 2026-11-11: filed from the machine disk survey.
+- 2026-11-11: fixed. One `tests/temp.ts` per package (`tempDir(prefix)`: registers each folder,
+  removes them in `afterAll`, plus an `exit` hook); a package may not import outside itself, so
+  the helper is a copy in code-rules, flow, git-hooks, pkg-doctor, publish, repo-doctor and
+  vibes-config. All 27 test and fixture files with `mkdtempSync(join(tmpdir(), ...))` use it (the
+  partly cleaned ones too, so every path is covered). `create-pr.ts` removes its folder in a
+  `finally`. `plan.ts` and `new-repo/create.ts` already cleaned in a `finally`. New skill
+  `test-temp-folders` (core), pointed to from `test-doctor` and the catalog.
+- Producers by prefix: `vibes-flow*` (flow fixtures, `create-pr.ts` at runtime), `vibes-publish*`
+  and `vibes-hooks*` (publish and git-hooks fixtures), `vibes-config-*`, `pkg-doctor-*`,
+  `repo-doctor-*`, `new-repo-*`, `storage-*`, `secrets-bin-*`, `drift-*`, `pin-latest-*`,
+  `gh-protect-*`, `flow-*`, `code-rules-*`. All in this repo's fast tier, which the commit hooks run
+  on every commit in vibes-repo, hence the rate. None of the test helpers is exported, so
+  football-scans, tecmo-super-bowl and text-geometry do not make these.
+- Measured with a marker file around `yarn test` (115 files, 684 tests, plus pytest): before the
+  fix `$TMPDIR` held 313,252 entries and one run added on the order of 1,000+ (about 100k a day);
+  after, new entries from our prefixes: 0 (three runs). Entries still appearing from others, not
+  ours: `rig-reviewer-*` (vibes-model rig-core, below), `tmp-*` (about 60 in minutes, empty folders,
+  from tecmo-super-bowl's Deno tests: `makeTempDir`-style, not checked here), `pytest-of-*`,
+  `plan-*.json`.
+- Other repos (not fixed here): `rig-reviewer-*` is rig-core's `isolated()`; filed
+  `vibes-model/.devnotes/tickets/open/261111-rig-core-reviewer-tmp-leak.md`. tecmo `tmp-*`: needs
+  a ticket there (owner's repo, in-flight work); football-scans Python `tempfile` not grepped.
+- Optional guard (a code-rules finding for bare `mkdtemp` in tests): not added; a convention the
+  skill states and the verify recipe measures, per "no oversensitive alarms". File it if leaks recur.
