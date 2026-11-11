@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { pyprojectKind, readKind, withKind } from "../src/index.ts";
+import { tempDir } from "./temp.ts";
 
 const TOML = '[project]\nname = "x"\n\n[build-system]\nbuild-backend = "uv_build"\n';
 
@@ -27,7 +27,7 @@ describe("recording the kind", () => {
   });
 
   it("reads it back from package.json first, then pyproject", () => {
-    const root = mkdtempSync(join(tmpdir(), "repo-doctor-kind-"));
+    const root = tempDir("repo-doctor-kind-");
     mkdirSync(join(root, "a"));
     writeFileSync(join(root, "a/pyproject.toml"), withKind("pyproject.toml", TOML, "py"));
     expect(readKind(root, "a")).toBe("py");

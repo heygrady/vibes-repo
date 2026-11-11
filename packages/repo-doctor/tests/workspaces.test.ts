@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
@@ -9,10 +8,11 @@ import {
   missingFolders,
   moduleName,
 } from "../src/index.ts";
+import { tempDir } from "./temp.ts";
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "repo-doctor-ws-"));
+  root = tempDir("repo-doctor-ws-");
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });

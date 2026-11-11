@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { isNewer, latestFor, withDrift, type Link } from "../../src/links/index.ts";
+import { tempDir } from "../temp.ts";
 
 // A fixed identity: CI runners have none, and commits and annotated tags need one.
 const git = (cwd: string, ...args: string[]) =>
@@ -14,7 +14,7 @@ const git = (cwd: string, ...args: string[]) =>
 
 /** A `projects` folder holding a `vibes-model` checkout tagged with the given versions. */
 function projects(...versions: string[]): string {
-  const dir = mkdtempSync(join(tmpdir(), "drift-"));
+  const dir = tempDir("drift-");
   const host = join(dir, "vibes-model");
   mkdirSync(host);
   writeFileSync(join(host, "f"), "x");
@@ -48,7 +48,7 @@ describe("pinned Python drift", () => {
 
   it("says nothing when current or with no checkout", () => {
     expect(latestFor(pin("rig-core@0.2.0"), projects("0.1.0", "0.2.0"))).toBeUndefined();
-    expect(latestFor(pin("rig-core@0.1.0"), mkdtempSync(join(tmpdir(), "none-")))).toBeUndefined();
+    expect(latestFor(pin("rig-core@0.1.0"), tempDir("none-"))).toBeUndefined();
   });
 });
 
@@ -75,7 +75,7 @@ const tsPin = (name: string, target: string): Link => ({
 
 describe("pinned TS drift", () => {
   it("finds the host checkout by the published name and names its newer tag", () => {
-    const dir = mkdtempSync(join(tmpdir(), "drift-ts-"));
+    const dir = tempDir("drift-ts-");
     tsHost(
       dir,
       "football-scans",
@@ -90,7 +90,7 @@ describe("pinned TS drift", () => {
   });
 
   it("finds the standard's own tools in the standard's checkout", () => {
-    const dir = mkdtempSync(join(tmpdir(), "drift-std-"));
+    const dir = tempDir("drift-std-");
     const standard = tsHost(
       dir,
       "vibes-repo",
@@ -100,8 +100,6 @@ describe("pinned TS drift", () => {
       "0.4.0",
     );
     const pinned = tsPin("@heygrady/code-rules", "^0.1.0");
-    expect(latestFor(pinned, mkdtempSync(join(tmpdir(), "none-")), standard)).toBe(
-      "code-rules@0.4.0",
-    );
+    expect(latestFor(pinned, tempDir("none-"), standard)).toBe("code-rules@0.4.0");
   });
 });
