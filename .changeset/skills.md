@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.7.5, kept by vibes-publish:
 
+- docs(disk-upkeep): Claude headless session state, the rig-reviewer transcript leak (a94a2b2)
 - docs(browser-lifecycle): a current link for the Chrome for Testing home (0188d0e)
 - docs(disk-upkeep): leaks first; owner apps and games are not burndown items (a230360)
 - docs(test-temp-folders): add the skill for tests and tools that need temp folders (5149771)
