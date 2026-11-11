@@ -185,11 +185,14 @@ Clean these as you finish, and when a warning names them:
 
 A survey is read-only: the one `du` call plus a TSV of `repo, path, unique size, designation,
 suggested, rebuild cost, shared by, owner/track, newest file, note`. A cache shared by several
-repos gets one row naming them all, never ranked as one repo's cruft. Spots to measure: each
-repo's `.local/` and its subfolders, `~/.cache`, `~/Library/Caches`, `~/.npm`, `~/.yarn/berry`,
-`~/Library/Application Support` (games, Claude Desktop `vm_bundles`), the agent-CLI state above
-(`~/.claude/projects` retention is the `cleanupPeriodDays` setting, the owner's), `/private/tmp/claude-<uid>/*`,
-and `/private/var/folders/<..>/{T,X,C}` (`$TMPDIR` is `T`).
+repos gets one row naming them all, never ranked as one repo's cruft. **Leaks first:**
+`/private/var/folders/<..>/{T,X,C}` (`$TMPDIR` is `T`) held 108 GB of leaks on 2026-11-11, the
+big win; then each repo's `.local/` and its subfolders, `~/.cache`, `~/Library/Caches`, `~/.npm`,
+`~/.yarn/berry` (package caches: prune with their own command), the agent-CLI state above
+(`~/.claude/projects` retention is `cleanupPeriodDays`, 14 since 2026-11-11), and
+`/private/tmp/claude-<uid>/*`. The owner's apps, games and app data (`~/Library/Application
+Support`, Claude Desktop's VM image) are not burndown items: "low quality fixes" (owner,
+2026-11-11). Note their size in the survey, propose nothing.
 
 ## Prior art
 
