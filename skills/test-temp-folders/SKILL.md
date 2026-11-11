@@ -10,6 +10,8 @@ month. On 2026-11-11, `$TMPDIR` held 17 GB in 220k entries made in two days, abo
 day, because the commit hooks run the fast tier on every commit and every run left its folders
 behind ([the ticket](../../.devnotes/tickets/open/261111-standards-test-tmpdir-leaks.md)).
 
+Browsers have their own leak, the Chrome code-sign clone: see [browser-lifecycle](../browser-lifecycle/SKILL.md).
+
 ## Rules
 
 - **One helper makes every temp folder.** It registers each folder it makes and removes them all
