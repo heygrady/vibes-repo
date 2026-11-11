@@ -62,8 +62,12 @@ human-looking check with the owner.
 
 - **Browser binaries are a designated shared cache**, not a per-repo download. Home:
   `~/.cache/chrome-for-testing`, installed once with
-  `npx @puppeteer/browsers install chrome@stable --path ~/.cache/chrome-for-testing`, and every
-  tool and MCP points `executablePath` at it. Playwright's own cache
+  `npx @puppeteer/browsers install chrome@stable --path ~/.cache/chrome-for-testing`, then
+  `ln -sfn chrome/<build>/chrome-mac-arm64 ~/.cache/chrome-for-testing/current` (the install path
+  is versioned). Every tool and MCP points `executablePath` at
+  `~/.cache/chrome-for-testing/current/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
+  an upgrade is a new install plus moving `current`, and the old build folder is then scratch.
+  Installed 2026-11-11: 157.0.8103.50, about 380 MB. Playwright's own cache
   (`~/Library/Caches/ms-playwright/chromium-NNNN`) works for tests but its path changes at each
   Playwright upgrade: never pin an MCP to it for longer than a stopgap. Designate the folder
   `cache` in `disk-upkeep` terms (a rebuild is one command).
