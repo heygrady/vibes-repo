@@ -12,6 +12,15 @@ violations and how to fix this at the system and repo level"). Input:
 [261111-standards-chrome-code-sign-clones-leak](261111-standards-chrome-code-sign-clones-leak.md)
 (the leak, the producers, the hypotheses to validate).
 
+## Given (owner, 2026-11-11)
+
+- **Human-looking tasks keep branded Chrome and their tuned persistent profile.** Scrapers behind
+  Cloudflare (tecmo's PFR tools, `pfr-browser-profile`) "need a human-looking browser and won't
+  work in a test browser"; a fresh or throwaway profile fails too (2026-11-11: a check on a
+  scratch profile looped at the human-verification page). Their fix is graceful shutdown
+  (tecmo `tools/web-fetch/chrome.ts`), never a browser swap. Verifying them means the saved
+  profile, headed, with the owner present.
+
 ## Questions the policy answers
 
 - **Which browser per use.** Tests (Playwright/Vitest browser mode, e2e), repo tools (scrapers,
@@ -37,3 +46,4 @@ violations and how to fix this at the system and repo level"). Input:
 ## Log
 
 - 2026-11-11: filed; waits for the disk burndown and the leak ticket's validation.
+- 2026-11-11: owner rule added under Given: human-looking tasks keep branded Chrome and the tuned profile.
