@@ -1,0 +1,39 @@
+---
+title: "Machine disk burndown (2026-11-11): Chrome clones, $TMPDIR leaks, snapshots"
+status: open
+track: standards
+created: 2026-11-11
+updated: 2026-11-11
+---
+
+The internal drive is at about 14 GB free, under the 15 GiB machine floor (`disk-upkeep`). The
+survey found the missing 80 GiB: [261111-machine-disk-survey](../../reports/261111-machine-disk-survey.md)
+(TSV beside it). Nothing was deleted; the owner runs the commands in the report (they are also the
+first three rows below). The harness's auto mode refuses sweeps of system temp folders.
+
+## Rows
+
+| Item | GiB | Designation | Suggested action |
+| --- | ---: | --- | --- |
+| Chrome `code_sign_clone.*` in `/private/var/folders/.../X` | 88.8 | scratch | owner command 1 (keeps the live clone) |
+| `$TMPDIR` test leaks | 19.4 | scratch | owner command 2 (older than 2 days) |
+| Time Machine local snapshots | pins the above | owner call | owner command 3, after the deletes |
+| football-scans `blocks.sqlite` freelist | 4.3 | keep, this | no in-place VACUUM (needs 34 GB headroom, rewrites the snapshots); leave, or rebuild on the 5090 |
+| Steam, Oxygen, CrossOver, Whisky, OpenEmu | about 30 | owner decision | move to the Archive drive |
+| Claude Desktop `vm_bundles` | 10.2 | owner decision | delete or keep |
+| `~/.claude/projects` | 11.7 | owner decision | set `cleanupPeriodDays` |
+| `~/.yarn/berry` | 9.5 | cache | `yarn cache clean` |
+| `~/.cache/uv` | 5.3 | cache | `uv cache prune --force` |
+| `~/.codex` 8.2, `~/.gemini` 6.0 | 14.2 | scratch | tecmo 261025 (producer fix) |
+| iMovie 3.5, GarageBand 1.1, sleepimage 2.0 | 6.6 | owner decision | remove or keep |
+
+## Done when
+
+- [ ] Owner ran commands 1 to 3 and recorded the free space after (and the snapshots, per `disk-upkeep`).
+- [ ] Producer fixes: [test temp leaks](261111-standards-test-tmpdir-leaks.md), [Chrome clones](261111-standards-chrome-code-sign-clones-leak.md).
+- [ ] Owner decisions above answered, rows designated.
+- [ ] A new dated survey after the burndown (`disk-upkeep` step 1, accounting check).
+
+## Log
+
+- 2026-11-11: filed from the machine survey (football-scans session). `disk-upkeep` gained the accounting check, the Chrome clone and $TMPDIR entries and the corrected Time Machine paragraph.
