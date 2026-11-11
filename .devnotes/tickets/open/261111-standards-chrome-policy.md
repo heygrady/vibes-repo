@@ -38,12 +38,13 @@ violations and how to fix this at the system and repo level"). Input:
 
 ## Done when
 
-- [ ] Policy written (a skill or a skill section), with the answers above.
-- [ ] Violations listed across football-scans, tecmo-super-bowl, vibes-repo, vibes-model and the
+- [x] Policy written (a skill or a skill section), with the answers above.
+- [x] Violations listed across football-scans, tecmo-super-bowl, vibes-repo, vibes-model and the
       machine configs, each fixed or ticketed.
-- [ ] The machine-level sweep exists and is named in `disk-upkeep`.
+- [x] The machine-level sweep exists (tecmo `tool_history.ts`, owner-run) and is named in `disk-upkeep`.
 
 ## Log
 
 - 2026-11-11: filed; waits for the disk burndown and the leak ticket's validation.
 - 2026-11-11: owner rule added under Given: human-looking tasks keep branded Chrome and the tuned profile.
+- 2026-11-11: policy written as the `browser-lifecycle` skill (linked in `.agents/skills`, catalog row, pointers from `disk-upkeep` machine-leaks and `test-temp-folders`). Audit of vibes-repo, vibes-model, text-geometry, football-scans, tecmo: no violations. Only real launches are tecmo's `connectChrome` users (`browser.ts`, `college-football/main.ts`, branded on purpose, graceful) and text-geometry's Playwright e2e (bundled chromium, no `channel`). vibes-repo only mentions playwright in rules and templates. Codex has no chrome-devtools MCP (only the vendor `browser@openai-bundled` plugin, not ours); agy has only `astro-docs`. Open for the owner: install Chrome for Testing at its stable home (`npx @puppeteer/browsers install chrome@stable --path ~/.cache/chrome-for-testing`), then repoint the Claude MCP at it. A doctor rule for `channel: "chrome"` is left out (no violations; no oversensitive alarms).

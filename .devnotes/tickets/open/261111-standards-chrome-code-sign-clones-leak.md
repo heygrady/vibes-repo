@@ -46,9 +46,9 @@ The policy that comes out of this is [261111-standards-chrome-policy](261111-sta
 
 ## Done when
 
-- [ ] Each producer's real use and end path is written down (step 1).
+- [x] Each producer's real use and end path is written down (step 1).
 - [ ] Steps 2 and 3 are answered by a test, not assumed.
-- [ ] The chosen fix per producer is applied, or its cost is documented.
+- [x] The chosen fix per producer is applied, or its cost is documented.
 - [ ] `ls .../X/com.google.Chrome.code_sign_clone | wc -l` stays at 0 or 1 after a week of agent sessions.
 
 ## Log
@@ -57,3 +57,4 @@ The policy that comes out of this is [261111-standards-chrome-policy](261111-sta
 - 2026-11-11: 39 stale clones (86 GB) deleted by the owner's go. Fixes reframed as hypotheses to validate (owner: the cursory look "leaves open the real usecase that triggered it and if test chrome suits that usecase"). tecmo shutdown fix under way.
 - 2026-11-11: step 2, first data point: Playwright's Chrome for Testing (`~/Library/Caches/ms-playwright/chromium-1243`, Chrome 153), launched headed with a temp profile and `kill -9`ed, left no `*code_sign_clone*` folder in `X/` (branded Chrome's own clone dir is `X/com.google.Chrome.code_sign_clone`). One run, so confirm on the next real sessions (done-when count). Mid-test a branded clone appeared and went away by itself (another agent's clean close), so clean shutdown does remove it.
 - 2026-11-11: owner said fix the MCP config: user-scope `chrome-devtools` now runs `chrome-devtools-mcp@latest --executablePath <that CfT> --userDataDir ~/.cache/chrome-devtools-mcp/chrome-profile-cft` (its own profile, so a CfT older than branded Chrome never opens a newer profile; logins in the old `chrome-profile-stable` profile are not carried over). Open: the path is pinned to Playwright build 1243 and goes when Playwright upgrades (needs a stable home, a designated cache: policy ticket); step 3 (does CfT suit the real uses) is still unanswered; v0.19 also has `--auto-connect` (attach to the owner's running Chrome 144+, no new launch), a candidate when the use is "debug in my browser"; Codex and agy MCP configs not checked. Revert: `claude mcp remove chrome-devtools -s user && claude mcp add chrome-devtools -s user -- npx chrome-devtools-mcp@latest`.
+- 2026-11-11: producers and fixes written into the `browser-lifecycle` skill (MCP: Chrome for Testing; tecmo scrapers: graceful quit, branded on purpose; tests: runner Chromium). Step 2 stays at one test; the week-long clone count is still open.
