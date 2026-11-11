@@ -142,6 +142,9 @@ Headless agent runs grow `~/.codex` (`sessions/`, `state_*.sqlite`, `thread_hist
 - **Mining threads persist nothing.** Run them ephemeral (`codex exec --ephemeral`), or delete
   each thread after its answer through the app's CLI (`codex delete --force <id>`). This is a
   fix on the producer's track, not a cleanup.
+- **Claude headless runs** use `--no-session-persistence`, or (when a diagnostic resume follows)
+  remove their own transcript project on release; the `rig-reviewer` transcripts leaked 535 MB
+  by 2026-11-11 (vibes-model rig-core). agy has no ephemeral flag or delete command: a gap.
 - **History files the app has finished with are scratch**: prune them by age with the repo's
   tool or the app's own command.
 
