@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tempDir } from "./temp.ts";
 
 /** A valid vibes.json, which every fixture repo gets unless it says otherwise. */
 export const VIBES_JSON = JSON.stringify({
@@ -15,7 +15,7 @@ const PRE_PUSH = "#!/bin/sh\n# vibes-hooks\nexec yarn vibes-hooks pre-push\n";
 
 /** A throwaway repo with the given files (path -> contents; `null` leaves a default file out). */
 export function repo(files: Record<string, string | null>): string {
-  const root = mkdtempSync(join(tmpdir(), "pkg-doctor-"));
+  const root = tempDir("pkg-doctor-");
   for (const [path, text] of Object.entries({
     "vibes.json": VIBES_JSON,
     ".githooks/pre-push": PRE_PUSH,
