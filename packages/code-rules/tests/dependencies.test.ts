@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkRepo, findWorkspaces, pyprojectDependencies } from "../src/index.ts";
 import { checkDependencies, checkOwnership } from "../src/rules/index.ts";
 import { workspace } from "./fixtures.ts";
+import { tempDir } from "./temp.ts";
 
 const pkg = (dir: string, dependsOn: string[] = []) => workspace(dir, { dependsOn });
 
@@ -59,7 +59,7 @@ describe("workspaces", () => {
 
 describe("ownership doc", () => {
   it("names AGENTS.md when the repo has no ownership doc yet", () => {
-    const root = mkdtempSync(join(tmpdir(), "code-rules-"));
+    const root = tempDir("code-rules-");
     writeFileSync(join(root, "package.json"), JSON.stringify({ workspaces: ["packages/*"] }));
     mkdirSync(join(root, "packages/a/src"), { recursive: true });
     writeFileSync(join(root, "packages/a/package.json"), JSON.stringify({ name: "@demo/a" }));
