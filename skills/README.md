@@ -36,6 +36,7 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `package-doctor`    | core     | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)                 |
 | `package-create`    | core     | A new workspace on policy (`yarn pkg-doctor new`)                            |
 | `test-doctor`       | core     | Tests on policy, each with a design goal; the tiers: fast on every commit, slow (a stated need) and e2e as gates |
+| `test-temp-folders` | core     | Tests and tools that need temp folders: one cleaning helper, cleanup in finally, tmp_path, the marker-file check |
 | `publish`           | core     | Version and release from the changesets                                      |
 | `cross-repo`        | core     | Packages across repos: link while developing, publish, bump; tickets and handoffs |
 | `gh-repo`           | core     | GitHub through gh: the gh doctor, which token does what, packages, settings, CI runs |
