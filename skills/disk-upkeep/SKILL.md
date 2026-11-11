@@ -35,8 +35,8 @@ heavy jobs and burn down.
    whole disk.
    **Accounting check:** compare the `du` sum with the `df` used figure. A gap over about 10%
    means measure `/private/var/folders/<..>/{T,X,C}` next (`find` and prefix counts for huge
-   folders: [references/machine-leaks.md](references/machine-leaks.md)), then the snapshots
-   (step 4). Start from the latest machine survey in vibes-repo `.devnotes/reports/`
+   folders: [references/machine-leaks.md](references/machine-leaks.md)). Snapshots are never
+   the explanation for a gap (step 4). Start from the latest machine survey in vibes-repo `.devnotes/reports/`
    (`261111-machine-disk-survey.md`, with a re-runnable Commands section); write a new dated one
    each time.
 2. **One burndown ticket** on the owning track (or the holding track), with a TSV of one row per
@@ -45,15 +45,13 @@ heavy jobs and burn down.
 3. **Burn down, biggest first.** Each tool's own prune or retention command before a hand delete:
    it knows its locks, its indexes and what is live. Then expired scratch, then old untouched
    folders to archive (Archiving, below). Log the logical bytes each item freed.
-4. **Read `df` knowing it lags.** Time Machine keeps hourly local snapshots (`tmutil
-   listlocalsnapshots /`), whole-volume APFS ones: `tmutil addexclusion` only limits what the
-   backup disk gets. A deleted file stays pinned until they age out (about 24 hours) or are
-   thinned, and a file rewritten in place (a big SQLite store) pins its old blocks that long.
-   A file cloned on APFS (a venv uv installed from its cache) frees nothing until every clone
-   is gone. macOS counts snapshot space as purgeable. Report logical bytes freed and the
-   snapshots, not only the `df` change. Thinning is the owner's call. A churn-heavy store needs
-   headroom equal to its rewrite size (no in-place `VACUUM`: it rewrites the whole file into
-   the snapshots) or a non-backed-up APFS volume (owner decision).
+4. **`df` lags, and that is fine.** Time Machine's hourly local snapshots hold deleted and
+   rewritten blocks for about a day, then macOS reclaims them. This is working as intended and
+   wanted (owner, 2026-11-11: "It's just how it is and it's fine and good"): not a mystery, not
+   a cause, not a thing to investigate, exclude, fix or report on. Report the logical bytes
+   freed; the `df` change follows by itself. Thinning is the owner's call: give the command,
+   never run it. The one design rule it implies: a job that rewrites a big file needs headroom
+   for the rewrite (no in-place `VACUUM` of a store near the free space).
 5. **Record what you learned** in the repo's storage doc, so the next scan starts there.
 6. **Fix the source** when a producer leaks (a tool that never cleans up). A cleanup without the
    fix comes back in days. Ticket the fix on the producer's track.

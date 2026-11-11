@@ -72,7 +72,7 @@ Games and emulators (Steam 13.3, Oxygen 5.2, CrossOver 4.7, Whisky 3.25, OpenEmu
 could move to the Archive drive); Claude Desktop `vm_bundles` 10.2; `~/.claude/projects` 11.7
 (`cleanupPeriodDays`); `~/.yarn/berry` 9.5 (`yarn cache clean`); `~/.codex` 8.2 and `~/.gemini` 6.0
 (tecmo 261025); `~/.cache/uv` 5.3 (`uv cache prune --force`); iMovie and GarageBand; sleepimage 2.0
-(hibernatemode 3); thinning the snapshots; a non-backed-up APFS volume for churn-heavy stores.
+(hibernatemode 3). Time Machine snapshots are working as intended and are not a decision item.
 `~/.cache/huggingface` is designated keep. tecmo `.local/cache` is mostly designated.
 
 ## blocks.sqlite
