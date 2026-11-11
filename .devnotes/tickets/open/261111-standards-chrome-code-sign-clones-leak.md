@@ -20,18 +20,38 @@ the copy when it is killed. Only the clone a running Chrome holds open is live
 - No `channel: 'chrome'` or `executablePath` in vibes-repo or tecmo source outside those; vibes-repo has no producer of its own.
 - tecmo already sweeps stale clones: `packages/local-paths/tool_history.ts` (keeps clones a running Chrome holds). That is the model for the sweep below.
 
-## Change
+## Change (hypotheses, not validated)
 
-1. Prefer Chrome for Testing, Chromium or the headless shell over branded Chrome for agent browsing (chrome-devtools MCP `--executable-path` or `--channel`; Playwright's own Chromium); keep branded Chrome only where a site needs it (PFR).
-2. Shut down cleanly (close the browser, not kill) at the end of a session or batch.
-3. A sweep that keeps the live clone, as in tecmo's `tool_history.ts`, run by `disk-upkeep` as a documented command for the owner (the harness may refuse it).
+The fixes below came from a cursory look. None is researched, and none is checked against the
+real use that triggered each launch (owner, 2026-11-11). Validate before adopting:
+
+1. **Who launches, why and how often.** For each producer, what is the real use (the owner
+   debugging a web app in a visible browser? an agent reading a page? a scraper that needs a
+   logged-in or Cloudflare-passing profile?), how often it launches, and how it ends (clean
+   quit, MCP server killed at session end, crash). The Nov 2 burst (24 clones in one day) is the
+   first case to explain.
+2. **Does a test build avoid the clone at all?** Assumed: only branded, auto-updating Google
+   Chrome makes `code_sign_clone` copies; Chrome for Testing and Chromium do not. Check by
+   launching each one and counting `X/*code_sign_clone*`, including a killed launch.
+3. **Does a test build suit each use?** Chrome for Testing has no auto-update and no Google
+   sign-in, and some sites treat it as a bot (Cloudflare: tecmo's PFR tools need real Chrome).
+   Per producer: does the substitute still work, and what is lost (profile, extensions, logins)?
+4. **Graceful shutdown where branded Chrome stays.** tecmo's web-fetch and pfr-player are
+   being fixed for clean shutdown (2026-11-11, tecmo ticket). The chrome-devtools MCP is ended
+   by the CLI, not by us: what does it do on stdin close or SIGTERM?
+5. **A sweep as the backstop** that keeps the live clone (tecmo's `tool_history.ts`), documented
+   in `disk-upkeep` for the owner (the harness refuses system-temp sweeps).
+
+The policy that comes out of this is [261111-standards-chrome-policy](261111-standards-chrome-policy.md).
 
 ## Done when
 
-- [ ] The agent browsing setup no longer launches branded Chrome (or the cost is documented per tool).
-- [ ] A user-level sweep exists and is named in `disk-upkeep`.
+- [ ] Each producer's real use and end path is written down (step 1).
+- [ ] Steps 2 and 3 are answered by a test, not assumed.
+- [ ] The chosen fix per producer is applied, or its cost is documented.
 - [ ] `ls .../X/com.google.Chrome.code_sign_clone | wc -l` stays at 0 or 1 after a week of agent sessions.
 
 ## Log
 
 - 2026-11-11: filed from the machine disk survey.
+- 2026-11-11: 39 stale clones (86 GB) deleted by the owner's go. Fixes reframed as hypotheses to validate (owner: the cursory look "leaves open the real usecase that triggered it and if test chrome suits that usecase"). tecmo shutdown fix under way.
