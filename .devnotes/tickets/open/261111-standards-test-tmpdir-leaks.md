@@ -70,3 +70,4 @@ count where it was) is optional.
   a ticket there (owner's repo, in-flight work); football-scans Python `tempfile` not grepped.
 - Optional guard (a code-rules finding for bare `mkdtemp` in tests): not added; a convention the
   skill states and the verify recipe measures, per "no oversensitive alarms". File it if leaks recur.
+- 2026-11-11: vibes-model rig-core `rig-reviewer-*` leak fixed and merged (heygrady/vibes-model#21): `packet_folder` removes the folder when a call raises, the runner releases in a `finally`, an atexit/SIGTERM sweep backs it up; its tests add 0 folders to `$TMPDIR` (marker recipe). Old-code runs still in flight keep adding a few until they restart.
