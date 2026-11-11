@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -9,10 +8,11 @@ import {
   sameTags,
 } from "../../../src/features/ceremony/pin.ts";
 import { sh, write } from "../../fixtures.ts";
+import { tempDir } from "../../temp.ts";
 
 /** A host repo with rig-core (depends on match-core) and match-core, each tagged. */
 function host() {
-  const root = mkdtempSync(join(tmpdir(), "vibes-flow-host-"));
+  const root = tempDir("vibes-flow-host-");
   sh(root, "init", "-q", "-b", "main");
   sh(root, "config", "user.email", "t@e");
   sh(root, "config", "user.name", "T");
@@ -93,7 +93,7 @@ describe("the standing links", () => {
       environments: { local: { memoryGiB: 8, accelerator: "mps" } },
     });
   const consumer = (prs: boolean) => {
-    const root = mkdtempSync(join(tmpdir(), "vibes-flow-consumer-"));
+    const root = tempDir("vibes-flow-consumer-");
     write(
       root,
       "package.json",
@@ -121,7 +121,7 @@ describe("pinAll as one batch", () => {
   function linked(withRemote: boolean) {
     const from = host();
     if (withRemote) sh(from, "remote", "add", "origin", "git@github.com:heygrady/rig.git");
-    const root = mkdtempSync(join(tmpdir(), "vibes-flow-consumer-"));
+    const root = tempDir("vibes-flow-consumer-");
     sh(root, "init", "-q", "-b", "main");
     sh(root, "config", "user.email", "t@e");
     sh(root, "config", "user.name", "T");

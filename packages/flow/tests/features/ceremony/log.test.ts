@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -14,6 +13,7 @@ import {
 } from "../../../src/features/ceremony/log.ts";
 import { ceremonyOpen, openState } from "../../../src/features/ceremony/state.ts";
 import { write } from "../../fixtures.ts";
+import { tempDir } from "../../temp.ts";
 
 // Line shapes copied from the real logs of vibes-repo, football-scans and vibes-model.
 const REAL = `# 2026-11-08
@@ -111,7 +111,7 @@ describe("openState", () => {
 
 describe("the files", () => {
   it("appends to today's log, creating it with a heading, and reads open state across days", () => {
-    const root = mkdtempSync(join(tmpdir(), "vibes-flow-log-"));
+    const root = tempDir("vibes-flow-log-");
     expect(readEvents(root)).toEqual([]);
     write(
       root,
@@ -128,7 +128,7 @@ describe("the files", () => {
   });
 
   it("starts a new line after a file that does not end with one", () => {
-    const root = mkdtempSync(join(tmpdir(), "vibes-flow-log-"));
+    const root = tempDir("vibes-flow-log-");
     write(root, ".devnotes/log/2026-11-08.md", "# 2026-11-08\n\n- note");
     appendLine(root, "- HOLD: x, 10:00", new Date(2026, 10, 8));
     expect(readFileSync(join(root, ".devnotes/log/2026-11-08.md"), "utf8")).toBe(

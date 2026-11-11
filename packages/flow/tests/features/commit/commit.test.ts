@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import {
@@ -13,6 +12,7 @@ import { messageProblems } from "../../../src/features/commit/messages.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
 import { scopeOf } from "../../../src/features/commit/groups.ts";
 import { commit, sh, tempRepo, write } from "../../fixtures.ts";
+import { tempDir } from "../../temp.ts";
 
 beforeAll(() => {
   tempRepo.warm();
@@ -143,7 +143,7 @@ describe("apply", () => {
 
   it("decides the push from vibes.json alone, naming the key that decided", () => {
     // pushDecision reads only vibes.json: a plain folder is enough, no git.
-    const root = mkdtempSync(join(tmpdir(), "flow-push-"));
+    const root = tempDir("flow-push-");
     for (const [publish, push, why] of [
       [undefined, false, "no vibes.json"],
       [{}, false, "vibes.json sets neither publish.push nor publish.prs"],
@@ -160,7 +160,7 @@ describe("apply", () => {
   });
 
   it("lets --push and --no-push override the repo's decision, and says so", () => {
-    const root = mkdtempSync(join(tmpdir(), "flow-push-"));
+    const root = tempDir("flow-push-");
     writeFileSync(join(root, "vibes.json"), JSON.stringify(vibesJson({ push: true })));
     expect(pushChoice(root)).toEqual({ push: true, why: "vibes.json publish.push" });
     expect(pushChoice(root, false)).toEqual({ push: false, why: "--no-push" });
