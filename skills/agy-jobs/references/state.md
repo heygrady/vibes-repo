@@ -22,3 +22,17 @@
   `tools: [view_file]` and `--agent <name>` is selected, but the model still had every tool (it
   called `manage_task`; the audit caught it, 2026-11-07). Restrict with `--settings` denies and
   the audit, not an agent file.
+
+## Measured bound (2026-11-11, agy 1.5.5)
+
+`~/.gemini/antigravity-cli` held 4.4 GB: `conversations/` 3.0 GB in exactly 500
+`<conversation-id>.db` files, and `brain/` 1.3 GB in exactly 500 matching folders, plus
+`conversation_summaries.db`, `history.jsonl` and `cache/last_conversations.json`. The oldest
+conversation was 2 days old despite months of use, and 87 were made that day, yet the count
+stayed at 500. agy appears to keep a rolling 500 (undocumented in its changelog), so the store
+is bounded at about 9 MB × 500, not a growing leak. Do not delete conversation files by hand:
+the indexes go stale, and the changelog records bugs around deleted conversations. The
+supported delete is F4 in `/resume` (interactive only; agy has no CLI delete and no
+`--ephemeral`). **After each agy update**, recheck with `ls ~/.gemini/antigravity-cli/conversations | wc -l`.
+A count above 500 means the cap is gone; then run the F4 diff experiment
+(`.operator` notes, 2026-11-11) with the owner present.
