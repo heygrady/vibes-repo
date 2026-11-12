@@ -53,3 +53,5 @@ Proposed rule: the backup follows the asset record.
   too (rule: `packages/repo-doctor/src/storage/backup-scope.ts`). The store stays backed up (owner).
 - [ ] `layer-store` (vibes-model): the backup section names this; immutable packages are written
   once, so they cost the backup once.
+
+Related, parked: the Backup volume quota, [261111-standards-time-machine-backup-quota](../parked/261111-standards-time-machine-backup-quota.md) (owner's call, written for a cold reader).
