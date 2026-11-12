@@ -45,10 +45,11 @@ Proposed rule: the backup follows the asset record.
 | `keep` with record `this` (sole copy) | backed up |
 | a working database with its own snapshot ceremony (e.g. football-scans' block store) | excluded, if its snapshots and packages are the backup; otherwise backed up. The owner decides per store |
 
-- [ ] The rule in `disk-upkeep` (asset-record reference), with `tmutil addexclusion <path>` (sticky,
+- [x] (2026-11-11) The rule in `disk-upkeep` (asset-record reference), with `tmutil addexclusion <path>` (sticky,
   no sudo, reversible with `removeexclusion`) for folders; files that are replaced by rename lose a
   sticky exclusion, so exclude the folder that holds them.
-- [ ] `repo-doctor storage --backup-scope`: list what should be excluded and is not (report, then
-  `--apply` on the owner's word).
+- [x] (2026-11-11) Built as `repo-doctor storage` warning `storage-backup-scope` plus
+  `--apply-backup-scope`; the owner asked for it applied by default, so `vibes-hooks install` applies it
+  too (rule: `packages/repo-doctor/src/storage/backup-scope.ts`). The store stays backed up (owner).
 - [ ] `layer-store` (vibes-model): the backup section names this; immutable packages are written
   once, so they cost the backup once.

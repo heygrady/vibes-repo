@@ -1,6 +1,6 @@
 ---
 title: "Merge and release in code: CI versions on main, a version PR, one local command lands it all"
-status: open
+status: closed
 track: workflow
 created: 2026-11-09
 updated: 2026-11-09
@@ -56,7 +56,7 @@ merge commits only kept.
 - [x] `land` (and the ceremony) refuse a draft PR outright, saying so, before any wait or merge:
       a draft branch is never to merge (owner, 2026-11-09, about stock-vibes' `chore/vibes-adoption`).
       GitHub refuses a draft merge anyway; this makes it our rule, not theirs.
-- [ ] Customers in GitHub mode (stock-vibes) get a pointer.
+- [x] Customers in GitHub mode (stock-vibes) get a pointer.
 
 ## Log
 
@@ -106,3 +106,4 @@ merge commits only kept.
   GitHub mode), and listed by `blockers`/`status`. Tests: land (fresh and resumed), the ceremony
   in GitHub mode with a reused draft, the CI wait. Same branch: repo-doctor's empty published
   bin fixed (log, field notes).
+- 2026-11-09: stock-vibes brought up to date on its draft branch `chore/vibes-adoption` (PR #77 stays a draft, never merged): release.yml and ADR 0017, tools at latest including repo-doctor 0.11.1 and flow 0.10.1. Its GitHub settings already fit.
