@@ -1,6 +1,6 @@
 import { define } from "gunshi";
 import { repoRoot } from "../git.ts";
-import { install, type Runner, runnerCommand } from "../install.ts";
+import { applyBackup, install, type Runner, runnerCommand } from "../install.ts";
 import { say } from "../say.ts";
 
 export default define({
@@ -12,5 +12,8 @@ export default define({
       description: "How the hooks call vibes-hooks: yarn, or node by path (a repo without Yarn)",
     },
   },
-  run: ({ values }) => say(install(repoRoot(), runnerCommand(values.runner as Runner))),
+  run: ({ values }) => {
+    const root = repoRoot();
+    say([...install(root, runnerCommand(values.runner as Runner)), ...applyBackup(root)]);
+  },
 });

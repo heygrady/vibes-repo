@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { applyBackupScope, type BackupRunner, tmutilRunner } from "@heygrady/repo-doctor";
 import { loadConfig } from "./config.ts";
 import { git } from "./git.ts";
 
@@ -70,4 +71,18 @@ function isLinkedWorktree(root: string): boolean {
     "--git-common-dir",
   ]).split("\n");
   return gitDir !== common;
+}
+
+/**
+ * Keep the repo's rebuildable folders out of Time Machine (repo-doctor's backup scope, the same
+ * function `repo-doctor storage --apply-backup-scope` runs), printing what it excluded. Idempotent;
+ * a sticky exclusion is lost when a folder is recreated, so it runs at every install. It never
+ * fails the install: a problem comes back as a note.
+ */
+export function applyBackup(root: string, runner: BackupRunner = tmutilRunner()): string[] {
+  try {
+    return applyBackupScope(root, runner).map((p) => `excluded from Time Machine: ${p}`);
+  } catch (error) {
+    return [`backup scope skipped: ${error instanceof Error ? error.message : String(error)}`];
+  }
 }
