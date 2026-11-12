@@ -31,6 +31,7 @@ export const REPO_RULES = [
   "storage-no-lease",
   "storage-lease-expired",
   "storage-over-budget",
+  "storage-backup-scope",
 ] as const;
 
 export type RepoRule = (typeof REPO_RULES)[number];

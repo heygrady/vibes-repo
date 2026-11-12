@@ -103,3 +103,10 @@ export {
   WORKSPACE_ROOTS,
   type WorkspaceDir,
 } from "./workspaces.ts";
+export {
+  applyBackupScope,
+  backupScope,
+  backupScopeFindings,
+  type BackupRunner,
+  tmutilRunner,
+} from "./storage/backup-scope.ts";
