@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.7.5, kept by vibes-publish:
 
+- docs(skills): backup scope follows the designation (e681032)
 - docs(agy-jobs): record the measured 500-conversation bound on agy state (b6d248b)
 - docs(disk-upkeep): Claude headless session state, the rig-reviewer transcript leak (a94a2b2)
 - docs(browser-lifecycle): a current link for the Chrome for Testing home (0188d0e)
