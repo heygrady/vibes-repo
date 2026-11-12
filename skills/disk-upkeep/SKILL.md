@@ -169,7 +169,7 @@ Clean these as you finish, and when a warning names them:
 - **uv cache.** `UV_CACHE_DIR=<cache> uv cache prune --force`, once per cache (a repo may set
   its own). A uv job nearly always holds the lock, and the forced prune is still safe (owner:
   "uv is always blocked. use force. this has been done before").
-- **Time Machine local snapshots.** `tmutil thinlocalsnapshots / <bytes> 4`: suggest, never run.
+- **Time Machine** local snapshots: `tmutil thinlocalsnapshots / <bytes> 4`: suggest, never run. Backups follow the designation: `cache`, `checkout`, `scratch`, `.venv`, `node_modules` are excluded, `keep` is not; `yarn repo-doctor storage --apply-backup-scope` (also `vibes-hooks install`) applies it, since a recreated folder loses the sticky exclusion (asset-record reference).
 - **Processes.** Pools and servers a job left running hold memory, not disk; the orphan test and
   the kill are in work-loop [references/processes.md](../work-loop/references/processes.md).
 - **A delete the harness refuses** (a permission layer such as Claude Code's auto mode may

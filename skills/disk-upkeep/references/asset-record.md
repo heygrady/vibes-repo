@@ -106,6 +106,29 @@ it skips an unmounted archive. It reports undesignated assets, bad records, chec
 record is not verified, checkouts and scratch with no lease, expired leases and assets over
 budget. **"The storage doctor is green" means every asset is on policy.** It never deletes.
 
+## Backup scope: Time Machine follows the designation
+
+Time Machine copies a changed file whole, so a rebuildable folder costs the backup again at every
+change. The storage doctor excludes by the record (`packages/repo-doctor/src/storage/backup-scope.ts`):
+
+| What | Time Machine |
+| --- | --- |
+| `node_modules`, `.venv` (repo root and every workspace) | excluded |
+| `.local/` asset designated `cache`, `checkout` or `scratch` (a `.local/cache` row included) | excluded |
+| `keep` (record `this`, or any record), `archive`, `sync`, a working database (`.local/store`) | backed up |
+| anything undesignated | backed up, and its folder is not excluded as a whole |
+
+The coarsest folder whose every asset qualifies is excluded (`.local/work`, not its hundreds of
+children); one `keep` inside makes it the qualifying children instead. Home-level caches
+(`~/.cache/huggingface`, `~/.cache/uv`) are machine-wide, not any repo's: exclude them once by
+hand (`tmutil addexclusion`). `tmutil addexclusion <path>` is sticky (an xattr on the folder, no
+sudo; `tmutil removeexclusion` undoes it; `tmutil isexcluded <path>` prints `[Excluded]` or
+`[Included]`), but **deleting and recreating the folder loses it** (`rm -rf .venv && uv sync`, a
+fresh clone), so it is re-applied, not set once: `yarn repo-doctor storage` warns
+`storage-backup-scope` for each folder that should be excluded and is not,
+`--apply-backup-scope` excludes them, and `vibes-hooks install` does the same. Without `tmutil`
+(Linux, CI) it is a no-op.
+
 ## Tagging procedure (a Haiku agent, one asset at a time)
 
 You tag; you do not move, delete or publish. Input: one path the doctor flagged.
