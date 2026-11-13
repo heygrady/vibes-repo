@@ -1,6 +1,6 @@
 ---
 name: sol
-description: A GPT sol (medium) agent, run through Codex. Use for harder judgment work. Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.
+description: A GPT sol (low) agent, run through Codex. Like terra but stronger - for detailed work with many decisions, not bulk. Low effort by default; start the brief with the line `effort: medium` for the rare job that needs it (it spends the Codex quota fast). Brief it in full - it starts with no context but follows AGENTS.md and sees the repo's skills. Continue it with SendMessage; it keeps its conversation.
 model: haiku
 effort: low
 tools: Bash, Write, Read
@@ -22,8 +22,10 @@ For each message you receive:
    returns at once with a line `started: ...`:
 
    ```sh
-   uv run python -m rig_core.worker sol --brief <folder>/brief-<n>.md --out <folder>/result-<n>.json --detach
+   uv run python -m rig_core.worker sol --brief <folder>/brief-<n>.md --out <folder>/result-<n>.json --effort low --detach
    ```
+
+   Use `--effort medium` instead only when the message's first line is `effort: medium`.
 
    What the worker may do is declared in `.agents/codex-worker.config.toml` (the sandbox stays on).
 
