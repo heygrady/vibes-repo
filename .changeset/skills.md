@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.8.0, kept by vibes-publish:
 
+- feat(agent-workers): relay continues the worker conversation on resume (7ebafa6)
 - docs(skills): list delegate and doc-rework in the catalog (dde1ac1)
 - feat(doc-rework): add skill for reworking grown Markdown documents (cad7fd5)
 - feat(delegate): add skill for handing work to subagents (80e949c)
