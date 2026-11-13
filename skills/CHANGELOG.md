@@ -1,5 +1,17 @@
 # @heygrady/vibes-repo-skills
 
+## 0.8.0 (2026-11-13)
+
+### Features
+
+- feat(agent-workers): add the skill for other vendors' agents as subagents (0cb5431)
+
+### Docs
+
+- docs(repo-create): note the skills scope in adopting (fd7afe1)
+- docs(agent-workers): add onboarding reference and update skill (0a191d8)
+- docs(skills): catalog agent-workers and reword agy-jobs row (2aa42c4)
+
 ## 0.7.6 (2026-11-13)
 
 ### Docs
