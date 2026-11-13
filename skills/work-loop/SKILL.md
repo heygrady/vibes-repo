@@ -37,6 +37,9 @@ signs off on anything.
 
 ## Delegate the ceremony
 
+Delegating in general (the brief, the red, yellow and green report, what to read and what to
+trust): the [delegate](../delegate/SKILL.md) skill.
+
 Stay on the work. The bookkeeping is a context switch, and an agent that reads its skill fresh
 does it better. Hand it off with a short brief and keep going while it runs:
 
