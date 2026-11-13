@@ -100,6 +100,14 @@ job, and noted in the log. Your track and ticket are your branch.
   managers, process groups, `atexit`): [references/processes.md](references/processes.md).
 - **Worktree** only for the exceptional change that cannot land in small green passes: `git
   worktree add ../<repo>.<slug> -b <type>/<slug>`, `yarn && uv sync` there, merge back in step 6.
+  Day to day the work stays in the main tree. Tags are shared by every worktree of a repo, so a
+  stray local tag made in one breaks the next ceremony in another. A fresh worktree is also the
+  **portability check**: a tree with none of the main tree's untracked state that installs and
+  passes check, the fast tests and CI shows the repo runs anywhere. Sort a failure there by kind:
+  hard-coded path, untracked input, editable link, archive walk, environment
+  ([github-mode](references/github-mode.md#a-fresh-worktree-is-the-portability-check)). Landing a
+  second branch's PR with `vibes-flow ceremony` from a worktree is an open gap (ticket
+  `261113-flow-ceremony-in-a-worktree`); do not rely on it.
 - **GitHub mode** (PR, CI, merge on green, CI versions on `main`; opt-in: `vibes.json`
   `publish.prs` and a line in `AGENTS.md`) replaces the local merge and backup of the finish:
   [references/github-mode.md](references/github-mode.md). Where `vibes-flow` is linked, it

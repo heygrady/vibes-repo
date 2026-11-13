@@ -46,7 +46,8 @@ What this track owns and what it does not (and which track does).
 
 ## Now
 
-What is in flight, 3-6 bullets with ticket links.
+What is in flight or next, 3-6 bullets with ticket links. Older bullets move, unchanged, to
+`## History` at the bottom of the file.
 
 ## Proven, not yet integrated
 
@@ -55,6 +56,10 @@ Results that work but are not on the live path yet, each with the ticket that in
 ## Backlog
 
 Next items in order, each with a ticket.
+
+## History
+
+Bullets that left Now, newest first, as they were written.
 ```
 
 Keep a track to a page. Detail goes in tickets and projects.
@@ -115,7 +120,7 @@ Two optional shapes, only when they earn their lines:
 ## Board
 
 One table per track, one row per open ticket, plus a few lines at the top: **Now**, **Running**
-(long jobs) and **Waiting on the owner**. Hand-edited, or generated from front matter if the repo
+(long jobs), **Waiting on the owner** (decisions only) and **Owner's read** (closed tickets whose work is done and only wait for the owner to read them: closed, never held open for a read). Hand-edited, or generated from front matter if the repo
 has a tool for it (then never edit it by hand).
 
 ## Log

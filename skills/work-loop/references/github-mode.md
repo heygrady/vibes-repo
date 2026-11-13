@@ -32,11 +32,37 @@ the finish; `finish` is the same in GitHub mode) and `ceremony` (the release cer
   `yarn vibes-hooks install` there (it sets the hooks for that worktree only). Inside the
   branch the hot-branch rules hold: several agents may share it, so `git add` and `git commit`,
   no switching or stashing.
+- **A worktree stays the exception for day-to-day work**, and two cautions come with it. Tags are
+  shared by every worktree of a repo: a tag made in one is there in all of them. And landing a
+  second branch's PR with `vibes-flow ceremony` from a worktree is an **open gap**, not a
+  working path: the ceremony can version on that branch and die on an existing tag
+  ([report](../../../.devnotes/reports/261113-vibes-flow-ceremony-in-a-worktree.md), ticket
+  `261113-flow-ceremony-in-a-worktree`). Until it is fixed, a second branch's PR lands from its
+  own session on the main tree, or the owner lands it; never run the ceremony from the worktree.
 - **Tickets ride on the branch.** `main` lagging the branch is fine; if another human needs to
   know sooner, say so on GitHub (below).
 - **`main` never depends on a link to another repo**: CI and the other humans cannot resolve
   it. Needing a link is a reason for a branch; it merges once the linked package is published
   and pinned (`cross-repo` skill).
+
+### A fresh worktree is the portability check
+
+A worktree has none of the main tree's untracked state (`.local/`, `.archive`, linked packages,
+caches, env files). One that installs (`yarn && uv sync`) and passes check, the fast tests and CI
+shows the repo runs anywhere, which is the point of the check; it is not a way of working. Sort
+what fails by kind, and fix the kind, not the one machine:
+
+- **Hard-coded path**: an absolute path or a home folder in code, config or a test; paths come
+  from the storage config, asset records or the registry.
+- **Untracked input**: a test or tool reads a file that only the main tree has; a fixture
+  belongs in git, or the test is a data audit and not a test.
+- **Editable link**: the code imports another checkout through a link (`yarn link`, a portal, a
+  path dependency); the pinned published version must resolve alone.
+- **Archive walk**: a fast test or check that reads the archive drive or a big local store.
+- **Environment**: a missing tool, version or secret that the repo should declare (`.node-version`,
+  `.python-version`, the docs) and does not.
+
+The link a hot-linked worktree opts into (above) is the only deliberate exception.
 
 ## The shared hot PR branch (the variant for repos where several agents share one tree)
 
