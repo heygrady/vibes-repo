@@ -105,9 +105,12 @@ job, and noted in the log. Your track and ticket are your branch.
   **portability check**: a tree with none of the main tree's untracked state that installs and
   passes check, the fast tests and CI shows the repo runs anywhere. Sort a failure there by kind:
   hard-coded path, untracked input, editable link, archive walk, environment
-  ([github-mode](references/github-mode.md#a-fresh-worktree-is-the-portability-check)). Landing a
-  second branch's PR with `vibes-flow ceremony` from a worktree is an open gap (ticket
-  `261113-flow-ceremony-in-a-worktree`); do not rely on it.
+  ([github-mode](references/github-mode.md#a-fresh-worktree-is-the-portability-check)). In GitHub
+  mode a worktree lands its own branch: `yarn vibes-flow ceremony --next <type>/<slug> "<what>"`
+  from the worktree, which never versions on the branch and ends on the new branch from `main`
+  (it cannot switch to `main`, which the main tree holds). Outside GitHub mode it refuses
+  (`worktree`) before changing anything. Both need the repo's `@heygrady/flow` current: a `^0.x`
+  pin is a minor behind until `repo-doctor pin --latest`.
 - **GitHub mode** (PR, CI, merge on green, CI versions on `main`; opt-in: `vibes.json`
   `publish.prs` and a line in `AGENTS.md`) replaces the local merge and backup of the finish:
   [references/github-mode.md](references/github-mode.md). Where `vibes-flow` is linked, it

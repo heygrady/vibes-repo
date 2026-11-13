@@ -35,6 +35,15 @@ collaborator on any machine, and dangle harmlessly until `yarn` installs the pac
 already runs it). A repo that keeps ADRs also adds the optional `record-decision`
 (`yarn pkg-doctor skills --add record-decision`).
 
+- **The check:** `yarn pkg-doctor` warns `skill-link` for each `.agents/skills/` link that is an
+  absolute path or points at nothing, with the fix on the line (this step). A warning only, so a
+  legacy repo is not blocked.
+- **Other repos' skills.** `vibes-model` and `vibes-package` keep skills in their own `skills/`
+  folders and do not yet publish them as packages; a repo that uses one (`label-rig`,
+  `domain-doctor`...) links it by absolute path until they do. Such a link is the one portability
+  gap left, and the `skill-link` warning names it. The fix is the same shape as this package: a
+  `skills/package.json` (`"vibes": { "kind": "skills" }`) with a catalog README, published to
+  GitHub Packages, then `yarn add -D` it and `pkg-doctor skills --package <name>`.
 - **Latest:** `yarn repo-doctor pin --latest` bumps the package (and re-links); `links` says when a
   pin is behind. A change to a skill reaches a customer when it bumps, not before.
 - **Co-developing a skill:** `yarn repo-doctor link ~/projects/vibes-repo/skills` points the same

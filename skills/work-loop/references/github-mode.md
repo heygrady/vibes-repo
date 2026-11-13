@@ -33,12 +33,20 @@ the finish; `finish` is the same in GitHub mode) and `ceremony` (the release cer
   branch the hot-branch rules hold: several agents may share it, so `git add` and `git commit`,
   no switching or stashing.
 - **A worktree stays the exception for day-to-day work**, and two cautions come with it. Tags are
-  shared by every worktree of a repo: a tag made in one is there in all of them. And landing a
-  second branch's PR with `vibes-flow ceremony` from a worktree is an **open gap**, not a
-  working path: the ceremony can version on that branch and die on an existing tag
-  ([report](../../../.devnotes/reports/261113-vibes-flow-ceremony-in-a-worktree.md), ticket
-  `261113-flow-ceremony-in-a-worktree`). Until it is fixed, a second branch's PR lands from its
-  own session on the main tree, or the owner lands it; never run the ceremony from the worktree.
+  shared by every worktree of a repo: a tag made in one is there in all of them. And `main` is
+  checked out in the main tree, so a worktree never switches to it.
+- **Landing a branch from its worktree** is a supported path (owner, 2026-11-13). From the
+  worktree, `yarn vibes-flow ceremony --next <type>/<slug> "<what>"` (or `land`, once the PR
+  exists) works on that worktree's branch only: it versions nothing (CI on `main` does), merges
+  the PR, deletes the branch locally and on origin, leaves the main tree and its branch alone,
+  and ends the worktree on the new branch cut from the merged `origin/main` (without `--next`, on
+  a detached `origin/main`). Its record is the worktree's own. The main tree's hot branch picks up
+  `main` at its own next ceremony. Outside GitHub mode the ceremony refuses from a worktree
+  (`worktree`), because versioning on the branch makes tags every worktree shares. A ceremony that
+  stops leaves no version commits or tags: it refuses a tag that exists before it announces
+  (`tags-taken`), and undoes a version step that fails half way. The tool must be current: a
+  `^0.x` pin never moves on its own (`repo-doctor links`, `pin --latest`); tecmo's first attempt
+  ran flow 0.1.x, which had no GitHub mode.
 - **Tickets ride on the branch.** `main` lagging the branch is fine; if another human needs to
   know sooner, say so on GitHub (below).
 - **`main` never depends on a link to another repo**: CI and the other humans cannot resolve
