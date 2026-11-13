@@ -64,6 +64,21 @@ describe("linkSkills", () => {
     expect(linkSkills(root)).toEqual([]);
   });
 
+  it("leaves a checkout link to a skill the installed package does not have yet", () => {
+    const root = customer({ "new-skill": "/home/x/projects/vibes-repo/skills/new-skill" });
+    const lines = linkSkills(root);
+    expect(linksIn(root)["new-skill"]).toBe("/home/x/projects/vibes-repo/skills/new-skill");
+    expect(lines).toContainEqual(
+      expect.stringContaining("new-skill left alone: not in the installed"),
+    );
+  });
+
+  it("leaves another repo's checkout links alone", () => {
+    const root = customer({ "label-rig": "/home/x/projects/vibes-model/skills/label-rig" });
+    linkSkills(root);
+    expect(linksIn(root)["label-rig"]).toBe("/home/x/projects/vibes-model/skills/label-rig");
+  });
+
   it("repairs absolute and checkout links, and keeps an optional skill the repo already links", () => {
     const root = customer({
       "work-loop": "/Users/someone/projects/vibes-repo/skills/work-loop",

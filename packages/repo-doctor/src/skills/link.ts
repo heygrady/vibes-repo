@@ -22,6 +22,16 @@ export const SKILLS_DIR = ".agents/skills";
 /** A link to one of the standard skills made before the package: into a vibes-repo checkout. */
 const CHECKOUT_LINK = /(^|\/)vibes-repo\/skills\/[a-z0-9-]+\/?$/;
 
+/**
+ * A link made before `name` was a package: into a checkout of the repo that publishes it
+ * (`@scope/<repo>-skills` lives in `<repo>/skills/`). Other repos' checkouts are not this
+ * package's to touch.
+ */
+function checkoutLink(name: string): RegExp {
+  const repo = name.replace(/^@[^/]+\//, "").replace(/-skills$/, "");
+  return new RegExp(`(^|/)${repo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/skills/[a-z0-9-]+/?$`);
+}
+
 export interface SkillLinkOptions {
   /** The skills package (default the standard's). */
   readonly package?: string;
@@ -67,14 +77,23 @@ export function linkSkills(at: string, o: SkillLinkOptions = {}): string[] | str
     if (!known.has(n)) return `${n} is not in ${name}'s catalog (its README.md); nothing changed`;
   const dir = join(root, SKILLS_DIR);
   const ours = new Map<string, string>();
+  const unreleased: string[] = [];
   for (const entry of existsSync(dir) ? readdirSync(dir) : []) {
     const path = join(dir, entry);
     if (!lstatSync(path).isSymbolicLink()) continue;
     const target = readlinkSync(path);
     const parent = dirname(resolve(dir, target));
     const intoPackage = existsSync(parent) && realpathSync(parent) === real;
-    if (intoPackage || CHECKOUT_LINK.test(target) || target.startsWith(src.base))
-      ours.set(entry, target);
+    const fromCheckout = checkoutLink(name).test(target);
+    // A checkout link to a skill the installed version does not have yet is someone's unreleased
+    // skill, live from the checkout: it stays until a release carries it.
+    if (fromCheckout && !intoPackage && !known.has(entry)) {
+      unreleased.push(
+        `${SKILLS_DIR}/${entry} left alone: not in the installed ${name} yet (${target})`,
+      );
+      continue;
+    }
+    if (intoPackage || fromCheckout || target.startsWith(src.base)) ours.set(entry, target);
   }
   const wanted = new Set([
     ...catalog.filter((e) => e.tier === "core").map((e) => e.name),
@@ -82,7 +101,7 @@ export function linkSkills(at: string, o: SkillLinkOptions = {}): string[] | str
     ...(o.add ?? []),
   ]);
   for (const n of o.drop ?? []) wanted.delete(n);
-  const lines: string[] = [];
+  const lines: string[] = [...unreleased];
   const write = !o.dryRun;
   for (const [entry, target] of ours)
     if (!wanted.has(entry)) {
