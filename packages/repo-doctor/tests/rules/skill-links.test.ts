@@ -22,12 +22,20 @@ describe("skill-link", () => {
   });
 
   it("warns on an absolute link, naming it and the fix, even when it resolves", () => {
-    const root = withLinks({ "work-loop": join(process.cwd(), "node_modules") });
+    const root = withLinks({ "work-loop": "/Users/someone/projects/vibes-repo/skills/work-loop" });
     const [f, ...rest] = checkSkillLinks(root);
     expect(rest).toEqual([]);
     expect(f).toMatchObject({ rule: "skill-link", severity: "warning", key: "absolute work-loop" });
     expect(f!.message).toMatch(/\.agents\/skills\/work-loop is an absolute link/);
     expect(f!.message).toMatch(/yarn pkg-doctor skills/);
+  });
+
+  it("says another repo's skill link cannot be moved yet, instead of the vibes-repo fix", () => {
+    const root = withLinks({ "label-rig": "/Users/someone/projects/vibes-model/skills/label-rig" });
+    const [f] = checkSkillLinks(root);
+    expect(f!.key).toBe("absolute label-rig");
+    expect(f!.message).toMatch(/owning repo has to publish its skills as a package first/);
+    expect(f!.message).not.toMatch(/yarn add -D/);
   });
 
   it("warns on a dangling relative link with the fix, never as an error", () => {

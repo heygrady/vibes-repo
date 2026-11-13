@@ -20,7 +20,16 @@ export function checkSkillLinks(root: string): Finding[] {
     if (!lstatSync(path).isSymbolicLink()) continue;
     const target = readlinkSync(path);
     const where = `${SKILLS_DIR}/${entry}`;
-    if (isAbsolute(target))
+    if (isAbsolute(target) && !/\/vibes-repo\/skills\//.test(target))
+      findings.push({
+        rule: "skill-link",
+        severity: "warning",
+        path: ".",
+        key: `absolute ${entry}`,
+        fixable: false,
+        message: `${where} is an absolute link (${target}): it dangles on any other machine and in CI. It points outside vibes-repo's skills package, so \`pkg-doctor skills\` cannot move it: the owning repo has to publish its skills as a package first (repo-create skill, references/adopting.md, Other repos' skills).`,
+      });
+    else if (isAbsolute(target))
       findings.push({
         rule: "skill-link",
         severity: "warning",
