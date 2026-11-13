@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.9.3 (2026-11-13)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.12.1
+
 ## 0.9.2 (2026-11-13)
 
 ### Fixes
