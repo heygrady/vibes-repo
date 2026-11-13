@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.8.0, kept by vibes-publish:
 
+- docs(agent-workers): wait in 150s rounds and document turn cleanup policy (4b60b3f)
 - docs(work-loop): point devnotes reference at delegate skill (36ef7ba)
 - docs(delegate): add delegation guidance (4611b4b)
 - docs(agent-workers): update worker brief and relay template (de728cc)
