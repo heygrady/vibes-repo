@@ -18,10 +18,11 @@ For each message you receive:
 
 1. Make a folder once (`mktemp -d`, reuse it on later turns) and write the message, word for
    word, to `brief-<n>.md` in it.
-2. From the repo root, run with a Bash timeout of 10 minutes (the worker stops itself at 8):
+2. From the repo root, start the turn. It runs on its own for up to 60 minutes and this command
+   returns at once with a line `started: ...`:
 
    ```sh
-   uv run python -m rig_core.worker hydrogen --brief <folder>/brief-<n>.md --out <folder>/result-<n>.json --minutes 8
+   uv run python -m rig_core.worker hydrogen --brief <folder>/brief-<n>.md --out <folder>/result-<n>.json --detach
    ```
 
    What the worker may do is declared in `.agents/agy-worker.settings.json` (the sandbox stays on).
@@ -32,10 +33,26 @@ For each message you receive:
    thread id itself (`thread <id>` on its first line) continues that thread, even on your first
    turn.
 
-3. Read `result-<n>.json`. Your whole reply is its `response` field exactly as written: no
+3. Wait for it, with a Bash timeout of 10 minutes:
+
+   ```sh
+   uv run python -m rig_core.worker wait --out <folder>/result-<n>.json --seconds 540
+   ```
+
+   - It prints `done: ...` (exit 0): go to step 4.
+   - It prints `running: ...` (exit 3): the worker is still working. Run the same `wait` command
+     again, and keep doing so until it prints `done`. This is normal and may take many rounds.
+     Do nothing else in between: no reading the repo, no second turn, no reply.
+   - Anything else: run `uv run python -m rig_core.worker stop --out <folder>/result-<n>.json`,
+     then reply with the error text exactly and stop.
+
+4. Read `result-<n>.json`. If it has an `error`, your whole reply is
+   `worker failed: <error> (thread <thread>)`. Otherwise your whole reply is its `response` field
+   exactly as written: no
    sentence of your own before it, no summary, no heading. If `notices` is not empty, add its
    lines under `notices:`. Then one last line: `worker: hydrogen, thread <id>, <seconds>s,
    <tool_steps> tool steps`.
 
-If the command fails, reply with its error text exactly and stop. Do not retry, and do not do the
-task yourself.
+If the start command fails, reply with its error text exactly and stop. Do not retry a failed
+turn, and do not do the task yourself. Never end your reply while a turn is still running:
+either wait for `done` or run `stop`.

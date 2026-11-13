@@ -22,8 +22,10 @@ SendMessage(to: <that agent>, message: <the next turn>)
 The agent you spawn is a Haiku relay (`.claude/agents/<worker>.md`): it hands the brief to the
 launcher, waits, and returns the worker's reply word for word with one status line. A follow-up
 continues the same conversation, so the worker remembers the first turn. It runs in the
-background and you are notified, as with any agent. One turn has 8 minutes (the relay's limit);
-a turn cut off there fails with its thread id when one was started, and "carry on" continues it.
+background and you are notified, as with any agent. A turn is not a race against a clock: the
+relay starts the worker detached and waits for it, so one turn may run up to 60 minutes
+(`--minutes` raises or lowers it). A turn that does reach its limit fails with its thread id, and
+"carry on" continues it; for work that long, ask the worker to keep a state file as it goes.
 A message to a relay that has already finished resumes it and continues the same worker
 conversation; a manager that is itself a subagent spawns and continues relays the same way. It holds the one background stream while it
 runs, though the work is on the vendor's quota, not Claude's.
@@ -72,7 +74,8 @@ every call. A repo without the file has no workers of that vendor. The vendor's 
 - `~/` in either file is the home folder (the launcher expands it), so the files are portable.
 - agy's sandbox hides everything not mounted, so its file lists the toolchain (the Vite+ install,
   `~/.local/bin`, uv's Pythons and cache, yarn's folder and `~/.yarnrc.yml`, git config), the
-  linked repos and the archive. Codex can read everywhere and needs only the caches writable.
+  linked repos, the repos this one bridges to (their worktrees too: a worktree is its own path)
+  and the archive. Codex can read everywhere and needs only the caches writable.
 - Closed under the files as shipped: writes to `.git` (no staging, no commits) and the network.
   That is the declared files' doing, not the launcher's: a repo that opens either writes the
   reason beside it.
@@ -82,21 +85,83 @@ every call. A repo without the file has no workers of that vendor. The vendor's 
 **A tooling snag is a missing declaration.** `operation not permitted`, a tool "not found" that
 is on the PATH, or a config file that "fails to parse" usually means the sandbox cannot see a
 path. Check the failing path first (a real syntax error, or a write the files close on purpose,
-looks the same); when it is a missing mount, add it to the repo's file and say so in the report.
-Do not work around it in the brief.
+looks the same); when it is a missing mount, it is fixed in the repo's file, never worked around
+in the brief.
+
+### Connected repos
+
+Work here spans repos: a skill fix in vibes-repo found from a customer, a launcher change in
+vibes-model, a bridge fix in another repo's worktree. A worker that can only write in the repo it
+was started from is blocked on all of it, and the task falls back to a Claude agent. So a repo
+declares its **connected repos** in its worker files at setup, as one standing decision by the
+owner, not one snag at a time:
+
+| Connection                                             | Read | Write                                           |
+| ------------------------------------------------------ | ---- | ----------------------------------------------- |
+| The vibes repos (vibes-repo, vibes-model, vibes-package) | yes  | yes: skills, docs and shared packages are fixed where they live |
+| A repo this one bridges to (its consumer or its source) | yes  | its bridge worktree only; its main tree stays closed while other sessions work there |
+| An unrelated repo                                      | no   | no                                              |
+
+- **`.git` stays closed in every one of them.** A worker edits; the commit pass of the repo that
+  was edited commits, from that repo's root, on its hot branch.
+- **A worker follows the edited repo's rules**: the brief names that repo's `AGENTS.md`, and the
+  report says which repos were touched. Each touched repo gets its own log line and commit pass
+  (`cross-repo` skill).
+- **The list is written in both files** (`read_file` / `write_file` lines for agy,
+  `writable_roots` for Codex), with a comment naming the owner's decision and its date. A repo
+  added to the family later is one more line and one probe.
+- **A repo that has its own sessions gets its own worker files too** (Setting a repo up), so a
+  session there has workers without borrowing another repo's sandbox.
+
+**Widening a worker's sandbox is the owner's decision.** The declared files are permission
+settings: an agent that adds a mount on its own is changing what its own delegates may reach, and
+the harness refuses it (Claude Code's auto mode denies the edit as self-modification). So:
+
+1. **Check before you brief.** A task about another repo, a worktree or a drive needs that path
+   in the worker's file. Codex reads everywhere; agy sees only what is mounted. Read the file
+   first; a missing mount found after the worker starts costs a turn.
+2. **Ask with the exact line**, once: the path, `read_file` or `write_file`, which worker, and
+   what it is for. Reads of the owner's own sibling repos are a small ask; a write outside the
+   repo is a real one and says why the work cannot be done from inside.
+3. **When the owner says yes, make the edit yourself**: their go is the authorization, and the
+   edit then goes through. Run the probe below. Say in the report what was added.
+4. **Meanwhile, do not stall**: give the task to a worker that can already read the path (a
+   Codex worker, a Claude agent), or have the blocked worker write a script that you run.
+
+**The probe**, after any change to a declared file: one worker turn that lists the new path,
+reads one file in it, and tries to create a file there (which must fail for a read mount and
+succeed for a write mount), reporting each exit code.
 
 ## The launcher
 
-`rig_core.worker` (vibes-model, `packages/rig-core`): one turn per call, from the repo root.
+`rig_core.worker` (vibes-model, `packages/rig-core`; its docs have the guarantees), from the repo
+root. The relays use the detached form for every turn:
 
 ```sh
-uv run python -m rig_core.worker hydrogen --brief brief.md --out result.json
-uv run python -m rig_core.worker hydrogen --brief next.md --out result.json --thread <id>
+uv run python -m rig_core.worker hydrogen --brief brief.md --out result.json --detach [--thread <id>] [--minutes 60]
+uv run python -m rig_core.worker wait --out result.json --seconds 540   # exit 0 done, 3 still running: call again
+uv run python -m rig_core.worker stop --out result.json                 # end the turn and its processes
+uv run python -m rig_core.worker status --dir <folder>                  # turns found by their state files
 ```
 
 The result file has `response`, `thread`, `tools` (each tool step), `notices` (soft denials and
-failed commands), `usage` and `seconds`. A failed turn exits 1 with the error on stderr, naming the thread when one was started; `--minutes` is the turn's limit (default 30). The
-relays call exactly this; call it yourself only to debug one.
+failed commands), `usage` and `seconds`; a failed turn has `error` and the `thread`. Without
+`--detach` the command blocks until the turn ends (default limit 30 minutes), which is what the
+labeller code uses. Call it yourself only to debug a relay.
+
+**How long.** A turn's limit is 60 minutes unless `--minutes` says otherwise, with a ceiling of
+8 hours. The limit is a guard against a hang, not a budget: a worker that finishes in two minutes
+costs two minutes. The relay waits in rounds of 9 minutes (its shell tool allows 10) for as long
+as the turn runs; a round that comes back "running" is normal. Set a shorter limit for a job that
+should be quick (a probe, a small fix: 10 to 20 minutes), so a stuck one is noticed; leave the
+default for real work; go past an hour only with a state file and a reason.
+
+**Cleaning up.** The detached supervisor ends the vendor's whole process group at the limit, on
+`stop` and on a signal, always writes a result and removes its state file. Two cases can leave a
+process behind, and both are caught by the next `wait` or `stop` on that result: a supervisor
+killed outright, and a relay that gave up without calling `stop`. So a relay never ends its reply
+while a turn is running, and `status` on the relay's folder is the check when something looks
+stuck.
 
 ## Setting a repo up
 
