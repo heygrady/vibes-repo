@@ -9,6 +9,7 @@ Open work, one row per ticket. Tracks in [README.md](README.md).
 
 | Ticket | Summary |
 | --- | --- |
+| [261113-flow-ceremony-in-a-worktree](tickets/open/261113-flow-ceremony-in-a-worktree.md) | Flow: `ceremony` from a worktree versions on the branch and dies on an existing tag; no way to land a second branch's PR |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
 
 ## standards
