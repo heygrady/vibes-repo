@@ -1,5 +1,12 @@
 # @heygrady/vibes-config
 
+## 0.6.1 (2026-11-13)
+
+### Fixes
+
+- fix(repo): add the per-package test temp helper files (3c8b60d)
+- fix(vibes-config): make test temp folders through a helper that removes them (a9b80db)
+
 ## 0.6.0 (2026-11-10)
 
 ### Features
