@@ -23,7 +23,9 @@ The agent you spawn is a Haiku relay (`.claude/agents/<worker>.md`): it hands th
 launcher, waits, and returns the worker's reply word for word with one status line. A follow-up
 continues the same conversation, so the worker remembers the first turn. It runs in the
 background and you are notified, as with any agent. One turn has 8 minutes (the relay's limit);
-a turn cut off there fails with its thread id when one was started, and "carry on" continues it. It it holds the one background stream while it
+a turn cut off there fails with its thread id when one was started, and "carry on" continues it.
+A message to a relay that has already finished resumes it and continues the same worker
+conversation; a manager that is itself a subagent spawns and continues relays the same way. It holds the one background stream while it
 runs, though the work is on the vendor's quota, not Claude's.
 
 | Worker     | Model, effort                 | Reach for it when                                                                        |
@@ -35,6 +37,9 @@ runs, though the work is on the vendor's quota, not Claude's.
 Names and models come from one table (`rig_core.reviewers`); a model moves there only.
 
 ## Briefing
+
+The brief, the report and what to read of it are the [delegate](../delegate/SKILL.md) skill; the
+notes here are what differs for another vendor's agent.
 
 A worker starts with no context from your session. Brief it as you would a Sonnet agent:
 
