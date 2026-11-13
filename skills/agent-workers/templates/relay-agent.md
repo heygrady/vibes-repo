@@ -33,16 +33,18 @@ For each message you receive:
    thread id itself (`thread <id>` on its first line) continues that thread, even on your first
    turn.
 
-3. Wait for it, with a Bash timeout of 10 minutes:
+3. Wait for it, in the foreground, with a Bash timeout of 3 minutes (a longer command is moved to
+   the background by the harness, and you lose its output):
 
    ```sh
-   uv run python -m rig_core.worker wait --out <folder>/result-<n>.json --seconds 540
+   uv run python -m rig_core.worker wait --out <folder>/result-<n>.json --seconds 150
    ```
 
    - It prints `done: ...` (exit 0): go to step 4.
    - It prints `running: ...` (exit 3): the worker is still working. Run the same `wait` command
      again, and keep doing so until it prints `done`. This is normal and may take many rounds.
-     Do nothing else in between: no reading the repo, no second turn, no reply.
+     A 60-minute turn is about 24 rounds. Do nothing else in between: no reading the repo, no
+     second turn, no reply, no background command, no Monitor, no sleep.
    - Anything else: run `uv run python -m rig_core.worker stop --out <folder>/result-<n>.json`,
      then reply with the error text exactly and stop.
 

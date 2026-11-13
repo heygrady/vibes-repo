@@ -139,7 +139,7 @@ root. The relays use the detached form for every turn:
 
 ```sh
 uv run python -m rig_core.worker hydrogen --brief brief.md --out result.json --detach [--thread <id>] [--minutes 60]
-uv run python -m rig_core.worker wait --out result.json --seconds 540   # exit 0 done, 3 still running: call again
+uv run python -m rig_core.worker wait --out result.json --seconds 150   # exit 0 done, 3 still running: call again
 uv run python -m rig_core.worker stop --out result.json                 # end the turn and its processes
 uv run python -m rig_core.worker status --dir <folder>                  # turns found by their state files
 ```
@@ -151,17 +151,33 @@ labeller code uses. Call it yourself only to debug a relay.
 
 **How long.** A turn's limit is 60 minutes unless `--minutes` says otherwise, with a ceiling of
 8 hours. The limit is a guard against a hang, not a budget: a worker that finishes in two minutes
-costs two minutes. The relay waits in rounds of 9 minutes (its shell tool allows 10) for as long
-as the turn runs; a round that comes back "running" is normal. Set a shorter limit for a job that
+costs two minutes. The relay waits in rounds of 150 seconds for as long as the turn runs (the
+harness moves a subagent's shell command to the background after 3 minutes, and the relay then
+loses the result); a round that comes back "running" is normal. Set a shorter limit for a job that
 should be quick (a probe, a small fix: 10 to 20 minutes), so a stuck one is noticed; leave the
 default for real work; go past an hour only with a state file and a reason.
 
-**Cleaning up.** The detached supervisor ends the vendor's whole process group at the limit, on
-`stop` and on a signal, always writes a result and removes its state file. Two cases can leave a
-process behind, and both are caught by the next `wait` or `stop` on that result: a supervisor
-killed outright, and a relay that gave up without calling `stop`. So a relay never ends its reply
-while a turn is running, and `status` on the relay's folder is the check when something looks
-stuck.
+**Cleaning up is the launcher's job, on a policy** (the numbers live in rig-core's
+`worker_policy.py`; owner, 2026-11-13: lean relaxed, "2-8 hours of being a cheap detached process
+is probably the right zone for auto cleanup"):
+
+| Case      | When                                                   | What happens                                                                 |
+| --------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Limit     | The turn reaches its limit (60 min; ceiling 8 h)        | The supervisor ends the vendor's process group and writes a failed result with the thread id |
+| Abandoned | Nobody has called `wait` on a running turn for 2 hours | The same, with `abandoned: no wait for 2h`                                   |
+| Orphaned  | The supervisor is gone and the vendor's processes live | `reap` ends them and writes `worker process died`; every new turn runs `reap` first |
+| Retention | A registry entry is older than 7 days                  | `reap` deletes it                                                            |
+
+Turns are listed in one registry (`~/.cache/rig-core/turns/`), so `python -m rig_core.worker
+status` shows every turn on the machine and `python -m rig_core.worker reap` cleans up without
+knowing where a turn was started. Nothing needs a cron: the system cleans itself as it is used,
+and `reap` is one line in a session's leftovers step (work-loop, Finish). A relay still never ends
+its reply while its turn is running. Result and brief files at the caller's own paths are the
+caller's; a relay's temp folder goes with the system's temp cleaning.
+
+**Measuring memory inside the sandbox.** `/usr/bin/time -l` is refused there. Use
+`uv run rig-core peak -- <command>`: it passes the exit code through and prints the peak resident
+memory and wall time, which is what a resource plan needs.
 
 ## Setting a repo up
 
