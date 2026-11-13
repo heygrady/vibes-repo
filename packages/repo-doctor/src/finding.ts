@@ -21,6 +21,7 @@ export const REPO_RULES = [
   "age-gate",
   "brand",
   "cross-repo-link",
+  "skill-link",
   "repo-doctor-missing",
   "commit-size",
   "devnotes-content",
