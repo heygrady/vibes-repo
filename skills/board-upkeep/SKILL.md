@@ -27,6 +27,10 @@ happened. The files are the source of truth for where things stand.
      hit with the editor, not a bulk `sed`: a sed over the folder rewrites files you meant to
      leave alone (the board, other agents' log lines). `git diff --stat` afterwards shows what
      you touched.
+   - **Done and only waiting for the owner's read is closed**, not open: close it as above and
+     list it under **Owner's read** (on the board, or the project's README when the work lives in
+     a project): one line, the ticket link and what to look at. The owner reads when they read;
+     an open ticket means work remains.
    - Parked: the same move to `tickets/parked/`, with a `Reopen: <condition>.` line.
    - New work in the brief (follow-ups, open questions) extends a matching open or parked ticket
      if there is one (grep first); otherwise it becomes a ticket on the right track, using the
@@ -39,8 +43,11 @@ happened. The files are the source of truth for where things stand.
    ticket you add or reword a row for and write its summary from the ticket, never from its
    slug (slugs mislead). Refresh the
    top lines (**Now**, **Running**, **Waiting on the owner**) when the brief changes them.
-5. **Track.** The track's **Now** lists what is in flight; move results that work but are not on
-   the live path yet to **Proven, not yet integrated**.
+5. **Track.** The track's **Now** is three to six bullets about what is in flight or next. When
+   it grows past that, move the older bullets, unchanged, to a `## History` section at the
+   bottom of the track file (newest first; make the section if missing), and keep Now short enough
+   to read at a glance. Move results that work but are not on the live path yet to **Proven,
+   not yet integrated**.
 6. **Log.** One or two bullets for the brief in today's log, appended below what is there. Other
    agents write here too: add, don't rewrite their lines.
 7. **Check your links** (every `](...)` you wrote resolves, in tickets too, where links are
@@ -49,6 +56,25 @@ happened. The files are the source of truth for where things stand.
    `grep -o '](tickets/[^)]*' .devnotes/board.md | cut -c3- | while read f; do [ -f ".devnotes/$f" ] || echo "missing $f"; done`),
    then report back: files changed and
    tickets opened, closed or moved. Committing is the commit pass's job, so leave that to it.
+
+## A bulk pass
+
+A board reorganization (parking or closing dozens of tickets, a new track layout) is the same
+steps done in one sweep, so do it as a script and a few commits, not by hand ticket by ticket:
+
+- **Park many at once:** one dated park line on each (`- YYYY-MM-DD: parked: <why>.`, plus the
+  `Reopen: <condition>.` line), `status: parked` and `updated:` set, then the moves by a scripted
+  `git mv` from a list you can read back. Read each ticket before you park it; the list is
+  the decision.
+- **Fix the links the moves break on the board and the tracks only.** Anything else that points
+  at a moved ticket (log lines, other tickets) is history: leave it. Check with the board link
+  one-liner in step 7, and the same over `.devnotes/tracks`.
+- **Backfill front matter on old-format tickets** (`title`, `status`, `track`, `created`,
+  `updated`). Take the track from the ticket's own text (its intro, its links, the track file
+  that lists it), never guess it from the slug; write `track: untracked` when the text does not
+  say, and say how many in your report.
+- **Land it in a few commits by concern** ([commit-everything](../commit-everything/SKILL.md)),
+  never as one commit that nobody can read.
 
 ## Good to know
 
