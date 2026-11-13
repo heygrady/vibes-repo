@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.7.1 (2026-11-13)
+
+### Notes
+
+- Dependency bumps: publish 0.9.3, repo-doctor 0.12.1
+
 ## 0.7.0 (2026-11-13)
 
 ### Features
