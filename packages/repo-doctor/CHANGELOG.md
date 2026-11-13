@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.12.1 (2026-11-13)
+
+### Fixes
+
+- fix(repo-doctor): leave unreleased and other repos' checkout skill links alone (e644ef1)
+
 ## 0.12.0 (2026-11-13)
 
 ### Features
