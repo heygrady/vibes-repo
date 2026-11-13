@@ -1,0 +1,8 @@
+# What a Codex worker (terra, sol) may do in this repo: Codex's own config keys, passed per call
+# by vibes-model's `rig_core.worker` on top of the owner's config. The sandbox stays on.
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+# reads are open; these are the toolchain's caches outside the workspace
+writable_roots = ["~/.cache/uv", "~/.yarn/berry"]
+network_access = false

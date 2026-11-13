@@ -35,6 +35,9 @@ collaborator on any machine, and dangle harmlessly until `yarn` installs the pac
 already runs it). A repo that keeps ADRs also adds the optional `record-decision`
 (`yarn pkg-doctor skills --add record-decision`).
 
+- **agy needs this too.** It loads a skill only when its real path is inside the repo, so an
+  absolute link or one through a linked checkout is invisible to it (agent-workers skill,
+  `references/onboarding.md`).
 - **The check:** `yarn pkg-doctor` warns `skill-link` for each `.agents/skills/` link that is an
   absolute path or points at nothing, with the fix on the line (this step). A warning only, so a
   legacy repo is not blocked.

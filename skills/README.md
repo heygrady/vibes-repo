@@ -46,6 +46,7 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `disk-upkeep`       | core     | Disk floor, warnings as ticket burndowns, designation and retention for big assets |
 | `local-upkeep`     | core     | The local folder ceremony: checkout, lease, budget, tag, expire; `.local/AGENTS.md` |
 | `archive-upkeep`   | core     | The archive ceremony: official copies, publish to HF, migrate, clean up; `.archive/AGENTS.md` |
-| `agy-jobs`          | optional | agy (Gemini) and codex as headless workers: safe space, audit, quota  |
+| `agy-jobs`          | optional | agy (Gemini) and codex as fenced labeller and reviewer calls: safe space, audit, quota  |
+| `agent-workers`     | optional | Another vendor's agent as your subagent (hydrogen, terra, sol): relay, brief, declared sandbox, setup |
 | `record-decision`   | optional | ADRs in repos that keep them: decided when written, superseded not edited (linked there) |
 | `repo-create`       | optional | A new repo from the text-geometry template (account-level link, too)         |

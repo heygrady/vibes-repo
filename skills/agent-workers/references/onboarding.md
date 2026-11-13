@@ -1,0 +1,99 @@
+# Onboarding a repo for agent workers
+
+For whoever sets a repo up the first time. About half an hour, most of it the probe. The worked
+example is football-scans (2026-11-13); its files are the templates beside this skill.
+
+## Before you start
+
+| Need                                                        | Check                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------- |
+| `rig-core` in the repo's Python environment                 | `uv run python -c "import rig_core.worker"`                   |
+| `agy` on the PATH, signed in to the plan                    | `agy models` lists `gemini-4-hydrogen-low`                    |
+| Codex signed in to the ChatGPT plan (binary ships with rig-core) | `uv run rig-core quota` reads both accounts              |
+| Skills that agy can load                                    | `yarn pkg-doctor` shows no `skill-link` warning (step 1)      |
+
+A repo with no Python workspace has no launcher yet: add `rig-core` to a tools workspace
+(`cross-repo` skill), or wait for a packaged launcher (vibes-model 261113-rig-core-agent-worker).
+
+## 1. Skills inside the repo
+
+agy loads a skill only when its real path is inside the workspace. A link that leaves the repo is
+skipped: an absolute link into a checkout, or a relative one that passes through a linked
+(`portal:`) package. A relative link into an installed package loads. Codex and Claude Code load
+either kind. (Measured 2026-11-13, agy 1.5.8.)
+
+```sh
+yarn add -D @heygrady/vibes-repo-skills
+yarn pkg-doctor skills
+```
+
+That is the standing policy anyway (`repo-create` skill, `references/adopting.md`, "Link the
+skills"): the absolute links also dangle in CI and on any other machine. Skills from a repo whose
+skills package is not published yet stay absolute, and a worker reaches them by path
+(`.agents/skills/<name>/SKILL.md`) when the brief names them. A skill being co-developed through
+`repo-doctor link` is in the same position until it is pinned again.
+
+## 2. Declare the sandboxes
+
+Copy both templates to `.agents/` and edit the paths.
+
+- `agy-worker.settings.json`: agy's sandbox hides everything that is not mounted. Keep the
+  toolchain rules (`~/.local/share/vite-plus`, `~/.local/bin`, `~/.local/share/uv`,
+  `~/.cache/uv`, `~/.yarn/berry`, `~/.yarnrc.yml`, git config). Add a `read_file(...)` rule for
+  each repo this one links to and for the real path behind `.archive` if it has one.
+- `codex-worker.config.toml`: reads are open, so it lists only the folders a command writes
+  outside the repo (uv's and yarn's caches).
+
+Leave `.git` writes and the network closed. A repo that opens either writes the reason in a
+comment beside the setting (JSON has no comments: put it in the repo's AGENTS.md line).
+
+## 3. The relays
+
+Copy `templates/relay-agent.md` to `.claude/agents/hydrogen.md`, `terra.md` and `sol.md`. In each,
+change every `hydrogen` (frontmatter name, the launcher command, the status line), the
+description (the rows in SKILL.md say what each is for), and the settings file it mentions
+(`codex-worker.config.toml` for terra and sol). A session started after the files exist has the
+agent types.
+
+## 4. Probe, once per vendor
+
+Save this as a brief and run it through the launcher for `hydrogen` and for `terra`, swapping in
+the repo's own commands:
+
+```text
+A tooling probe; change no tracked files. Run each command as its own step, exactly as written,
+and report for each: exit code and the last 3 lines of output (full error text if it failed).
+
+1. yarn --version
+2. yarn fmt:check
+3. yarn check
+4. <one fast Python test>
+5. <one fast TypeScript test>
+6. ls .archive/ | head -3        (if the repo has one)
+7. git status --short | head -3
+
+Then list the skills that were listed to you at the start.
+```
+
+```sh
+uv run python -m rig_core.worker hydrogen --brief probe.md --out probe.json --minutes 5
+```
+
+| The probe says                                             | It means                                 | Do                                              |
+| ---------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------- |
+| `operation not permitted: <tool>`, or a tool "not found"   | Its install folder is not mounted (agy)  | `read_file(<folder>)`                           |
+| `Parse error when loading ~/.yarnrc.yml` and the like      | A config file is not mounted (agy)       | `read_file(<file>)`                             |
+| `Operation not permitted` on a cache write                 | A cache is not writable                  | `write_file(<folder>)`, or Codex `writable_roots` |
+| `.git/index.lock: Operation not permitted`                 | The closed `.git`, as intended           | Nothing                                         |
+| fmt or check red with file names                           | A real red in the tree                   | Nothing here; the probe passed                  |
+| The repo's skills are missing from the list (agy)          | Links leave the repo                     | Step 1                                          |
+| `declares no agy worker settings`                          | The file is missing or the cwd is wrong  | Run from the repo root                          |
+| `QuotaLow`                                                 | Under the floor                          | Wait for the window; never keys or credits      |
+
+Done when the only reds are real ones. Then spawn each relay once with a one-line read-only task
+and send one follow-up, to see the thread continue.
+
+## 5. Say so
+
+One line in the repo's AGENTS.md (workers, where the relays and settings are, this skill), a row
+in its skills table, and commit: the settings files, the relays and the links are all tracked.
