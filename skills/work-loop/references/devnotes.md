@@ -16,6 +16,7 @@ tickets/open/<id>.md     one file per ticket
 tickets/closed/<id>.md   finished tickets (moved, never deleted)
 tickets/parked/<id>.md   deferred by the owner, or an idea not yet scheduled
 projects/<NN>-<slug>/    research and experiments: longer than a ticket
+projects/<NN>-<slug>/reports/   a delegate's reports for that project: <yymmdd>-<slug>.md, data beside it
 primers/                 procedures for recurring agent jobs (read before doing that job)
 reports/                 agent reports: reviews, audits, diagnostics; reports/proofs/ holds receipts
 notes/                   reference notes too small for a project

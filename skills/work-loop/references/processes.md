@@ -43,6 +43,11 @@ At the finish (work-loop step 6), before board upkeep so the log line lands in t
 
 A disk warning, a memory squeeze or a slow machine is also a good time to run the recipe.
 
+**Worker turns** (another vendor's agent started through `rig_core.worker`): run
+`uv run python -m rig_core.worker reap` and it ends any turn whose supervisor is gone; `status`
+lists the rest. A live turn another session is waiting on is not yours to stop (`agent-workers`
+skill, The launcher).
+
 ## The orphan test
 
 A process is an orphan when both hold:
