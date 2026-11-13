@@ -1,0 +1,20 @@
+{
+  "useG1Credits": false,
+  "allowNonWorkspaceAccess": true,
+  "enableTerminalSandbox": true,
+  "toolPermission": "proceed-in-sandbox",
+  "permissions": {
+    "allow": [
+      "read_file(~/.local/share/vite-plus)",
+      "read_file(~/.local/bin)",
+      "read_file(~/.local/share/uv)",
+      "write_file(~/.cache/uv)",
+      "write_file(~/.yarn/berry)",
+      "write_file(~/projects/vibes-model)",
+      "write_file(~/projects/vibes-package)",
+      "read_file(~/.yarnrc.yml)",
+      "read_file(~/.gitignore_global)",
+      "read_file(~/.gitconfig)"
+    ]
+  }
+}
