@@ -59,6 +59,14 @@ tell from its trailer. Skills trust the
 agent and guide it to the happy path: "we're managing the friction of the code management
 ceremony."
 
+**Lanes, not one agent.** Beyond the ceremony, work is sequenced into lanes (lead, detailed,
+planned, bulk), each with the agents that suit it across vendors, so quota is spent evenly and the
+lead stays on policy and the roadmap. Delegates are trusted and report red, yellow and green, so
+"oversight can redirect without doubling all of the work"; what each agent has proved for each
+kind of task is a record in the repo (`.agents/trust.md`). The `delegate` skill holds the lanes,
+the brief, the report and the record; all of it is provisional while we learn which agent does
+what well.
+
 ## Domains own code
 
 Package-driven development pairs with domain-driven design: each domain is owned by one package,
