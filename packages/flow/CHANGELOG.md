@@ -1,5 +1,17 @@
 # @heygrady/flow
 
+## 0.10.2 (2026-11-13)
+
+### Fixes
+
+- fix(flow): land a branch from a linked worktree and undo a failed version step (0509f37)
+- fix(repo): add the per-package test temp helper files (3c8b60d)
+- fix(flow): remove the PR body folder in a finally, and clean fixture temp folders (cfbee51)
+
+### Notes
+
+- Dependency bumps: publish 0.9.2, repo-doctor 0.12.0, vibes-config 0.6.1
+
 ## 0.10.1 (2026-11-10)
 
 ### Fixes
