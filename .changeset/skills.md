@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.8.0, kept by vibes-publish:
 
+- docs(work-loop): run worker reap in the leftovers recipe (af69f59)
 - docs(agent-workers): wait in 150s rounds and document turn cleanup policy (4b60b3f)
 - docs(work-loop): point devnotes reference at delegate skill (36ef7ba)
 - docs(delegate): add delegation guidance (4611b4b)
