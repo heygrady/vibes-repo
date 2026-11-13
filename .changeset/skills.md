@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.7.5, kept by vibes-publish:
 
+<<<<<<< HEAD
 - docs(work-loop): a worktree lands its own branch; adopting names the skill-link check (af28411)
 - docs(commit-everything): refresh the skill's staged-deletion and trailer rules (d549fd7)
 - docs(work-loop): refresh the skill and its devnotes and github-mode references (03ed8fc)
@@ -16,3 +17,6 @@ Commits to skills since skills@0.7.5, kept by vibes-publish:
 - docs(test-temp-folders): add the skill for tests and tools that need temp folders (5149771)
 - docs(disk-upkeep): treat Time Machine lag as expected, not a cause (6b1358c)
 - docs(disk-upkeep): add the accounting check, Chrome clone and TMPDIR leak entries, and fix the Time Machine paragraph (9c55930)
+=======
+- docs(skills): add the resource plan to the work loop (ddd92dd)
+>>>>>>> origin/main
