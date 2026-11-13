@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.7.5, kept by vibes-publish:
 
+- docs(work-loop): a worktree lands its own branch; adopting names the skill-link check (af28411)
 - docs(commit-everything): refresh the skill's staged-deletion and trailer rules (d549fd7)
 - docs(work-loop): refresh the skill and its devnotes and github-mode references (03ed8fc)
 - docs(board-upkeep): refresh the skill for the current devnotes flow (76ae090)
