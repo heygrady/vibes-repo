@@ -99,7 +99,7 @@ tier, and nothing else is.
 
 **Slow is a smell**, because a test skipped by default fails far from the change that broke it:
 make it fast, or delete it, and only then mark it slow, for one of two stated needs (a contract
-with the real dependency a stub stands in for, or a wiring test). Model quality, checking real
+with a real dependency that has lost trust, see Policies, or a wiring test). Model quality, checking real
 data and speed are commands (an eval, a validation command, a benchmark), not tests. The rules
 and their reasons, CI fit, absent data, declaring slow tests, e2e (Playwright, its own port) and
 what to do when the hooks say "over the time budget": [references/tiers.md](references/tiers.md).
@@ -132,6 +132,21 @@ Running a gate.
   build the same input on disk, a factory fixture (`make_source(...)` returning a folder) is the
   usual shape. A test never needs big data: shrink it to a fixture, or make the check a
   validation command ([references/tiers.md](references/tiers.md), Not a test).
+- **Test our side of the boundary; trust theirs.** Owner, 2026-11-13: "We don't need to test
+  that externally tested things work unless those items have lost trust in some way ... keep our
+  tests focused on the mocked contract." An external thing (a library, a tokenizer, a model, a
+  service, real data, a real port or process) sits behind a thin adapter of ours; tests fake the
+  adapter and check our logic, including its errors. A test that calls the real thing to see
+  that it behaves as documented is not ours to write. The exceptions are narrow and written in
+  the package's docs: the dependency has drifted or bitten us before, or its real behavior is
+  undocumented. Even then it is one or two checks of the boundary only, run as a command when
+  the dependency's version changes, never on a commit or in CI, and never pulling a model or a
+  dataset into CI. A test that is not portable, or skips unless something real is present, is
+  very likely off policy: find out what it touches before making it pass anywhere.
+- **No silent skips.** A skip hides a test nobody sees fail. A declared dependency is imported
+  plainly (no `importorskip`): missing, it fails. A blanket skip over files or folders with one
+  generic reason is a switched-off suite; each skip that remains names the one thing it needs and
+  the gate that runs it.
 - **No behavior drift to go green.** Changing an expected value is a decision about the spec:
   update the doc in the same change, or it is a bug.
 - **Docs describe, tests check.** The doc is prose a person or agent reads first; the tests

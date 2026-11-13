@@ -13,14 +13,17 @@ the change that broke it. The slow tier is not where a test goes because it is s
 is first a test to fix:
 
 1. **Make it fast.** A smaller fixture (ten rows, one page, one source, not the corpus); a stub at
-   the boundary (the model, the server, the drive), with the real thing's contract checked once
-   in a small test; one case instead of fifty; a temp dir instead of a real tree.
+   the boundary (the model, the server, the drive); one case instead of fifty; a temp dir
+   instead of a real tree. The real thing is trusted to do what its own tests say.
 2. **Or delete it,** when it checks nothing the fast tier does not already check.
 3. **Only then mark it slow,** and only for one of two needs, each a handful of tests per
    package at most:
-   - a **contract with the real dependency a stub stands in for**: the pinned model loads and
-     answers one small input in the shape, types and labels the fast tests' stub assumes. It
-     checks the contract, never the quality; this is the ML libraries' own `@slow` tier;
+   - a **contract with a real dependency that has lost trust** (it drifted or bit us before, or
+     its real behavior is undocumented), written in the package's docs: one small input through
+     our adapter, in the shape the fast tests' fake assumes. Never the quality, never business
+     cases. An externally tested dependency in good standing gets no such test (test-doctor
+     skill, Policies, "Test our side of the boundary"); a one-time check of real artifacts is a
+     command, rerun when the dependency's version changes;
    - a **wiring test** of the full path, when the wiring is the risk and a stub would hide it.
      Most of these are fast: the real path on ten rows in a temp dir is a fast test.
 
