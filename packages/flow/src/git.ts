@@ -51,3 +51,25 @@ export function aheadOfMain(root: string): number | undefined {
   const n = tryGit(root, ["rev-list", "--count", "origin/main..HEAD"]);
   return n === undefined ? undefined : Number(n);
 }
+
+/**
+ * Is `root` a linked worktree (`git worktree add`), not the main tree? Its git dir then differs
+ * from the repo's common git dir. Branches are per worktree but tags, remotes and `main` are not:
+ * `main` is usually checked out in the main tree, so a linked worktree can never `git switch main`.
+ */
+export function inLinkedWorktree(root: string): boolean {
+  const dir = tryGit(root, ["rev-parse", "--path-format=absolute", "--git-dir"]);
+  const common = tryGit(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  return dir !== undefined && common !== undefined && dir !== common;
+}
+
+/** Every local tag, for comparing before and after a step that may tag. */
+export function localTags(root: string): string[] {
+  const out = tryGit(root, ["tag", "--list"]);
+  return out ? out.split("\n").filter(Boolean) : [];
+}
+
+/** Is HEAD already in `origin/main` (so a detached HEAD there holds no work)? */
+export function headInOriginMain(root: string): boolean {
+  return tryGit(root, ["merge-base", "--is-ancestor", "HEAD", "origin/main"]) !== undefined;
+}

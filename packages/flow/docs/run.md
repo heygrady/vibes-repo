@@ -48,6 +48,16 @@ message and a fix; `status` already lists the ones a merge would hit.
 7. **No LLM in the tool.** Commit messages, PR text beyond the template and snags are the agent's
    judgment; everything between is one command.
 
+8. **A linked worktree lands its own branch, and never touches tags it does not own.** In GitHub
+   mode the ceremony and `land` run in a worktree on that worktree's branch: they never switch to
+   `main` (the main tree holds it) but go to a detached `origin/main` (`finish/to-main.ts`), and
+   `--next` (or `branch`) cuts from there when HEAD holds nothing `origin/main` lacks. The records
+   are per worktree (`git rev-parse --git-path`). Outside GitHub mode a worktree refuses
+   (`worktree`) before anything is read or written. A version the ceremony would tag that already
+   has its tag refuses first (`tags-taken`, before the announce), and a version step that fails
+   half way is undone, exactly its tags and commits (`versionOrUndo`). Tests:
+   `tests/features/ceremony/worktree.test.ts`.
+
 A refusal prints one line on stderr, `vibes-flow: refused (<id>): <message>. Fix: <fix>`, and
 exits 1.
 
