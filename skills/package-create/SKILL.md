@@ -31,7 +31,9 @@ same commit and a new edge in the ownership map.
    `ts-cli` or `py-cli`: the `cli-feature` skill has its shape and contract. A trained or rule model
    is `py-model-package` (a stable interface, `features/`, a registry, on vibes-model's
    rig-core; the `model-package` skill there). A brand's kind comes with its brand's skill.
-3. **Install.** `uv sync` (Python) or `yarn` (TS).
+3. **Install.** `uv sync --inexact` (Python) or `yarn` (TS). Plain `uv sync` is exact: it removes
+   every installed package the lock does not name, in an environment other agents and live jobs
+   share (toolchain skill, the exact-sync warning). Exact sync is for a fresh clone.
 4. **Ownership map.** Add the row: what it owns (the README's first line), what it may depend on.
 5. **Move the first code in**, replacing the placeholder module, test and docstring, and the
    README's **What's here**: one line per export or command other code may use, so an agent
