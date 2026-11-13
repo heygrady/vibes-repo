@@ -65,6 +65,25 @@ State the question, not your answer: a delegate handed a hypothesis returns it c
 
 ## The report every delegate returns
 
+**The report is a file, and the reply points at it.** A delegate writes its report where the
+repo keeps reports, and replies with the red, yellow and green summary and the path. A result
+that exists only in a reply is lost at the next compaction and cannot be handed to the next
+agent; a table printed into a reply is cut off when it is long. Never brief a delegate to print
+its findings and write no files.
+
+- **Where:** `.devnotes/projects/<project>/reports/` when the work belongs to a project, else
+  `.devnotes/reports/` (work-loop `references/devnotes.md`).
+- **Name:** `<yymmdd>-<slug>.md`, with its data beside it under the same stem (`.tsv`, `.json`).
+  Rows and counts go in the data file; the report says what they mean.
+- **Top of the report:** who wrote it (agent, model, effort), the date, what it read and ran,
+  what it wrote, and whether anything was changed.
+- **A worker whose sandbox cannot write there** writes to the repo's scratch and says so; the
+  overseer moves the file. A read-only subject (another repo's checkout) never means a
+  report-less job: the report is written in the repo the delegate runs from.
+- **Ceremony delegates** (commits, the board) are the exception: their reply is the report.
+
+The format, inside the file and in the reply:
+
 Red first, then yellow, then one line of green. Each red and yellow item carries a **pointer**
 (a path and line, a command, a count) so the overseer can check that item alone.
 
