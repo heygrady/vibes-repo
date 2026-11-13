@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.8.0, kept by vibes-publish:
 
+- docs(work-loop): point devnotes reference at delegate skill (36ef7ba)
 - docs(delegate): add delegation guidance (4611b4b)
 - docs(agent-workers): update worker brief and relay template (de728cc)
 - docs(skills): point work-loop at the delegate skill (be22b6b)
