@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.8.0, kept by vibes-publish:
 
+- docs(delegate): add delegation guidance (4611b4b)
 - docs(agent-workers): update worker brief and relay template (de728cc)
 - docs(skills): point work-loop at the delegate skill (be22b6b)
 - feat(agent-workers): relay continues the worker conversation on resume (7ebafa6)
