@@ -1,5 +1,22 @@
 # @heygrady/repo-doctor
 
+## 0.12.0 (2026-11-13)
+
+### Features
+
+- feat(repo-doctor): warn on absolute or dangling skill links (73c614c)
+- feat(repo-doctor): backup scope, storage warns and excludes rebuildable folders from Time Machine (a7cc895)
+
+### Fixes
+
+- fix(repo-doctor): name the real fix for a skill link into another repo (5ec0719)
+- fix(repo-doctor): make test temp folders through a helper that removes them (90af7af)
+- fix(repo-doctor): make test temp folders through a helper that removes them (ed074ba)
+
+### Notes
+
+- Dependency bumps: vibes-config 0.6.1
+
 ## 0.11.1 (2026-11-10)
 
 ### Fixes
