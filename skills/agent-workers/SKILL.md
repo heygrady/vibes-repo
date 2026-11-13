@@ -34,7 +34,7 @@ runs, though the work is on the vendor's quota, not Claude's.
 | ---------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | `hydrogen` | Gemini 4 Hydrogen, low (agy)  | Rewriting or condensing documents, consistency passes, an audit of one text against another |
 | `terra`    | GPT terra, low (Codex)        | Well-specified work: checks against the code, mechanical edits, a second read            |
-| `sol`      | GPT sol, medium (Codex)       | Harder judgment; it spends the Codex quota fast, so never bulk                           |
+| `sol`      | GPT sol, low (Codex)          | Detailed work with many decisions; `effort: medium` as a brief's first line is the rare exception (it spends the quota fast); never bulk |
 
 Names and models come from one table (`rig_core.reviewers`); a model moves there only.
 
