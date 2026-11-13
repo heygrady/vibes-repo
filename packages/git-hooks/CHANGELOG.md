@@ -1,5 +1,20 @@
 # @heygrady/git-hooks
 
+## 0.7.0 (2026-11-13)
+
+### Features
+
+- feat(git-hooks): install applies the Time Machine backup scope (15dac6b)
+
+### Fixes
+
+- fix(repo): add the per-package test temp helper files (3c8b60d)
+- fix(git-hooks): make test temp folders through a helper that removes them (acbaf82)
+
+### Notes
+
+- Dependency bumps: publish 0.9.2, repo-doctor 0.12.0
+
 ## 0.6.7 (2026-11-10)
 
 ### Notes

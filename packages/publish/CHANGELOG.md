@@ -1,5 +1,16 @@
 # @heygrady/publish
 
+## 0.9.2 (2026-11-13)
+
+### Fixes
+
+- fix(repo): add the per-package test temp helper files (3c8b60d)
+- fix(publish): make test temp folders through a helper that removes them (e0ee204)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.12.0, vibes-config 0.6.1
+
 ## 0.9.1 (2026-11-10)
 
 ### Notes

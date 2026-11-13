@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/pkg-doctor",
-  "version": "0.16.3",
+  "version": "0.17.0",
   "description": "Workspace policy for Yarn + uv hybrid monorepos: find packages off policy, fix registration, create new ones",
   "license": "UNLICENSED",
   "repository": {

@@ -1,5 +1,20 @@
 # @heygrady/pkg-doctor
 
+## 0.17.0 (2026-11-13)
+
+### Features
+
+- feat(repo-doctor): warn on absolute or dangling skill links (73c614c)
+
+### Fixes
+
+- fix(repo): add the per-package test temp helper files (3c8b60d)
+- fix(pkg-doctor): make test temp folders through a helper that removes them (c54a188)
+
+### Notes
+
+- Dependency bumps: code-rules 0.4.1, repo-doctor 0.12.0, vibes-config 0.6.1
+
 ## 0.16.3 (2026-11-10)
 
 ### Fixes
