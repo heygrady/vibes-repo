@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@heygrady/publish": "workspace:*",
+    "@heygrady/repo-doctor": "workspace:*",
     "gunshi": "^0.37.3"
   },
   "engines": {

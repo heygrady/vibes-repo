@@ -1,10 +1,9 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { prBody } from "../../../src/features/ceremony/pr-body.ts";
 import { write } from "../../fixtures.ts";
 import { TEMPLATE } from "./work.ts";
+import { tempDir } from "../../temp.ts";
 
 const parts = {
   summary: "make the thing",
@@ -15,7 +14,7 @@ const parts = {
 
 describe("the PR body", () => {
   it("fills the template's sections and drops its comment, keeping sections it has nothing for", () => {
-    const root = mkdtempSync(join(tmpdir(), "flow-body-"));
+    const root = tempDir("flow-body-");
     write(root, ".github/pull_request_template.md", TEMPLATE);
     const body = prBody(root, parts);
     expect(body).not.toContain("<!--");
@@ -27,7 +26,7 @@ describe("the PR body", () => {
   });
 
   it("writes the sections plainly without a template", () => {
-    const root = mkdtempSync(join(tmpdir(), "flow-body-"));
+    const root = tempDir("flow-body-");
     expect(prBody(root, { ...parts, changes: [] })).toContain("## Changes\n\n- (no commits)");
     rmSync(root, { recursive: true, force: true });
   });

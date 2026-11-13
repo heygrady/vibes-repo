@@ -1,8 +1,8 @@
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { main } from "../../src/main.ts";
+import { tempDir } from "../temp.ts";
 
 const SECRET = "ghp_SUPER_secret_value_123";
 
@@ -13,7 +13,7 @@ const saved = { cwd: process.cwd(), path: process.env.PATH, keys: process.env.FA
 /** A stub `security` (answers from FAKE_KEYCHAIN="NAME=value,...") and a stub `gh` (logs argv and
  * stdin to a file; lists the repo's secrets from FAKE_REPO_HAS). */
 function setup(): void {
-  dir = mkdtempSync(join(tmpdir(), "secrets-bin-"));
+  dir = tempDir("secrets-bin-");
   log = join(dir, "gh.log");
   const bin = join(dir, "bin");
   mkdirSync(bin);

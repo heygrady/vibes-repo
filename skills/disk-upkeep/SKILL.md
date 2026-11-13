@@ -1,6 +1,6 @@
 ---
 name: disk-upkeep
-description: Keep the owner's disks usable in vibes-style repos - the free-space floor, what to do on a disk warning (measure unique bytes, one burndown ticket with a row per item, the tools' own prunes and old untouched folders first), a designation, retention and rebuild cost for every large folder or asset (keep, archive, cache, scratch), archiving with every reader repointed, model and package caches that are never burn-down items, agent-CLI state (Codex, agy, Claude), why df lags (Time Machine local snapshots, APFS clones), the session's own leftovers, and what is never touched without the owner, plus the asset record (asset.json), leases, the storage doctor and the tagging procedure (references/asset-record.md). Use on a disk warning or "disk is full", when a scan finds a big undesignated folder, before archiving a folder, when creating a work folder or cache that will grow, or at the end of a job that made scratch.
+description: Keep the owner's disks usable in vibes-style repos - the free-space floor, what to do on a disk warning (measure unique bytes, one burndown ticket with a row per item, the tools' own prunes and old untouched folders first), a designation, retention and rebuild cost for every large folder or asset (keep, archive, cache, scratch), archiving with every reader repointed, model and package caches that are never burn-down items, agent-CLI state (Codex, agy, Claude), why df lags (Time Machine local snapshots, APFS clones), the accounting check, Chrome code-sign clones and $TMPDIR test leaks in /private/var/folders, the session's own leftovers, and what is never touched without the owner, plus the asset record (asset.json), leases, the storage doctor and the tagging procedure (references/asset-record.md). Use on a disk warning or "disk is full", when a scan finds a big undesignated folder, before archiving a folder, when creating a work folder or cache that will grow, or at the end of a job that made scratch.
 ---
 
 # Disk upkeep
@@ -33,17 +33,25 @@ heavy jobs and burn down.
    hard-linked file once per call: separate calls count it in every folder that links it
    (e.g. tecmo's hard-linked model copies read 1.7 GiB and were 0 unique bytes). Do not walk the
    whole disk.
+   **Accounting check:** compare the `du` sum with the `df` used figure. A gap over about 10%
+   means measure `/private/var/folders/<..>/{T,X,C}` next (`find` and prefix counts for huge
+   folders: [references/machine-leaks.md](references/machine-leaks.md)). Snapshots are never
+   the explanation for a gap (step 4). Start from the latest machine survey in vibes-repo `.devnotes/reports/`
+   (`261111-machine-disk-survey.md`, with a re-runnable Commands section); write a new dated one
+   each time.
 2. **One burndown ticket** on the owning track (or the holding track), with a TSV of one row per
    item over policy: path, unique GiB, designation (or a suggested one), action, evidence (the
    newest file, the readers found). A producer that leaks gets its own ticket (step 6).
 3. **Burn down, biggest first.** Each tool's own prune or retention command before a hand delete:
    it knows its locks, its indexes and what is live. Then expired scratch, then old untouched
    folders to archive (Archiving, below). Log the logical bytes each item freed.
-4. **Read `df` knowing it lags.** Time Machine's hourly local snapshots hold freed blocks for
-   about a day (`tmutil listlocalsnapshots /`), and a file cloned on APFS (a venv uv installed
-   from its cache) frees nothing until every clone is gone. macOS counts snapshot space as
-   purgeable and reclaims it under pressure. Report logical bytes freed and the snapshots, not
-   only the `df` change: a flat `df` is not a failed burndown.
+4. **`df` lags, and that is fine.** Time Machine's hourly local snapshots hold deleted and
+   rewritten blocks for about a day, then macOS reclaims them. This is working as intended and
+   wanted (owner, 2026-11-11: "It's just how it is and it's fine and good"): not a mystery, not
+   a cause, not a thing to investigate, exclude, fix or report on. Report the logical bytes
+   freed; the `df` change follows by itself. Thinning is the owner's call: give the command,
+   never run it. The one design rule it implies: a job that rewrites a big file needs headroom
+   for the rewrite (no in-place `VACUUM` of a store near the free space).
 5. **Record what you learned** in the repo's storage doc, so the next scan starts there.
 6. **Fix the source** when a producer leaks (a tool that never cleans up). A cleanup without the
    fix comes back in days. Ticket the fix on the producer's track.
@@ -134,6 +142,9 @@ Headless agent runs grow `~/.codex` (`sessions/`, `state_*.sqlite`, `thread_hist
 - **Mining threads persist nothing.** Run them ephemeral (`codex exec --ephemeral`), or delete
   each thread after its answer through the app's CLI (`codex delete --force <id>`). This is a
   fix on the producer's track, not a cleanup.
+- **Claude headless runs** use `--no-session-persistence`, or (when a diagnostic resume follows)
+  remove their own transcript project on release; the `rig-reviewer` transcripts leaked 535 MB
+  by 2026-11-11 (vibes-model rig-core). agy has no ephemeral flag or delete command: a gap.
 - **History files the app has finished with are scratch**: prune them by age with the repo's
   tool or the app's own command.
 
@@ -142,22 +153,28 @@ Headless agent runs grow `~/.codex` (`sessions/`, `state_*.sqlite`, `thread_hist
 Clean these as you finish, and when a warning names them:
 
 - **Your scratchpad** (Claude Code's is `/private/tmp/claude-<uid>/<project>/<session>/scratchpad`).
-  Delete large files you made when the job ends. Other sessions' scratchpads are theirs: a row, not
-  a delete.
-- **`/private/tmp/claude-<uid>/<project>/`**: session folders accumulate (1 GB per busy session).
-  Old ones, with no live session, are the owner's to clear; suggest it.
+  Delete large files you made when the job ends. Other sessions' scratchpads are theirs: a row.
+- **`/private/tmp/claude-<uid>/<project>/`**: session folders pile up (1 GB per busy one); the
+  owner clears old ones.
 - **`$TMPDIR`** (`/var/folders/.../T/`): tools leak folders here (e.g. rig-core's `rig-reviewer-*`,
-  about 900 MB on 2026-11-07). Folders a finished tool left behind are scratch.
+  about 900 MB on 2026-11-07). Folders a finished tool left behind are scratch. **Test leaks:**
+  tests that `mkdtemp` and never clean up made 319,000 entries, 19 GB, on 2026-11-11 (`ls *`
+  fails). Tests must remove their temp folders; the leak is a producer ticket.
+- **Chrome code-sign clones** (`/var/folders/.../X/com.google.Chrome.code_sign_clone/`): branded
+  Google Chrome copies its app bundle (2.2 GB) at each launch, leaked when killed (40 clones,
+  88.8 GB, 2026-11-11). The running Chrome holds its own open:
+  `lsof -c Google | grep -o 'code_sign_clone\.[A-Za-z0-9]*' | sort -u`; every other clone is
+  scratch. Fix the producer: Chrome for Testing, Chromium or the headless shell for agents, a
+  clean shutdown, a sweep (references/machine-leaks.md).
 - **uv cache.** `UV_CACHE_DIR=<cache> uv cache prune --force`, once per cache (a repo may set
   its own). A uv job nearly always holds the lock, and the forced prune is still safe (owner:
   "uv is always blocked. use force. this has been done before").
-- **Time Machine local snapshots.** `tmutil thinlocalsnapshots / <bytes> 4` can free a lot, but
-  it is the owner's call: suggest it, never run it.
+- **Time Machine** local snapshots: `tmutil thinlocalsnapshots / <bytes> 4`: suggest, never run. Backups follow the designation: `cache`, `checkout`, `scratch`, `.venv`, `node_modules` are excluded, `keep` is not; `yarn repo-doctor storage --apply-backup-scope` (also `vibes-hooks install`) applies it, since a recreated folder loses the sticky exclusion (asset-record reference).
 - **Processes.** Pools and servers a job left running hold memory, not disk; the orphan test and
   the kill are in work-loop [references/processes.md](../work-loop/references/processes.md).
 - **A delete the harness refuses** (a permission layer such as Claude Code's auto mode may
-  refuse deletes outside the repo, even of designated scratch): do not work around it. Put the
-  exact command in the report for the owner to run.
+  refuse deletes outside the repo, even of designated scratch, and sweeps of `/var/folders`):
+  do not work around it. Put the exact command in the report and ticket for the owner.
 
 ## Never touched without the owner
 
@@ -171,9 +188,14 @@ Clean these as you finish, and when a warning names them:
 
 A survey is read-only: the one `du` call plus a TSV of `repo, path, unique size, designation,
 suggested, rebuild cost, shared by, owner/track, newest file, note`. A cache shared by several
-repos gets one row naming them all, never ranked as one repo's cruft. Spots to measure: each
-repo's `.local/` and its subfolders, `~/.cache`, `~/Library/Caches`, `~/.npm`, the agent-CLI
-state above, `/private/tmp/claude-<uid>/*`, `$TMPDIR`.
+repos gets one row naming them all, never ranked as one repo's cruft. **Leaks first:**
+`/private/var/folders/<..>/{T,X,C}` (`$TMPDIR` is `T`) held 108 GB of leaks on 2026-11-11, the
+big win; then each repo's `.local/` and its subfolders, `~/.cache`, `~/Library/Caches`, `~/.npm`,
+`~/.yarn/berry` (package caches: prune with their own command), the agent-CLI state above
+(`~/.claude/projects` retention is `cleanupPeriodDays`, 14 since 2026-11-11), and
+`/private/tmp/claude-<uid>/*`. The owner's apps, games and app data (`~/Library/Application
+Support`, Claude Desktop's VM image) are not burndown items: "low quality fixes" (owner,
+2026-11-11). Note their size in the survey, propose nothing.
 
 ## Prior art
 

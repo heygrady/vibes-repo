@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { HookConfig } from "../src/index.ts";
+import { tempDir } from "./temp.ts";
 
 /** A formatter that collapses double spaces: easy to see, safe to run twice. */
 const FORMATTER = `import { readFileSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ export function sh(root: string, ...args: string[]): string {
 
 /** A git repo with one commit, a formatter for `*.txt` and two gates. */
 export function tempRepo(): string {
-  const root = mkdtempSync(join(tmpdir(), "vibes-hooks-"));
+  const root = tempDir("vibes-hooks-");
   sh(root, "init", "-q", "-b", "main");
   sh(root, "config", "user.email", "test@example.com");
   sh(root, "config", "user.name", "Test");

@@ -1,10 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import manifest from "../package.json" with { type: "json" };
 import { main } from "../src/cli.ts";
 import { tempRepo } from "./fixtures.ts";
+import { tempDir } from "./temp.ts";
 
 beforeAll(() => {
   tempRepo.warm();
@@ -59,7 +57,7 @@ describe("the command line", () => {
 
   it("exits 1 outside a git repository", async () => {
     const here = process.cwd();
-    process.chdir(mkdtempSync(join(tmpdir(), "vibes-flow-none-")));
+    process.chdir(tempDir("vibes-flow-none-"));
     try {
       const { code, err } = await run("status");
       expect(code).toBe(1);

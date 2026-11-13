@@ -21,6 +21,7 @@ export const REPO_RULES = [
   "age-gate",
   "brand",
   "cross-repo-link",
+  "skill-link",
   "repo-doctor-missing",
   "commit-size",
   "devnotes-content",
@@ -31,6 +32,7 @@ export const REPO_RULES = [
   "storage-no-lease",
   "storage-lease-expired",
   "storage-over-budget",
+  "storage-backup-scope",
 ] as const;
 
 export type RepoRule = (typeof REPO_RULES)[number];

@@ -14,7 +14,7 @@ row whose designation is not `family`. A folder with a `<dir>/*` row, or with ro
 descended into instead. Anything else is `storage-undesignated`, including a loose file at the
 root. `AGENTS.md`, `CLAUDE.md`, `asset.json` and `.DS_Store` are not assets.
 
-## Findings (all errors)
+## Findings
 
 | Rule | When |
 | --- | --- |
@@ -25,6 +25,19 @@ root. `AGENTS.md`, `CLAUDE.md`, `asset.json` and `.DS_Store` are not assets.
 | `storage-lease-expired` | `until` is past, or the `closes` ticket is in `.devnotes/tickets/closed/`; the message says whether policy lets it be deleted |
 | `storage-over-budget` | a budgeted path measures over its budget (`du -sk`) |
 
+One more is a **warning** (exit stays 0): `storage-backup-scope`, see below.
+
+## Backup scope (`src/storage/backup-scope.ts`)
+
+`backupScope` is the one rule for what stays out of Time Machine: `node_modules` and `.venv` at the
+root and in each workspace, and every `.local/` asset designated `cache`, `checkout` or `scratch`
+(table rows included), at the coarsest folder whose every asset qualifies. `keep`, `archive`,
+`sync` and anything undesignated stay backed up and keep their folder out of the coarse exclusion.
+`repo-doctor storage` warns `storage-backup-scope` for each path that is `[Included]`;
+`--apply-backup-scope` runs `tmutil addexclusion` on them; `vibes-hooks install` runs the same
+`applyBackupScope`. The `BackupRunner` is injected (tests never call tmutil); without tmutil
+(Linux, CI) there are no findings and `--verbose` says so.
+
 ## Design goals (the tests check these)
 
 - **Fast.** Only paths with a budget are measured; everything else is a directory listing and a
@@ -34,4 +47,6 @@ root. `AGENTS.md`, `CLAUDE.md`, `asset.json` and `.DS_Store` are not assets.
   `asset.json` is read through it.
 - **Sole copies are counted, not flagged**: a `keep` whose record is `this` is on policy, but is
   never deleted by it.
+- **The backup scope is a pure function** of the assets and what exists, tested on a tiny tree
+  with a fake runner; applying it twice excludes nothing the second time.
 - **Temp dirs only.** The tests build a repo in a temp folder and never touch real data.

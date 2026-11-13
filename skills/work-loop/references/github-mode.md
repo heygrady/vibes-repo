@@ -32,11 +32,45 @@ the finish; `finish` is the same in GitHub mode) and `ceremony` (the release cer
   `yarn vibes-hooks install` there (it sets the hooks for that worktree only). Inside the
   branch the hot-branch rules hold: several agents may share it, so `git add` and `git commit`,
   no switching or stashing.
+- **A worktree stays the exception for day-to-day work**, and two cautions come with it. Tags are
+  shared by every worktree of a repo: a tag made in one is there in all of them. And `main` is
+  checked out in the main tree, so a worktree never switches to it.
+- **Landing a branch from its worktree** is a supported path (owner, 2026-11-13). From the
+  worktree, `yarn vibes-flow ceremony --next <type>/<slug> "<what>"` (or `land`, once the PR
+  exists) works on that worktree's branch only: it versions nothing (CI on `main` does), merges
+  the PR, deletes the branch locally and on origin, leaves the main tree and its branch alone,
+  and ends the worktree on the new branch cut from the merged `origin/main` (without `--next`, on
+  a detached `origin/main`). Its record is the worktree's own. The main tree's hot branch picks up
+  `main` at its own next ceremony. Outside GitHub mode the ceremony refuses from a worktree
+  (`worktree`), because versioning on the branch makes tags every worktree shares. A ceremony that
+  stops leaves no version commits or tags: it refuses a tag that exists before it announces
+  (`tags-taken`), and undoes a version step that fails half way. The tool must be current: a
+  `^0.x` pin never moves on its own (`repo-doctor links`, `pin --latest`); tecmo's first attempt
+  ran flow 0.1.x, which had no GitHub mode.
 - **Tickets ride on the branch.** `main` lagging the branch is fine; if another human needs to
   know sooner, say so on GitHub (below).
 - **`main` never depends on a link to another repo**: CI and the other humans cannot resolve
   it. Needing a link is a reason for a branch; it merges once the linked package is published
   and pinned (`cross-repo` skill).
+
+### A fresh worktree is the portability check
+
+A worktree has none of the main tree's untracked state (`.local/`, `.archive`, linked packages,
+caches, env files). One that installs (`yarn && uv sync`) and passes check, the fast tests and CI
+shows the repo runs anywhere, which is the point of the check; it is not a way of working. Sort
+what fails by kind, and fix the kind, not the one machine:
+
+- **Hard-coded path**: an absolute path or a home folder in code, config or a test; paths come
+  from the storage config, asset records or the registry.
+- **Untracked input**: a test or tool reads a file that only the main tree has; a fixture
+  belongs in git, or the test is a data audit and not a test.
+- **Editable link**: the code imports another checkout through a link (`yarn link`, a portal, a
+  path dependency); the pinned published version must resolve alone.
+- **Archive walk**: a fast test or check that reads the archive drive or a big local store.
+- **Environment**: a missing tool, version or secret that the repo should declare (`.node-version`,
+  `.python-version`, the docs) and does not.
+
+The link a hot-linked worktree opts into (above) is the only deliberate exception.
 
 ## The shared hot PR branch (the variant for repos where several agents share one tree)
 

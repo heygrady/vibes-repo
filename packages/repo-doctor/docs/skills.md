@@ -24,6 +24,11 @@ skills the repo already links, adds those given with `--add`, and drops those gi
 - **`links` reports the work left.** It says how many links `skills` would write or repair. When
   the package is not installed but links still go into a checkout, it names the package to pin.
 
+**The check.** `check` (and so `pkg-doctor`) reports rule `skill-link`, a warning, once per
+`.agents/skills/<name>` link that is an absolute path or points at nothing, with the fix on the
+line. It never fails: a legacy repo keeps its links until it adopts. A repo's own skill folders
+are not looked at. Test: `tests/rules/skill-links.test.ts`.
+
 The links are committed. They dangle until `yarn` installs the package, which the bootstrap
 already runs.
 

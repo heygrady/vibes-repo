@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { parseSize } from "../../src/storage/asset.ts";
 import { checkStorage } from "../../src/storage/check.ts";
+import { tempDir } from "../temp.ts";
 
 const TABLE = [
   "| Path | Designation | Record | Verified | Budget | Rebuild | Lease |",
@@ -16,7 +16,7 @@ const TABLE = [
 
 /** A repo with the table and the given files (path to content). */
 function repo(files: Record<string, string> = {}, table = TABLE): string {
-  const dir = mkdtempSync(join(tmpdir(), "storage-"));
+  const dir = tempDir("storage-");
   const put = (p: string, c: string) => {
     mkdirSync(dirname(join(dir, p)), { recursive: true });
     writeFileSync(join(dir, p), c);
@@ -140,7 +140,7 @@ describe("storage doctor", () => {
     expect(r.findings).toEqual([]);
 
     const mounted = repo({});
-    const target = mkdtempSync(join(tmpdir(), "drive-"));
+    const target = tempDir("drive-");
     mkdirSync(join(target, "models"));
     symlinkSync(target, join(mounted, ".archive"));
     symlinkSync("/elsewhere", join(target, "corpus"));

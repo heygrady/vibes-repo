@@ -124,6 +124,8 @@ Running a gate.
   reaching into private helpers. A test that breaks on every refactor is pinning the wrong thing.
 - **Fixture trees are built in a temp dir** inside the test (files, a git repo, a fake corpus),
   not checked in, so each test shows the shape it needs.
+  Every temp folder comes from the package's one cleaning helper (`tmp_path` in pytest), never a
+  bare `mkdtemp`: see the `test-temp-folders` skill.
 - **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`
   (Python helpers there are fixtures, not functions to import: `from conftest import x` fails
   under pytest's importlib mode); a constant used by one test stays with it. When several files

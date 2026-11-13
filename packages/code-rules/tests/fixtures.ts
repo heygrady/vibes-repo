@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { SourceFile, Workspace } from "../src/index.ts";
+import { tempDir } from "./temp.ts";
 
 export function workspace(dir: string, overrides: Partial<Workspace> = {}): Workspace {
   const [top = "", name = ""] = dir.split("/");
@@ -37,7 +37,7 @@ export function lines(count: number): string {
 
 /** A throwaway repo with these files (path -> contents); `git: true` commits them first. */
 export function tempRepo(files: Record<string, string>, options: { git?: boolean } = {}): string {
-  const root = mkdtempSync(join(tmpdir(), "code-rules-"));
+  const root = tempDir("code-rules-");
   write(root, files);
   if (options.git) {
     sh(root, "init", "-q", "-b", "main");

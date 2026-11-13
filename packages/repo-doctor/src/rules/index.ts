@@ -2,6 +2,7 @@ export { checkAgeGate } from "./age-gate.ts";
 export { checkCommitted, DEFAULT_EXEMPT, DEVNOTES_LAYOUT } from "./committed.ts";
 export { checkHooks } from "./hooks.ts";
 export { checkLinks } from "./links.ts";
+export { checkSkillLinks } from "./skill-links.ts";
 export { checkFolderNames, checkManifests } from "./manifest.ts";
 export { checkMembers, fixInternalDeps, internalMismatches } from "./members.ts";
 export { checkRepoDoctorDep, fixRepoDoctorDep } from "./repo-doctor-dep.ts";

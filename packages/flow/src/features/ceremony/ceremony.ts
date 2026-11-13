@@ -1,6 +1,6 @@
-import { applyVersions, planVersions, releaseAfterMerge } from "@heygrady/publish";
+import { applyVersions, planVersions, releaseAfterMerge, tagName } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, git } from "../../git.ts";
+import { currentBranch, git, inLinkedWorktree, localTags, tryGit } from "../../git.ts";
 import { dirtyGroups, formatDirty } from "../finish/dirty.ts";
 import { openBranch } from "../branch/open.ts";
 import { finish } from "../finish/finish.ts";
@@ -64,6 +64,9 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   const here = currentBranch(root);
   const github = githubMode(root);
   const mode = o.mode ?? "checkpoint";
+  // Before anything is read or written: outside GitHub mode the ceremony versions on the branch
+  // and tags, and tags belong to every worktree of the repo, not to this one.
+  if (!github && inLinkedWorktree(root)) throw new RefusalError(["worktree"]);
   let record = readRecord(root);
   if (!github && mode === "merge" && !record?.done.includes("wait"))
     throw new RefusalError(
@@ -98,6 +101,7 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   // Every refusal that needs no network comes before anything is written or committed, on a
   // resume too (until the merge: after it the tree is main's, with the carried done line).
   if (!merged()) refuseDirty(root);
+  if (!github && o.version !== false && !merged() && todo("version")) refuseTakenTags(root);
   if (todo("announce")) {
     const holds = openState(readEvents(root)).holds;
     if (holds.length > 0) throw new RefusalError(["hold"], holds.map((h) => h.text).join("; "));
@@ -163,7 +167,7 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
       say(
         `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --skip-version to version them)`,
       );
-    else for (const line of applyVersions(root, plan)) say(`version: ${line}`);
+    else for (const line of versionOrUndo(root, plan)) say(`version: ${line}`);
     save({}, "version");
   }
 
@@ -246,4 +250,36 @@ function refuseDirty(root: string): void {
       ["dirty-tree"],
       `commit with \`vibes-flow commit --plan\`, then rerun:\n${formatDirty(dirty).join("\n")}`,
     );
+}
+
+type Plan = ReturnType<typeof planVersions>;
+
+/** `tags-taken`, naming each tag the plan would make that already exists, before anything is written. */
+function refuseTakenTags(root: string): void {
+  const taken = planVersions(root)
+    .map((v) => tagName(v.pkg, v.to))
+    .filter((tag) => tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`]))
+    .toSorted();
+  if (taken.length > 0) throw new RefusalError(["tags-taken"], taken.join(", "));
+}
+
+/**
+ * The version step, all or nothing: if it throws half way (a second package's tag exists, a
+ * manifest will not write), the commits and tags it made are undone, exactly those: tags that were
+ * not there before, and the branch put back on the commit it started from. The ceremony starts
+ * this step with a clean tree (`clean`), so nothing of anyone's is lost.
+ */
+export function versionOrUndo(root: string, plan: Plan): string[] {
+  const head = git(root, ["rev-parse", "HEAD"]);
+  const tags = new Set(localTags(root));
+  try {
+    return applyVersions(root, plan);
+  } catch (error) {
+    for (const tag of localTags(root)) if (!tags.has(tag)) git(root, ["tag", "-d", tag]);
+    git(root, ["reset", "-q", "--hard", head]);
+    const why = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${why}\nthe version step was undone: no version commits or tags were left (${plan.length} package(s) planned)`,
+    );
+  }
 }

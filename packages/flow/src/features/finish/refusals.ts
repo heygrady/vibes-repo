@@ -31,7 +31,9 @@ export type RefusalId =
   | "ceremony-state"
   | "workflow-failed"
   | "plan-invalid"
-  | "mid-merge";
+  | "mid-merge"
+  | "worktree"
+  | "tags-taken";
 
 export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   "on-main": {
@@ -129,6 +131,18 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     id: "mid-merge",
     message: "git is in the middle of a merge, rebase or cherry-pick",
     fix: "finish or abort that operation by hand, then rerun",
+  },
+  worktree: {
+    id: "worktree",
+    message:
+      "this is a linked worktree and the repo is not in GitHub mode: the ceremony would version on the branch and tag, and tags are shared by every worktree",
+    fix: "land this branch from the main tree, or turn on GitHub mode (vibes.json publish.prs) so CI on main versions; in GitHub mode a worktree lands its own branch",
+  },
+  "tags-taken": {
+    id: "tags-taken",
+    message:
+      "a version the ceremony would tag already has its tag (tags are shared by every worktree)",
+    fix: "is that version released already? Pull the tags (git fetch --tags), drop the stale changeset, or bump past it; nothing was committed or tagged",
   },
   admin: {
     id: "admin",

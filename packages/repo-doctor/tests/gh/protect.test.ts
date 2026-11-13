@@ -1,16 +1,9 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { main } from "../../src/main.ts";
 import { RULESET } from "../../src/gh/protect.ts";
+import { tempDir } from "../temp.ts";
 
 let dir: string;
 const saved = { cwd: process.cwd(), path: process.env.PATH };
@@ -20,7 +13,7 @@ const saved = { cwd: process.cwd(), path: process.env.PATH };
  * and logs every write (argv, then stdin) to gh.log.
  */
 function setup(): void {
-  dir = mkdtempSync(join(tmpdir(), "gh-protect-"));
+  dir = tempDir("gh-protect-");
   const bin = join(dir, "bin");
   mkdirSync(bin);
   writeFileSync(

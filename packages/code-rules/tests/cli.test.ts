@@ -1,10 +1,10 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import manifest from "../package.json" with { type: "json" };
 import { main } from "../src/cli.ts";
 import { lines, tempRepo } from "./fixtures.ts";
+import { tempDir } from "./temp.ts";
 
 /** Run the CLI in-process and keep what it printed. */
 async function run(...argv: string[]): Promise<{ code: number; out: string; err: string }> {
@@ -50,7 +50,7 @@ describe("code-rules", () => {
   });
 
   it("exits 1 when the repo has an error, 0 when it is clean", async () => {
-    const root = mkdtempSync(join(tmpdir(), "code-rules-cli-"));
+    const root = tempDir("code-rules-cli-");
     expect(await run(root)).toMatchObject({ code: 0, out: "code rules: ok" });
     writeFileSync(join(root, "package.json"), '{ "workspaces": ["packages/*"] }\n');
     const big = join(root, "packages/big/src");

@@ -1,5 +1,4 @@
-import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { createRepo } from "../../src/new-repo/create.ts";
@@ -8,6 +7,7 @@ import { checkLinks } from "../../src/rules/links.ts";
 import { repo } from "../fixtures.ts";
 import { TEMPLATE_FILES, templateRepo } from "../new-repo/template.ts";
 import { consumer, git, pkg } from "./hosts.ts";
+import { tempDir } from "../temp.ts";
 
 /**
  * A host whose doctor depends on its core by `workspace:*`, and the core on a util by
@@ -87,7 +87,7 @@ describe("new-repo", () => {
         resolutions: { "@heygrady/doctor": `portal:${doctor}` },
       }),
     });
-    const target = join(mkdtempSync(join(tmpdir(), "new-repo-set-")), "demo");
+    const target = join(tempDir("new-repo-set-"), "demo");
     const report = createRepo({ target, name: "acme", template, date: "2026-11-09" });
     expect(report.linked).toHaveLength(2);
     expect(Object.keys(pkg(target).resolutions ?? {}).toSorted()).toEqual([

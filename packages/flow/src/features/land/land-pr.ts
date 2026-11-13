@@ -5,6 +5,7 @@ import { readEvents } from "../ceremony/log.ts";
 import { openState } from "../ceremony/state.ts";
 import { dirtyGroups } from "../finish/dirty.ts";
 import { land } from "../finish/land.ts";
+import { toMain } from "../finish/to-main.ts";
 import { blockers } from "../finish/next-step.ts";
 import { type PrFacts, readPr } from "../finish/pr.ts";
 import { refuseDraft, waitForChecks, type WaitOptions } from "../finish/wait.ts";
@@ -202,10 +203,7 @@ export function landPr(root: string, o: LandOptions = {}): LandResult {
         { number: record.pr, mergeCommit: record.mergeCommit },
         { env, now: o.now, detail, say: (l) => say(`finish: ${l}`) },
       );
-    else {
-      git(root, ["switch", "-q", "main"]);
-      git(root, ["pull", "-q", "--ff-only", "origin", "main"]);
-    }
+    else toMain(root);
     save({}, "finish", "on an up-to-date main");
   }
 

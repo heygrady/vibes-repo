@@ -1,17 +1,17 @@
-import { existsSync, lstatSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { createRepo, type RepoOptions } from "../../src/new-repo/create.ts";
 import { resolveKeep } from "../../src/new-repo/examples.ts";
 import { status, templateRepo } from "./template.ts";
+import { tempDir } from "../temp.ts";
 
 const read = (root: string, path: string) => readFileSync(join(root, path), "utf8");
 
 /** A new repo from a fresh fixture template, into a folder that does not exist yet. */
 function make(options: Partial<RepoOptions> = {}) {
   const template = templateRepo();
-  const target = join(mkdtempSync(join(tmpdir(), "new-repo-test-")), "demo");
+  const target = join(tempDir("new-repo-test-"), "demo");
   const report = createRepo({
     target,
     name: "acme-tools",
@@ -136,7 +136,7 @@ describe("new-repo", () => {
   it("lists the lines that still name a dropped example or a removed script", () => {
     const template = templateRepo({ "NOTES.md": "Run `yarn build`.\nexample_app is gone.\nok\n" });
     writeFileSync(join(template, "UNTRACKED.md"), "example-app\n");
-    const target = join(mkdtempSync(join(tmpdir(), "new-repo-test-")), "demo");
+    const target = join(tempDir("new-repo-test-"), "demo");
     const { stale } = createRepo({ target, name: "acme", template, keep: ["ts"] });
     expect(stale).toEqual(expect.arrayContaining(["NOTES.md:1", "NOTES.md:2"]));
     expect(stale).not.toContain("NOTES.md:3");
@@ -152,7 +152,7 @@ describe("new-repo", () => {
 
   it("refuses a used folder, a bad name and a folder inside the template", () => {
     const template = templateRepo();
-    const used = mkdtempSync(join(tmpdir(), "new-repo-used-"));
+    const used = tempDir("new-repo-used-");
     writeFileSync(join(used, "x"), "");
     expect(() => createRepo({ target: used, name: "acme", template })).toThrow(/not empty/);
     expect(() => createRepo({ target: join(used, "y"), name: "Acme", template })).toThrow(

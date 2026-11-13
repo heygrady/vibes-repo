@@ -1,12 +1,12 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { BRAND_API, loadBrands } from "../../src/index.ts";
+import { tempDir } from "../temp.ts";
 
 /** A repo declaring `brands`, with each of `installed` (name -> default export) in node_modules. */
 function repo(brands: string[], installed: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), "repo-doctor-brands-"));
+  const root = tempDir("repo-doctor-brands-");
   const vibes = { kind: "library", visibility: "private", publish: { strategy: "tags" } };
   writeFileSync(join(root, "vibes.json"), JSON.stringify({ ...vibes, environments: {}, brands }));
   writeFileSync(join(root, "package.json"), "{}");

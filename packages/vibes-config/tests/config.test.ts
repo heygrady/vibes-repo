@@ -1,12 +1,12 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { declaredEnvironments, readVibesConfig } from "../src/config.ts";
 import { checkHomes } from "../src/homes.ts";
+import { tempDir } from "./temp.ts";
 
 function repo(text?: string): string {
-  const root = mkdtempSync(join(tmpdir(), "vibes-config-"));
+  const root = tempDir("vibes-config-");
   if (text !== undefined) writeFileSync(join(root, "vibes.json"), text);
   return root;
 }

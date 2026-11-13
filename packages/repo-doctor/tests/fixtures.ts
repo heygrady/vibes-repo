@@ -1,7 +1,7 @@
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runRegistry } from "../src/registry/index.ts";
+import { tempDir } from "./temp.ts";
 
 /** A valid vibes.json, which every fixture repo gets unless it says otherwise. */
 export const VIBES_JSON = JSON.stringify({
@@ -16,7 +16,7 @@ const PRE_PUSH = "#!/bin/sh\n# vibes-hooks\nexec yarn vibes-hooks pre-push\n";
 
 /** A throwaway repo with the given files (path -> contents; `null` leaves a default file out). */
 export function repo(files: Record<string, string | null>): string {
-  const root = mkdtempSync(join(tmpdir(), "repo-doctor-"));
+  const root = tempDir("repo-doctor-");
   for (const [path, text] of Object.entries({
     "vibes.json": VIBES_JSON,
     ".githooks/pre-push": PRE_PUSH,
@@ -90,7 +90,7 @@ export function healthyRepo(extra: Record<string, string> = {}): string {
  * `[text, mode]`); `onPolicy` first writes them as `repo-doctor registry --apply` would.
  */
 export function home(files: Record<string, string | [string, number]>, onPolicy = false): string {
-  const dir = mkdtempSync(join(tmpdir(), "repo-doctor-home-"));
+  const dir = tempDir("repo-doctor-home-");
   for (const [name, spec] of Object.entries(files)) {
     const [text, mode] = typeof spec === "string" ? [spec, 0o600] : spec;
     writeFileSync(join(dir, name), text);

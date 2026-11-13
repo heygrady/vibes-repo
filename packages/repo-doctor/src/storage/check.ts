@@ -24,6 +24,10 @@ export interface StorageReport {
   readonly soleCopies: string[];
   /** Roots that were skipped, with the reason (an unmounted archive). */
   readonly skipped: string[];
+  /** Every leaf asset seen (with `.local` and `.archive` paths); the backup scope reads these. */
+  readonly assets: Asset[];
+  /** Paths with no record; the backup scope never excludes a folder that holds one. */
+  readonly undesignated: string[];
 }
 
 const IGNORED = new Set([".DS_Store", "asset.json", "AGENTS.md", "CLAUDE.md"]);
@@ -46,6 +50,7 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
   const counts: Record<string, number> = {};
   const soleCopies: string[] = [];
   const skipped: string[] = [];
+  const undesignated: string[] = [];
   const add = (rule: RepoRule, path: string, message: string, key?: string) =>
     findings.push({ rule, severity: "error", path, message, fixable: false, key });
 
@@ -89,6 +94,7 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       }
       return;
     }
+    undesignated.push(rel);
     add("storage-undesignated", rel, "no asset.json, no row in the tracked table");
   };
 
@@ -194,5 +200,5 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       );
   }
 
-  return { findings, counts, soleCopies, skipped };
+  return { findings, counts, soleCopies, skipped, assets: leaves, undesignated };
 }

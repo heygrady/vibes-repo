@@ -78,7 +78,8 @@ or cut it short.
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`), and any other
    folder the repo's `AGENTS.md` names as a scope (`skills/<name>` in vibes-repo), gets its own
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
-   formatting pass; a package's new `docs/` and its new tests are two commits, `docs` and `test`). `.devnotes/` changes get their own commit(s). Root config and repo tooling go
+   formatting pass; a package's new `docs/` and its new tests are two commits, `docs` and `test`). `.devnotes/` changes get their own commit(s); when the group is large (a board
+   reorganization), a few commits by concern (parked, closed, tracks, board and plan), not one. Root config and repo tooling go
    under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). Kept changesets
    (`.changeset/<folder>.md`, `.changeset/python/<folder>.md`) are `chore(<folder>)`; the hook
    usually commits them itself. Lockfiles go with the change that caused them. A file that mixes
@@ -122,6 +123,9 @@ or cut it short.
 
 - **Only add and commit.** `stash`, `reset`, `checkout`, `switch`, `rebase` and `--amend` would
   move other agents' work. `git add -A` merges groups; `git add -p` needs a terminal.
+- **Paths in zsh:** the agents' shell is zsh, which does not word-split an unquoted variable, so
+  a path list in a variable arrives as one path. Use a quoted array or
+  `git add --pathspec-from-file=-`.
 - **Scripting the groups:** macOS runs bash 3.2, which has no `mapfile` or `readarray`; build a
   group's paths with `while IFS= read -r p; do ...; done` or name them by hand. Check a group is
   not empty before `git add`: `git add -A --` with no paths after it stages the whole tree.

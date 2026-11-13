@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { tempDir } from "./temp.ts";
 
 export function sh(root: string, ...args: string[]): string {
   return execFileSync("git", args, {
@@ -32,7 +32,7 @@ export const NODE_MANIFEST = `{\n  "name": "@demo/web",\n  "version": "0.0.0",\n
 export const PY_MANIFEST = `[project]\nname = "store"\nversion = "0.0.0"\n\n[tool.x]\nversion = "9"\n`;
 
 function buildRepo(): string {
-  const root = mkdtempSync(join(tmpdir(), "vibes-publish-"));
+  const root = tempDir("vibes-publish-");
   sh(root, "init", "-q", "-b", "main");
   sh(root, "config", "user.email", "test@example.com");
   sh(root, "config", "user.name", "Test");
@@ -48,7 +48,7 @@ function buildRepo(): string {
 
 function buildRemoteRepo(): { root: string; bare: string } {
   const root = buildRepo();
-  const bare = mkdtempSync(join(tmpdir(), "vibes-publish-remote-"));
+  const bare = tempDir("vibes-publish-remote-");
   sh(bare, "init", "-q", "--bare", "-b", "main");
   sh(root, "remote", "add", "origin", bare);
   sh(root, "push", "-q", "origin", "main");
@@ -67,7 +67,7 @@ let remoteTemplate: { root: string; bare: string } | undefined;
  */
 export function tempRepo(): string {
   template ??= buildRepo();
-  const root = mkdtempSync(join(tmpdir(), "vibes-publish-"));
+  const root = tempDir("vibes-publish-");
   cpSync(template, root, { recursive: true });
   return root;
 }
@@ -75,8 +75,8 @@ export function tempRepo(): string {
 /** `tempRepo`, with a bare `origin` it has pushed `main` to (copies of a template). */
 export function remoteRepo(): { root: string; bare: string } {
   remoteTemplate ??= buildRemoteRepo();
-  const root = mkdtempSync(join(tmpdir(), "vibes-publish-"));
-  const bare = mkdtempSync(join(tmpdir(), "vibes-publish-remote-"));
+  const root = tempDir("vibes-publish-");
+  const bare = tempDir("vibes-publish-remote-");
   cpSync(remoteTemplate.root, root, { recursive: true });
   cpSync(remoteTemplate.bare, bare, { recursive: true });
   const config = join(root, ".git/config");
@@ -105,7 +105,7 @@ export function stubGh(more: GhStub = {}): {
   vars: Record<string, string | undefined>;
   calls: () => string[];
 } {
-  const dir = mkdtempSync(join(tmpdir(), "vibes-publish-gh-"));
+  const dir = tempDir("vibes-publish-gh-");
   writeFileSync(join(dir, "gh.log"), "");
   if (more.run) writeFileSync(join(dir, "run"), more.run);
   if (more.watchExit) writeFileSync(join(dir, "watch-exit"), more.watchExit);

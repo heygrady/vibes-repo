@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { tempDir } from "./temp.ts";
 
 export function sh(root: string, ...args: string[]): string {
   return execFileSync("git", args, {
@@ -21,8 +21,8 @@ export function write(root: string, path: string, text: string): void {
  * `origin` at the copied remote. Building a repo is a dozen git processes; copying is none.
  */
 export function copied(template: { root: string; bare: string }): { root: string; bare: string } {
-  const root = mkdtempSync(join(tmpdir(), "vibes-flow-"));
-  const bare = mkdtempSync(join(tmpdir(), "vibes-flow-remote-"));
+  const root = tempDir("vibes-flow-");
+  const bare = tempDir("vibes-flow-remote-");
   cpSync(template.root, root, { recursive: true });
   cpSync(template.bare, bare, { recursive: true });
   const config = join(root, ".git/config");
@@ -44,8 +44,8 @@ export function templated(
 
 /** A repo on `main` with one commit and a bare `origin` it has pushed to (built fresh). */
 export function buildRepo(): { root: string; bare: string } {
-  const root = mkdtempSync(join(tmpdir(), "vibes-flow-"));
-  const bare = mkdtempSync(join(tmpdir(), "vibes-flow-remote-"));
+  const root = tempDir("vibes-flow-");
+  const bare = tempDir("vibes-flow-remote-");
   sh(bare, "init", "-q", "--bare", "-b", "main");
   sh(root, "init", "-q", "-b", "main");
   sh(root, "config", "user.email", "test@example.com");
@@ -104,7 +104,7 @@ export function stubGh(
   body: () => string;
   set: (what: "runs" | "main-runs" | "open", value: readonly object[]) => void;
 } {
-  const dir = mkdtempSync(join(tmpdir(), "vibes-flow-gh-"));
+  const dir = tempDir("vibes-flow-gh-");
   writeFileSync(join(dir, "gh.log"), "");
   if (pr !== undefined) writeFileSync(join(dir, "pr.json"), JSON.stringify(pr));
   writeFileSync(join(dir, "merged.json"), JSON.stringify(more.merged ?? []));
