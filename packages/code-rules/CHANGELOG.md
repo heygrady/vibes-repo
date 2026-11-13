@@ -1,5 +1,12 @@
 # @heygrady/code-rules
 
+## 0.4.1 (2026-11-13)
+
+### Fixes
+
+- fix(repo): add the per-package test temp helper files (3c8b60d)
+- fix(code-rules): make test temp folders through a helper that removes them (5b72be7)
+
 ## 0.4.0 (2026-11-09)
 
 ### Features
