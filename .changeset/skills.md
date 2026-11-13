@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.7.5, kept by vibes-publish:
 
+- docs(board-upkeep): refresh the skill for the current devnotes flow (76ae090)
 - docs(skills): backup scope follows the designation (e681032)
 - docs(agy-jobs): record the measured 500-conversation bound on agy state (b6d248b)
 - docs(disk-upkeep): Claude headless session state, the rig-reviewer transcript leak (a94a2b2)
