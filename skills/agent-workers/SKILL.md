@@ -42,8 +42,9 @@ A worker starts with no context from your session. Brief it as you would a Sonne
   like, and what to report;
 - "do not stage or commit": the sandbox refuses writes to `.git` anyway, and the commit pass
   commits;
-- name a skill by path (`.agents/skills/<name>/SKILL.md`) when it should follow one: Codex lists
-  linked skills, agy does not load a skill that is a link out of the repo;
+- name a skill as you would to any agent ("use the test-doctor skill"). agy lists a skill only
+  when its real path is inside the repo (a relative link into the installed skills package);
+  for one that is still an absolute link, give the path (`.agents/skills/<name>/SKILL.md`);
 - ask for the report you want (a table, counts, what it was unsure of): the relay passes it on
   unedited.
 
@@ -94,19 +95,10 @@ relays call exactly this; call it yourself only to debug one.
 
 ## Setting a repo up
 
-1. The repo's Python environment has `rig-core` (a dependency, or linked: `cross-repo` skill);
-   `agy` is on the PATH and signed in, Codex is signed in to the ChatGPT plan (its binary comes
-   with rig-core), and `rig-core quota` reads both accounts.
-2. Copy `templates/agy-worker.settings.json` and `templates/codex-worker.config.toml` to
-   `.agents/`, and change the paths to this repo's toolchain, linked repos and archive.
-3. Copy `templates/relay-agent.md` to `.claude/agents/<worker>.md` once per worker, changing
-   every `hydrogen` to the worker's name (frontmatter, the launcher command, the status line), the
-   description and the settings file it mentions. New agent types appear in a session
-   started after the file exists.
-4. Probe each vendor once: a brief that runs `yarn fmt:check`, `yarn check`, one test in each
-   language and a read of any archive link, reporting exit codes. Add a mount for each
-   `operation not permitted`, and run it again until the only reds are real ones.
-5. Add a line to the repo's AGENTS.md naming the workers and this skill.
+[references/onboarding.md](references/onboarding.md) is the whole procedure: prerequisites, skills
+that agy can load, the two declared files, the relays, the probe with its table of what each
+failure means, and the AGENTS.md line. In short: install the skills package and relink, copy the
+templates from `templates/` and edit the paths, probe each vendor until the only reds are real.
 
 ## State and quota
 
