@@ -34,7 +34,7 @@ runs, though the work is on the vendor's quota, not Claude's.
 | ---------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | `hydrogen` | Gemini 4 Hydrogen, low (agy)  | Rewriting or condensing documents, consistency passes, an audit of one text against another |
 | `terra`    | GPT terra, low (Codex)        | Well-specified work: checks against the code, mechanical edits, a second read            |
-| `sol`      | GPT sol, medium (Codex)       | Harder judgment; it spends the Codex quota fast, so never bulk                           |
+| `sol`      | GPT sol, low (Codex)          | Detailed work with many decisions; `effort: medium` as a brief's first line is the rare exception (it spends the quota fast); never bulk |
 
 Names and models come from one table (`rig_core.reviewers`); a model moves there only.
 
@@ -87,6 +87,18 @@ is on the PATH, or a config file that "fails to parse" usually means the sandbox
 path. Check the failing path first (a real syntax error, or a write the files close on purpose,
 looks the same); when it is a missing mount, it is fixed in the repo's file, never worked around
 in the brief.
+
+**A test that fails only inside the sandbox is a finding about the test, not a snag to get past.**
+The sandbox hides what a portable test never needs: the network, other processes, the archive,
+sibling repos, real models. A test that binds localhost (`listen EACCES`), lists real processes
+(`psutil` or `sysctl`: `operation not permitted`), reads live data or loads a model is very
+likely off policy (`test-doctor`: tests mock externals and use tiny fixtures; live data or models
+only under a written policy). The worker reports each one with what it touched and moves on; it
+does not chase the test green, and nobody widens the sandbox for it. The lead tickets the test for
+a `test-doctor` pass. The other reading is equally possible: the sandbox is too tight for honest
+work (a test of a real server needs a port). That is decided per kind, once the test's policy is
+understood, and the declared files change then; keep the cases in the repo's trust file so the
+pattern shows. The commit pass outside the sandbox proves the work, not the test's policy.
 
 ### Connected repos
 
@@ -185,6 +197,11 @@ memory and wall time, which is what a resource plan needs.
 that agy can load, the two declared files, the relays, the probe with its table of what each
 failure means, and the AGENTS.md line. In short: install the skills package and relink, copy the
 templates from `templates/` and edit the paths, probe each vendor until the only reds are real.
+
+A worker cannot do the two declared files: Codex's sandbox keeps `.agents/` read-only (a worker
+does not write its own sandbox), so the lead writes them, on the owner's yes. A worker can do the
+rest (relays, the AGENTS.md line, the checks). A repo with other toolchains mounts them too (Deno:
+`read_file(~/.deno)` and its cache writable).
 
 ## State and quota
 
