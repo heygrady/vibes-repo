@@ -94,3 +94,85 @@ def test_a_yield_signal_is_touched_only_for_jobs_that_are_not_the_background_chu
     c.name = "bg-chunk-1"
     commands.signal_yield(c)
     assert seen == []
+
+
+def test_a_run_script_that_fails_makes_the_slurm_job_fail_and_every_command_says_so(  # type: ignore[no-untyped-def]
+    world, capsys
+) -> None:
+    (world.repo_root / "jobs" / "run.sh").write_text("exit 3\n")
+    c = world.ctx(world.job())
+    assert commands.run(c) == 3
+    out = capsys.readouterr().out
+    assert "FAILED: t1 exited with code 3" in out
+    # the batch script itself exits with the code, so Slurm records FAILED, not COMPLETED
+    import subprocess
+
+    driver = world.host_root / "runs" / "t1" / "driver.sh"
+    assert subprocess.run(["bash", str(driver)], capture_output=True).returncode == 3
+    assert "FAILED exit 3" in commands.status(world.repo(), remote=LocalShell())
+    assert commands.pull(world.ctx(world.job())) == 1
+    assert "FAILED: t1 exited with code 3" in capsys.readouterr().out
+
+
+def test_pull_fetches_declared_outputs_even_without_a_marker(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    """Job 572: `pull` said 0 new while out/layer sat on the host (no DONE inside it)."""
+    (world.repo_root / "jobs" / "run.sh").write_text(
+        "mkdir -p /workspace/job/out/layer && echo data > /workspace/job/out/layer/x.bin\n"
+    )
+    job = world.job(outputs=["layer"])
+    c = world.ctx(job, host=None)
+    c.sh = c.sh  # a normal context
+    assert commands.run(c, no_follow=True) == 0
+    commands.pull(world.ctx(job))
+    pulled = world.repo_root / ".local/work/gpu-host/t1/layer"
+    assert (pulled / "x.bin").read_text() == "data\n" and (pulled / ".verified").exists()
+    capsys.readouterr()
+    # a declared output the host lacks is a loud failure
+    gone = world.job("t3", outputs=["nothing"])
+    commands.run(world.ctx(gone), no_follow=True)
+    assert commands.pull(world.ctx(gone)) == 1
+    assert "declared output 'nothing'" in capsys.readouterr().out
+
+
+def test_clean_trusts_the_host_sha_over_a_missing_record(world) -> None:  # type: ignore[no-untyped-def]
+    """Finder chunks were pulled but the record said never pulled, and clean refused."""
+    c = world.ctx(world.job())
+    commands.run(c)
+    (world.repo_root / ".local" / "state" / "host-box-t1.json").unlink()
+    fresh = world.ctx(world.job())
+    assert fresh.sess.get("synced") is None
+    assert commands.clean(fresh) == 0  # the local copy matches the host's manifest: pulled
+    # a run whose copy is absent still refuses
+    commands.run(world.ctx(world.job("t2")), no_follow=True)
+    import shutil
+
+    shutil.rmtree(world.repo_root / ".local/work/gpu-host/t2", ignore_errors=True)
+    with pytest.raises(SystemExit):
+        commands.clean(world.ctx(world.job("t2")))
+
+
+def test_threads_are_capped_per_worker_from_the_cpu_request(world) -> None:  # type: ignore[no-untyped-def]
+    job = world.job(host={"gpus": 0, "cpus": 24, "mem_gb": 8}, env={"WORKERS": "10"})
+    commands.run(world.ctx(job), no_follow=True)
+    env = (world.host_root / "runs" / "t1" / "job.env").read_text()
+    for var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        assert f"export {var}=2\n" in env
+    own = world.job("t2", env={"OMP_NUM_THREADS": "8", "WORKERS": "2"})
+    commands.run(world.ctx(own), no_follow=True)
+    assert "OMP_NUM_THREADS=8" in (world.host_root / "runs/t2/job.env").read_text()
+
+
+def test_missing_inputs_are_named_before_anything_is_submitted(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    bad = world.job(uploads=[{"paths": ["code", "person-dir"], "dest": "/workspace/job/code"}])
+    with pytest.raises(SystemExit):
+        commands.run(world.ctx(bad))
+    assert "person-dir" in capsys.readouterr().err
+    assert not (world.host_root / "runs" / "t1" / "driver.sh").exists()
+    needs = world.job(
+        "t2", requires=["/workspace/job/code/code/main.py", "/workspace/job/school_merges.json"]
+    )
+    with pytest.raises(SystemExit):
+        commands.run(world.ctx(needs))
+    err = capsys.readouterr().err
+    assert "school_merges.json" in err and "main.py" not in err
+    assert not (world.host_root / "runs" / "t2" / "driver.sh").exists()

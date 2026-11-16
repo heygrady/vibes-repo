@@ -75,6 +75,33 @@ def plan_problems(job: dict[str, Any]) -> list[str]:
     return missing + [f"plan.{k}" for k in PLAN_FIELDS if k not in plan]
 
 
+THREAD_VARS = (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+)
+
+
+def thread_caps(job: dict[str, Any], cpus: int) -> dict[str, str]:
+    """Per-worker BLAS and OpenMP thread caps: the Slurm request's cpus divided by the job's
+    workers (`host.workers`, else the `WORKERS` env of the job, else 1), at least 1. Without caps
+    every worker spawns a thread per core (2026-11-16: 10 workers x 34 threads, load 111). The job's
+    own `env` wins, so an override is on purpose."""
+    host, env = job.get("host") or {}, job.get("env") or {}
+    raw = host.get("workers") or env.get("WORKERS") or 1
+    workers = int(raw) if str(raw).isdigit() and int(raw) > 0 else 1
+    return dict.fromkeys(THREAD_VARS, str(max(1, int(cpus) // workers)))
+
+
+def requires_check(job: dict[str, Any]) -> str:
+    """A shell line printing `missing <path>` for each host path in the job's `requires` that
+    does not exist (`$ASSET_<NAME>` and the other job env names expand on the host)."""
+    parts = [f'test -e "{p}" || echo "missing {p}"' for p in job.get("requires", [])]
+    return "; ".join(parts) or "true"
+
+
 def resume_problem(job: dict[str, Any]) -> str | None:
     """`--resume` continues over finished parts: only a job that writes parts can."""
     if job.get("page_marker") or str(job.get("checkpoint", "")).startswith("short:"):

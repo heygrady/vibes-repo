@@ -20,6 +20,8 @@ naming it is refused with the variable's name).
 | `assets` | `{"<name>": "<version>"}`: replicas the job reads; each becomes `$ASSET_<NAME>`; refused unless verified |
 | `environment` | `{"private_git": true, "max_minutes": 60}`: build setup with the forwarded agent ([environment.md](environment.md)) |
 | `checkpoint` | `short: <why>` or `end-only: <why, ticket>` when there is no `page_marker` |
+| `outputs` | folder names under `outputs_dir` that are declared results: a finished job's `pull` fetches each, sha-verified, marker or not, and a missing one is a loud failure |
+| `requires` | host paths checked after the uploads and before the submit (`$ASSET_<NAME>` expands); every missing one is named at once |
 | `plan` | `{memory_gib, memory_driver, disk_gib}`: the resource plan fields below |
 
 ## The owner's rules it enforces
@@ -34,6 +36,16 @@ naming it is refused with the variable's name).
   `max_hours`, `plan.memory_gib` with `plan.memory_driver` (the memory peak and what drives it)
   and `plan.disk_gib`. The machine is the host. Missing fields are a warning on every run; a repo
   that sets `requirePlan` refuses instead.
+- **A failed run says so.** The batch script exits with the run script's code, so Slurm records
+  FAILED (not COMPLETED), `DONE` holds the code, and `run`, `pull` and `status` print
+  `FAILED: <name> exited with code N` or `FAILED exit N` and `pull` exits 1.
+- **Threads are capped per worker.** `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS`,
+  `NUMEXPR_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` are set to `cpus // workers` (`host.workers`,
+  else the job's `WORKERS` env, else 1; at least 1). The job's own `env` wins, on purpose.
+- **Inputs are checked before the submit.** Every declared upload path must exist locally before
+  anything is sent, and every `requires` path must exist on the host after the uploads. A dry run
+  that imports the job's entry module on the host is not built: it needs the built environment,
+  so it is a Slurm job of its own, not a small check.
 - **Inputs are named assets at a version, verified on the host** (the `assets` field), never an
   upload of an archive.
 - **Booking lines.** Heavy work (about 2 GiB or more at peak, or any GPU run) is booked in the

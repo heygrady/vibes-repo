@@ -9,14 +9,14 @@ instead. No token, key or credential is copied to the host or stored on it.
 ## Declare it
 
 ```jsonc
-"environment": { "private_git": true, "max_minutes": 60 }
+"environment": { "private_git": true, "max_minutes": 60, "max_wait_minutes": 240 }
 ```
 
 A job with this field and no `SETUP_OK` yet runs its `setup.sh` as **its own Slurm job**, before
 the run is submitted: `ssh -A <host> 'sbatch --wait ... build.sh'`. Slurm hands the connection's
 `SSH_AUTH_SOCK` to the job, and the single-node host reaches the socket while the connection
 holds, so `git` inside setup authenticates with the key in the owner's own agent. On success the
-build writes `SETUP_OK`, so the run's driver skips setup. The step is a queued job like any other
+build writes `SETUP_OK`, so the run's driver skips setup. The step is a queued job like any other (it waits behind the others for up to `max_wait_minutes`, default 240, with the connection held open)
 (one GPU job at a time still holds), and later steps never see the agent.
 
 ## What the build script sets (`environment.git_env`)

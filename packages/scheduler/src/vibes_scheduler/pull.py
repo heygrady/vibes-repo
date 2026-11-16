@@ -25,11 +25,9 @@ from .ssh import Session
 from .transfer import sha256_file
 
 
-def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
-    """Download one remote folder with a sha256 manifest check, then place it at `local_dir`.
-    Idempotent: an existing verified copy of the same files (same manifest) is kept; another
-    run's copy is replaced. The temporary folder sits beside the destination, so a download bound
-    for another volume never lands on the internal disk, and the verified copy moves by rename."""
+def host_manifest(sess: Session, remote_dir: str) -> str | None:
+    """The sha256 manifest of a folder on the host (`sha256  path` lines), or None when the host
+    could not answer. Written into the folder as MANIFEST.sha256."""
     rc, manifest = sess.run(
         f"cd {shlex.quote(remote_dir)} && find . -type f ! -name MANIFEST.sha256 -print0 | "
         # -r: a folder with no files yet gets an empty manifest; without it sha256sum reads
@@ -37,11 +35,25 @@ def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
         f"sort -z | xargs -0 -r sha256sum > MANIFEST.sha256 && cat MANIFEST.sha256",
         600,
     )
-    if rc != 0:
+    return manifest if rc == 0 else None
+
+
+def held_locally(local_dir: Path, manifest: str) -> bool:
+    """True when `local_dir` is a verified pull whose manifest equals the host's."""
+    held = local_dir / "MANIFEST.sha256"
+    return (local_dir / ".verified").exists() and held.read_text().split() == manifest.split()
+
+
+def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
+    """Download one remote folder with a sha256 manifest check, then place it at `local_dir`.
+    Idempotent: an existing verified copy of the same files (same manifest) is kept; another
+    run's copy is replaced. The temporary folder sits beside the destination, so a download bound
+    for another volume never lands on the internal disk, and the verified copy moves by rename."""
+    manifest = host_manifest(sess, remote_dir)
+    if manifest is None:
         say(f"manifest on the host failed for {remote_dir}")
         return False
-    held = local_dir / "MANIFEST.sha256"
-    if (local_dir / ".verified").exists() and held.read_text().split() == manifest.split():
+    if held_locally(local_dir, manifest):
         return True
     local_dir.parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix=".vibes-scheduler-", dir=local_dir.parent))
@@ -141,10 +153,12 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
 
 def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bool = False) -> int:
     """Pull every finished output folder (one with the job's `done_marker` file); returns how
-    many could not be pulled this time (a lost connection counts as one).
+    many could not be pulled this time (a lost connection or a missing declared output counts).
 
-    `final=True` pulls every folder, marked or not: a missing marker must never cost finished
-    work (2026-10-18: 723 pages were lost to a marker bug)."""
+    `final=True` (the job is over) pulls every folder, marked or not: a missing marker must never
+    cost finished work (2026-10-18: 723 pages were lost to a marker bug). The job's `outputs`
+    (folder names under `outputs_dir`) are declared: a final pass pulls each, sha-verified, and a
+    declared folder the host does not hold is a failure, said out loud."""
     out = job["outputs_dir"]
     marker = job.get("done_marker", "DONE")
     test = "true" if final else f'test -f "${{d}}{marker}"'
@@ -152,9 +166,17 @@ def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bo
         f"cd {shlex.quote(out)} 2>/dev/null && for d in */; do {test} && echo ${{d%/}}; done"
     )
     failed = 1 if rc in (124, 255) else 0
+    names = listing.split()
+    if final:
+        for declared in job.get("outputs", []):
+            if sess.run(f"test -d {shlex.quote(out + '/' + declared)}")[0] != 0:
+                say(f"declared output {declared!r} is not under {out} on the host")
+                failed += 1
+            elif declared not in names:
+                names.append(declared)
     synced = set(sess.get("synced", []))
-    for name in listing.split():
-        if name in synced:
+    for name in names:
+        if name in synced and not (final and name in job.get("outputs", [])):
             continue
         if pull_dir(sess, f"{out}/{name}", local_root / name):
             synced.add(name)

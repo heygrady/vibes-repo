@@ -53,3 +53,13 @@ def test_assets_become_env_paths_and_a_verified_check() -> None:
     check = spec.asset_check(job, "/h/assets")
     assert "test -f /h/assets/corpus/abc123/VERIFIED || echo missing corpus@abc123" in check
     assert spec.asset_check({}, "/h/assets") == "true"
+
+
+def test_thread_caps_divide_the_cpus_by_the_workers() -> None:
+    assert spec.thread_caps({"env": {"WORKERS": "10"}}, 24)["OMP_NUM_THREADS"] == "2"
+    assert (
+        spec.thread_caps({"host": {"workers": 4}, "env": {"WORKERS": "10"}}, 24)["MKL_NUM_THREADS"]
+        == "6"
+    )
+    assert spec.thread_caps({}, 8)["OPENBLAS_NUM_THREADS"] == "8"
+    assert spec.thread_caps({"env": {"WORKERS": "99"}}, 8)["OMP_NUM_THREADS"] == "1"
