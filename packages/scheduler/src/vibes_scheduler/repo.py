@@ -1,0 +1,175 @@
+"""A repo that uses the scheduler: its root, hosts file and asset registry, from `scheduler.json`.
+
+Nothing here is module-level: every command takes a `Repo`, so two repos (or a test's temp folder)
+never share a path. Paths in `scheduler.json` are relative to the repo root.
+
+```json
+{
+  "hosts": "tools/rented-gpu/hosts.json",
+  "assets": "tools/rented-gpu/assets.json",
+  "state": ".local/rented-gpu",
+  "name": "football-scans",
+  "environments": "vibes.json",
+  "pullRecord": {"workRoot": ".local/work/gpu-host", "leaseDays": 7},
+  "yield": {"prefix": "marker-parity-", "shared": "shared/marker-parity/out/marker"},
+  "requirePlan": false,
+  "relativeDownloads": false
+}
+```
+
+`requirePlan` refuses a job whose resource plan fields are missing (else a warning);
+`relativeDownloads` refuses an absolute `download_to` (else a warning). Only `hosts` is required.
+`name` (default: the folder's name) prefixes container image tags.
+`environments` is the file whose `environments.<key>.host` names a machine for a hosts entry given
+as `user` plus `environment` instead of `ssh`.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .log import die, say
+
+CONFIG_NAME = "scheduler.json"
+
+
+@dataclass(frozen=True)
+class PullRecord:
+    """Pulled outputs under `work_root/<job>` get an `asset.json` with a lease (storage policy)."""
+
+    work_root: str
+    lease_days: int = 7
+    designation: str = "scratch"
+
+
+@dataclass(frozen=True)
+class YieldSignal:
+    """Cooperative yield: submitting any job not named `<prefix>*` touches `<signal>` in the
+    folder `<root>/<shared>` while a `<prefix>*` job runs, so a background job steps aside."""
+
+    prefix: str
+    shared: str
+    signal: str = "YIELD"
+
+
+@dataclass(frozen=True)
+class Host:
+    name: str
+    ssh: str
+    root: str
+    path: tuple[str, ...]
+    raw: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Repo:
+    root: Path
+    hosts_file: Path
+    assets_file: Path | None = None
+    state_dir: Path | None = None
+    name: str = ""
+    environments_file: Path | None = None
+    pull_record: PullRecord | None = None
+    yield_signal: YieldSignal | None = None
+    require_plan: bool = False
+    relative_downloads: bool = False
+    download_resolver: str | None = None  # "package.module:function" (repo, job) -> Path
+
+    @property
+    def state(self) -> Path:
+        return self.state_dir or self.root / ".local" / "scheduler"
+
+    @property
+    def label(self) -> str:
+        return self.name or self.root.name
+
+    @classmethod
+    def load(cls, root: Path) -> Repo:
+        path = root / CONFIG_NAME
+        if not path.exists():
+            die(f"no {CONFIG_NAME} in {root}; docs/adopting.md says what it holds")
+        conf = json.loads(path.read_text())
+        if "hosts" not in conf:
+            die(f"{path} names no `hosts` file")
+
+        def rel(key: str) -> Path | None:
+            return root / conf[key] if conf.get(key) else None
+
+        record, sig = conf.get("pullRecord"), conf.get("yield")
+        return cls(
+            root=root,
+            hosts_file=root / conf["hosts"],
+            assets_file=rel("assets"),
+            state_dir=rel("state"),
+            name=conf.get("name", root.name),
+            environments_file=rel("environments"),
+            pull_record=PullRecord(
+                record["workRoot"], record.get("leaseDays", 7), record.get("designation", "scratch")
+            )
+            if record
+            else None,
+            yield_signal=YieldSignal(sig["prefix"], sig["shared"], sig.get("signal", "YIELD"))
+            if sig
+            else None,
+            require_plan=bool(conf.get("requirePlan", False)),
+            relative_downloads=bool(conf.get("relativeDownloads", False)),
+            download_resolver=conf.get("downloadResolver"),
+        )
+
+    @classmethod
+    def find(cls, start: Path | None = None) -> Repo:
+        """The nearest folder upward from `start` (default: the cwd) holding a scheduler.json."""
+        here = (start or Path.cwd()).resolve()
+        for folder in (here, *here.parents):
+            if (folder / CONFIG_NAME).exists():
+                return cls.load(folder)
+        die(f"no {CONFIG_NAME} in {here} or above; run from the repo or pass --repo")
+
+    def hosts(self) -> dict[str, Any]:
+        return json.loads(self.hosts_file.read_text())
+
+    def host(self, name: str | None = None) -> Host:
+        data = self.hosts()
+        name = name or data["default"]
+        if name not in data["hosts"]:
+            die(f"unknown host {name!r}; {self.hosts_file.name} lists {sorted(data['hosts'])}")
+        conf = dict(data["hosts"][name])
+        return Host(name, self.ssh_target(name, conf), conf["root"], tuple(conf["path"]), conf)
+
+    def ssh_target(self, name: str, conf: dict[str, Any]) -> str:
+        """`ssh` as written, else `<user>@<machine>` with the machine named by the environments
+        file (`environments[<environment>].host`): the one place a machine is named."""
+        if conf.get("ssh"):
+            return str(conf["ssh"])
+        env, user = conf.get("environment"), conf.get("user")
+        if not env or not user:
+            die(f"host {name!r} needs `ssh`, or `user` and `environment` (a key there)")
+        if not self.environments_file:
+            die(f"host {name!r} names an environment but {CONFIG_NAME} has no `environments` file")
+        found = json.loads(self.environments_file.read_text()).get("environments", {})
+        machine = found.get(env, {}).get("host")
+        if not machine:
+            die(f"{self.environments_file.name} has no environments[{env!r}].host (host {name!r})")
+        return f"{user}@{machine}"
+
+    def download_root(self, job: dict[str, Any]) -> Path:
+        """Where a job's outputs land locally: `download_to` under the repo root, or the repo's
+        own resolver. An absolute or `~` path is a machine path in a job file: refused under
+        `relativeDownloads`, else warned about."""
+        raw = str(job["download_to"])
+        if Path(raw).is_absolute() or raw.startswith("~"):
+            msg = f"download_to {raw!r} is a machine path; job files name repo-relative paths"
+            if self.relative_downloads:
+                die(msg)
+            say(f"warning: {msg}")
+        if self.download_resolver:
+            module, _, func = self.download_resolver.partition(":")
+            sys.path.insert(0, str(self.root))
+            import importlib
+
+            return Path(getattr(importlib.import_module(module), func)(self, job))
+        return self.root / raw

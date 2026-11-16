@@ -1,0 +1,98 @@
+"""`vibes-scheduler`: run a job on a host, pull its outputs, manage asset replicas.
+
+    vibes-scheduler [--repo DIR] run JOB.json [--set K=V ...] [--host H] [--rerun | --resume]
+        [--nice N] [--no-follow]
+    vibes-scheduler [--repo DIR] pull|stop JOB.json [--set K=V ...] [--host H]
+    vibes-scheduler [--repo DIR] clean JOB.json [--set K=V ...] [--force]
+    vibes-scheduler [--repo DIR] status [--host H]
+    vibes-scheduler [--repo DIR] assets manifest NAME [--version V]
+    vibes-scheduler [--repo DIR] assets push NAME --version V [--host H] [--from-version OLD]
+    vibes-scheduler [--repo DIR] assets status [--host H]
+
+The repo is found by walking up from the current folder to a `scheduler.json` (docs/adopting.md).
+Exit codes: 0 ok, 1 failure, 2 usage. Results on stdout and progress lines with a timestamp;
+Ctrl-C detaches and never stops the job.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import assets, commands
+from .host import Ctx
+from .repo import Repo
+
+
+def _ctx(repo: Repo, a: argparse.Namespace) -> Ctx:
+    values = dict(kv.split("=", 1) for kv in getattr(a, "set", None) or [])
+    return Ctx(repo, Path(a.job), a.host, values)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="vibes-scheduler",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument("--repo", type=Path, help="the repo root (default: found upward from here)")
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--host", help="a name from the hosts file (default: its `default`)")
+    job = argparse.ArgumentParser(add_help=False, parents=[common])
+    job.add_argument("job")
+    job.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
+    sub = p.add_subparsers(dest="command", required=True)
+    r = sub.add_parser("run", parents=[job], help="upload, submit or reattach, follow, pull")
+    again = r.add_mutually_exclusive_group()
+    again.add_argument("--rerun", action="store_true", help="run a finished job again, fresh")
+    again.add_argument(
+        "--resume", action="store_true", help="continue a checkpointed job over its finished parts"
+    )
+    r.add_argument("--nice", type=int, help="Slurm nice: higher waits behind other jobs")
+    r.add_argument("--no-follow", action="store_true", help="submit and return; `pull` later")
+    sub.add_parser("pull", parents=[job], help="pull a job's finished pages")
+    sub.add_parser("status", parents=[common], help="GPU, memory, disk, queue and runs")
+    sub.add_parser("stop", parents=[job], help="cancel a queued or running job")
+    cl = sub.add_parser("clean", parents=[job], help="delete a finished job's run folder")
+    cl.add_argument("--force", action="store_true", help="delete although outputs were not pulled")
+    asub = sub.add_parser("assets", help="replicas on the host by name and version").add_subparsers(
+        dest="assets_command", required=True
+    )
+    m = asub.add_parser("manifest", help="build the manifest of an asset's archive copy")
+    m.add_argument("name")
+    m.add_argument("--version", help="the version name (default: the manifest digest)")
+    pu = asub.add_parser("push", parents=[common], help="rsync a replica, then verify by Slurm")
+    pu.add_argument("name")
+    pu.add_argument("--version", required=True)
+    pu.add_argument("--from-version", help="an asset with a `sqlite` file: seed from this version")
+    asub.add_parser("status", parents=[common], help="replicas on the host and whether verified")
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = build_parser().parse_args(argv)
+    repo = Repo.load(a.repo.resolve()) if a.repo else Repo.find()
+    if a.command == "assets":
+        if a.assets_command == "manifest":
+            assets.make_manifest(repo, a.name, a.version)
+        elif a.assets_command == "push":
+            assets.push(repo, a.name, a.version, a.host, a.from_version)
+        else:
+            print(assets.status(repo, a.host))
+        return 0
+    if a.command == "status":
+        print(commands.status(repo, a.host))
+        return 0
+    c = _ctx(repo, a)
+    if a.command == "run":
+        return commands.run(c, a.rerun, a.resume, a.nice, a.no_follow)
+    if a.command == "pull":
+        return commands.pull(c)
+    if a.command == "stop":
+        return commands.stop(c)
+    return commands.clean(c, a.force)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

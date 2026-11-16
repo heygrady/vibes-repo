@@ -1,0 +1,75 @@
+# vibes-scheduler: what it owns
+
+The question every caller asks: **"run this job file on that host, with the owner's rules
+enforced, and bring its outputs home verified."** Not: which machine to pick (the owner or the
+agent picks), what a job computes (the repo's scripts), or where an asset's record lives (the
+repo's storage policy).
+
+It is the machinery of project 05 (`.devnotes/projects/05-vibes-scheduler`), extracted from the
+two launchers football-scans and tecmo-super-bowl grew. The launcher is for a **worker host**: a
+machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML dependency.
+
+## The parts
+
+| Module | Owns | Doc |
+| --- | --- | --- |
+| `repo` | `Repo`: root, hosts file, asset registry, state folder, policies, from `scheduler.json` | [adopting.md](adopting.md) |
+| `spec` | the job-file rules: checkpoint, held, resource plan, assets as env | [spec.md](spec.md) |
+| `host`, `commands` | one job on one host: preflight, stage, submit, follow, pull, stop, clean | below |
+| `driver` | the batch script, the Slurm request, the pod-to-host path rewrite | below |
+| `environment` | the environment-build step with private git dependencies | [environment.md](environment.md) |
+| `transfer`, `pull` | uploads (tar and sha256-checked parts) and verified pulls | below |
+| `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |
+| `booking` | the shared-resource ledger lines | below |
+| `ssh` | `Remote` (the only place ssh is spawned), `LocalShell` for tests, `Session` state | below |
+
+## How a run goes
+
+`vibes-scheduler run JOB.json` checks the host answers, reattaches when the job is already queued
+or running, pulls only when it has finished (`--resume` continues a checkpointed job over its
+finished parts, `--rerun` sets the outputs aside and starts again), and otherwise:
+
+1. **Preflight** (`host.preflight`): not held, checkpoint declared, resource plan stated, every
+   named asset verified on the host. Refusals happen before anything is sent.
+2. **Upload** (`transfer.upload`): tar for small files, parallel sha256-checked parts for files of
+   `chunk_mb` (default 256) or more; a rerun of the same files is skipped.
+3. **Submit** (`host.submit`): `job.env`, `setup.sh`, `run.sh` (paths rewritten), the driver, then
+   `sbatch`. A job with `environment.private_git` first builds its environment as its own Slurm
+   job (`environment.md`).
+4. **Follow** (`commands.follow`): tails `run.log`, pulls finished parts as they land, waits out
+   network loss. Leaving never stops the job; rerun the same command to reattach.
+5. **Pull** (`pull`): every file is checked against the sha256 the host computed; a folder is
+   placed by rename; plain files at the top of `outputs_dir` come too; the pull folder is tagged
+   with an `asset.json` lease when the repo declares a `pullRecord`.
+
+Details that matter, each with a test:
+
+- **Path rewrite.** Job files are written for a pod: `/workspace/job` becomes
+  `<root>/runs/<name>` and the rest of `/workspace` becomes `<root>/shared` (venvs, weights and
+  the uv cache survive jobs), in the job, in both scripts and in every uploaded `*.sh`.
+- **The driver** (`driver.driver`) runs setup once (`SETUP_OK`; every time in a container), then
+  the run bounded by `max_hours` with `timeout --kill-after=5m`, and always writes `DONE` holding
+  the exit code. Slurm's `--time` is 15 minutes past the bound, so `DONE` is always written.
+- **Containers.** `host.container` is false (host venv), true (the job's `image`), an image name,
+  or `{"build": "<Containerfile>"}`: built once on the host, tagged by the file's content.
+- **Cooperative yield** (`yield` in `scheduler.json`): submitting a job that is not a background
+  chunk touches a signal file in the chunks' shared folder while a chunk runs, so it steps aside.
+- **Pulls.** `pull_pages` (finished parts holding `page_marker`, `page_depth` levels down),
+  `sync_outputs` (every folder holding `done_marker`, default `DONE`; the final pass takes every
+  folder, since a missing marker must never cost finished work), `pull_dir` (manifest checked, the
+  temporary folder sits beside the destination so a download bound for another volume never lands
+  on the internal disk), `pull_top_files`.
+
+## Booking lines
+
+`booking.busy_line`, `free_line` and `busy_from_job` write the ledger forms
+`- <who>: heavy busy (HH:MM, about N min, ~X GiB peak, GPU|CPU): <what>.` and
+`- <who>: heavy free (<when>, <what happened>).`; `open_busy(log_text)` reads who still holds a
+heavy slot. The package formats and reads; it never writes a repo's log.
+
+## Testing
+
+All tests run with no network, ssh, Slurm or GPU. `conftest.py` builds a fake host on disk: stub
+`sbatch` (runs the batch script at once), `squeue`, `timeout`, `df`, `nvidia-smi`, and `LocalShell`
+runs the launcher's ssh commands in a local bash. Each test file's docstring states its design
+goal. Nothing here trains, walks an archive or touches a real host.

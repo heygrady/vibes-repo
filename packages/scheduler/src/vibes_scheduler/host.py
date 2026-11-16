@@ -1,0 +1,163 @@
+"""One job on one host: the context, the preflight rules and the submit.
+
+`Ctx` is what every command works with: the repo, the host entry, the job file (substituted and
+path-rewritten for the host), the run folder `<root>/runs/<name>` and the state file.
+`submit` stages the job's files over ssh and queues the driver with `sbatch`.
+"""
+
+from __future__ import annotations
+
+import json
+import shlex
+import time
+from pathlib import Path
+from typing import Any
+
+from . import spec
+from .driver import driver, localize_script, render_job_env, request, rewrite, sbatch_args
+from .environment import build_environment, wants_private_git
+from .log import die, say
+from .pull import write_asset_record
+from .repo import Host, Repo
+from .ssh import Remote, Session
+from .values import subst
+
+
+class Ctx:
+    def __init__(
+        self,
+        repo: Repo,
+        job_file: Path,
+        host: str | None = None,
+        values: dict[str, str] | None = None,
+        remote: Remote | None = None,
+    ) -> None:
+        self.repo = repo
+        self.conf: Host = repo.host(host)
+        self.host = self.conf.name
+        raw = subst(json.loads(job_file.read_text()), values or {})
+        self.name: str = raw["name"]
+        self.root = self.conf.root
+        self.job: dict[str, Any] = rewrite(raw, self.root, self.name)
+        self.remote = f"{self.root}/runs/{self.name}"
+        self.sess = Session(
+            repo.state, f"host-{self.host}-{self.name}", remote or Remote(self.conf.ssh)
+        )
+        self.sess.data["ssh_target"] = self.conf.ssh
+        self.sess.data["host"] = self.host
+        self.local_root = repo.download_root(self.job)
+
+    @property
+    def asset_home(self) -> str | None:
+        if not self.repo.assets_file:
+            return None
+        return json.loads(self.repo.assets_file.read_text())["home"]
+
+    def sh(self, command: str, timeout: float = 60) -> tuple[int, str]:
+        path = ":".join(self.conf.path)
+        return self.sess.run(f"export PATH={path}:$PATH; {command}", timeout)
+
+    def slurm_state(self) -> str:
+        """The queue state of this run's Slurm job ('' when it is no longer queued)."""
+        rc, out = self.sh(
+            f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) && "
+            "squeue -h -j $j -o '%T %r' 2>/dev/null"
+        )
+        return out.strip() if rc == 0 else ""
+
+    def record(self) -> None:
+        """Tag the pull folder for the storage policy, when the repo declares one."""
+        if self.repo.pull_record:
+            write_asset_record(
+                self.repo.pull_record, self.repo.root, self.repo.label, self.local_root,
+                {**self.job, "name": self.name},
+            )  # fmt: skip
+
+
+def probe(c: Ctx) -> None:
+    rc, out = c.sh(
+        "echo up; nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader; "
+        f"mkdir -p {c.root}/runs {c.root}/shared && df -BG --output=avail {c.root} | tail -1",
+        timeout=30,
+    )
+    if rc != 0 or not out.startswith("up"):
+        die(
+            f"host {c.host} ({c.conf.ssh}) does not answer over ssh. Check the network (the "
+            "machine may be asleep or offline) or ask the owner"
+        )
+    lines = out.splitlines()
+    say(f"host {c.host}: gpu {lines[1].strip()}; {lines[-1].strip()} free under {c.root}")
+
+
+def preflight(c: Ctx) -> None:
+    """The job-file rules (docs/spec.md): not held, checkpointed or declared, plan stated,
+    assets verified."""
+    problem = spec.held(c.job) or spec.checkpoint_problem(c.job)
+    if problem:
+        die(f"{c.name}: {problem}")
+    warning = spec.end_only_warning(c.job)
+    if warning:
+        say(f"{c.name}: {warning}")
+    gaps = spec.plan_problems(c.job)
+    if gaps and c.repo.require_plan:
+        die(f"{c.name}: the resource plan is incomplete, missing {', '.join(gaps)} (docs/spec.md)")
+    if gaps:
+        say(f"{c.name}: warning: resource plan fields not stated: {', '.join(gaps)}")
+    home = c.asset_home
+    if c.job.get("assets") and not home:
+        die(f"{c.name}: the job names assets but scheduler.json has no `assets` registry")
+    if home:
+        _, missing = c.sh(spec.asset_check(c.job, home), 30)
+        if missing.strip():
+            names = ", ".join(line.split()[1] for line in missing.splitlines())
+            die(
+                f"{c.host} has no verified replica of {names}: run "
+                "`vibes-scheduler assets push <name> --version <v>` first"
+            )
+
+
+def localize_uploads(c: Ctx) -> None:
+    """Uploaded shell scripts get the same path rewrite as setup.sh and run.sh, so one script
+    calling another finds the host's folders."""
+    dests = " ".join(shlex.quote(s["dest"]) for s in c.job["uploads"])
+    perl = localize_script(c.remote, c.root)
+    c.sh(f"find {dests} -name '*.sh' -type f -exec perl -pi -e {shlex.quote(perl)} {{}} +", 120)
+
+
+def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
+    """job.env, setup.sh, run.sh, the Containerfile when built, and driver.sh."""
+    localize_uploads(c)
+    env = {**c.job.get("env", {})}
+    if c.asset_home:
+        env.update(spec.asset_env(c.job, c.asset_home))
+    send = c.sess.remote.send
+    send(f"cat > {c.remote}/job.env", render_job_env(env).encode())
+    for local, name in ((c.job["setup_script"], "setup.sh"), (c.job["run_script"], "run.sh")):
+        body = rewrite((c.repo.root / local).read_text(), c.root, c.name)
+        send(f"cat > {c.remote}/{name}", body.encode())
+    if req["build"]:
+        send(f"cat > {c.remote}/Containerfile", (c.repo.root / req["build"]).read_bytes())
+    text = driver(
+        c.remote, c.root, list(c.conf.path), hours, req["container"] or None, bool(req["build"]),
+        c.asset_home if c.job.get("assets") else None,
+    )  # fmt: skip
+    send(f"cat > {c.remote}/driver.sh", text.encode())
+
+
+def submit(c: Ctx, nice: int = 0) -> None:
+    req = request(c.job, c.repo.root, c.repo.label)
+    hours = float(c.job.get("max_hours", 12))
+    stage_files(c, req, hours)
+    if wants_private_git(c.job):
+        build_environment(c, req, hours)
+    args = shlex.join(sbatch_args(c.name, c.remote, req, hours, nice))
+    rc, out = c.sh(f"cd {c.remote} && touch run.log && {args}")
+    job_id = out.strip().split(";")[0]
+    if rc != 0 or not job_id.isdigit():
+        die(f"sbatch failed on the host: {out.strip()[-300:]}")
+    c.sh(f"echo {job_id} > {c.remote}/SLURM_JOB")
+    c.sess["slurm_job"] = job_id
+    c.sess["launched_at"] = time.time()
+    what = f"{req['gpus']} gpu, {req['cpus']} cpus, {req['mem_gb']} GB"
+    where = f"container {req['container']}" if req["container"] else "host venv"
+    say(f"submitted Slurm job {job_id} on {c.host} ({what}; {where}): {c.remote}/run.log")

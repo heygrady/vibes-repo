@@ -1,0 +1,226 @@
+"""Pulling outputs home, every file checked against the sha256 the host computed.
+
+Four pullers, each idempotent and each safe to repeat: `pull_dir` (one folder, manifest checked,
+placed by rename), `pull_pages` (finished parts that hold the job's `page_marker`, as they appear),
+`sync_outputs` (every folder that holds the `done_marker`), `pull_top_files` (plain files at the
+top of `outputs_dir`). `write_asset_record` tags a pull folder for the storage policy.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shlex
+import shutil
+import subprocess
+import tarfile
+import tempfile
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+from .log import say
+from .repo import PullRecord
+from .ssh import Session
+from .transfer import sha256_file
+
+
+def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
+    """Download one remote folder with a sha256 manifest check, then place it at `local_dir`.
+    Idempotent: an existing verified copy of the same files (same manifest) is kept; another
+    run's copy is replaced. The temporary folder sits beside the destination, so a download bound
+    for another volume never lands on the internal disk, and the verified copy moves by rename."""
+    rc, manifest = sess.run(
+        f"cd {shlex.quote(remote_dir)} && find . -type f ! -name MANIFEST.sha256 -print0 | "
+        # -r: a folder with no files yet gets an empty manifest; without it sha256sum reads
+        # stdin and lists a file named "-"
+        f"sort -z | xargs -0 -r sha256sum > MANIFEST.sha256 && cat MANIFEST.sha256",
+        600,
+    )
+    if rc != 0:
+        say(f"manifest on the host failed for {remote_dir}")
+        return False
+    held = local_dir / "MANIFEST.sha256"
+    if (local_dir / ".verified").exists() and held.read_text().split() == manifest.split():
+        return True
+    local_dir.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=".vibes-scheduler-", dir=local_dir.parent))
+    try:
+        archive = tmp / "dl.tar"
+        with archive.open("wb") as sink:  # streamed to disk, never held in memory
+            proc = subprocess.run(
+                sess.remote.argv(f"tar -C {shlex.quote(remote_dir)} -cf - ."),
+                stdout=sink,
+                stdin=subprocess.DEVNULL,
+                timeout=3600,
+            )
+        if proc.returncode != 0:
+            say(f"download of {remote_dir} failed")
+            return False
+        with tarfile.open(archive) as tf:
+            tf.extractall(tmp / "x", filter="data")
+        archive.unlink()
+        bad = total = 0
+        for line in (tmp / "x" / "MANIFEST.sha256").read_text().splitlines():
+            digest, _, rel = line.partition("  ")
+            total += 1
+            if sha256_file(tmp / "x" / rel) != digest:
+                bad += 1
+                say(f"sha256 MISMATCH {rel}")
+        if bad:
+            return False
+        if local_dir.exists():
+            shutil.rmtree(local_dir)
+        (tmp / "x").rename(local_dir)
+        (local_dir / ".verified").write_text(f"{total} files sha256-verified\n")
+        say(f"downloaded {remote_dir} -> {local_dir} ({total} files verified)")
+        return True
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
+    """Pull finished pages as they appear: folders `page_depth` levels under `outputs_dir`
+    (default 2, `<source>/<page>/`; 1 for a train job's `fold-N/`) whose `page_marker` file
+    exists. New pages travel in one tar stream with a sha256 manifest made on the host; each is
+    verified, then moved to the same path under `local_root`. Returns the number pulled."""
+    marker = job.get("page_marker")
+    if not marker:
+        return 0
+    out, depth = job["outputs_dir"], int(job.get("page_depth", 2)) + 1
+    rc, listing = sess.run(
+        f"cd {shlex.quote(out)} 2>/dev/null && "
+        f"find . -mindepth {depth} -maxdepth {depth} -name {shlex.quote(marker)} "
+        "| sed 's|/[^/]*$||'",
+        60,
+    )
+    if rc != 0:
+        return 0
+    have = set(sess.get("pulled_pages", []))
+    new = sorted({line[2:] for line in listing.split() if line.startswith("./")} - have)[:1000]
+    if not new:
+        return 0
+    lst = "/tmp/vibes-scheduler-pull.list"
+    sess.remote.send(f"cat > {lst}", ("\n".join(new) + "\n").encode())
+    remote = (
+        f"cd {shlex.quote(out)} && cat {lst} | xargs -I{{}} find {{}} -type f | sort | "
+        f"xargs sha256sum > .vibes-scheduler-pull.sha && "
+        f"tar -cf - -T {lst} .vibes-scheduler-pull.sha && rm -f .vibes-scheduler-pull.sha"
+    )
+    tmp = Path(tempfile.mkdtemp(prefix="vibes-scheduler-pages-"))
+    try:
+        archive = tmp / "pages.tar"
+        with archive.open("wb") as sink:
+            proc = subprocess.run(
+                sess.remote.argv(remote), stdout=sink, stdin=subprocess.DEVNULL, timeout=900
+            )
+        if proc.returncode != 0:
+            say("page pull failed; will retry")
+            return 0
+        with tarfile.open(archive) as tf:
+            tf.extractall(tmp / "x", filter="data")
+        bad: set[str] = set()
+        for line in (tmp / "x" / ".vibes-scheduler-pull.sha").read_text().splitlines():
+            digest, _, rel = line.partition("  ")
+            if sha256_file(tmp / "x" / rel) != digest:
+                bad.add(str(Path(rel).parent))
+        pulled = [page for page in new if page not in bad]
+        for page in pulled:
+            dest = local_root / page
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if dest.exists():
+                shutil.rmtree(dest)
+            shutil.move(str(tmp / "x" / page), dest)
+        if bad:
+            say(f"sha256 MISMATCH on {len(bad)} page(s); will retry them")
+        sess["pulled_pages"] = sorted(have | set(pulled))
+        return len(pulled)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bool = False) -> int:
+    """Pull every finished output folder (one with the job's `done_marker` file); returns how
+    many could not be pulled this time (a lost connection counts as one).
+
+    `final=True` pulls every folder, marked or not: a missing marker must never cost finished
+    work (2026-10-18: 723 pages were lost to a marker bug)."""
+    out = job["outputs_dir"]
+    marker = job.get("done_marker", "DONE")
+    test = "true" if final else f'test -f "${{d}}{marker}"'
+    rc, listing = sess.run(
+        f"cd {shlex.quote(out)} 2>/dev/null && for d in */; do {test} && echo ${{d%/}}; done"
+    )
+    failed = 1 if rc in (124, 255) else 0
+    synced = set(sess.get("synced", []))
+    for name in listing.split():
+        if name in synced:
+            continue
+        if pull_dir(sess, f"{out}/{name}", local_root / name):
+            synced.add(name)
+            sess["synced"] = sorted(synced)
+        else:
+            failed += 1
+    return failed
+
+
+def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list[str]:
+    """Pull the plain files at the top of the job's `outputs_dir` (a train job's `DONE` and
+    `job.json`), which the folder and page pullers never visit: each is read over ssh, checked
+    against the sha256 the host computed, and written atomically. Returns the names pulled; a
+    file already held with the same digest is skipped."""
+    out = job["outputs_dir"]
+    rc, listing = sess.run(
+        f"cd {shlex.quote(out)} 2>/dev/null && find . -maxdepth 1 -type f -print0 | "
+        "xargs -0 -r sha256sum"
+    )
+    pulled = []
+    for line in listing.splitlines() if rc == 0 else []:
+        digest, _, rel = line.partition("  ")
+        name = Path(rel).name
+        dest = local_root / name
+        if dest.exists() and sha256_file(dest) == digest:
+            continue
+        got = subprocess.run(
+            sess.remote.argv(f"cat {shlex.quote(out + '/' + name)}"),
+            capture_output=True,
+            timeout=600,
+        )
+        if got.returncode != 0 or hashlib.sha256(got.stdout).hexdigest() != digest:
+            say(f"top-level output {name}: download failed or sha256 mismatch; left on the host")
+            continue
+        local_root.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_name(dest.name + ".tmp")
+        tmp.write_bytes(got.stdout)
+        tmp.replace(dest)
+        pulled.append(name)
+    return pulled
+
+
+def write_asset_record(
+    record: PullRecord, repo_root: Path, repo_name: str, local_root: Path,
+    job: dict[str, Any], today: date | None = None,
+) -> bool:  # fmt: skip
+    """Write `asset.json` (designation and a lease) in a pull folder directly under the repo's
+    `workRoot`. Never overwrites one; a folder elsewhere is left alone, its owner tags it.
+    Returns True when it wrote."""
+    work = (repo_root / record.work_root).resolve()
+    if local_root.resolve().parent != work:
+        return False
+    path = local_root / "asset.json"
+    if path.exists():
+        return False
+    local_root.mkdir(parents=True, exist_ok=True)
+    until = (today or date.today()) + timedelta(days=record.lease_days)
+    body = {
+        "designation": record.designation,
+        "owner": f"{job.get('repo') or repo_name}, {job.get('track') or 'rented-gpu'} track",
+        "purpose": f"scheduler job {job['name']}: pulled outputs",
+        "lease": {
+            "who": "vibes-scheduler pull",
+            "why": "job output; the doctor decides at expiry",
+            "until": until.isoformat(),
+        },
+    }
+    path.write_text(json.dumps(body, indent=2) + "\n")
+    return True
