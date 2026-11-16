@@ -1,0 +1,45 @@
+# The job spec
+
+A job is a JSON file. The fields below are what the launcher reads; everything else is the repo's.
+`${KEY}` and `${KEY:-default}` are substituted from `--set KEY=VALUE` (literal text, never shell
+evaluation); an unset required `${KEY}` survives and is caught where it is used (an upload path
+naming it is refused with the variable's name).
+
+| Field | Meaning |
+| --- | --- |
+| `name` | the run's name: its folder is `<root>/runs/<name>`, its state `host-<host>-<name>.json` |
+| `authorization` | the owner's go, quoted with a date; one starting with `HELD` is refused until edited |
+| `max_hours` | the bound on the run (default 12); Slurm's `--time` is this plus 15 minutes |
+| `env` | exported for setup and run |
+| `uploads[]` | `{paths, dest, root?, exclude?, optional?, verify?, chunk_mb?, streams?}` ([transfer.py](../src/vibes_scheduler/transfer.py)) |
+| `setup_script`, `run_script` | repo-relative; rewritten and staged as `setup.sh`, `run.sh` |
+| `outputs_dir` | on the host; folders holding `done_marker` (default `DONE`) are pulled |
+| `download_to` | where outputs land, under the repo root (an absolute path is a warning, or a refusal under `relativeDownloads`) |
+| `page_marker`, `page_depth`, `page_pull_seconds` | finished parts pulled as they appear |
+| `host` | `{gpus, cpus, mem_gb, container, time_minutes, nice}`; defaults 1 GPU, 8 CPUs, 32 GB, no container |
+| `assets` | `{"<name>": "<version>"}`: replicas the job reads; each becomes `$ASSET_<NAME>`; refused unless verified |
+| `environment` | `{"private_git": true, "max_minutes": 60}`: build setup with the forwarded agent ([environment.md](environment.md)) |
+| `checkpoint` | `short: <why>` or `end-only: <why, ticket>` when there is no `page_marker` |
+| `plan` | `{memory_gib, memory_driver, disk_gib}`: the resource plan fields below |
+
+## The owner's rules it enforces
+
+- **Save output as you go** (owner 2026-11-08: "Losing two hours of output is a big waste").
+  A job has `page_marker`, or declares `checkpoint: short: <why>` (only with `max_hours` at most
+  0.5), or `checkpoint: end-only: <why and the ticket>` (runs with an off-policy warning).
+  Anything else is refused, naming the three. `--resume` continues a killed job over its finished
+  parts and is refused for a job that writes none; the host may requeue a running job after a
+  reboot, so the run script must skip finished parts.
+- **Resource plan before any job.** The plan's fields are `host.mem_gb`, `host.cpus`, `host.gpus`,
+  `max_hours`, `plan.memory_gib` with `plan.memory_driver` (the memory peak and what drives it)
+  and `plan.disk_gib`. The machine is the host. Missing fields are a warning on every run; a repo
+  that sets `requirePlan` refuses instead.
+- **Inputs are named assets at a version, verified on the host** (the `assets` field), never an
+  upload of an archive.
+- **Booking lines.** Heavy work (about 2 GiB or more at peak, or any GPU run) is booked in the
+  shared ledger before it starts; `booking` formats and reads the lines.
+- **No machine paths in job files.** `download_to` is repo-relative; a repo may refuse otherwise.
+- **The owner's go.** `authorization` carries it; `HELD` drafts never run.
+
+The pod-era fields (`gpu`, `max_cost_usd`, `fallback_gpus`, `registry`, `min_vcpu`) are ignored:
+RunPod is disabled and its launcher is not part of this package.

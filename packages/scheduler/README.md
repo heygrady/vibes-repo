@@ -1,0 +1,23 @@
+# vibes-scheduler
+
+Portable job launching for a repo with a worker host: the job-file rules the owner set (save as
+you go, resource plan, assets by version, the owner's go), upload, submit to Slurm over ssh,
+follow, verified pull, replicas by version, the environment build with private git dependencies,
+and the booking lines. Stdlib only. Extracted from football-scans' and tecmo-super-bowl's
+launchers (project 05).
+
+## What's here
+
+- `vibes-scheduler run|pull|stop|clean|status JOB.json` and `vibes-scheduler assets manifest|push|status`:
+  the commands (`vibes_scheduler.cli`).
+- `Repo.load(root)` / `Repo.find()`: a repo from its `scheduler.json` (hosts, assets, state).
+- `Ctx(repo, job_file, host, values)` with `commands.run | pull | stop | clean | status`.
+- `spec`: `checkpoint_problem`, `held`, `plan_problems`, `resume_problem`, `asset_env`, `asset_check`.
+- `assets`: `make_manifest`, `push`, `status`, `verify_script`.
+- `environment`: `wants_private_git`, `git_env`, `build_environment` (agent-forwarded build).
+- `booking`: `busy_line`, `free_line`, `busy_from_job`, `open_busy`, `is_heavy`.
+- `ssh.Remote`, `ssh.LocalShell` (tests), `ssh.Session`; `values.subst`.
+
+Docs: [what it owns and how a run goes](docs/scheduler.md), [the job spec and the owner's
+rules](docs/spec.md), [assets](docs/assets.md), [private git in the build](docs/environment.md),
+[how a repo adopts it](docs/adopting.md).

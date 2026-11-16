@@ -1,0 +1,17 @@
+[project]
+name = "vibes-scheduler"
+version = "0.0.0"
+description = "Portable job launching: spec rules, ssh and Slurm submit, follow and verified pull, asset replicas by version, booking lines"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.vibes]
+kind = "py"
+
+[project.scripts]
+vibes-scheduler = "vibes_scheduler.cli:main"

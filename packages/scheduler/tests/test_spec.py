@@ -1,0 +1,55 @@
+"""Design goal (docs/spec.md): a job file that breaks an owner rule is refused before anything is
+submitted, each refusal naming the rule; the plan fields are a warning until a repo
+requires them."""
+
+from __future__ import annotations
+
+from vibes_scheduler import spec
+
+
+def test_a_job_that_saves_nothing_until_it_ends_is_refused() -> None:
+    assert spec.checkpoint_problem({"max_hours": 3}) is not None
+    assert spec.checkpoint_problem({"max_hours": 3, "page_marker": "receipt.json"}) is None
+
+
+def test_short_is_only_for_short_jobs_and_every_exception_needs_a_reason() -> None:
+    assert spec.checkpoint_problem({"max_hours": 0.34, "checkpoint": "short: one chunk"}) is None
+    assert spec.checkpoint_problem({"max_hours": 2, "checkpoint": "short: one chunk"})
+    assert spec.checkpoint_problem({"max_hours": 0.2, "checkpoint": "short:"})
+    job = {"max_hours": 12, "checkpoint": "end-only: moves to shards in 261108-x"}
+    assert spec.checkpoint_problem(job) is None
+    assert "261108-x" in (spec.end_only_warning(job) or "")
+
+
+def test_a_held_job_waits_for_the_owners_go() -> None:
+    assert spec.held({"authorization": "HELD: owner's go pending"})
+    assert spec.held({"authorization": "owner 2026-11-16: go"}) is None
+
+
+def test_resume_needs_a_job_that_writes_parts() -> None:
+    assert spec.resume_problem({"name": "a", "page_marker": "r.json"}) is None
+    assert spec.resume_problem({"name": "a", "checkpoint": "short: x"}) is None
+    assert "does not checkpoint" in (spec.resume_problem({"name": "a"}) or "")
+
+
+def test_resource_plan_fields_are_listed_when_missing() -> None:
+    full = {
+        "max_hours": 1,
+        "host": {"mem_gb": 8, "cpus": 2, "gpus": 1},
+        "plan": {"memory_gib": 4.2, "memory_driver": "models", "disk_gib": 8},
+    }
+    assert spec.plan_problems(full) == []
+    gaps = spec.plan_problems({"host": {"mem_gb": 8}})
+    assert "max_hours" in gaps and "host.cpus" in gaps and "plan.memory_driver" in gaps
+
+
+def test_assets_become_env_paths_and_a_verified_check() -> None:
+    job = {"assets": {"corpus": "abc123", "block-store": "2026-11-08"}}
+    env = spec.asset_env(job, "/h/assets")
+    assert env == {
+        "ASSET_BLOCK_STORE": "/h/assets/block-store/2026-11-08",
+        "ASSET_CORPUS": "/h/assets/corpus/abc123",
+    }
+    check = spec.asset_check(job, "/h/assets")
+    assert "test -f /h/assets/corpus/abc123/VERIFIED || echo missing corpus@abc123" in check
+    assert spec.asset_check({}, "/h/assets") == "true"
