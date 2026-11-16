@@ -124,3 +124,16 @@ tecmo (`tools/rented-gpu`):
    without `private_git`.
 
 Needs from the lead: the vibes-repo release and a go for each repo's proof job slot.
+
+## Stage 2 status (2026-11-16, side by side)
+
+Shape changed by the lead: both repos adopt the package next to their old launchers; deletions wait
+for the lead's word. football-scans and tecmo each have a `scheduler.json` and link
+`packages/scheduler` (pin by tag after the 0.1.1 release). Proofs through `vibes-scheduler run` on
+the 5090: football-scans `asset-smoke` (35 s, both replicas sha-ok), tecmo `private-git-smoke`
+(build job with the forwarded agent 43 s; clone of a private pinned tag; host git config empty).
+tecmo's real slate (`linker-slate`, GPU setup) was queued and cancelled: its build would wait
+behind three region trains for hours; the command is in the report. Bugs fixed in 0.1.1: pull of
+declared outputs (`outputs`), clean by sha with an atomic record, exit code propagation (Slurm FAILED,
+loud `FAILED:` lines), thread caps from cpus/workers, `requires` and upload checks before submit
+(a dry run importing the entry module on the host is not small: it needs the built environment).
