@@ -29,6 +29,7 @@ GITHUB_HOST_KEY = (
 )
 GITHUB_FINGERPRINT = "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU"
 DEFAULT_BUILD_MINUTES = 60
+DEFAULT_WAIT_MINUTES = 240  # the build job queues behind the others: the connection outlasts it
 
 
 def wants_private_git(job: dict[str, Any]) -> bool:
@@ -96,7 +97,9 @@ def build_environment(c: Any, req: dict[str, Any], hours: float) -> None:
     sess.remote.send(
         f"cat > {c.remote}/build.sh", build_script(c.remote, list(c.conf.path)).encode()
     )
-    minutes = int((c.job.get("environment") or {}).get("max_minutes", DEFAULT_BUILD_MINUTES))
+    conf = c.job.get("environment") or {}
+    minutes = int(conf.get("max_minutes", DEFAULT_BUILD_MINUTES))
+    wait = int(conf.get("max_wait_minutes", DEFAULT_WAIT_MINUTES))
     args = sbatch_args(f"{c.name}-env", c.remote, {**req, "time_minutes": minutes}, 0)
     args = [a for a in args if not a.endswith("driver.sh")]
     args = [a.replace("slurm.out", "build-slurm.out") for a in args]
@@ -107,7 +110,7 @@ def build_environment(c: Any, req: dict[str, Any], hours: float) -> None:
     )
     rc, out = sess.remote.run(
         f"export PATH={':'.join(c.conf.path)}:$PATH; cd {c.remote} && touch build.log && {cmd}",
-        timeout=minutes * 60 + 300,
+        timeout=(minutes + wait) * 60 + 300,
         forward_agent=True,
     )
     if rc != 0 or c.sh(f"test -f {c.remote}/SETUP_OK", 30)[0] != 0:

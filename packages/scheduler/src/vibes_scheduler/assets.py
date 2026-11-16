@@ -56,10 +56,14 @@ def asset(repo: Repo, name: str) -> dict[str, Any]:
 def source_dir(repo: Repo, name: str, version: str | None) -> Path:
     spec = asset(repo, name)
     raw = spec["source"]
-    if spec.get("layout") == "family":  # <source>/<family>/<version>
+    layout = spec.get("layout")
+    if layout in ("family", "layer-package"):  # <source>/<family>/<version>
         if not version:
             die(f"{name} is laid out by family: pass --version <build id>")
-        family = re.sub(str(spec.get("familyStrip", "$^")), "", version)
+        # "layer-package" is football-scans' old name for this layout (its `-r<N>` builds); remove
+        # with the old assets.py, when its registry says `family`
+        default = r"-r\d+$" if layout == "layer-package" else "$^"
+        family = re.sub(str(spec.get("familyStrip", default)), "", version)
         return repo.root / raw / family / version
     if "${VERSION}" in raw:
         if not version:

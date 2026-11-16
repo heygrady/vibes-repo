@@ -55,7 +55,16 @@ def test_a_version_folder_keeps_its_manifest_beside_the_snapshot_and_a_family_la
             "layer": {"source": "layers", "layout": "family", "familyStrip": "-r\\d+$"},
         },
     )
+    set_registry(
+        world,
+        {
+            "store": {"source": "snaps/${VERSION}", "sqlite": "db.sqlite"},
+            "layer": {"source": "layers", "layout": "family", "familyStrip": "-r\\d+$"},
+            "old": {"source": "layers", "layout": "layer-package"},
+        },
+    )
     repo = world.repo()
+    assert assets.source_dir(repo, "old", "paddle-balanced-r2") == pkg
     assert assets.manifest_path(repo, "store", "2026-11-11") == snap / "MANIFEST.sha256"
     assert assets.source_dir(repo, "layer", "paddle-balanced-r2") == pkg
     assert (
