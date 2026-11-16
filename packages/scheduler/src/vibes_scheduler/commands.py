@@ -10,9 +10,16 @@ import shlex
 import time
 
 from . import spec
-from .host import Ctx, preflight, probe, submit
+from .host import Ctx, check_requires, preflight, probe, submit
 from .log import die, say
-from .pull import pull_dir, pull_pages, pull_top_files, sync_outputs
+from .pull import (
+    held_locally,
+    host_manifest,
+    pull_dir,
+    pull_pages,
+    pull_top_files,
+    sync_outputs,
+)
 from .repo import Repo
 from .ssh import Remote, Session
 from .transfer import upload
@@ -21,6 +28,17 @@ POLL_S = 30
 SYNC_S = 300
 PULL_ATTEMPTS = 30
 RETRY_S = 60
+
+
+def failed_line(name: str, code: int) -> str:
+    return f"FAILED: {name} exited with code {code} (its outputs may be partial; see run.log)"
+
+
+def host_exit(c: Ctx) -> int | None:
+    """The exit code the host wrote to DONE (None: not finished)."""
+    rc, done = c.sh(f"cat {c.remote}/DONE 2>/dev/null", 30)
+    first = done.split()[0] if rc == 0 and done.split() else ""
+    return None if not first else int(first) if first.isdigit() else 1
 
 
 def pull_finished(c: Ctx) -> None:
@@ -73,7 +91,7 @@ def follow(c: Ctx) -> int:
         if done.strip():
             first = done.strip().split()[0]
             code = int(first) if first.isdigit() else 1
-            say(f"job finished with exit code {code}")
+            say(f"job finished with exit code {code}" if code == 0 else failed_line(c.name, code))
             return code
         state = c.slurm_state()
         if not state and c.sh(f"test -f {c.remote}/DONE", 30)[0] == 0:
@@ -155,6 +173,7 @@ def run(
                 set_aside(c)
             for up in c.job["uploads"]:
                 upload(c.sess, c.repo.root, c.remote, up)
+            check_requires(c)
             submit(c, nice if nice is not None else int(c.job.get("host", {}).get("nice", 0)))
             signal_yield(c)
         if no_follow:
@@ -168,14 +187,21 @@ def run(
 
 
 def pull(c: Ctx) -> int:
-    """Pull a job's finished pages (`page_marker`) and folders (`done_marker`), no submit."""
+    """Pull a job's finished pages (`page_marker`), its folders and its declared `outputs`, no
+    submit. Once the host's DONE exists every folder and declared output is pulled, each
+    sha-verified; a failed job and a declared output that is missing are said out loud."""
     before = len(c.sess.get("pulled_pages", [])) + len(c.sess.get("synced", []))
+    code = host_exit(c)
     pull_finished(c)
-    sync_outputs(c.sess, c.job, c.local_root)
+    failed = sync_outputs(c.sess, c.job, c.local_root, final=code is not None)
     pull_top_files(c.sess, c.job, c.local_root)
     after = len(c.sess.get("pulled_pages", [])) + len(c.sess.get("synced", []))
     say(f"{after - before} new pages or folders pulled to {c.local_root}")
-    return 0
+    if code:
+        say(failed_line(c.name, code))
+    if failed:
+        say(f"{failed} output(s) could not be pulled; rerun `pull` to retry")
+    return 1 if (code or failed) else 0
 
 
 def status(repo: Repo, host: str | None = None, remote: Remote | None = None) -> str:
@@ -188,7 +214,8 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
         f"mkdir -p {root}/runs && df -h --output=avail {root} | tail -1; echo '-- queue'; "
         f"squeue -o '%.8i %.24j %.10T %.10M %R'; echo '-- runs'; "
         f'for d in {root}/runs/*/; do [ -d "$d" ] || continue; n=$(basename $d); '
-        f'if test -f $d/DONE; then s="exit $(cat $d/DONE)"; '
+        f'if test -f $d/DONE; then c=$(cat $d/DONE); s="exit $c"; '
+        f'[ "$c" = 0 ] || s="FAILED exit $c"; '
         f'elif test -f $d/SLURM_JOB; then s="slurm $(cat $d/SLURM_JOB)"; else s=idle; fi; '
         f'echo "$n: $s"; done',
         30,
@@ -206,14 +233,28 @@ def stop(c: Ctx) -> int:
 
 
 def clean(c: Ctx, force: bool = False) -> int:
+    """Delete a finished job's run folder. A folder counts as pulled when the state says so or
+    when the local copy's manifest equals the host's sha256 manifest (the record is a hint, the
+    host is the check)."""
     if c.slurm_state():
         die(f"{c.name} is queued or running; `stop` it first")
     _, listing = c.sh(
         f"cd {shlex.quote(c.job['outputs_dir'])} 2>/dev/null && for d in */; do echo ${{d%/}}; done"
     )
-    unpulled = [n for n in listing.split() if n not in c.sess.get("synced", [])]
+    unpulled = []
+    for name in listing.split():
+        if name in c.sess.get("synced", []):
+            continue
+        manifest = host_manifest(c.sess, f"{c.job['outputs_dir']}/{name}")
+        if manifest is not None and held_locally(c.local_root / name, manifest):
+            c.sess["synced"] = sorted({*c.sess.get("synced", []), name})
+        else:
+            unpulled.append(name)
     if unpulled and not force:
-        die(f"outputs {unpulled} were never pulled; `run` pulls them, or pass --force")
+        die(
+            f"outputs {unpulled} were never pulled (no verified local copy matches the host); "
+            "`run` or `pull` fetches them, or pass --force"
+        )
     c.sh(f"rm -rf {shlex.quote(c.remote)}", timeout=600)
     say(f"removed {c.remote} (shared caches kept)")
     return 0

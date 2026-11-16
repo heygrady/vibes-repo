@@ -118,6 +118,7 @@ set -a; . ./job.env; set +a
 echo "[driver] slurm job ${{SLURM_JOB_ID:-none}}: gpu ${{CUDA_VISIBLE_DEVICES:-none}}, $(nproc) cpu"
 {body}
 echo $rc > DONE.tmp; mv DONE.tmp DONE
+exit $rc
 """
 
 

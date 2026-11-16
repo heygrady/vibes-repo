@@ -81,8 +81,10 @@ class Session:
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.data, indent=2))
-        os.chmod(self.path, 0o600)
+        tmp = self.path.with_name(self.path.name + f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(self.data, indent=2))
+        os.chmod(tmp, 0o600)
+        tmp.replace(self.path)  # atomic: a reader never sees a half-written record
 
     def __getitem__(self, k: str) -> Any:
         return self.data[k]

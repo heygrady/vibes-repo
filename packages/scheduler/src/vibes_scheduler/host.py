@@ -20,6 +20,7 @@ from .log import die, say
 from .pull import write_asset_record
 from .repo import Host, Repo
 from .ssh import Remote, Session
+from .transfer import expand_paths
 from .values import subst
 
 
@@ -106,6 +107,7 @@ def preflight(c: Ctx) -> None:
     home = c.asset_home
     if c.job.get("assets") and not home:
         die(f"{c.name}: the job names assets but scheduler.json has no `assets` registry")
+    check_uploads(c)
     if home:
         _, missing = c.sh(spec.asset_check(c.job, home), 30)
         if missing.strip():
@@ -114,6 +116,36 @@ def preflight(c: Ctx) -> None:
                 f"{c.host} has no verified replica of {names}: run "
                 "`vibes-scheduler assets push <name> --version <v>` first"
             )
+
+
+def check_uploads(c: Ctx) -> None:
+    """Every declared upload exists locally, before anything is sent (no half upload, and the
+    first missing path is named, not one per failed run)."""
+    for up in c.job["uploads"]:
+        try:
+            expand_paths(
+                c.repo.root / up.get("root", "."),
+                up["paths"],
+                up.get("exclude", []),
+                up.get("optional", []),
+            )
+        except ValueError as e:
+            die(f"{c.name}: {e}")
+
+
+def check_requires(c: Ctx) -> None:
+    """After the uploads and before the submit: every host path in `requires` exists, with the
+    job's asset env names expanded (`$ASSET_CORPUS/x`). All missing paths are named at once."""
+    if not c.job.get("requires"):
+        return
+    env = spec.asset_env(c.job, c.asset_home) if c.asset_home else {}
+    exports = "".join(
+        f"export {k}={shlex.quote(v)}; " for k, v in {**c.job.get("env", {}), **env}.items()
+    )
+    _, missing = c.sh(exports + spec.requires_check(c.job), 60)
+    if missing.strip():
+        names = ", ".join(m.split(" ", 1)[1] for m in missing.splitlines())
+        die(f"{c.name}: the host lacks {names} (declared in `requires`; upload or register them)")
 
 
 def localize_uploads(c: Ctx) -> None:
@@ -127,7 +159,7 @@ def localize_uploads(c: Ctx) -> None:
 def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     """job.env, setup.sh, run.sh, the Containerfile when built, and driver.sh."""
     localize_uploads(c)
-    env = {**c.job.get("env", {})}
+    env = {**spec.thread_caps(c.job, int(req["cpus"])), **c.job.get("env", {})}
     if c.asset_home:
         env.update(spec.asset_env(c.job, c.asset_home))
     send = c.sess.remote.send
