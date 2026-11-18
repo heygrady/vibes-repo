@@ -14,11 +14,12 @@ hydrogen's second pass, sol manages). Not here: what any one skill teaches (its 
 
 ## Now
 
-- 2026-11-18 (rig run, Claude manager from football-scans): `docs/documents.md` (hierarchy,
-  promotion, router duty, length policy, thresholds provisional) and `skills/doc-rework/SKILL.md`
-  (the rig) rewritten through hydrogen + terra + second pass; label-rig mining-pool additions in
-  vibes-model. All uncommitted: commit passes in vibes-repo and vibes-model. Next: the survey queue
-  in the ticket (fixes first, then `toolchain/references/commands.md`), one document per rig run.
+- 2026-11-18 (restart, Sonnet manager from football-scans): four contradictions settled and
+  ten skill reworks installed and committed on `fix/worker-turn-limit` (toolchain commands split into
+  ci/formatter-scope/apps; agent-workers, agy-jobs, work-loop, github-mode, disk-upkeep, sharing,
+  cross-repo, code-organization); toolchain/SKILL.md not installed. `doc-rework` has `scripts/rig.py`.
+  Next: the lead reads the ticket's restart log; a survey of the rest of `skills/` and `docs/`.
+  vibes-model label-rig additions still need their own commit pass.
 
 - 2026-11-18: opened from football-scans' block-type session; sol manages the rig and the policy
   work: [261118-documents-domain-hierarchy-and-length](../tickets/open/261118-documents-domain-hierarchy-and-length.md).

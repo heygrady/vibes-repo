@@ -223,3 +223,49 @@ Owner: "delegate again to the sonnet agent... work out the kinks and make decisi
    here use the default, never a short `--minutes`.
 4. **The 15 GiB floor lives in `disk-upkeep` only**; `work-loop` (SKILL, resources, choices) now
    point to it without the number: one home per fact.
+
+## Restart: the ten reworks (Sonnet manager, 2026-11-18): yellow
+
+Run from football-scans with `skills/doc-rework/scripts/rig.py` (scratch
+`.local/work/doc-rework-261118b/`): terra ledger and hydrogen outline+rewrite together, terra audit,
+hydrogen second pass, terra re-audit, each its own turn. Every skill committed on
+`fix/worker-turn-limit`. Lines before -> after (main file; references new):
+
+| Skill / file | Before | After (new references) |
+| --- | --- | --- |
+| toolchain/references/commands.md | 476 | 271 (ci 146, formatter-scope 66, apps 59) |
+| agent-workers/SKILL.md | 216 | 103 (sandbox 102, launcher 63) |
+| agy-jobs/SKILL.md | 192 | 169 (quota 38) |
+| work-loop/SKILL.md | 219 | 203 (hot-branch 49, worktree 65) |
+| work-loop/references/github-mode.md | 275 | 224 (portability diagnosis moved to worktree.md) |
+| disk-upkeep/SKILL.md | 205 | 135 (agent-cli-state 28, designations 59, survey 28, archiving 27) |
+| toolchain/references/sharing.md | 198 | 203, routes only (one domain, under 300) |
+| cross-repo/SKILL.md | 199 | 137 (linking-and-pinning 48, publishing 62) |
+| code-organization/SKILL.md | 196 | 186 (enforcement 51) |
+| toolchain/SKILL.md | 198 | NOT installed (candidate 209: a router table, longer than the original) |
+
+Decisions (one line each):
+
+- toolchain/SKILL.md not installed: three rounds made it longer for a router-only gain; the
+  commands split already took the weight. Lead may revisit.
+- Dated quotes and incident stories dropped where the rule stays (policy rule 4): agent-workers
+  (60-minute sol incident, the hydrogen-rewrite incident, the 2-8 h cleanup quote), disk-upkeep
+  (535 MB and 1 GB incident magnitudes, two owner endorsements), cross-repo (dated attributions),
+  work-loop (the dated report quote), github-mode and code-organization (one incident each).
+  Ledger audits found no rule, number, command or name lost in any of the ten.
+- My own error, caught by the audit: a ruling that narrowed "Nobody merges by hand" was built on
+  the auditor's reading of an inherited contradiction; the original is coherent, so the original
+  wording was restored in work-loop. github-mode still has the inherited tension (the hand steps
+  "stay as the fallback" beside "the command merges"); left as in the original, for the lead.
+- Inbound links fixed by script and grep: ci/apps/formatter-scope headings (toolchain, work-loop,
+  gh-repo, test-doctor, repo-create, git-hooks docs), github-mode "Access for collaborators" ->
+  "Access and repo setup", agent-workers' state pointer.
+- Reader tests (loop steps 3 and 9) skipped for these routine splits: the audit, the `lost`
+  script and the link check found every real problem; the reader tests stay for policy pages.
+- football-scans pins an older rig-core whose detached default is 60 minutes (the source says 480):
+  `rig.py` passes `--minutes 480` itself. Bumping the pin is the lead's.
+
+Kinks fixed in `skills/doc-rework/SKILL.md`: auditor one job per turn and the ledger run beside
+the rewrite; the scripted rig (`scripts/rig.py`); the `--minutes` pin trap; the inbound-link list
+from the script, not the writer; do not install a longer candidate; never rule from an auditor's
+"contradiction" without reading the original; reader tests optional.
