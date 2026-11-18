@@ -1,32 +1,50 @@
 ---
 name: doc-rework
-description: Rework a Markdown document that grew organically (a skill, a reference, a policy page, an AGENTS.md) so it is easier to comprehend, better organized and easier to edit next time, without losing a rule - diagnose it against the document policy (contradictions, redundancy, mixed purposes, buried path, incident stories as rules), agree a new outline before any prose, rewrite to the outline, audit against a fact ledger, and prove the result with a comprehension test and a placement test. Other vendors' agents do the reading and writing (hydrogen writes, terra audits) and a small Claude manager decides. Use when asked to "clean up", "polish", "reorganize", "rework" or "de-bloat" a document or a folder of them, when a document has grown messy, repeats itself or contradicts another, or when asked to "use hydrogen to rewrite".
+description: Rework a Markdown document that grew organically (a skill, a reference, a policy page, an AGENTS.md) so it is easier to comprehend, better organized and easier to edit next time, without losing a rule - diagnose it against the document policy (contradictions, redundancy, mixed purposes, buried path, incident stories as rules), agree a new outline before any prose, rewrite to the outline, audit against a fact ledger, and prove the result with a comprehension test and a placement test. Other vendors' agents do the reading and writing (hydrogen writes, terra audits) and a small Claude manager decides. Use when asked to "clean up", "polish", "reorganize", "reorganize a skill", "rework" or "de-bloat" a document or a folder of them, when a document has grown messy, repeats itself, causes context overload or contradicts another, or when asked to "use hydrogen to rewrite".
 ---
 
 # Rework a document
 
-The goal is a document that a reader with a task can find their answer in, act on correctly, and
-extend without making it worse. That is the document policy,
-[docs/documents.md](../../docs/documents.md): read it first; this skill is how to get a grown
-document there. **Shorter is not the goal.** Words and lines are reported and never targeted: a
-rewrite asked to be shorter joins lines and writes in shorthand, and is worse.
+This skill owns the **document-rework rig**: how to reorganize a grown Markdown document so a
+reader with a task can find their answer, act on it correctly, and extend it without making it
+worse. **Shorter is not the goal.** Words and lines are reported and never targeted: a rewrite
+asked to be shorter joins lines and writes in shorthand, and is worse.
 
-The workers are other vendors' agents ([agent-workers](../agent-workers/SKILL.md)), so the reading
-and writing spend their quota and Claude is spent on decisions.
+- **Document policy (domains, hierarchy, length, router duty):** [docs/documents.md](../../docs/documents.md) — read it first.
+- **Worker sandboxes and launch rules:** [agent-workers](../agent-workers/SKILL.md) — consult when briefing or troubleshooting a worker.
+- **Oversight and reporting:** [delegate](../delegate/SKILL.md) — consult when writing briefs or reading worker reports.
+
+The workers are other vendors' agents, so the reading and writing spend their quota and Claude
+is spent on decisions.
 
 ## Who does what
 
-| Role    | Who                                               | Does                                                         |
-| ------- | ------------------------------------------------- | ------------------------------------------------------------ |
-| Writer  | `hydrogen`                                        | The survey, the outline, the rewrite, the corrections        |
-| Auditor | `terra`                                           | The ledger, the diagnosis, the audits, the reader tests      |
-| Manager | Sonnet; `sol` when Claude quota must be near zero | Briefs, approving the outline, the decision on each drop     |
-| Lead    | the main session                                  | Chooses the files, settles contradictions, reads, installs   |
+| Role    | Who              | Does                                                                     |
+| ------- | ---------------- | ------------------------------------------------------------------------ |
+| Writer  | `hydrogen`       | The survey, the outline, the rewrite, the second pass on findings        |
+| Auditor | `terra`          | The ledger, the diagnosis, the audits, the reader tests                  |
+| Manager | Claude (Sonnet)  | Briefs, approving the outline, deciding each drop, reporting             |
+| Lead    | the main session | Chooses files, settles contradictions, reads, installs, formats, commits |
 
-Oversight follows [delegate](../delegate/SKILL.md): every worker and the manager report red,
-yellow and green with pointers, and nobody above reads behind a green. The writer and the
-auditor are different vendors on purpose: neither checks its own work. A
-reader test always uses a fresh conversation, so the reader knows only the text in front of it.
+`sol` cannot manage: a sandboxed Codex worker cannot launch workers. Oversight follows [delegate](../delegate/SKILL.md): every worker and the
+manager report red, yellow and green with pointers, and nobody above reads behind a green. The
+writer and the auditor are different vendors on purpose: neither checks its own work. A reader
+test always uses a fresh conversation, so the reader knows only the text in front of it.
+
+## Where it runs
+
+Run the rig from the `football-scans` root (home base; its `.agents/` sandbox lists
+`~/projects/vibes-repo` and `~/projects/vibes-model` as writable for workers, `.git` closed).
+`rig-core` is not linked into `vibes-repo` (that would be a circular dependency).
+
+- Launch a worker:
+  `uv run --no-sync python -m rig_core.worker <hydrogen|terra> --brief <file> --out <file> [--thread <id>] --detach`
+- Wait for completion:
+  `uv run --no-sync python -m rig_core.worker wait --out <file> --seconds 150` (repeat until done).
+- Briefs and results live in `.local/work/<scratch>/` with an `asset.json`.
+- Workers write candidates in scratch, never the live file (a linked skill is live in other repos
+  the moment it changes). The lead installs after reading (or the manager when the lead's brief
+  says so); the lead commits (a worker and the manager never commit).
 
 ## Sizes
 
@@ -47,19 +65,22 @@ the disagreement, more neatly.
 
 ## The loop (one document)
 
-Work in a scratch folder, one per document. Workers never edit the live file: a linked skill is
-live in other repos the moment it changes.
+Work in a scratch folder, one per document.
 
 1. **Ledger.** The auditor lists every fact in the original as numbered items with line ranges:
    rules, thresholds, names, commands, pointers, definitions, and reasons a rule depends on. For
    a document with hard numbers the writer makes a second list independently and a script merges
    them, because one list alone misses items.
-2. **Diagnosis**, by the auditor, against the policy: the document's domain in one sentence, then
-   what is mixed in from another owner, topics hidden under one heading, and sub-domains distinct
-   enough to move out; and against its rules: items stated more than once, items
-   that contradict each other, sections that mix purposes, steps buried in reasons, incidents
-   and quotes standing in for rules, facts that belong in another file (which one), terms used
-   two ways. Counts and line numbers. This is the "before" measure.
+2. **Diagnosis**, by the auditor, against the document policy:
+   - the document's domain in one sentence, what is mixed in from another owner, topics hidden
+     under one heading, and sub-domains distinct enough to move out;
+   - hierarchy placement and promotion (does a section belong in `references/*.md`, a reference
+     in `references/<domain>/README.md`, or a folder in its own skill or doc?);
+   - length policy (line count against the 200/300/500 thresholds) and router duty (does it state
+     its domain, why it exists, what it teaches, and route to sub-domains and neighbours?);
+   - items stated more than once, contradictions, mixed purposes, steps buried in reasons,
+     incidents and quotes standing in for rules, misplaced facts, and terms used two ways.
+     Counts and line numbers. This is the "before" measure.
 3. **Questions.** The auditor writes the reader tests from the ledger, before any rewrite: about
    15 comprehension questions with answers (hard facts and "what do I do when" cases) and about
    5 placement probes (a plausible new fact; where does it go?). A fresh auditor conversation
@@ -71,16 +92,33 @@ live in other repos the moment it changes.
 5. **Rewrite to the outline**, by the writer, under the policy's rules and its protected list.
 6. **Audit**, by the auditor: each ledger item is `kept`, `changed` (the meaning moved), `moved`
    (to a named home; check the home holds it), or `dropped`, with `rationale-only` tagged apart,
-   plus anything `invented`. Changed numbers are listed first.
+   plus anything `invented`. Changed numbers are listed first. The auditor also checks **domain
+   policy followed** (hierarchy, length, router duty, and skill standard if a skill) as a verdict,
+   not only "no fact lost".
 7. **Decide**, by the manager: each changed or dropped item is `restore`, `fine` or `lead`.
-8. **Correct and re-audit**, each worker in its own conversation, at most three rounds. On the
+8. **Second pass and re-audit:** the writer (`hydrogen`) makes a second pass on the auditor's
+   findings, and the auditor re-audits, each in its own conversation, at most three rounds. On the
    re-audit the auditor also re-reads its own first verdicts.
 9. **Reader tests on the result**: a fresh auditor conversation takes the same questions and
    probes with only the new text. The manager compares with the baseline and spot-checks about
    15 audit verdicts by reading the texts.
-10. **Report and install.** The manager reports, red first. The lead reads the new text against
-    the original, applies the moves to the other files, checks that links resolve from the live
-    path, installs, formats and commits.
+10. **Report and install.** The manager reports, red first, and installs only when the lead's
+    brief says so. The lead reads the new text against the original, applies the moves to the
+    other files, checks that links resolve from the live path, installs, formats and commits.
+
+## Skill standard
+
+A reworked skill must also meet the
+[skill-creator standard](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md):
+
+- Frontmatter `name` and `description`: the description carries what it does AND all "when to
+  use" triggers (not in the body).
+- Body under budget: under 200 lines in this repo (500 lines is the skill-creator's ideal maximum,
+  not a hard ceiling); near the limit, add a layer of hierarchy with pointers.
+- References linked from `SKILL.md` with guidance on when to read each; a reference over 300
+  lines gets a table of contents; multi-domain skills split references by variant.
+- Imperative form, lean (remove what does not pull its weight), explain why instead of shouting
+  rules, and define output formats.
 
 ## Judging the result
 
