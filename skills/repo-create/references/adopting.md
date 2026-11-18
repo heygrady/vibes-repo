@@ -83,7 +83,7 @@ collaborator without the clone cannot resolve them (cross-repo skill). It adopts
 and the branch merges once vibes-repo's tools are published to GitHub Packages and pinned
 (`yarn repo-doctor pin <name>`); each collaborator needs access to vibes-repo (write, on a
 user-owned repo: `gh-repo` skill) and a `read:packages` token (work-loop
-`references/github-mode.md`, Access for collaborators). Then write the root `vibes.json` (toolchain
+`references/github-mode.md`, Access and repo setup). Then write the root `vibes.json` (toolchain
 skill, `references/vibes-config.md`). Python packages, when one is shared, use a uv path source
 (toolchain skill, Sharing across repos).
 These are the standing links; other repos' packages follow the `cross-repo` skill (linked while
