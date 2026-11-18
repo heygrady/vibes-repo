@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.9.1, kept by vibes-publish:
 
+- docs(toolchain): rework the sharing reference's routes (2730edf)
 - docs(cross-repo): move linking, pinning and publishing mechanics to references (02a99ad)
 - docs(code-organization): move enforcement to a reference (940a81b)
 - docs(disk-upkeep): split agent state, archiving, designations and survey out (60dc6f2)
