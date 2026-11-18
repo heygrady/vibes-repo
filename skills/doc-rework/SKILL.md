@@ -37,10 +37,16 @@ Run the rig from the `football-scans` root (home base; its `.agents/` sandbox li
 `~/projects/vibes-repo` and `~/projects/vibes-model` as writable for workers, `.git` closed).
 `rig-core` is not linked into `vibes-repo` (that would be a circular dependency).
 
-- Launch a worker:
-  `uv run --no-sync python -m rig_core.worker <hydrogen|terra> --brief <file> --out <file> [--thread <id>] --detach`
-- Wait for completion:
-  `uv run --no-sync python -m rig_core.worker wait --out <file> --seconds 150` (repeat until done).
+- The scripted parts are in [scripts/rig.py](scripts/rig.py): `drive <slug> <path-under-skills>`
+  runs the whole loop for one document (briefs, turn order, threads), `install <slug>` copies the
+  candidates live and lists inbound mentions and broken links, `lost <slug>` lists text of the
+  original that is in no candidate. Set `REWORK_SCRATCH` (default `.local/work/doc-rework/`).
+  Run `drive` in the background (`run_in_background`) and wait with one until-loop on its log; do not
+  poll. Several documents at once are fine (each its own slug), but not two of one skill's files
+  that move facts between them.
+- By hand: `uv run --no-sync python -m rig_core.worker <hydrogen|terra> --brief <file> --out <file>
+[--thread <id>] --minutes 480 --detach`. Pass `--minutes 480` yourself: a repo that pins an older
+  rig-core still defaults a detached turn to 60 minutes, and a short limit kills a working turn.
 - Briefs and results live in `.local/work/<scratch>/` with an `asset.json`.
 - Workers write candidates in scratch, never the live file (a linked skill is live in other repos
   the moment it changes). The lead installs after reading (or the manager when the lead's brief
@@ -65,7 +71,10 @@ the disagreement, more neatly.
 
 ## The loop (one document)
 
-Work in a scratch folder, one per document.
+Work in a scratch folder, one per document. **One job per auditor turn**: a ledger turn, an audit
+turn and a re-audit turn, in one conversation (a whole-document ledger-plus-audit brief never
+finished; separate turns take seconds). The ledger and the outline-and-rewrite do not depend on each
+other and run together. `scripts/rig.py drive` does steps 1 to 8 below except the manager's decisions.
 
 1. **Ledger.** The auditor lists every fact in the original as numbered items with line ranges:
    rules, thresholds, names, commands, pointers, definitions, and reasons a rule depends on. For
@@ -99,12 +108,15 @@ Work in a scratch folder, one per document.
 8. **Second pass and re-audit:** the writer (`hydrogen`) makes a second pass on the auditor's
    findings, and the auditor re-audits, each in its own conversation, at most three rounds. On the
    re-audit the auditor also re-reads its own first verdicts.
-9. **Reader tests on the result**: a fresh auditor conversation takes the same questions and
-   probes with only the new text. The manager compares with the baseline and spot-checks about
-   15 audit verdicts by reading the texts.
+9. **Reader tests on the result** (steps 3 and this one are for a rework the audit cannot judge, a
+   policy page for example; skipped in routine skill splits, where the audit, `scripts/rig.py lost`
+   and the link check caught every real problem): a fresh auditor conversation takes the same
+   questions and probes with only the new text, and the manager compares with the baseline.
 10. **Report and install.** The manager reports, red first, and installs only when the lead's
-    brief says so. The lead reads the new text against the original, applies the moves to the
-    other files, checks that links resolve from the live path, installs, formats and commits.
+    brief says so (`rig.py install`, then format, check and commit by skill). Inbound links that
+    point at a moved heading are fixed from the script's list, not from the writer's, which
+    misses them. A candidate longer than its original, or one the audit passes but that reads worse,
+    is not installed.
 
 ## Skill standard
 
@@ -136,6 +148,14 @@ report which step or measure earned its cost and which did not: that is how this
 ## What goes wrong
 
 - **Aiming at length.** See the top. The brief never names a line or word target.
+- **A rework that grows the file.** The writer adds a router and moves little. After the first
+  pass compare line counts and, if a skill is still over its aim, give a seam ruling (which topic
+  moves to which reference) in the second pass.
+- **Believing an audit's "contradiction".** Read the original before ruling: an inherited
+  contradiction the auditor reports is sometimes a misreading, and a ruling built on it changes a
+  rule. Rule from the text, never from the finding.
+- **Dated quotes and incidents.** Dropping them is fine when the rule stays (policy rule 4); the
+  auditor tags them `rationale-only` and the manager lists the kinds in the report.
 - **Rewriting before outlining.** The writer tidies sentences and keeps the old structure, which
   was the problem.
 - **Moves that are never applied.** A fact "moved to the reference" exists nowhere until the
