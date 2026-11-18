@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.9.1, kept by vibes-publish:
 
+- docs(agy-jobs): move quota rules to a reference (3b06ec3)
 - docs(agent-workers): split sandbox and launcher mechanics out of the worker path (98f7160)
 - docs(toolchain): split the command contract into ci, formatter-scope and apps references (d9a91f1)
 - docs(skills): settle four contradictions, one home each (52d7b03)
