@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll } from "vite-plus/test";
+import "./git-env.ts";
 
 /**
  * The one way a test makes a temp folder (skills/test-temp-folders). Every folder is registered

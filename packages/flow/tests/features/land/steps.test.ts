@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import "../../git-env.ts";
 import { progressLines } from "../../../src/features/ceremony/progress.ts";
 import {
   landProgress,
