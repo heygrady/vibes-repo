@@ -1,0 +1,49 @@
+# The hot branch
+
+This reference owns **shared-branch coordination** for the `work-loop` skill: how multiple
+agents work in one tree without stepping on each other, and how repo jobs and heavy-local jobs
+are scheduled. It exists so `SKILL.md` stays focused on the seven-step path while every shared-tree
+rule has one home. Read [SKILL.md](../SKILL.md) for the full work loop,
+[worktree.md](worktree.md) when a change cannot land in small green passes,
+[github-mode.md](github-mode.md) when working in a GitHub-mode repo, and
+[processes.md](processes.md) when spawning background pools or servers.
+
+## Baseline
+
+Everyone works on the **hot branch**: the one branch checked out in the main tree, shared by every
+agent. **The baseline in every repo, GitHub or local-only, is a feature-branch hot branch
+(`<type>/<slug>`, `vibes-flow branch`), with `main` moving only by merge**: a merged PR in GitHub
+mode, a local `--no-ff` merge at the release ceremony in a local-only repo. The pre-push guard
+(`vibes-hooks`) refuses a push to `main` by default. A repo that still works on `main` adopts this
+at its next ceremony. When it is cut, merged to `main` and pushed is agreed and scheduled like any
+job, and noted in the log. Your track and ticket are your branch.
+
+- Other agents' files live in this tree too, so `git add` and `git commit` are all you need here.
+  Branch switching, stashes and resets would move everyone's files.
+- **Expect your files to move under you.** Another session's commit pass may format and commit
+  your work at any time; the hooks and `yarn fmt` autoformat as part of committing. A file that
+  changed on disk, or your change landing in a commit you did not make, is normal and nothing is
+  lost: re-read the file before your next edit and carry on. No need to investigate or report it.
+
+## Repo jobs and heavy-local jobs
+
+- **Big changes are jobs.** Anything that touches a lot at once (a large split or move, a sweeping
+  rename) is a repo job, scheduled like GPU, heavy-local and remote jobs: wait for the owning
+  track to be quiet, announce it in today's log (`- REPO JOB: <what>, HH:MM, about N min.`), land
+  it in small green passes, log it done. Small files and clear ownership keep this rare.
+- **A long job writing a shared local store** (a SQLite database, a cache other jobs read) is a
+  heavy-local job: log `- BUSY <store>: <what>, HH:MM, about N min.` and its done line, check for an
+  open one before starting yours, and give writers a long busy timeout (minutes, not 30 s).
+- **A job reaps what it spawns**: pools and servers stop on exit and on a signal (context
+  managers, process groups, `atexit`): read [processes.md](processes.md) when spawning background
+  processes or cleaning up orphans.
+
+## Worktrees and GitHub mode
+
+- **Worktree:** read [worktree.md](worktree.md) when a change cannot land in small green passes or
+  for a portability check.
+- **GitHub mode** (PR, CI, merge on green, CI versions on `main`; opt-in: `vibes.json`
+  `publish.prs` and a line in `AGENTS.md`) replaces the local merge and backup of the finish: read
+  [github-mode.md](github-mode.md) when working in a GitHub-mode repo. Where `vibes-flow` is
+  linked, it carries the branch steps (`status`, `branch <type>/<slug> "<what>"`, `hold`/`unhold`);
+  the hand steps are the fallback.
