@@ -1,13 +1,18 @@
 # Documents
 
-**Provisional** (2026-11-13). This is the first draft of a document policy, written from two
-trial reworks. It is hard to get right, so it commits to little: the idea in the next section is
-the owner's and is firm; the signals, the damage list and the measures are what is being tried,
-and each is corrected as trials show what works. How a grown document is reworked is the
-[doc-rework](../skills/doc-rework/SKILL.md) skill.
+This document owns the **document policy** for Markdown an agent or the owner reads to do work:
+skills and their references, policy pages, package docs, and `AGENTS.md` files. It teaches how
+to organize documents by domain, when to split or promote them, how long they may grow, and how
+they route readers.
 
-It covers the Markdown an agent or the owner reads to do work: skills and their references,
-policy pages, package docs, AGENTS.md files.
+- **Reworking a grown document:** [doc-rework](../skills/doc-rework/SKILL.md) (the rig, audit, and
+  reader tests).
+- **The code policy this mirrors:** [code-organization](../skills/code-organization/SKILL.md).
+
+**Provisional** (2026-11-13; updated 2026-11-18). This is a working document policy. The core
+domain idea is the owner's and is firm; the signals, the damage list, the measures, and the
+hierarchy, thresholds, and router duty added 2026-11-18 are provisional where marked and are
+corrected as trials show what works.
 
 ## A document owns one domain
 
@@ -15,13 +20,13 @@ A good document is like a good code file: it stays on its domain seam, and what 
 is noticed and moved. The organization that holds for code
 ([code-organization](../skills/code-organization/SKILL.md)) holds here, adapted:
 
-| In code                                          | In documents                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------------- |
-| A package owns a domain; a file owns a responsibility | A skill owns a domain; a document owns one topic of it         |
-| A feature folder holds a sub-domain              | A reference file holds a sub-domain of its skill                    |
-| Promote a feature to a package when others need it | Move a sub-domain to its own document when it is distinct enough  |
-| Callers import the owner, never a copy           | Other documents link to the owner, never restate it                 |
-| Split by responsibility, not by line count       | Split by topic, not by length                                       |
+| In code                                               | In documents                                                           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| A package owns a domain; a file owns a responsibility | A skill or doc home owns a domain; a document owns one topic of it     |
+| A feature folder holds a sub-domain                   | A reference file or `references/<domain>/` holds a sub-domain          |
+| Promote a feature to a package when others need it    | Promote a reference folder to its own skill or doc when others need it |
+| Callers import the owner, never a copy                | Other documents link to the owner, never restate it                    |
+| Split by responsibility, not by line count            | Split by topic, not by length                                          |
 
 **Good:** the domain is clear from the name and the first lines, every section is inside it, and
 a sub-domain that is distinct enough has been bounced out to its own document with a link.
@@ -38,14 +43,63 @@ a sub-domain that is distinct enough has been bounced out to its own document wi
 - **A shadow domain**: something every reader needs that no document owns, so each document
   half-states it. Until today this policy was one.
 
+## Hierarchy and promotion
+
+Documents follow the same promotion ladder as code (`function -> feature -> package -> repo`):
+
+| Code level                       | Document level                                             |
+| -------------------------------- | ---------------------------------------------------------- |
+| Function or section in a module  | Section in `{docs, skills, devnotes/*}/`                   |
+| Feature module (`features/x.py`) | Reference file (`references/<topic>.md`)                   |
+| Feature folder (`features/x/`)   | Reference folder (`references/<domain>/README.md` + files) |
+| Package (`packages/x/`)          | Own skill or doc folder                                    |
+
+- **Promote:** a section becomes a `references/*.md` file when it is a distinct sub-domain; a
+  reference file becomes `references/<domain>/README.md` with its own files when it holds
+  sub-domains; a folder becomes its own skill or doc folder when another skill or doc needs it
+  too (a second customer, like a feature becoming a package).
+- **Demote:** when a reference folder shrinks to one file, demote it back to a flat
+  `references/<domain>.md` file, as in code.
+- **No stubs:** moves leave no stubs behind. Callers link directly to the new owner, just as code
+  moves leave no shims.
+
+## The router duty
+
+Every document says, in its first lines: its domain, why it exists, and what it teaches. It also
+routes to:
+
+- **its sub-domains** (the references or files below it), and
+- **its neighbours** (documents that an agent in the wrong place should be sent to),
+
+with a one-line reason for each route and when to follow it. A document is a good router when a
+reader who arrived by mistake is sent to the right place. A parent describes its children; it does
+not restate them (one home per fact).
+
 ## Length is a signal
 
-Code has a line that warns (300) and one that fails (500), and the rule is still "split by
-responsibility": the limit only forces the look. Documents get the same treatment and, for now,
-no numbers. A long document is a reason to look for a second domain in it. If it is one domain,
-it is fine long; if it is two, it is split at the seam, and neither half is trimmed to fit.
-Words and lines are reported in a rework and are never a target: a rewrite told to be shorter
-joins lines and writes in shorthand, and is worse.
+Organization and comprehension come first; length is the reason to move detail out, not a target
+and never a reason to compress prose. Breaking detail out rests on two principles:
+
+1. **File size (the why):** be respectful of the next agent that has to load this file into its
+   context; extra material belongs elsewhere.
+2. **Domains (the how):** split by domain seam so each document is a module.
+
+Thresholds **(provisional, mirroring `code-organization`)** — these numbers are where the look for a
+seam is forced, and a document is never trimmed to meet them (split by responsibility, not line
+count):
+
+- A document aims **well under 300 lines**.
+- **Past 300 lines** is a warning: look for the domain seam; a document past 300 lines gets a
+  table of contents.
+- **Past 500 lines** must be split or carry a recorded exemption (one table, one procedure, or
+  generated text).
+- A **`SKILL.md`** aims **under 200 lines** (the repo `AGENTS.md` budget); **500 lines** is the
+  skill-creator's ideal maximum, not a hard ceiling.
+
+A long document is a reason to look for a second domain in it. If it is one domain, it is fine
+long (with an exemption past 500); if it is two, it is split at the seam, and neither half is
+trimmed to fit. Words and lines are reported in a rework and are never a target: a rewrite told
+to be shorter joins lines and writes in shorthand, and is worse.
 
 **Signals that a sub-domain should move out**, to act on before length forces it:
 
@@ -67,15 +121,16 @@ Weak signals: a section that is merely long; a split that would produce a vague 
 
 ## Kinds, and the domain each owns
 
-| Kind                  | Owns                                                       | Is not the home of                    |
-| --------------------- | ---------------------------------------------------------- | ------------------------------------- |
-| Skill (`SKILL.md`)    | The path: what to do, in order, and the rules that bind it | Detail one step needs; history        |
-| Reference             | One sub-domain of its skill                                | The path; another sub-domain          |
-| Policy page           | What things are: definitions and rulings, versioned        | How to find or label them             |
-| Package doc           | What the code promises; the spec its tests check           | Plans, tickets, run history           |
-| `AGENTS.md`           | What a new agent needs first, and where the rest lives     | Anything a skill or doc already holds |
-| Field notes           | What happened on one rig, dated, with its numbers          | Rules                                 |
-| Proposal, ticket, log | A dated record                                             | Current truth; it is never corrected  |
+| Kind                          | Owns                                                         | Is not the home of                    |
+| ----------------------------- | ------------------------------------------------------------ | ------------------------------------- |
+| Skill (`SKILL.md`)            | The path: what to do, in order, and the rules that bind it   | Detail one step needs; history        |
+| Reference (`references/*.md`) | One sub-domain of its skill                                  | The path; another sub-domain          |
+| Reference folder `README.md`  | Router and overview for a sub-domain's files `(provisional)` | Restating its child files             |
+| Policy page                   | What things are: definitions and rulings, versioned          | How to find or label them             |
+| Package doc                   | What the code promises; the spec its tests check             | Plans, tickets, run history           |
+| `AGENTS.md`                   | What a new agent needs first, and where the rest lives       | Anything a skill or doc already holds |
+| Field notes                   | What happened on one rig, dated, with its numbers            | Rules                                 |
+| Proposal, ticket, log         | A dated record                                               | Current truth; it is never corrected  |
 
 ## Rules that follow
 
