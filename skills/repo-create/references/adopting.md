@@ -83,7 +83,7 @@ collaborator without the clone cannot resolve them (cross-repo skill). It adopts
 and the branch merges once vibes-repo's tools are published to GitHub Packages and pinned
 (`yarn repo-doctor pin <name>`); each collaborator needs access to vibes-repo (write, on a
 user-owned repo: `gh-repo` skill) and a `read:packages` token (work-loop
-`references/github-mode.md`, Access for collaborators). Then write the root `vibes.json` (toolchain
+`references/github-mode.md`, Access and repo setup). Then write the root `vibes.json` (toolchain
 skill, `references/vibes-config.md`). Python packages, when one is shared, use a uv path source
 (toolchain skill, Sharing across repos).
 These are the standing links; other repos' packages follow the `cross-repo` skill (linked while
@@ -101,7 +101,7 @@ these in one pass; each has its home in the skills:
 - the release workflow on `main` running `yarn vibes-publish ci` (vibes-repo
   `packages/publish/docs/ci.md`), which opens the version PR and publishes when it merges;
 - `vibes-hooks.json` `protectedBranches` and the pre-push hook (`yarn vibes-hooks install`);
-- CI (toolchain `references/commands.md`, The CI contract) and the `main` ruleset with no
+- CI (toolchain `references/ci.md`, The CI contract) and the `main` ruleset with no
   required check, plus delete-on-merge and Actions allowed to create PRs (`repo-doctor gh
   protect`, `repo-doctor gh`, `gh-repo` skill);
 - `.yarnrc.yml` with the `npmScopes.heygrady` block, the age gate and
