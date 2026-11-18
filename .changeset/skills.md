@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.9.1, kept by vibes-publish:
 
+- docs(repo-create): point at the renamed github-mode access section (e1affdb)
 - docs(doc-rework): add the rig script, one job per auditor turn, and the kinks of the restart (f11cd49)
 - docs(work-loop): trim github-mode and move the portability diagnosis to the worktree reference (b5731d9)
 - docs(work-loop): move the hot branch to a reference and the worktree section out (4658ae9)
