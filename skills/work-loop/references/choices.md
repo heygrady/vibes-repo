@@ -24,7 +24,7 @@ a line for a default it keeps.
 | Another repo's package is pinned to its published version | `repo-doctor link` per package while developing (no declaration; the `cross-repo-link` warning keeps it in view) | cross-repo |
 | A Python pin is a git source at the version tag | `vibes.json` `crossRepo.pin.backend: "index"` (not yet set up) | cross-repo |
 | No ML stacks, models or GPUs in the fast tier or CI | none; a test that needs them is slow-tier with its stated need, or an eval | test-doctor |
-| The operator owns the dev servers | none | toolchain `references/commands.md` |
+| The operator owns the dev servers | none | toolchain `references/apps.md` |
 | A job reaps the processes it spawns; the finish kills this repo's orphans by the orphan test | `AGENTS.md` Rules names a process kept on purpose, or turns the sweep off | work-loop `references/processes.md` |
 | Approval by default, stopping only for the stop list | the repo's `AGENTS.md` adds stop-list items; a floor it sets (memory, a raised disk floor) is a limit, not a stop | work-loop |
 | A 7-day package age gate in `.yarnrc.yml` and on the machine, scopes routed to their own registry exempt | `vibes.json` `"ageGate": { "disabled": "<reason>" }` (the exemptions stay) | toolchain `references/sharing.md` |
@@ -36,7 +36,7 @@ a line for a default it keeps.
 | --- | --- | --- |
 | Pushing to a remote as a backup | the backup line in `AGENTS.md` (and `vibes.json` `publish.push`) | work-loop (6.8) |
 | GitHub mode: PRs, CI, merge on green | `vibes.json` `publish.prs: true` and a line in `AGENTS.md`; the shared hot PR branch is that line's variant | work-loop `references/github-mode.md` |
-| CI | `.github/workflows/`; it runs the CI contract and nothing more | toolchain `references/commands.md` |
+| CI | `.github/workflows/`; it runs the CI contract and nothing more | toolchain `references/ci.md` |
 | Versioning from changesets | `.changeset/config.json` | publish |
 | TS packages to GitHub Packages | `vibes.json` `publish.strategy: "registry"` and the root `release:destinations` script | publish, toolchain `references/sharing.md` |
 | A deployed app | `vibes.json` `apps.<name>.host` | publish `references/contract.md` |

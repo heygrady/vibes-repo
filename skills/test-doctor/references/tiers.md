@@ -91,7 +91,7 @@ have their own script, folder, gate and step in CI.
   The config's `webServer` builds and serves the app on its **own port**
   (`astro build && astro preview --port <n>`, `reuseExistingServer: false`), so a run starts and
   stops its own server and never touches the operator's dev server (toolchain skill,
-  `references/commands.md`, Who owns the dev server). Chromium only, headless, the `list`
+  `references/apps.md`, Who owns the dev server). Chromium only, headless, the `list`
   reporter, output in the gitignored `test-results/`.
 - **Agent harnesses:** Astro 7 backgrounds `astro preview` when it detects an agent, so
   Playwright sees the server exit and the orphan keeps the port. Set

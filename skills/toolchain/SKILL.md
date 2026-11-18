@@ -42,7 +42,7 @@ each tool sure of what it owns.
 - Vite+ (`vp`) formats (oxfmt), lints and type-checks (oxlint, type-aware), tests (vitest) and
   packs libraries. Config lives in the root `vite.config.ts`. Tests import from `vite-plus/test`.
   Its ignore patterns keep `vp fmt` and `vp lint` off the skill links (`.agents/`, `.claude/`)
-  and data JSON (references/commands.md, What vp fmt and vp lint reach). A whole-tree reformat
+  and data JSON (references/formatter-scope.md, What vp fmt and vp lint reach). A whole-tree reformat
   is a repo job with its own recipe: [references/reformat.md](references/reformat.md).
 - Workspaces: `"workspaces": ["apps/*", "packages/*", "tools/*"]` in the root `package.json`.
 - **Packages are used from source:** `exports` points at `./src/index.ts`; use `.ts` import
@@ -128,7 +128,9 @@ changeset files: [references/hooks-and-versions.md](references/hooks-and-version
 
 Every repo has the same root scripts, with `:ts` and `:py` parts where it has both languages;
 below the root, the native patterns of Yarn, Vite+, uv, vitest and pytest. The contract, the
-focused-test recipes and what a package provides: [references/commands.md](references/commands.md).
+focused-test recipes and what a package provides: [references/commands.md](references/commands.md);
+CI: [references/ci.md](references/ci.md); formatter scope: [references/formatter-scope.md](references/formatter-scope.md);
+apps and the dev server: [references/apps.md](references/apps.md).
 
 | Command          | What it does                                                            |
 | ---------------- | ----------------------------------------------------------------------- |
@@ -143,11 +145,11 @@ focused-test recipes and what a package provides: [references/commands.md](refer
 
 `yarn check` and `yarn test` are the work loop's step 3; `check` contains `fmt:check` and
 `lint`. A repo that runs CI runs the CI contract, a fixed list of these commands
-(references/commands.md, The CI contract). Names follow the ecosystem conventions (Vite+,
+(references/ci.md, The CI contract). Names follow the ecosystem conventions (Vite+,
 Deno, Cargo, then Yarn, uv, ty, ruff, tsc); following Deno's names does not put Deno in the stack.
 **The operator owns dev servers**: ask when you
 need one started or restarted, prove behavior with tests and e2e, and take one over only to
-debug it, handing it back after (references/commands.md, Who owns the dev server).
+debug it, handing it back after (references/apps.md, Who owns the dev server).
 
 ## Adding a workspace
 

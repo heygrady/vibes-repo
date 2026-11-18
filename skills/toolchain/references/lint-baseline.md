@@ -32,7 +32,7 @@ console.log(`${out.length} rules, ${out.reduce((n, o) => n + o.files.length, 0)}
 It is coarser than the code-rules baseline: per file and rule, not per finding, so a baselined
 file can gain more of the same finding, and nothing tells you it could tighten. What keeps it
 honest: a new file, or a new rule in an old file, fails as usual; the data-JSON ignore keeps the
-formatter off it ([commands.md](commands.md), What vp fmt and vp lint reach); and **regenerating it while
+formatter off it ([formatter-scope.md](formatter-scope.md), What vp fmt and vp lint reach); and **regenerating it while
 `vp lint` is green only shrinks it**, since a green run has no finding outside it. So tighten by
 touch (fix a file's findings when you next change it and delete its entry) or by regenerating on
 a green tree at the finish, and commit the smaller file. Its burndown is a ticket like any other

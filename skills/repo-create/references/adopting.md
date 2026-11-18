@@ -101,7 +101,7 @@ these in one pass; each has its home in the skills:
 - the release workflow on `main` running `yarn vibes-publish ci` (vibes-repo
   `packages/publish/docs/ci.md`), which opens the version PR and publishes when it merges;
 - `vibes-hooks.json` `protectedBranches` and the pre-push hook (`yarn vibes-hooks install`);
-- CI (toolchain `references/commands.md`, The CI contract) and the `main` ruleset with no
+- CI (toolchain `references/ci.md`, The CI contract) and the `main` ruleset with no
   required check, plus delete-on-merge and Actions allowed to create PRs (`repo-doctor gh
   protect`, `repo-doctor gh`, `gh-repo` skill);
 - `.yarnrc.yml` with the `npmScopes.heygrady` block, the age gate and

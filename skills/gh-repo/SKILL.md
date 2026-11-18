@@ -134,7 +134,7 @@ scope: `yarn pkg-doctor fix`, rule `age-gate`), Yarn not on the runner's `PATH` 
 
 **A slow run:** read the step times (`gh run view <id> --json jobs --jq '.jobs[].steps[]|.name'`
 plus the log's timestamps). Downloads and Yarn's link step are cached by the reference job
-(toolchain `references/commands.md`, The CI contract, Caching); what is left is the work, and a
+(toolchain `references/ci.md`, The CI contract, Caching); what is left is the work, and a
 slow `test` is a test-doctor matter (Tiers), not a cache one.
 
 ## Diagnostics

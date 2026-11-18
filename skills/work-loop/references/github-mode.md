@@ -193,7 +193,7 @@ checkpoint for the main session.
 ## Checks (step 3)
 
 The hooks already run `check` and `test`, which is what CI's first lines run (toolchain skill,
-`references/commands.md`, The CI contract). Before the PR, also run what CI adds where the repo
+`references/ci.md`, The CI contract). Before the PR, also run what CI adds where the repo
 has it: `yarn test:slow`, `yarn build`, `yarn test:e2e`, each through a delegate when slow
 (`test-doctor` skill, Tiers).
 

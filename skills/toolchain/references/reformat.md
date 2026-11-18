@@ -13,7 +13,7 @@ same job. A commit pass briefed for a reformat follows this page instead of its 
    but formatting.
 3. **Reformat**: the formatter alone (`yarn vp fmt`, `uv run ruff format`), not `yarn fmt`,
    which also applies lint fixes. Read the diff stat for files that should not be there (data
-   JSON, the linked skills, fixtures): fix the ignore patterns (`references/commands.md`, What vp
+   JSON, the linked skills, fixtures): fix the ignore patterns (`references/formatter-scope.md`, What vp
    fmt and vp lint reach), `git restore` those paths (on a quiet tree only the reformat touched
    them), and run it again. Lint fixes change code, not layout: they go in their own
    `refactor(<scope>)` commits per package after this one, never in the `style` commit.
