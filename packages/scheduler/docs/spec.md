@@ -2,8 +2,10 @@
 
 A job is a JSON file. The fields below are what the launcher reads; everything else is the repo's.
 `${KEY}` and `${KEY:-default}` are substituted from `--set KEY=VALUE` (literal text, never shell
-evaluation); an unset required `${KEY}` survives and is caught where it is used (an upload path
-naming it is refused with the variable's name).
+evaluation). An unset required `${KEY}` (no `--set`, no `:-default`) anywhere in the job (env, args,
+command, paths, any field) is refused before anything is uploaded or submitted, naming the variable
+and the spec; an optional value takes `${KEY:-}` (empty) or `${KEY:-x}`. No field is exempt, so a
+shell variable belongs in the staged scripts, not the spec.
 
 | Field | Meaning |
 | --- | --- |
