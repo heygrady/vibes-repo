@@ -23,8 +23,9 @@ The agent you spawn is a Haiku relay (`.claude/agents/<worker>.md`): it hands th
 launcher, waits, and returns the worker's reply word for word with one status line. A follow-up
 continues the same conversation, so the worker remembers the first turn. It runs in the
 background and you are notified, as with any agent. A turn is not a race against a clock: the
-relay starts the worker detached and waits for it, so one turn may run up to 60 minutes
-(`--minutes` raises or lowers it). A turn that does reach its limit fails with its thread id, and
+relay starts the worker detached and waits for it, so one turn may run up to 8 hours,
+the ceiling, which is also the default. Never set a short `--minutes` and never tell a worker to stop by a
+minute mark (owner, 2026-11-18: a 60-minute limit killed sol mid-job, "an unforced error"). A turn that does reach its limit fails with its thread id, and
 "carry on" continues it; for work that long, ask the worker to keep a state file as it goes.
 A message to a relay that has already finished resumes it and continues the same worker
 conversation; a manager that is itself a subagent spawns and continues relays the same way. It holds the one background stream while it
@@ -150,7 +151,7 @@ succeed for a write mount), reporting each exit code.
 root. The relays use the detached form for every turn:
 
 ```sh
-uv run python -m rig_core.worker hydrogen --brief brief.md --out result.json --detach [--thread <id>] [--minutes 60]
+uv run python -m rig_core.worker hydrogen --brief brief.md --out result.json --detach [--thread <id>]
 uv run python -m rig_core.worker wait --out result.json --seconds 150   # exit 0 done, 3 still running: call again
 uv run python -m rig_core.worker stop --out result.json                 # end the turn and its processes
 uv run python -m rig_core.worker status --dir <folder>                  # turns found by their state files
@@ -161,13 +162,16 @@ failed commands), `usage` and `seconds`; a failed turn has `error` and the `thre
 `--detach` the command blocks until the turn ends (default limit 30 minutes), which is what the
 labeller code uses. Call it yourself only to debug a relay.
 
-**How long.** A turn's limit is 60 minutes unless `--minutes` says otherwise, with a ceiling of
-8 hours. The limit is a guard against a hang, not a budget: a worker that finishes in two minutes
-costs two minutes. The relay waits in rounds of 150 seconds for as long as the turn runs (the
-harness moves a subagent's shell command to the background after 3 minutes, and the relay then
-loses the result); a round that comes back "running" is normal. Set a shorter limit for a job that
-should be quick (a probe, a small fix: 10 to 20 minutes), so a stuck one is noticed; leave the
-default for real work; go past an hour only with a state file and a reason.
+**How long.** A turn's limit is 8 hours, the ceiling, unless `--minutes` says otherwise. The limit
+is a guard against a hang, not a budget: a worker that finishes in two minutes costs two minutes.
+The relay waits in rounds of 150 seconds for as long as the turn runs (the harness moves a
+subagent's shell command to the background after 3 minutes, and the relay then loses the result);
+a round that comes back "running" is normal. Leave the default for any real work. Don't put a
+clock in the brief either ("stop by minute 50"). Ask for a state file kept as it goes, so a turn
+that does end early loses nothing. A stuck turn is stopped with `stop` once its state file shows
+it stuck, not pre-empted by a short limit. Owner, 2026-11-18, after a 60-minute default killed a
+sol turn mid-job: "Don't set insanely small time limits that kill these other agents... This is
+an unforced error."
 
 **Cleaning up is the launcher's job, on a policy** (the numbers live in rig-core's
 `worker_policy.py`; owner, 2026-11-13: lean relaxed, "2-8 hours of being a cheap detached process
