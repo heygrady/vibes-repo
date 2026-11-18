@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.10.4 (2026-11-18)
+
+### Fixes
+
+- fix(flow): scrub GIT_* from the tests so a hook run cannot touch the real repo (6bc40f6)
+
 ## 0.10.3 (2026-11-13)
 
 ### Notes
