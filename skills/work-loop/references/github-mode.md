@@ -24,9 +24,8 @@ the finish; `finish` is the same in GitHub mode) and `ceremony` (the release cer
 - **`main` is guarded by CI, not a hot branch.** Every change reaches it through a PR from a
   branch `<type>/<slug>` (`feat/options-ingest`). One branch per session or theme; fat PRs are
   fine, spanning tickets and packages.
-- **Notes may skip the PR.** A ticket filed, a log line, nothing else: push it straight to
-  `main` if the repo allows it, or let it ride with the next PR. Never open a PR only to update
-  a ticket.
+- **Notes ride with the next PR.** A ticket filed or a log line goes on the hot branch like any
+  change; `main` moves only by merge. Never open a PR only to update a ticket.
 - **A worktree when the main checkout is someone else's branch (or see the shared hot PR branch below):**
   `git worktree add ../<repo>.<slug> -b <type>/<slug>`, then `yarn`, `uv sync` and
   `yarn vibes-hooks install` there (it sets the hooks for that worktree only). Inside the

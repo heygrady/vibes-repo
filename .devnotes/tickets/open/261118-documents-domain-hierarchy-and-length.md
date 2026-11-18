@@ -208,3 +208,18 @@ removed lines itself: no rule, number, name or command lost. Lead probe: mining-
 owner's words. Fixes to settle before reworks (from the survey): cross-repo vs toolchain sharing on
 Python siblings; work-loop vs github-mode on pushing notes to main; agent-workers' 8 h vs 60 min
 limit; the 15 GiB floor's two homes.
+
+## Restart (Sonnet manager, 2026-11-18): decisions
+
+Owner: "delegate again to the sonnet agent... work out the kinks and make decisions." Decided:
+
+1. **Python siblings pinned together** (cross-repo wins; `toolchain/references/sharing.md` fixed to
+   point there): the pinning trap was an observed failure ("conflicting URLs"), the sharing claim
+   was an untested assumption.
+2. **`main` moves only by merge** (work-loop 1a wins; github-mode's "notes may skip the PR"
+   removed): one baseline in every repo, and the pre-push guard refuses `main` anyway.
+3. **Worker turn limit is 8 h, the default and ceiling** (agent-workers table fixed): matches
+   `worker_policy.py` (`DEFAULT_MINUTES = 480`) and the owner's "unforced error" ruling; so reruns
+   here use the default, never a short `--minutes`.
+4. **The 15 GiB floor lives in `disk-upkeep` only**; `work-loop` (SKILL, resources, choices) now
+   point to it without the number: one home per fact.

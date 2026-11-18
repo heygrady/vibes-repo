@@ -179,7 +179,7 @@ is probably the right zone for auto cleanup"):
 
 | Case      | When                                                   | What happens                                                                 |
 | --------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| Limit     | The turn reaches its limit (60 min; ceiling 8 h)        | The supervisor ends the vendor's process group and writes a failed result with the thread id |
+| Limit     | The turn reaches its limit (8 h, the default and ceiling) | The supervisor ends the vendor's process group and writes a failed result with the thread id |
 | Abandoned | Nobody has called `wait` on a running turn for 2 hours | The same, with `abandoned: no wait for 2h`                                   |
 | Orphaned  | The supervisor is gone and the vendor's processes live | `reap` ends them and writes `worker process died`; every new turn runs `reap` first |
 | Retention | A registry entry is older than 7 days                  | `reap` deletes it                                                            |

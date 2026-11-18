@@ -37,7 +37,7 @@ anything that grows with the data, and only then schedule.
 
 | Machine | Memory | Disk | Booking |
 | --- | --- | --- | --- |
-| The Mac (shared with other sessions and the owner's apps) | Overrunning is bad: keep the job's planned peak well inside what's free, never start while swap is high (the repo's AGENTS.md gives the number) | The repo's floor (football-scans: 15 GiB free) | Heavy local work (about 2 GiB or more at peak) is booked in the shared log with its planned peak |
+| The Mac (shared with other sessions and the owner's apps) | Overrunning is bad: keep the job's planned peak well inside what's free, never start while swap is high (the repo's AGENTS.md gives the number) | The disk floor (disk-upkeep) and any floor the repo adds | Heavy local work (about 2 GiB or more at peak) is booked in the shared log with its planned peak |
 | A leased GPU worker (the 5090) | Using most of it is fine: size batches, workers and caches to fill it | Its own floor; clean up after the run | GPU booking per the repo's protocol (Slurm, the shared log) |
 | Cloud (RunPod, when enabled) | Same as the worker: maximize | The volume you pay for | Billable: the owner's approval and budget first |
 

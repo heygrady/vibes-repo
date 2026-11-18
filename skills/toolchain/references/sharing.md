@@ -153,8 +153,9 @@ dependencies = ["rig-core"]
 rig-core = { git = "ssh://git@github.com/heygrady/<repo>.git", tag = "rig-core@0.2.0", subdirectory = "packages/rig-core" }
 ```
 
-- `uv.lock` pins the tag's commit. Members it depends on through `workspace = true` come from
-  the same commit, with nothing more to declare.
+- `uv.lock` pins the tag's commit. A member it depends on through `workspace = true`
+  is not resolved for the consumer: pin each sibling the same way, together, one install
+  (cross-repo, "Pinning traps").
 - uv runs git, so the owner's ssh keys are the auth.
 - **Write the table by hand.** `uv add` has no subdirectory flag, and the requirement-URL form
   (`rig-core @ git+ssh://...@rig-core@0.2.0#subdirectory=...`) fails on the tag's `@`

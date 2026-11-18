@@ -27,7 +27,7 @@ signs off on anything.
   - credentials and access;
   - outward-facing actions the repo has not opted into (publishing, posting, pushing somewhere new).
 
-  The repo's `AGENTS.md` may add items. The disk floor (15 GiB free, machine-wide: disk-upkeep)
+  The repo's `AGENTS.md` may add items. The disk floor (machine-wide: disk-upkeep)
   and a floor a repo adds (a memory budget) are limits, not stop items, unless the repo says so:
   keep under it and record that. Anything else: decide, record, continue. Unsure? Do it as a proposal (say so in the ticket) and keep going.
 - **What a repo declares** (the defaults it turns off, the opt-ins it takes, and where each is

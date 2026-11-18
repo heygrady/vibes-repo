@@ -47,7 +47,7 @@ a line for a default it keeps.
 | A slow tier, an e2e tier | the package: a `test:slow` script or `@pytest.mark.slow`; an app's `test:e2e` and `e2e/` | test-doctor |
 | The Deno exception | the package's `deno.json` beside its `package.json`, and a README line saying which API | toolchain |
 | Extras in the shared `.venv` | `AGENTS.md` says how to sync (`--extra`, `default-groups`, `--inexact`) | toolchain |
-| A disk floor | none to choose: 15 GiB free, machine-wide, for every repo; a repo may only raise it in `AGENTS.md` | disk-upkeep |
+| A disk floor | none to choose: machine-wide for every repo (the number is in disk-upkeep); a repo may only raise it in `AGENTS.md` | disk-upkeep |
 | An archive drive | the `.archive` link and `vibes.json` `archive`; then `archive-upkeep` applies | toolchain `references/storage.md` |
 | Asset records under `.local/` | `docs/storage.md` and `.local/AGENTS.md`; then `local-upkeep` applies | disk-upkeep `references/asset-record.md` |
 | A storage catalogue for tagging | the repo's `docs/storage.md` says where it is | disk-upkeep `references/asset-record.md` |
