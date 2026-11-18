@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.9.1, kept by vibes-publish:
 
+- docs(work-loop): trim github-mode and move the portability diagnosis to the worktree reference (b5731d9)
 - docs(work-loop): move the hot branch to a reference and the worktree section out (4658ae9)
 - docs(toolchain): rework the sharing reference's routes (2730edf)
 - docs(cross-repo): move linking, pinning and publishing mechanics to references (02a99ad)
