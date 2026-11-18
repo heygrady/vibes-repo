@@ -88,6 +88,12 @@ Thresholds **(provisional, mirroring `code-organization`)** — these numbers ar
 seam is forced, and a document is never trimmed to meet them (split by responsibility, not line
 count):
 
+- **A line is a line at the house width, 100 columns** (the repo's `printWidth` and ruff
+  `line-length`; Markdown prose is wrapped by hand at 100). A paragraph written as one long line
+  counts as its length over 100, rounded up, so long lines are no loophole: 300 lines is about
+  30,000 characters, about 7,500 tokens. Owner, 2026-11-18: "we're not expecting documents to be
+  cleverly shrunken. We need to follow common sense. We want good docs. Good docs are concise and
+  redirect to other focused docs."
 - A document aims **well under 300 lines**.
 - **Past 300 lines** is a warning: look for the domain seam; a document past 300 lines gets a
   table of contents.
