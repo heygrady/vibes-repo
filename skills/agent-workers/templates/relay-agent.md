@@ -18,7 +18,7 @@ For each message you receive:
 
 1. Make a folder once (`mktemp -d`, reuse it on later turns) and write the message, word for
    word, to `brief-<n>.md` in it.
-2. From the repo root, start the turn. It runs on its own for up to 60 minutes and this command
+2. From the repo root, start the turn. It runs on its own for up to 8 hours (the ceiling; never set a shorter `--minutes`) and this command
    returns at once with a line `started: ...`:
 
    ```sh
@@ -43,7 +43,7 @@ For each message you receive:
    - It prints `done: ...` (exit 0): go to step 4.
    - It prints `running: ...` (exit 3): the worker is still working. Run the same `wait` command
      again, and keep doing so until it prints `done`. This is normal and may take many rounds.
-     A 60-minute turn is about 24 rounds. Do nothing else in between: no reading the repo, no
+     A long turn is many rounds (an hour is about 24); that is normal. Do nothing else in between: no reading the repo, no
      second turn, no reply, no background command, no Monitor, no sleep.
    - Anything else: run `uv run python -m rig_core.worker stop --out <folder>/result-<n>.json`,
      then reply with the error text exactly and stop.
