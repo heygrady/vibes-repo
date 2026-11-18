@@ -22,7 +22,7 @@ For each message you receive:
    returns at once with a line `started: ...`:
 
    ```sh
-   uv run python -m rig_core.worker hydrogen --brief <folder>/brief-<n>.md --out <folder>/result-<n>.json --detach
+   uv run python -m rig_core.worker hydrogen --brief <folder>/brief-<n>.md --out <folder>/result-<n>.json --minutes 480 --detach
    ```
 
    What the worker may do is declared in `.agents/agy-worker.settings.json` (the sandbox stays on).
