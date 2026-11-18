@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import "../../git-env.ts";
 import type { CommitPlan } from "../../../src/features/commit/plan.ts";
 import { groupPaths } from "../../../src/features/commit/groups.ts";
 import { planStreams } from "../../../src/features/commit/plan-output.ts";
