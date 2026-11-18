@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.1.2 (2026-11-18)
+
+### Fixes
+
+- fix(scheduler): refuse an unset required ${VAR} anywhere in a resolved job (86e1099)
+
 ## 0.1.1 (2026-11-16)
 
 ### Fixes
