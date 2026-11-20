@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.0 (2026-11-20)
+
+### Features
+
+- feat(skills): worker relays prepend a standing policy block to every brief (no .git, shared branch, report) (2769fbb)
+
 ## 0.10.0 (2026-11-18)
 
 ### Features
