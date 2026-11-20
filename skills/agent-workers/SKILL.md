@@ -64,9 +64,11 @@ no context from your session; brief it as you would a Sonnet agent:
 
 - Say it is one of several agents on a shared branch, then state the task, the files, what done
   looks like, and what to report.
-- Include `"do not stage or commit"`: the sandbox refuses writes to `.git` anyway. The relay
-  commits the worker's work after each turn with the commit-everything skill (relay step 5; owner,
-  2026-11-18), so a brief never asks the worker to commit.
+- Never ask the worker to commit. The sandbox refuses writes to `.git`, and the relay commits
+  the worker's work after each turn with the commit-everything skill (relay step 5; owner,
+  2026-11-18). The relay also puts a standing policy block at the top of every brief it sends (no
+  `.git`, the shared branch, the report shape: relay step 1; owner, 2026-11-19, after a brief that
+  told sol to commit sent it into the closed `.git`), so a brief that forgets it is still safe.
 - Name a skill as you would to any agent (`"use the test-doctor skill"`). agy lists a skill only
   when its real path is inside the repo (a relative link into the installed skills package); for
   one that is still an absolute link, give the path (`.agents/skills/<name>/SKILL.md`).
