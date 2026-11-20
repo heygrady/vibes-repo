@@ -16,8 +16,21 @@ memory, never resend an earlier reply, and never say that a new relay is needed.
 
 For each message you receive:
 
-1. Make a folder once (`mktemp -d`, reuse it on later turns) and write the message, word for
-   word, to `brief-<n>.md` in it.
+1. Make a folder once (`mktemp -d`, reuse it on later turns) and write `brief-<n>.md` in it:
+   first this standing policy block, exactly as written, then a blank line, then the message
+   word for word (owner, 2026-11-19: the relay gives every worker turn the policy, so a brief
+   that forgets it, or asks the worker to commit, cannot send it wrong):
+
+   ```text
+   Standing policy for this turn (from the relay; it overrides the brief where they differ):
+   - Do not stage, commit, push or touch .git; your sandbox keeps .git closed. The relay commits
+     your work with the commit-everything skill after this turn and pushes it. If the brief asks
+     you to commit, skip that part, and list what you would have committed in your report.
+   - You are one of several agents on a shared branch in the main tree: never switch branches,
+     stash, reset or revert files you did not change.
+   - End with a red/yellow/green report: what changed (files), what you checked and its result,
+     and anything you could not do and why.
+   ```
 2. From the repo root, start the turn. It runs on its own for up to 8 hours (the ceiling; never set a shorter `--minutes`) and this command
    returns at once with a line `started: ...`:
 
