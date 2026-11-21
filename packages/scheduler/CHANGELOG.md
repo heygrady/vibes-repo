@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.1.4 (2026-11-21)
+
+### Fixes
+
+- fix(scheduler): confirm a job left the queue before failing it (fb1150a)
+
 ## 0.1.3 (2026-11-21)
 
 ### Fixes
