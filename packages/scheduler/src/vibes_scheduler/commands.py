@@ -75,9 +75,23 @@ def pull_all(c: Ctx, code: int) -> int:
     return code
 
 
+GONE_POLLS = 3  # unlisted polls with no accounting answer before a job counts as gone
+
+
+def gone_verdict(ended: bool | None, unlisted: int) -> str:
+    """Whether a job squeue no longer lists has ended: "gone" when Slurm accounting says it
+    ended, "running" when accounting says it is still active, "wait" while accounting cannot say
+    and fewer than GONE_POLLS earlier polls also missed it (a squeue blip is not an ending)."""
+    if ended is True:
+        return "gone"
+    if ended is False:
+        return "running"
+    return "gone" if unlisted + 1 >= GONE_POLLS else "wait"
+
+
 def follow(c: Ctx) -> int:
     """Tail run.log and pull finished folders until DONE. Network loss is waited out."""
-    last_lines, last_sync, last_state = 0, 0.0, ""
+    last_lines, last_sync, last_state, unlisted = 0, 0.0, "", 0
     while True:
         rc, out = c.sh(f"cat {c.remote}/DONE 2>/dev/null; echo @@; wc -l < {c.remote}/run.log", 30)
         if rc != 0 or "@@" not in out:
@@ -97,13 +111,25 @@ def follow(c: Ctx) -> int:
             say(f"job finished with exit code {code}" if code == 0 else failed_line(c.name, code))
             return code
         state = c.slurm_state()
+        if state is None:
+            say("queue read failed; retrying. The job keeps running on the host")
+            time.sleep(POLL_S)
+            continue
         if not state and c.sh(f"test -f {c.remote}/DONE", 30)[0] == 0:
             continue  # it finished between the two reads: the next pass reads DONE
         if not state:
+            verdict = gone_verdict(c.slurm_ended(), unlisted)
+            unlisted += 1
+            if verdict == "running":
+                say("squeue does not list the job but Slurm accounting says it is active; waiting")
+            if verdict != "gone":
+                time.sleep(POLL_S)
+                continue
             # gone from the queue without DONE: Slurm killed it (time, memory) or it was cancelled
             _, tail = c.sh(f"tail -n 5 {c.remote}/slurm.out 2>/dev/null", 30)
             say(f"the Slurm job left the queue without DONE: {tail.strip() or 'no slurm.out'}")
             return 1
+        unlisted = 0
         if state != last_state:
             say(f"slurm: {state}")
             last_state = state
@@ -157,7 +183,10 @@ def run(
     probe(c)
     c.sh(f"mkdir -p {c.remote}")
     try:
-        if c.slurm_state():
+        queued = c.slurm_state()
+        if queued is None:
+            die(f"cannot read the Slurm queue on {c.host}; not submitting (a job may be running)")
+        if queued:
             say(f"{c.name} is already queued or running on {c.host}: reattaching")
         else:
             rc, done = c.sh(f"cat {c.remote}/DONE 2>/dev/null", 30)
@@ -227,7 +256,10 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
 
 
 def stop(c: Ctx) -> int:
-    if not c.slurm_state():
+    state = c.slurm_state()
+    if state is None:
+        die(f"cannot read the Slurm queue on {c.host}; nothing cancelled")
+    if not state:
         say(f"{c.name} is not queued or running on {c.host}")
         return 0
     c.sh(f"scancel $(cat {c.remote}/SLURM_JOB)")
@@ -239,7 +271,10 @@ def clean(c: Ctx, force: bool = False) -> int:
     """Delete a finished job's run folder. A folder counts as pulled when the state says so or
     when the local copy's manifest equals the host's sha256 manifest (the record is a hint, the
     host is the check)."""
-    if c.slurm_state():
+    state = c.slurm_state()
+    if state is None:
+        die(f"cannot read the Slurm queue on {c.host}; nothing deleted")
+    if state:
         die(f"{c.name} is queued or running; `stop` it first")
     _, listing = c.sh(
         f"cd {shlex.quote(c.job['outputs_dir'])} 2>/dev/null && for d in */; do echo ${{d%/}}; done"

@@ -23,6 +23,11 @@ from .ssh import Remote, Session
 from .transfer import expand_paths
 from .values import require_resolved, subst
 
+# Slurm job states that mean the job is still queued or running (sacct State column).
+ACTIVE_STATES = frozenset(
+    {"PENDING", "RUNNING", "REQUEUED", "RESIZING", "SUSPENDED", "CONFIGURING", "COMPLETING"}
+)
+
 
 class Ctx:
     def __init__(
@@ -59,13 +64,30 @@ class Ctx:
         path = ":".join(self.conf.path)
         return self.sess.run(f"export PATH={path}:$PATH; {command}", timeout)
 
-    def slurm_state(self) -> str:
-        """The queue state of this run's Slurm job ('' when it is no longer queued)."""
+    def slurm_state(self) -> str | None:
+        """The queue state of this run's Slurm job: '' when it is not queued (no job id, or squeue
+        does not list it), None when the host could not be read (ssh failed). A failed read is
+        never "not queued": the follower would fail a running job (2026-11-20, Slurm 1019)."""
+        rc, out = self.sh(
+            f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || {{ echo @@nojob; exit 0; }}; "
+            "squeue -h -j $j -o '%T %r' 2>/dev/null; echo @@$?"
+        )
+        if rc != 0 or "@@" not in out:
+            return None
+        body, _, _ = out.rpartition("@@")
+        return body.strip()
+
+    def slurm_ended(self) -> bool | None:
+        """Slurm's accounting on this run's job: True when it has ended, False while it is still
+        active, None when accounting cannot say (no record yet, sacct missing, ssh failed)."""
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) && "
-            "squeue -h -j $j -o '%T %r' 2>/dev/null"
+            "sacct -n -X -P -j $j -o State 2>/dev/null | head -1"
         )
-        return out.strip() if rc == 0 else ""
+        state = out.strip().split()[0] if rc == 0 and out.strip() else ""
+        if not state:
+            return None
+        return state not in ACTIVE_STATES
 
     def record(self) -> None:
         """Tag the pull folder for the storage policy, when the repo declares one."""
