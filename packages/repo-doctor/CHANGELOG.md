@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.12.2 (2026-11-21)
+
+### Fixes
+
+- fix(repo-doctor): over-budget message gives usage and the overrun (7ea484d)
+
 ## 0.12.1 (2026-11-13)
 
 ### Fixes
