@@ -37,7 +37,12 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
    `sbatch`. A job with `environment.private_git` first builds its environment as its own Slurm
    job (`environment.md`).
 4. **Follow** (`commands.follow`): tails `run.log`, pulls finished parts as they land, waits out
-   network loss. Leaving never stops the job; rerun the same command to reattach.
+   network loss. Leaving never stops the job; rerun the same command to reattach. A job fails
+   as gone only when it has really left the queue: a failed queue read (`slurm_state` is `None`)
+   is retried, and a job `squeue` stops listing is checked against Slurm accounting
+   (`slurm_ended`, `sacct`). Accounting saying active keeps it followed; with no answer, it is
+   gone after `GONE_POLLS` (3) unlisted polls in a row. `run`, `stop` and `clean` refuse to act on
+   an unreadable queue rather than read it as empty.
 5. **Pull** (`pull`): every file is checked against the sha256 the host computed; a folder is
    placed by rename; plain files at the top of `outputs_dir` come too; the pull folder is tagged
    with an `asset.json` lease when the repo declares a `pullRecord`.
