@@ -28,3 +28,18 @@ into `download_to`, say so out loud. Don't report success.
 
 Done when a smoke-then-full sequence with a hand-cleared host folder pulls the full run's pages,
 with a test.
+
+## Log
+
+- 2026-11-21 (football-scans, region session): a related failure.
+  - **What happened:** the scheduler's follower read a still-running job (football-scans
+    continuation-next, Slurm 1019) as gone at 20:45 and booked a false `exit 1`.
+  - **Pull record:** it would not re-pull partly pulled folders afterwards.
+  - **Workaround (off policy):** the worker rsynced `ranker/` and `measure/` from the host by hand.
+  - **Fix wanted:** the follower confirms a job is gone with `sacct` before declaring it; a re-pull
+    resumes a partly pulled page folder.
+- 2026-11-21 (football-scans lead): false "gone" fixed on fix/scheduler-follow-confirms-gone.
+  `slurm_state` returns None on a failed read (follow retries; run/stop/clean refuse). A job
+  squeue stops listing is checked with `slurm_ended` (sacct): active keeps it followed, no answer
+  waits `GONE_POLLS` (3) polls. Tests in `tests/test_follow.py`. The re-pull half was already in
+  0.1.3; football-scans bumps its pin from 0.1.2 once this releases. Done when that bump lands.
