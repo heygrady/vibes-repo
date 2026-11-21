@@ -196,7 +196,7 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       add(
         "storage-over-budget",
         b.path,
-        `${(size / 2 ** 30).toFixed(1)} GiB over its budget of ${b.budget}`,
+        `${(size / 2 ** 30).toFixed(1)} GiB used, over its budget of ${b.budget} by ${((size - limit) / 2 ** 30).toFixed(1)} GiB`,
       );
   }
 

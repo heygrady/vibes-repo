@@ -130,6 +130,8 @@ describe("storage doctor", () => {
     });
     expect(seen).toHaveLength(1);
     expect(rules(r)).toEqual(["storage-over-budget .local/store/blocks.sqlite"]);
+    // the message gives usage and the overrun separately, so 3 GiB used is not read as 3 GiB over
+    expect(r.findings[0]?.message).toMatch(/^3\.0 GiB used, over its budget of .* by \d+\.\d GiB$/);
   });
 
   it("skips an unmounted archive and treats a symlink as a table-only asset", () => {
