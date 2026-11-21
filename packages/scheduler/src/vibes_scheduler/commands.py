@@ -52,8 +52,11 @@ def pull_all(c: Ctx, code: int) -> int:
     for attempt in range(1, PULL_ATTEMPTS + 1):
         try:
             pull_finished(c)
-            sync_outputs(c.sess, c.job, c.local_root, final=bool(c.job.get("page_marker")))
+            failed = sync_outputs(c.sess, c.job, c.local_root, final=True)
             pull_top_files(c.sess, c.job, c.local_root)  # DONE, job.json: no folder holds them
+            if failed:
+                code = code or 1
+                say(f"{failed} output(s) could not be verified; rerun pull to retry")
             break
         except Exception as e:
             say(f"output sync failed (attempt {attempt}): {type(e).__name__}: {e}; retrying")

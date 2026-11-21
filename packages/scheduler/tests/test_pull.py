@@ -133,3 +133,47 @@ def test_the_asset_record_tags_only_the_policy_folder_and_never_overwrites(tmp_p
     other = tmp_path / ".local" / "scratch" / "gpu-host" / "x"
     assert write_asset_record(rec, tmp_path, "myrepo", other, {"name": "x"}) is False
     assert not other.exists()
+
+
+@pytest.mark.parametrize("outputs", [[], ["run"]], ids=["discovered", "declared"])
+def test_final_sync_recovers_missing_resumed_output(tmp_path: Path, outputs: list[str]) -> None:
+    out = tmp_path / "host" / "out"
+    run = out / "run"
+    run.mkdir(parents=True)
+    (run / "receipt.json").write_text("{}")
+    (run / "model.pkl").write_bytes(b"resumed model")
+    local = tmp_path / "local"
+    session = sess(tmp_path)
+    session["pulled_pages"] = ["run"]
+    session["synced"] = ["run"]
+    job = {"outputs_dir": str(out), "page_marker": "receipt.json", "page_depth": 1}
+
+    if outputs:
+        job["outputs"] = outputs
+
+    # The previous execution may still have a receipt under the same output name.
+    old = local / "run"
+    old.mkdir(parents=True)
+    (old / "receipt.json").write_text("{}")
+    (old / "model.pkl").write_bytes(b"previous execution")
+    assert pull_pages(session, job, local) == 0
+    assert sync_outputs(session, job, local, final=True) == 0
+    assert (local / "run" / "model.pkl").read_bytes() == b"resumed model"
+    (old / "receipt.json").unlink()
+    assert pull_pages(session, job, local) == 1
+    assert (old / "receipt.json").is_file()
+
+
+def test_final_sync_repairs_corrupted_checkpoint_with_verified_marker(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    make_page(out, "source", "scan", finished=True)
+    local = tmp_path / "local"
+    session = sess(tmp_path)
+    job = {"outputs_dir": str(out), "page_marker": "receipt.json"}
+    assert pull_pages(session, job, local) == 1
+    assert sync_outputs(session, job, local, final=True) == 0
+    path = local / "source" / "scan" / "page.md"
+    original = path.read_bytes()
+    path.write_bytes(b"stale")
+    assert sync_outputs(session, job, local, final=True) == 0
+    assert path.read_bytes() == original

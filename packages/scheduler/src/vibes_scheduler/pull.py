@@ -41,7 +41,16 @@ def host_manifest(sess: Session, remote_dir: str) -> str | None:
 def held_locally(local_dir: Path, manifest: str) -> bool:
     """True when `local_dir` is a verified pull whose manifest equals the host's."""
     held = local_dir / "MANIFEST.sha256"
-    return (local_dir / ".verified").exists() and held.read_text().split() == manifest.split()
+    if not (local_dir / ".verified").is_file() or not held.is_file():
+        return False
+    if held.read_text().splitlines() != manifest.splitlines():
+        return False
+    for line in manifest.splitlines():
+        digest, _, relative = line.partition("  ")
+        path = local_dir / relative
+        if not path.is_file() or sha256_file(path) != digest:
+            return False
+    return True
 
 
 def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
@@ -109,7 +118,10 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
     if rc != 0:
         return 0
     have = set(sess.get("pulled_pages", []))
-    new = sorted({line[2:] for line in listing.split() if line.startswith("./")} - have)[:1000]
+    ready = {line[2:] for line in listing.splitlines() if line.startswith("./")}
+    # A saved name cannot stand in for a checkpoint removed locally.
+    have -= {page for page in ready & have if not (local_root / page / marker).is_file()}
+    new = sorted(ready - have)[:1000]
     if not new:
         return 0
     lst = "/tmp/vibes-scheduler-pull.list"
@@ -163,7 +175,8 @@ def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bo
     marker = job.get("done_marker", "DONE")
     test = "true" if final else f'test -f "${{d}}{marker}"'
     rc, listing = sess.run(
-        f"cd {shlex.quote(out)} 2>/dev/null && for d in */; do {test} && echo ${{d%/}}; done"
+        f'cd {shlex.quote(out)} 2>/dev/null && for d in */; do [ -d "$d" ] || continue; '
+        f"  {test} && echo ${{d%/}}; done; true"
     )
     failed = 1 if rc in (124, 255) else 0
     names = listing.split()
@@ -176,7 +189,7 @@ def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bo
                 names.append(declared)
     synced = set(sess.get("synced", []))
     for name in names:
-        if name in synced and not (final and name in job.get("outputs", [])):
+        if name in synced and not final:
             continue
         if pull_dir(sess, f"{out}/{name}", local_root / name):
             synced.add(name)
