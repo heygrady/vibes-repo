@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/repo-doctor",
-  "version": "0.12.2",
+  "version": "0.13.0",
   "description": "Repo-layer policy: workspace discovery, registration, links to other repos' packages, the GitHub doctor and new repos (repo-doctor)",
   "license": "UNLICENSED",
   "repository": {

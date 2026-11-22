@@ -1,5 +1,17 @@
 # @heygrady/repo-doctor
 
+## 0.13.0 (2026-11-22)
+
+### Features
+
+- feat(repo-doctor): flag over-long, expired, over-budget scratch (3ff4f93)
+
+### Notes
+
+- Default scratch leases to three days with a seven-day cap. The storage doctor checks dated
+  scratch leases against the cap, supports a family `Max lease` column, and checks nested family
+  records and asset budgets independently.
+
 ## 0.12.2 (2026-11-21)
 
 ### Fixes
