@@ -1,5 +1,18 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.1 (2026-11-22)
+
+### Docs
+
+- docs(local-upkeep): scratch leases 3 days default, 7 max (940ed1b)
+- docs(disk-upkeep): scratch leases 3 days default, 7 max (69d9e2f)
+
+### Notes
+
+- Default scratch leases to three days with a seven-day cap. The storage doctor checks dated
+  scratch leases against the cap, supports a family `Max lease` column, and checks nested family
+  records and asset budgets independently.
+
 ## 0.11.0 (2026-11-20)
 
 ### Features
