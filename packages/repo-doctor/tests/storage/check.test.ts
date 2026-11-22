@@ -36,7 +36,7 @@ describe("storage doctor", () => {
     const dir = repo({
       ".local/store/blocks.sqlite": "x",
       ".local/cache/uv/f": "x",
-      ".local/work/a/asset.json": asset({ designation: "scratch", lease: { until: "2026-12-01" } }),
+      ".local/work/a/asset.json": asset({ designation: "scratch", lease: { until: "2026-11-17" } }),
     });
     const r = checkStorage(dir, { ...at, roots: [".local"] });
     expect(r.findings).toEqual([]);
@@ -52,6 +52,68 @@ describe("storage doctor", () => {
       "storage-undesignated .local/other",
       "storage-undesignated .local/work/b",
     ]);
+  });
+
+  it("checks nested families even when the container itself has an asset record", () => {
+    const table = TABLE + "\n| `.local/work/jobs` | family | | | | | |";
+    const dir = repo(
+      {
+        ".local/work/jobs/asset.json": asset({
+          designation: "scratch",
+          lease: { until: at.today },
+        }),
+        ".local/work/jobs/untagged/f": "x",
+        ".local/work/jobs/untagged/deeper/f": "x",
+        ".local/work/jobs/tagged/asset.json": asset({
+          designation: "scratch",
+          lease: { until: at.today },
+        }),
+        ".local/work/jobs/tagged/payload/images/f": "x",
+      },
+      table,
+    );
+    expect(rules(checkStorage(dir, at))).toEqual([
+      "storage-undesignated .local/work/jobs/untagged",
+      "storage-undesignated .local/work/jobs/untagged/deeper",
+    ]);
+  });
+
+  it("flags scratch alone when it runs past the default or its nearest configured family limit", () => {
+    const table = [
+      "| Path | Designation | Lease | Max lease |",
+      "| --- | --- | --- | --- |",
+      "| .local/work/* | family | | |",
+      "| .local/work/jobs/* | family | | 5 days |",
+      "| .local/work/jobs/reviews | family | | |",
+      "| .local/work/jobs/reviews/replay | scratch | 2026-11-16 | |",
+    ].join("\n");
+    const dir = repo(
+      {
+        ".local/work/default/asset.json": asset({
+          designation: "scratch",
+          lease: { until: "2026-11-18" },
+        }),
+        ".local/work/jobs/ok/asset.json": asset({
+          designation: "scratch",
+          lease: { until: "2026-11-15" },
+        }),
+        ".local/work/jobs/reviews/replay": "x",
+        ".local/work/cache/asset.json": asset({
+          designation: "cache",
+          rebuild: "render (minutes)",
+          lease: { until: "2026-12-01" },
+        }),
+      },
+      table,
+    );
+    const r = checkStorage(dir, at);
+    expect(rules(r)).toEqual([
+      "storage-lease-too-long .local/work/default",
+      "storage-lease-too-long .local/work/jobs/reviews/replay",
+    ]);
+    expect(r.findings[0]?.message).toBe(
+      "scratch lease ends 2026-11-18, over its 7-day limit by 1 day",
+    );
   });
 
   it("flags an expired lease, and says whether it may be nuked", () => {
@@ -80,11 +142,21 @@ describe("storage doctor", () => {
   it("ends a lease when its ticket is closed", () => {
     const dir = repo({
       ".devnotes/tickets/closed/261101-x.md": "x",
-      ".local/work/a/asset.json": asset({ designation: "scratch", lease: { closes: "261101-x" } }),
+      ".local/work/a/asset.json": asset({
+        designation: "scratch",
+        lease: { until: "2026-11-17", closes: "261101-x" },
+      }),
     });
     expect(rules(checkStorage(dir, { ...at, roots: [".local"] }))).toEqual([
       "storage-lease-expired .local/work/a",
     ]);
+  });
+
+  it("requires a calendar deadline even when scratch names an open ticket", () => {
+    const dir = repo({
+      ".local/work/a/asset.json": asset({ designation: "scratch", lease: { closes: "261101-x" } }),
+    });
+    expect(rules(checkStorage(dir, at))).toEqual(["storage-no-lease .local/work/a"]);
   });
 
   it("flags a checkout whose system of record is missing, sole or unverified, or with no lease", () => {
@@ -132,6 +204,30 @@ describe("storage doctor", () => {
     expect(rules(r)).toEqual(["storage-over-budget .local/store/blocks.sqlite"]);
     // the message gives usage and the overrun separately, so 3 GiB used is not read as 3 GiB over
     expect(r.findings[0]?.message).toMatch(/^3\.0 GiB used, over its budget of .* by \d+\.\d GiB$/);
+  });
+
+  it("flags an asset's own budget while its containing family is below budget", () => {
+    const table = TABLE.replace("| family | | | | | |", "| family | | | 10 GiB | | |");
+    const dir = repo(
+      {
+        ".local/work/run/asset.json": asset({ designation: "scratch", lease: { until: at.today } }),
+        ".local/work/run/packets/asset.json": asset({
+          designation: "cache",
+          rebuild: "render (minutes)",
+          budget: "1 GiB",
+        }),
+        ".local/work/run/packets/payload/one.jpg": "x",
+      },
+      table,
+    );
+    const seen: string[] = [];
+    const r = checkStorage(dir, {
+      ...at,
+      sizeOf: (path) => (seen.push(path), 3 * 2 ** 30),
+    });
+    expect(seen).toEqual([join(dir, ".local/work"), join(dir, ".local/work/run/packets")]);
+    expect(rules(r)).toEqual(["storage-over-budget .local/work/run/packets"]);
+    expect(r.findings[0]?.message).toBe("3.0 GiB used, over its budget of 1 GiB by 2.0 GiB");
   });
 
   it("skips an unmounted archive and treats a symlink as a table-only asset", () => {

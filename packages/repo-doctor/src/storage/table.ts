@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { DESIGNATIONS, type Asset, type Lease, type RowDesignation } from "./asset.ts";
+import { DESIGNATIONS, isDate, type Asset, type Lease, type RowDesignation } from "./asset.ts";
 
 const clean = (cell: string): string => cell.replace(/`/g, "").trim();
 const blank = (s: string): string | undefined =>
@@ -8,7 +8,7 @@ const blank = (s: string): string | undefined =>
 /**
  * The tracked table (`docs/storage.md`): the markdown table whose header has `Path` and
  * `Designation` columns. A path ending in `/*` names a folder whose children are the assets.
- * Other columns, by header name: Record, Verified, Owner, Rebuild, Budget, Lease.
+ * Other columns, by header name: Record, Verified, Owner, Rebuild, Budget, Lease, Max lease.
  */
 export function readTable(file: string): { rows: Asset[]; problems: string[] } {
   const rows: Asset[] = [];
@@ -45,11 +45,23 @@ export function readTable(file: string): { rows: Asset[]; problems: string[] } {
       continue;
     }
     const lease = get("lease");
-    const l: Lease | undefined = lease
-      ? /^\d{4}-\d{2}-\d{2}$/.test(lease)
-        ? { until: lease }
-        : { closes: lease }
-      : undefined;
+    let l: Lease | undefined;
+    if (lease) {
+      if (isDate(lease)) l = { until: lease };
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(lease))
+        problems.push(`${path}: lease must be a valid YYYY-MM-DD date`);
+      else l = { closes: lease };
+    }
+    const maxLease = get("max lease");
+    let maxLeaseDays: number | undefined;
+    if (maxLease !== undefined) {
+      const days = /^(\d+)(?:\s+days?)?$/i.exec(maxLease)?.[1];
+      const value = Number(days);
+      if (designation === "family" && Number.isSafeInteger(value) && value > 0)
+        maxLeaseDays = value;
+      else
+        problems.push(`${path}: Max lease must be a positive whole number of days on a family row`);
+    }
     rows.push({
       path,
       source: "table",
@@ -60,6 +72,7 @@ export function readTable(file: string): { rows: Asset[]; problems: string[] } {
       rebuild: get("rebuild"),
       budget: get("budget"),
       lease: l,
+      maxLeaseDays,
     });
   }
   return { rows, problems };

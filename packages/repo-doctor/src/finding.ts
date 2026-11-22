@@ -31,6 +31,7 @@ export const REPO_RULES = [
   "storage-unverified",
   "storage-no-lease",
   "storage-lease-expired",
+  "storage-lease-too-long",
   "storage-over-budget",
   "storage-backup-scope",
 ] as const;
