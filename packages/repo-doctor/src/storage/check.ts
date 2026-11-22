@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import type { Finding, RepoRule } from "../finding.ts";
-import { parseAsset, parseSize, type Asset } from "./asset.ts";
+import { DEFAULT_SCRATCH_LEASE_DAYS, parseAsset, parseSize, type Asset } from "./asset.ts";
 import { readTable } from "./table.ts";
 
 export interface StorageOptions {
@@ -24,7 +24,7 @@ export interface StorageReport {
   readonly soleCopies: string[];
   /** Roots that were skipped, with the reason (an unmounted archive). */
   readonly skipped: string[];
-  /** Every leaf asset seen (with `.local` and `.archive` paths); the backup scope reads these. */
+  /** Every recorded asset seen; the backup scope reads these. */
   readonly assets: Asset[];
   /** Paths with no record; the backup scope never excludes a folder that holds one. */
   readonly undesignated: string[];
@@ -38,7 +38,10 @@ export function duBytes(abs: string): number {
   return Number(out.split(/\s/)[0]) * 1024;
 }
 
-const isoToday = (): string => new Date().toISOString().slice(0, 10);
+function isoToday(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
 
 /** Read-only: list the assets under the roots and report those off policy. Deletes nothing. */
 export function checkStorage(repo: string, options: StorageOptions = {}): StorageReport {
@@ -58,44 +61,76 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
   for (const p of problems) add("storage-bad-record", doc, p);
   const exact = new Map<string, Asset>();
   const star = new Map<string, Asset>();
+  const containers = new Set<string>();
   for (const r of rows) {
     if (r.path.endsWith("/*")) star.set(r.path.slice(0, -2), r);
     else exact.set(r.path, r);
+    for (
+      let parent = posix.dirname(r.path);
+      parent !== "." && parent !== "/";
+      parent = posix.dirname(parent)
+    )
+      containers.add(parent);
   }
 
-  const leaves: Asset[] = [];
+  const assets: Asset[] = [];
 
-  const visit = (rel: string, parentStar: Asset | undefined): void => {
+  const visit = (
+    rel: string,
+    parentStar: Asset | undefined,
+    familyLimit: number | undefined,
+    covered = false,
+  ): void => {
     const abs = join(repo, rel);
     const st = lstatSync(abs);
-    let asset = exact.get(rel);
+    const row = exact.get(rel);
+    const children = star.get(rel);
+    const family =
+      children?.designation === "family"
+        ? children
+        : row?.designation === "family"
+          ? row
+          : undefined;
+    let asset = row?.designation === "family" ? undefined : row;
+    let badRecord = false;
     if (!asset && st.isDirectory()) {
       const file = join(abs, "asset.json");
       if (existsSync(file)) {
         const parsed = parseAsset(rel, readFileSync(file, "utf8"));
         if (typeof parsed === "string") {
           add("storage-bad-record", rel, parsed);
-          return;
+          undesignated.push(rel);
+          badRecord = true;
+        } else {
+          asset = parsed;
         }
-        asset = parsed;
       }
     }
-    if (!asset && parentStar && parentStar.designation !== "family")
+    if (!asset && !badRecord && !family && parentStar && parentStar.designation !== "family")
       asset = { ...parentStar, path: rel, budget: undefined };
     if (asset) {
-      leaves.push(asset);
-      return;
+      assets.push(asset);
+      counts[asset.designation] = (counts[asset.designation] ?? 0) + 1;
+      checkAsset(asset, familyLimit ?? DEFAULT_SCRATCH_LEASE_DAYS);
     }
-    const children = star.get(rel);
-    const below = rows.some((r) => r.path.startsWith(`${rel}/`));
-    if ((children || below) && st.isDirectory()) {
-      for (const name of readdirSync(abs).sort()) {
-        if (!IGNORED.has(name)) visit(`${rel}/${name}`, children);
+    const container = st.isDirectory() && (family !== undefined || containers.has(rel));
+    if (!asset && !badRecord && !container && !covered) {
+      undesignated.push(rel);
+      add("storage-undesignated", rel, "no asset.json, no row in the tracked table");
+    }
+    // In a family, look through payload directories for nested records without requiring a record
+    // for every payload directory. A declared subfamily starts a new set of asset boundaries.
+    if (st.isDirectory() && (container || familyLimit !== undefined)) {
+      const limit = family?.maxLeaseDays ?? familyLimit ?? (family && DEFAULT_SCRATCH_LEASE_DAYS);
+      const childCovered = !family && (covered || asset !== undefined);
+      const entries = readdirSync(abs, { withFileTypes: true });
+      for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+        const child = `${rel}/${entry.name}`;
+        if (IGNORED.has(entry.name)) continue;
+        if (entry.isDirectory() || (container && (!childCovered || children || exact.has(child))))
+          visit(child, children, limit, childCovered);
       }
-      return;
     }
-    undesignated.push(rel);
-    add("storage-undesignated", rel, "no asset.json, no row in the tracked table");
   };
 
   for (const root of roots) {
@@ -114,17 +149,25 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       continue;
     }
     if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+    const rootStar = star.get(root);
+    const rootRow = exact.get(root);
+    const family =
+      rootStar?.designation === "family"
+        ? rootStar
+        : rootRow?.designation === "family"
+          ? rootRow
+          : undefined;
     for (const name of names.sort()) {
-      if (!IGNORED.has(name)) visit(`${root}/${name}`, star.get(root));
+      if (!IGNORED.has(name))
+        visit(
+          `${root}/${name}`,
+          rootStar,
+          family && (family.maxLeaseDays ?? DEFAULT_SCRATCH_LEASE_DAYS),
+        );
     }
   }
 
-  for (const a of leaves) {
-    counts[a.designation] = (counts[a.designation] ?? 0) + 1;
-    checkAsset(a);
-  }
-
-  function checkAsset(a: Asset): void {
+  function checkAsset(a: Asset, maxLeaseDays: number): void {
     const elsewhere = a.record !== undefined && a.record !== "this";
     if (a.designation === "keep" && !elsewhere) soleCopies.push(a.path);
     if (a.designation === "checkout" || a.designation === "archive") {
@@ -143,7 +186,10 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
     }
     if (a.designation === "cache" && !a.rebuild)
       add("storage-bad-record", a.path, "cache without a rebuild command and cost");
-    if (a.designation === "checkout" || a.designation === "scratch") {
+    if (a.designation === "scratch" && !a.lease?.until) {
+      add("storage-no-lease", a.path, "scratch without a lease end date");
+    }
+    if (a.designation === "checkout") {
       const l = a.lease;
       if (!l || (!l.until && !l.closes)) {
         add(
@@ -151,7 +197,7 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
           a.path,
           `${a.designation} without a lease (until a date, or closes a ticket)`,
         );
-      } else if (a.designation === "checkout" && (!l.who || !l.why)) {
+      } else if (!l.who || !l.why) {
         add("storage-no-lease", a.path, "checkout lease names no who and why");
       }
     }
@@ -164,15 +210,27 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
         );
       const late = a.lease.until !== undefined && a.lease.until < today;
       if (late || closed) {
-        const nuke = a.designation === "scratch" || (elsewhere && a.verified);
+        const deletion =
+          a.designation === "scratch" && a.record !== "this"
+            ? "scratch is deletable by policy"
+            : elsewhere && a.verified
+              ? "deletable by policy (record verified)"
+              : "NOT deletable by policy: record unverified or sole copy";
         add(
           "storage-lease-expired",
           a.path,
           `lease ${late ? `ended ${a.lease.until}` : `closed with ticket ${a.lease.closes}`}; ` +
-            (nuke
-              ? "deletable by policy (record verified)"
-              : "NOT deletable by policy: record unverified or sole copy"),
+            deletion,
         );
+      } else if (a.designation === "scratch" && a.lease.until) {
+        const days = (Date.parse(a.lease.until) - Date.parse(today)) / 86_400_000;
+        const over = days - maxLeaseDays;
+        if (over > 0)
+          add(
+            "storage-lease-too-long",
+            a.path,
+            `scratch lease ends ${a.lease.until}, over its ${maxLeaseDays}-day limit by ${over} ${over === 1 ? "day" : "days"}`,
+          );
       }
     }
   }
@@ -181,7 +239,7 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
   const budgeted: { path: string; budget: string }[] = [];
   for (const r of rows)
     if (r.budget) budgeted.push({ path: r.path.replace(/\/\*$/, ""), budget: r.budget });
-  for (const a of leaves)
+  for (const a of assets)
     if (a.source === "file" && a.budget) budgeted.push({ path: a.path, budget: a.budget });
   for (const b of budgeted) {
     const limit = parseSize(b.budget);
@@ -200,5 +258,5 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       );
   }
 
-  return { findings, counts, soleCopies, skipped, assets: leaves, undesignated };
+  return { findings, counts, soleCopies, skipped, assets, undesignated };
 }

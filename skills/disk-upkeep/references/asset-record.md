@@ -81,6 +81,20 @@ One small file at the top of the asset's folder. Minimal; omit what does not app
 | `checkout` | a working copy of an asset recorded elsewhere | a verified `record` and a `lease` | the lease ends: nuke it |
 | `sync` | a copy on a sync host (a destination, not a record) | a `record` | with the job; the host pulls it again |
 
+## Scratch leases
+
+Set `lease.until` to three calendar days from the day you write the record by default. The
+standard maximum is seven days from writing or renewal. A family's `Max lease` column can set
+its own cap in whole days. Use the shorter lease when the family's cap or the job calls for it.
+For a renewal, edit `until` and say why in that day's log.
+
+A candidate run's scratch ends at the promote or drop decision, or at the dated deadline,
+whichever comes first. If a ticket tracks the decision, add `lease.closes` alongside `until`.
+Keep the dated deadline within seven days and any shorter family cap either way. At promotion,
+move the outputs worth keeping to their recorded home before clearing the scratch.
+
+Checkouts and caches follow their existing retention rules and any policy in the repo's table.
+
 ## Where the record lives: the folder, or the tracked table
 
 - **`asset.json` in the folder** for a run or work folder, a checkout, anything with its own
@@ -91,10 +105,11 @@ One small file at the top of the asset's folder. Minimal; omit what does not app
   `.local/` is gitignored, so the tracked table is the only record that survives a fresh clone.
 
 The table is a markdown table with `Path` and `Designation` columns and optionally `Record`,
-`Verified`, `Owner`, `Rebuild`, `Budget`, `Lease`. A path ending `/*` means "every child of this
+`Verified`, `Owner`, `Rebuild`, `Budget`, `Lease`, `Max lease`. A path ending `/*` means "every child of this
 folder is an asset": with a designation (`cache`, `scratch`...) the row covers them all; with
 `family` each child needs its own `asset.json` or row. A budget on a `/*` row caps the whole
-folder. The storage doctor reads the table, so keep the column names.
+folder. An asset's own budget still applies. The storage doctor reads the table, so keep the
+column names.
 
 A folder matched by neither a record nor a row is **undesignated**, which is a violation.
 
@@ -102,9 +117,10 @@ A folder matched by neither a record nor a row is **undesignated**, which is a v
 
 `yarn repo-doctor storage` (`--json`): lists the assets under `.local/` and the archive's top
 level against the records and the table. Read-only, quick (it measures only budgeted paths), and
-it skips an unmounted archive. It reports undesignated assets, bad records, checkouts whose
-record is not verified, checkouts and scratch with no lease, expired leases and assets over
-budget. **"The storage doctor is green" means every asset is on policy.** It never deletes.
+it skips an unmounted archive. It reports undesignated assets, including unrecorded folders
+within families, bad records, checkouts whose record is unverified, missing or expired leases,
+scratch leases over their cap, and assets or families over their own budgets.
+**"The storage doctor is green" means every asset is on policy.** It never deletes.
 
 ## Backup scope: Time Machine follows the designation
 
@@ -142,7 +158,7 @@ You tag; you do not move, delete or publish. Input: one path the doctor flagged.
    segment to find readers. Never open a database (`*.sqlite`).
 3. Pick the designation from the proposed tier: hot local data is `checkout` when its record is
    verified and `keep` (record `this`) while it is the only copy; a local cache is `cache`; a
-   delete candidate is `scratch` with the catalogue's expiry; archive is `archive`; HF is
+   delete candidate is `scratch` with a deadline under the scratch lease policy; archive is `archive`; HF is
    `archive` with the HF destination in `purpose`. The tier skills add their defaults.
 4. Set `record` only to a copy the catalogue (or a log line) names. Set `verified` only if the
    catalogue or a log line says the copy was matched (a sha manifest, counts and sizes), with that
@@ -150,8 +166,9 @@ You tag; you do not move, delete or publish. Input: one path the doctor flagged.
    guess.
 5. Write `asset.json` in the folder, or a row in `docs/storage.md` if code reads the folder
    whole, it is a file, or it is a symlink. A lease needs `who`, `why` and an expiry: take the
-   catalogue's `proposed_retention`; if it gives none, use the ticket that made it or 14 days
-   from today.
+   catalogue's `proposed_retention` within the applicable limit. For scratch use the dated
+   default above when the catalogue gives none. For a checkout with no proposal, use the
+   ticket that made it or 14 days from today.
 6. If the catalogue's `unsure` column has a question, or the readers are not clear, **write the
    record as far as you can and add the question to the owning track's Now** (one line:
    path, question); do not decide it.

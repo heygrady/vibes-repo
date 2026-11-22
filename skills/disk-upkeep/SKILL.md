@@ -61,7 +61,8 @@ heavy jobs and burn down.
    `evidence` (the newest file, the readers found). A producer that leaks gets its own ticket
    (step 6).
 3. **Burn down, biggest first.** Run each tool's own prune or retention command before a hand
-   delete: it knows its locks, its indexes, and what is live. Then remove expired scratch, then
+   delete: it knows its locks, its indexes, and what is live. Then remove expired scratch
+   (see [scratch leases](references/asset-record.md#scratch-leases)), then
    archive old untouched folders ([references/archiving.md](references/archiving.md)). Log the
    logical bytes each item freed.
 4. **`df` lags, and that is fine.** Time Machine's hourly local snapshots hold deleted and

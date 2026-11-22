@@ -8,21 +8,40 @@ findings, `--json` prints `{ findings, counts, soleCopies, skipped }`. `--doc` n
 
 ## What counts as an asset
 
-Walking from each root (`.local`, `.archive`), a path is an asset when it has, in order: an exact
-row in the table, an `asset.json` in the folder (never through a symlink), or a parent `<dir>/*`
-row whose designation is not `family`. A folder with a `<dir>/*` row, or with rows below it, is
-descended into instead. Anything else is `storage-undesignated`, including a loose file at the
-root. `AGENTS.md`, `CLAUDE.md`, `asset.json` and `.DS_Store` are not assets.
+An exact asset row takes precedence over an `asset.json`. A non-family `<dir>/*` row supplies a
+record for each otherwise unrecorded child. An exact or `<dir>/*` family row declares a container
+whose children need their own records, even when the container has an asset record. Paths
+leading to more specific table rows also count as declared containers.
+
+Within a family the doctor walks directories to check deeper records and report unrecorded
+folders. A recorded asset covers its own payload directories. Declare a subfamily when the
+children are independent assets that each require a record. Outside families, the doctor follows
+the tracked table. It never reads an `asset.json` through a symlink. It ignores `AGENTS.md`,
+`CLAUDE.md`, `asset.json` and `.DS_Store` as standalone assets.
+
+## Lease limits
+
+Scratch requires a calendar deadline, even when a ticket can end the lease sooner. The doctor
+flags deadlines more than seven calendar days from today by default. Add a `Max lease` column
+to set a family's limit in whole days, such as `5` or `5 days`. The closest configured family
+sets the limit for its descendants. A blank cell inherits the enclosing limit. A lease with
+today's date is valid through today. Checkout and cache leases have no scratch limit.
+
+## Budgets
+
+A family budget caps the whole directory. An asset's own `budget` in its record or table row
+is checked independently, including for nested assets in a family.
 
 ## Findings
 
 | Rule | When |
 | --- | --- |
 | `storage-undesignated` | no record, no row |
-| `storage-bad-record` | unreadable `asset.json`, unknown designation, bad record or date, a cache with no rebuild, a bad budget |
+| `storage-bad-record` | unreadable `asset.json`, unknown designation, bad record or date, a cache with no rebuild, a bad budget or invalid `Max lease` |
 | `storage-unverified` | a `checkout` or `archive` whose record is missing, `this`, or has no `verified` date |
-| `storage-no-lease` | a `checkout` or `scratch` with no `until` or `closes`, or a checkout lease with no who and why |
+| `storage-no-lease` | scratch with no `until`, or a checkout lease missing its end condition, who, or why |
 | `storage-lease-expired` | `until` is past, or the `closes` ticket is in `.devnotes/tickets/closed/`; the message says whether policy lets it be deleted |
+| `storage-lease-too-long` | active scratch dated farther ahead than its applicable limit |
 | `storage-over-budget` | a budgeted path measures over its budget (`du -sk`) |
 
 One more is a **warning** (exit stays 0): `storage-backup-scope`, see below.

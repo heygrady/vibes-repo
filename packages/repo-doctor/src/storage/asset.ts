@@ -29,12 +29,20 @@ export interface Asset {
   readonly rebuild?: string;
   readonly budget?: string;
   readonly lease?: Lease;
+  /** Override for scratch under a family row. */
+  readonly maxLeaseDays?: number;
 }
+
+export const DEFAULT_SCRATCH_LEASE_DAYS = 7;
 
 const RECORD = /^(github:.+|hf:.+@.+|archive:.+|external:.+|this)$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export const isDate = (s: string): boolean => DATE.test(s);
+export const isDate = (s: string): boolean => {
+  if (!DATE.test(s)) return false;
+  const date = new Date(s);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === s;
+};
 export const isRecord = (s: string): boolean => RECORD.test(s);
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);

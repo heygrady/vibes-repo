@@ -25,12 +25,13 @@ specific to `.local/`.
    an expiry date or the ticket that closes it. Check the repo's budget for `.local/` first
    (`docs/storage.md`); over budget, expire something first.
 2. **Make a cache or scratch folder**: `asset.json` with `rebuild` (cache) or a `lease`
-   (scratch). A tool's own cache dir that code reads whole gets a table row instead.
+   (scratch). Date scratch using the [scratch lease policy](../disk-upkeep/references/asset-record.md#scratch-leases).
+   A tool's own cache dir that code reads whole gets a table row.
 3. **Use it.** Local agent queries (reading a store to answer a question) are common and fine;
    a long job should run on a sync host where the repo has one.
-4. **Extend or expire.** Before the lease ends, a person extends it (edit `until`, say why in the
-   log) or lets it end. At the end of a job, delete your own scratch and expire your checkouts
-   (set `until` to today).
+4. **Extend or expire.** A renewal edits `until` and records the reason in that day's log.
+   At the end of a job, delete your own scratch and expire your checkouts (set `until` to today).
+   For candidate scratch, do the cleanup when the candidate is promoted or dropped.
 5. **Expire.** A checkout with a verified record and an ended lease is deleted, no questions.
    Verify the record still exists first (one `ls`/`hf` call), delete, log the logical bytes freed.
    An ended lease on a `this` record is **not** deleted: it is flagged for the owner.
