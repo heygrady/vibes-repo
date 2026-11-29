@@ -12,9 +12,10 @@ def test_a_job_that_saves_nothing_until_it_ends_is_refused() -> None:
     assert spec.checkpoint_problem({"max_hours": 3, "page_marker": "receipt.json"}) is None
 
 
-def test_short_is_only_for_short_jobs_and_every_exception_needs_a_reason() -> None:
+def test_short_never_ties_the_bound_and_every_exception_needs_a_reason() -> None:
     assert spec.checkpoint_problem({"max_hours": 0.34, "checkpoint": "short: one chunk"}) is None
-    assert spec.checkpoint_problem({"max_hours": 2, "checkpoint": "short: one chunk"})
+    # max_hours is a generous runaway backstop, never a reason to refuse (owner 2026-11-29)
+    assert spec.checkpoint_problem({"max_hours": 4, "checkpoint": "short: one chunk"}) is None
     assert spec.checkpoint_problem({"max_hours": 0.2, "checkpoint": "short:"})
     job = {"max_hours": 12, "checkpoint": "end-only: moves to shards in 261108-x"}
     assert spec.checkpoint_problem(job) is None
