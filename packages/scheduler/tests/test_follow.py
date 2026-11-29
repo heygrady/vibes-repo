@@ -91,3 +91,41 @@ def test_follow_fails_a_job_that_stays_unlisted(world, monkeypatch, capsys) -> N
     monkeypatch.setattr(commands.time, "sleep", lambda _s: None)
     assert commands.follow(ctx) == 1
     assert "left the queue without DONE" in capsys.readouterr().out
+
+
+def test_health_reads_the_job_cgroup(world, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    ctx = world.ctx(world.job())
+    assert ctx.health() is None  # no job id yet
+    with_job_id(world, ctx)
+    cg = world.host_root / "cgroup" / "x_slurmstepd.scope" / "job_42"
+    cg.mkdir(parents=True)
+    for name, value in {
+        "memory.current": 5 << 30,
+        "memory.peak": 6 << 30,
+        "memory.max": 8 << 30,
+    }.items():
+        (cg / name).write_text(f"{value}\n")
+    (world.host_root / "runs" / ctx.name / "run.log").write_text("working\n")
+    from vibes_scheduler import host
+
+    monkeypatch.setattr(host, "CGROUP_JOBS", str(world.host_root / "cgroup" / "*slurmstepd.scope"))
+    h = ctx.health()
+    assert h is not None and h["mem"] == 5 << 30 and h["max"] == 8 << 30 and h["swap"] == 0
+    assert 0 <= h["idle"] < 60
+
+
+def test_health_warns_on_memory_swap_or_silence_and_stays_quiet_otherwise() -> None:
+    from vibes_scheduler.health import GIB as g
+    from vibes_scheduler.health import health_line
+
+    fine, warn = health_line(
+        {"mem": 4 * g, "peak": 5 * g, "max": 48 * g, "swap": 0, "idle": 60}, 30
+    )
+    assert not warn and fine.startswith("health: memory 4.0 of 48 GiB")
+    for h in (
+        {"mem": 46 * g, "peak": 46 * g, "max": 48 * g, "swap": 0, "idle": 0},
+        {"mem": 20 * g, "peak": 20 * g, "max": 48 * g, "swap": g, "idle": 0},
+        {"mem": 20 * g, "peak": 20 * g, "max": 0, "swap": 0, "idle": 31 * 60},
+    ):
+        text, warn = health_line(h, 30)
+        assert warn and text.startswith("WARNING:") and "keeps running" in text

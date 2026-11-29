@@ -10,6 +10,7 @@ import shlex
 import time
 
 from . import spec
+from .health import health_tick
 from .host import Ctx, check_requires, preflight, probe, submit
 from .log import die, say
 from .pull import (
@@ -92,6 +93,7 @@ def gone_verdict(ended: bool | None, unlisted: int) -> str:
 def follow(c: Ctx) -> int:
     """Tail run.log and pull finished folders until DONE. Network loss is waited out."""
     last_lines, last_sync, last_state, unlisted = 0, 0.0, "", 0
+    next_health: float | None = None
     while True:
         rc, out = c.sh(f"cat {c.remote}/DONE 2>/dev/null; echo @@; wc -l < {c.remote}/run.log", 30)
         if rc != 0 or "@@" not in out:
@@ -133,6 +135,8 @@ def follow(c: Ctx) -> int:
         if state != last_state:
             say(f"slurm: {state}")
             last_state = state
+        if state.startswith("RUNNING"):
+            next_health = health_tick(c, next_health, time.time())
         if time.time() - last_sync > c.job.get("page_pull_seconds", SYNC_S):
             try:
                 pull_finished(c)
