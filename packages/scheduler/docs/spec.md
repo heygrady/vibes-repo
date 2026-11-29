@@ -29,8 +29,13 @@ shell variable belongs in the staged scripts, not the spec.
 ## The owner's rules it enforces
 
 - **Save output as you go** (owner 2026-11-08: "Losing two hours of output is a big waste").
-  A job has `page_marker`, or declares `checkpoint: short: <why>` (only with `max_hours` at most
-  0.5), or `checkpoint: end-only: <why and the ticket>` (runs with an off-policy warning).
+  A job has `page_marker`, or declares `checkpoint: short: <why>` (a quick job: a rerun loses
+  little), or `checkpoint: end-only: <why and the ticket>` (runs with an off-policy warning).
+- **Generous bounds** (owner 2026-11-29: "Never kill a job just because it passes some arbitrary
+  time limit that was too short"). `max_hours` is a runaway backstop, not a schedule: at least 3x
+  the expected time and never under 2 h. Courtesy to other users of the host is shape: a job
+  with natural phases saves each one so the queue can interleave; a long job with no natural
+  breaks just runs.
   Anything else is refused, naming the three. `--resume` continues a killed job over its finished
   parts and is refused for a job that writes none; the host may requeue a running job after a
   reboot, so the run script must skip finished parts.

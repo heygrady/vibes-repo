@@ -3,7 +3,9 @@
 **Checkpoint** (owner 2026-11-08: "We must save output as we go along. Losing two hours of
 output is a big waste"). A job saves output as it goes, or says why not:
 - `page_marker` (each finished part holds it and is pulled as it lands): checkpointed;
-- `"checkpoint": "short: <why>"`: allowed only with `max_hours` at most `SHORT_HOURS`;
+- `"checkpoint": "short: <why>"`: the job is quick, so a rerun loses little. It does not tie
+  `max_hours`: that is a runaway backstop, set generously (owner 2026-11-29: "Never kill a job
+  just because it passes some arbitrary time limit that was too short");
 - `"checkpoint": "end-only: <why, and the ticket moving it to shards>"`: a declared exception,
   run with a warning (off policy, visible);
 - anything else is refused, naming these three.
@@ -25,7 +27,6 @@ from __future__ import annotations
 import shlex
 from typing import Any
 
-SHORT_HOURS = 0.5
 KINDS = ("short:", "end-only:")
 HOST_FIELDS = ("mem_gb", "cpus", "gpus")
 PLAN_FIELDS = ("memory_gib", "memory_driver", "disk_gib")
@@ -39,16 +40,11 @@ def checkpoint_problem(job: dict[str, Any]) -> str | None:
     kind = next((k for k in KINDS if decl.startswith(k)), None)
     if kind and len(decl) <= len(kind) + 3:
         return f"`checkpoint` {decl!r} gives no reason"
-    if kind == "short:":
-        hours = float(job.get("max_hours", 12))
-        if hours > SHORT_HOURS:
-            return f"`checkpoint: short` needs max_hours <= {SHORT_HOURS} (this job: {hours:g})"
-        return None
-    if kind == "end-only:":
+    if kind in KINDS:
         return None
     return (
         "the job saves nothing until it ends: give it `page_marker` (parts pulled as they land), "
-        f'or declare `"checkpoint": "short: <why>"` (max_hours <= {SHORT_HOURS}) or '
+        'or declare `"checkpoint": "short: <why>"` or '
         '`"checkpoint": "end-only: <why and the ticket>"` (docs/spec.md)'
     )
 
