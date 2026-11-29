@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.1.5 (2026-11-29)
+
+### Fixes
+
+- fix(scheduler): stop tying checkpoint short to a tight max_hours (3faf006)
+
 ## 0.1.4 (2026-11-21)
 
 ### Fixes
