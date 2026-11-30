@@ -18,6 +18,7 @@ shell variable belongs in the staged scripts, not the spec.
 | `outputs_dir` | on the host; folders holding `done_marker` (default `DONE`) are pulled |
 | `download_to` | where outputs land, under the repo root (an absolute path is a warning, or a refusal under `relativeDownloads`) |
 | `page_marker`, `page_depth`, `page_pull_seconds` | finished parts pulled as they appear |
+| `stall_minutes` | `run.log` quiet this long makes the health line a warning (default 30) |
 | `host` | `{gpus, cpus, mem_gb, container, time_minutes, nice}`; defaults 1 GPU, 8 CPUs, 32 GB, no container |
 | `assets` | `{"<name>": "<version>"}`: replicas the job reads; each becomes `$ASSET_<NAME>`; refused unless verified |
 | `environment` | `{"private_git": true, "max_minutes": 60}`: build setup with the forwarded agent ([environment.md](environment.md)) |

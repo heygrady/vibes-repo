@@ -41,7 +41,12 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
    as gone only when it has really left the queue: a failed queue read (`slurm_state` is `None`)
    is retried, and a job `squeue` stops listing is checked against Slurm accounting
    (`slurm_ended`, `sacct`). Accounting saying active keeps it followed; with no answer, it is
-   gone after `GONE_POLLS` (3) unlisted polls in a row. `run`, `stop` and `clean` refuse to act on
+   gone after `GONE_POLLS` (3) unlisted polls in a row. While the job runs, a `health:` line
+   (`host.health`, from the job's cgroup: memory, peak, limit, swap, and how long `run.log` has
+   been quiet) comes `HEALTH_FIRST_S` (2 min) after it starts and every `HEALTH_S` (10 min);
+   memory at 90% of its limit, swap in use, or `run.log` quiet for `stall_minutes` (default 30)
+   makes it a `WARNING:` line. A warning never stops the job: it says to look now, so a job
+   thrashing in swap shows within minutes instead of at its time bound. `run`, `stop` and `clean` refuse to act on
    an unreadable queue rather than read it as empty.
 5. **Pull** (`pull`): every file is checked against the sha256 the host computed; a folder is
    placed by rename; plain files at the top of `outputs_dir` come too; the pull folder is tagged

@@ -23,6 +23,8 @@ from .ssh import Remote, Session
 from .transfer import expand_paths
 from .values import require_resolved, subst
 
+# Where Slurm's cgroup v2 plugin puts each job (a glob: the scope is named per host).
+CGROUP_JOBS = "/sys/fs/cgroup/system.slice/*slurmstepd.scope"
 # Slurm job states that mean the job is still queued or running (sacct State column).
 ACTIVE_STATES = frozenset(
     {"PENDING", "RUNNING", "REQUEUED", "RESIZING", "SUSPENDED", "CONFIGURING", "COMPLETING"}
@@ -88,6 +90,25 @@ class Ctx:
         if not state:
             return None
         return state not in ACTIVE_STATES
+
+    def health(self) -> dict[str, int] | None:
+        """The running job's cgroup memory in bytes (``mem``, ``peak``, ``max``: 0 when
+        unlimited, ``swap``) and ``idle``, the seconds since run.log last grew; None when the
+        host could not be read or the job has no cgroup yet."""
+        rc, out = self.sh(
+            f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || exit 3; "
+            f'd=$(ls -d {CGROUP_JOBS}/job_$j 2>/dev/null | head -1); [ -n "$d" ] || exit 3; '
+            'r() { cat "$d/$1" 2>/dev/null || echo 0; }; '
+            "echo mem $(r memory.current) peak $(r memory.peak) max $(r memory.max) "
+            "swap $(r memory.swap.current) idle $(( $(date +%s) - "
+            f"$(stat -c %Y {self.remote}/run.log 2>/dev/null || date +%s) ))",
+            30,
+        )
+        words = out.split()
+        if rc != 0 or len(words) != 10:
+            return None
+        pairs = dict(zip(words[::2], words[1::2], strict=True))
+        return {k: int(v) if v.lstrip("-").isdigit() else 0 for k, v in pairs.items()}
 
     def record(self) -> None:
         """Tag the pull folder for the storage policy, when the repo declares one."""
