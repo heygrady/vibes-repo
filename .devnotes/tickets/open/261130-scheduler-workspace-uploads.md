@@ -1,0 +1,35 @@
+---
+title: "scheduler: native `workspace` uploads (the uv workspace closure) in job specs"
+status: open
+track: scheduler
+labels: [scheduler, cross-repo, tecmo]
+created: 2026-11-30
+updated: 2026-11-30
+---
+
+Filed from tecmo-super-bowl (ticket `261130-rented-gpu-job-specs-package-lists`).
+
+## Why
+
+Job specs upload a repo entry as a hand-listed set of package folders; adding or renaming a workspace
+package then breaks every spec (tecmo had 54 specs, 51 missing closure members). Tecmo now writes
+`"workspace": ["<uv package>", ...]` plus only the extra `paths`, and a wrapper
+(`tools/rented-gpu/job_uploads.py`, `run`) expands it to plain `paths` in a copy of the spec before
+calling `vibes_scheduler.cli.main`. The scheduler is pinned and external, so tecmo carries the
+expansion; it should live here.
+
+## Do
+
+- Accept `workspace` on an upload entry: expand to the root `pyproject.toml` and `uv.lock`, every
+  member `pyproject.toml`, and `src`, `README.md`, `resources` of each member in the uv.lock
+  dependency closure (dependencies, optional and dev, every extra); `paths` stays the extras.
+- Optional per-repo data file for runtime folders that are not uv members yet (tecmo:
+  `tools/rented-gpu/package-data.json`).
+- Doctor: report hand lists that miss closure members; extras absent from the checkout are a warning
+  (runtime inputs under `.local/`), `${TEMPLATE}` paths are skipped.
+- Reference implementation and tests: tecmo `tools/rented-gpu/job_uploads.py`,
+  `tools/rented-gpu/tests/test_job_uploads.py` (incl. a fake member added to a temp closure).
+
+## Done when
+
+- [ ] A spec with `workspace` runs straight through the scheduler; tecmo deletes its wrapper.
