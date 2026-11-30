@@ -18,6 +18,12 @@ ticket"): the spec carries the same fields so the launcher can see them: `host.m
 `host.cpus`, `host.gpus`, `max_hours`, and `plan.memory_gib` with `plan.memory_driver` and
 `plan.disk_gib`. Missing ones are a warning, or a refusal in a repo with `requirePlan`.
 
+**Headroom**: the request (`host.mem_gb`) is at least `HEADROOM` (1.25) times the planned peak
+(`plan.memory_gib`), or the job is refused. A job that barely passes its limit hours in is
+killed by the memory limit and loses its unsaved work (owner 2026-11-29: "Is this going to
+accidentally kill a multiple hour job that goes to barely over the limit many hour in and lose
+work?"). `"plan": {"tight": "<why>"}` runs a tighter request with a warning.
+
 **Assets**: `"assets": {"<name>": "<version>"}` names the replicas a job reads. Each becomes
 `$ASSET_<NAME>` in the job's env; the job is refused unless every one is verified on the host.
 """
@@ -69,6 +75,25 @@ def plan_problems(job: dict[str, Any]) -> list[str]:
     missing = [f"host.{k}" for k in HOST_FIELDS if k not in host]
     missing += ["max_hours"] if "max_hours" not in job else []
     return missing + [f"plan.{k}" for k in PLAN_FIELDS if k not in plan]
+
+
+HEADROOM = 1.25
+
+
+def headroom_problem(job: dict[str, Any]) -> str | None:
+    """The refusal (or, with `plan.tight`, the warning) for a memory request with less than
+    `HEADROOM` over the planned peak; None when there is room or the fields are not stated."""
+    host, plan = job.get("host") or {}, job.get("plan") or {}
+    request, peak = host.get("mem_gb"), plan.get("memory_gib")
+    if not isinstance(request, int | float) or not isinstance(peak, int | float) or peak <= 0:
+        return None
+    if request >= HEADROOM * peak:
+        return None
+    return (
+        f"host.mem_gb {request:g} is under {HEADROOM:g}x the planned peak plan.memory_gib "
+        f"{peak:g} (needs {HEADROOM * peak:g}): a job a little over its peak is killed at the "
+        'memory limit; raise mem_gb, or declare `"plan": {"tight": "<why>"}` (docs/spec.md)'
+    )
 
 
 THREAD_VARS = (

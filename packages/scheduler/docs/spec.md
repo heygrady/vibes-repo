@@ -25,7 +25,7 @@ shell variable belongs in the staged scripts, not the spec.
 | `checkpoint` | `short: <why>` or `end-only: <why, ticket>` when there is no `page_marker` |
 | `outputs` | folder names under `outputs_dir` that are declared results: a finished job's `pull` fetches each, sha-verified, marker or not, and a missing one is a loud failure |
 | `requires` | host paths checked after the uploads and before the submit (`$ASSET_<NAME>` expands); every missing one is named at once |
-| `plan` | `{memory_gib, memory_driver, disk_gib}`: the resource plan fields below |
+| `plan` | `{memory_gib, memory_driver, disk_gib, tight?}`: the resource plan fields below |
 
 ## The owner's rules it enforces
 
@@ -44,6 +44,9 @@ shell variable belongs in the staged scripts, not the spec.
   `max_hours`, `plan.memory_gib` with `plan.memory_driver` (the memory peak and what drives it)
   and `plan.disk_gib`. The machine is the host. Missing fields are a warning on every run; a repo
   that sets `requirePlan` refuses instead.
+- **Headroom.** `host.mem_gb` is at least 1.25x `plan.memory_gib` (`spec.HEADROOM`), or the job
+  is refused: a job a little over its peak hours in is killed at its memory limit and loses its
+  unsaved work. `"plan": {"tight": "<why>"}` runs a tighter request with a warning.
 - **A failed run says so.** The batch script exits with the run script's code, so Slurm records
   FAILED (not COMPLETED), `DONE` holds the code, and `run`, `pull` and `status` print
   `FAILED: <name> exited with code N` or `FAILED exit N` and `pull` exits 1.

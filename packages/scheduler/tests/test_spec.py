@@ -64,3 +64,26 @@ def test_thread_caps_divide_the_cpus_by_the_workers() -> None:
     )
     assert spec.thread_caps({}, 8)["OPENBLAS_NUM_THREADS"] == "8"
     assert spec.thread_caps({"env": {"WORKERS": "99"}}, 8)["OMP_NUM_THREADS"] == "1"
+
+
+def test_a_request_needs_headroom_over_the_planned_peak_or_a_declared_reason() -> None:
+    def job(mem: float, peak: float) -> dict:
+        return {"host": {"mem_gb": mem}, "plan": {"memory_gib": peak}}
+
+    assert spec.headroom_problem(job(16, 10)) is None  # 1.6x
+    assert spec.headroom_problem(job(12.5, 10)) is None  # exactly 1.25x
+    problem = spec.headroom_problem(job(12, 10))
+    assert problem and "needs 12.5" in problem and "tight" in problem
+    assert spec.headroom_problem({"host": {"mem_gb": 8}}) is None  # no plan: plan_problems says so
+
+
+def test_preflight_refuses_a_tight_request_and_warns_on_a_declared_one(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    import pytest
+    from vibes_scheduler.host import preflight
+
+    plan = {"memory_gib": 1, "memory_driver": "fixture", "disk_gib": 0}
+    with pytest.raises(SystemExit):
+        preflight(world.ctx(world.job(plan=plan)))
+    assert "under 1.25x" in capsys.readouterr().err
+    preflight(world.ctx(world.job(plan={**plan, "tight": "measured flat, one phase"})))
+    assert "declared tight: measured flat" in capsys.readouterr().out
