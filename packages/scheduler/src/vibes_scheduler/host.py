@@ -21,7 +21,7 @@ from .pull import write_asset_record
 from .repo import Host, Repo
 from .ssh import Remote, Session
 from .transfer import expand_paths
-from .values import require_resolved, subst
+from .values import numbers, require_resolved, subst
 
 # Where Slurm's cgroup v2 plugin puts each job (a glob: the scope is named per host).
 CGROUP_JOBS = "/sys/fs/cgroup/system.slice/*slurmstepd.scope"
@@ -43,7 +43,7 @@ class Ctx:
         self.repo = repo
         self.conf: Host = repo.host(host)
         self.host = self.conf.name
-        raw = subst(json.loads(job_file.read_text()), values or {})
+        raw = numbers(subst(json.loads(job_file.read_text()), values or {}))
         require_resolved(raw, str(job_file))
         self.name: str = raw["name"]
         self.root = self.conf.root

@@ -5,7 +5,9 @@ A job is a JSON file. The fields below are what the launcher reads; everything e
 evaluation). An unset required `${KEY}` (no `--set`, no `:-default`) anywhere in the job (env, args,
 command, paths, any field) is refused before anything is uploaded or submitted, naming the variable
 and the spec; an optional value takes `${KEY:-}` (empty) or `${KEY:-x}`. No field is exempt, so a
-shell variable belongs in the staged scripts, not the spec.
+shell variable belongs in the staged scripts, not the spec. In `host`, `plan` and `max_hours` a value that resolves to a
+number is a number (`"mem_gb": "${MEM_GB:-32}"`), so one job file can size each launch and the
+headroom check still reads it.
 
 | Field | Meaning |
 | --- | --- |

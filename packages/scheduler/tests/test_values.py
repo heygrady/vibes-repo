@@ -32,3 +32,18 @@ def test_supplied_values_resolve() -> None:
     out = subst({"env": {"A": "${A}"}, "args": ["${B:-d}"]}, {"A": "1", "B": "2"})
     require_resolved(out, "s.json")
     assert out == {"env": {"A": "1"}, "args": ["2"]}
+
+
+def test_resource_fields_resolve_to_numbers() -> None:
+    from vibes_scheduler.values import numbers, subst
+
+    job = {
+        "host": {"mem_gb": "${MEM_GB:-32}", "container": False},
+        "plan": {"memory_gib": "${PEAK:-20}", "memory_driver": "runs"},
+        "max_hours": "${HOURS:-10}",
+        "env": {"PAR": "${PAR:-3}"},
+    }
+    out = numbers(subst(job, {"MEM_GB": "48", "HOURS": "2.5"}))
+    assert out["host"] == {"mem_gb": 48, "container": False}
+    assert out["plan"]["memory_gib"] == 20 and out["max_hours"] == 2.5
+    assert out["env"]["PAR"] == "3"  # env values stay strings
