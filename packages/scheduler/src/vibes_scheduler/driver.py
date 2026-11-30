@@ -17,6 +17,20 @@ from .transfer import sha256_file
 
 DEFAULT_REQUEST = {"gpus": 1, "cpus": 8, "mem_gb": 32, "container": False}
 
+# What a finished setup was built from: setup.sh and every dependency file the job uploaded
+# (lock files and manifests, outside in/, out/, work/ and installed trees). `SETUP_OK` holds
+# it; setup runs again when it changes, so an uploaded lock with new dependencies is installed
+# (2026-11-29: a --rerun kept a venv built before duckdb and a workspace member were added, and
+# every run died on ModuleNotFoundError).
+SETUP_KEY = (
+    "setup_key=$( { cat setup.sh; find . \\( -path ./in -o -path ./out -o -path ./work "
+    "-o -name .venv -o -name node_modules -o -name .git \\) -prune -o -type f \\( -name uv.lock "
+    "-o -name pyproject.toml -o -name package.json -o -name yarn.lock -o -name 'requirements*.txt' "
+    "\\) -print | LC_ALL=C sort | xargs cat; } | { sha256sum 2>/dev/null || shasum -a 256; } "
+    "| cut -c1-16 ); [ ${#setup_key} = 16 ] || { echo '[driver] cannot hash the setup inputs'; "
+    "false; }"
+)
+
 
 def rewrite(obj: Any, root: str, name: str) -> Any:
     """Pod paths to host paths: `/workspace/job` is this job's run folder, the rest of
@@ -75,7 +89,8 @@ def driver(
     build: bool = False,
     assets_home: str | None = None,
 ) -> str:
-    """The batch script: setup (once, `SETUP_OK`; every time in a container), then run bounded by
+    """The batch script: setup (when `SETUP_OK` does not hold the current `SETUP_KEY`; every time
+    in a container), then run bounded by
     `max_hours`, then `DONE` holding the exit code. `assets_home` mounts the replicas read-only
     in a container."""
     bound = f"timeout --kill-after=5m {int(max_hours * 3600)}s"
@@ -102,9 +117,10 @@ fi"""
     else:
         body = f"""export PATH={":".join(path)}:$PATH
 rc=0
-if [ ! -f SETUP_OK ]; then
-  echo "[driver] setup $(date -u +%FT%TZ)"
-  bash setup.sh && touch SETUP_OK || rc=$?
+{SETUP_KEY} || rc=1
+if [ $rc = 0 ] && [ "$(cat SETUP_OK 2>/dev/null)" != "$setup_key" ]; then
+  echo "[driver] setup $(date -u +%FT%TZ) (key $setup_key)"
+  bash setup.sh && echo "$setup_key" > SETUP_OK || rc=$?
 fi
 if [ $rc = 0 ]; then
   echo "[driver] run $(date -u +%FT%TZ) (bounded at {max_hours:g} h)"

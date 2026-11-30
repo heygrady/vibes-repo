@@ -57,7 +57,10 @@ Details that matter, each with a test:
 - **Path rewrite.** Job files are written for a pod: `/workspace/job` becomes
   `<root>/runs/<name>` and the rest of `/workspace` becomes `<root>/shared` (venvs, weights and
   the uv cache survive jobs), in the job, in both scripts and in every uploaded `*.sh`.
-- **The driver** (`driver.driver`) runs setup once (`SETUP_OK`; every time in a container), then
+- **The driver** (`driver.driver`) runs setup when `SETUP_OK` does not hold the current
+  `SETUP_KEY` (a hash of `setup.sh` and the uploaded `uv.lock`, `pyproject.toml`, `package.json`,
+  `yarn.lock` and `requirements*.txt`, so a `--rerun` with new dependencies installs them; no
+  hash fails the run loudly; every time in a container), then
   the run bounded by `max_hours` with `timeout --kill-after=5m`, and always writes `DONE` holding
   the exit code. Slurm's `--time` is 15 minutes past the bound, so `DONE` is always written.
 - **Containers.** `host.container` is false (host venv), true (the job's `image`), an image name,

@@ -20,7 +20,7 @@ import shlex
 import subprocess
 from typing import Any
 
-from .driver import sbatch_args
+from .driver import SETUP_KEY, sbatch_args
 from .log import die, say
 
 # GitHub's published ed25519 host key (docs.github.com, "GitHub's SSH key fingerprints").
@@ -58,8 +58,10 @@ exec >> build.log 2>&1
 set -a; . ./job.env; set +a
 export PATH={":".join(path)}:$PATH
 . ./build.git.env
-echo "[build] setup $(date -u +%FT%TZ), agent ${{SSH_AUTH_SOCK:+forwarded}}"
-bash setup.sh && touch SETUP_OK
+{SETUP_KEY} || exit_key=1
+[ -z "${{exit_key:-}}" ] || {{ echo 1 > BUILD_DONE.tmp; mv BUILD_DONE.tmp BUILD_DONE; exit 1; }}
+echo "[build] setup $(date -u +%FT%TZ), agent ${{SSH_AUTH_SOCK:+forwarded}}, key $setup_key"
+bash setup.sh && echo "$setup_key" > SETUP_OK
 rc=$?
 echo $rc > BUILD_DONE.tmp; mv BUILD_DONE.tmp BUILD_DONE
 exit $rc
@@ -74,11 +76,20 @@ def local_agent_has_keys() -> bool:
         return False
 
 
+def setup_current(c: Any) -> bool:
+    """Whether the run folder's `SETUP_OK` holds the key of its current setup.sh and uploaded
+    dependency files (`driver.SETUP_KEY`): a changed lock means build again."""
+    rc, _ = c.sh(
+        f'cd {c.remote} && {SETUP_KEY} && [ "$(cat SETUP_OK 2>/dev/null)" = "$setup_key" ]', 60
+    )
+    return rc == 0
+
+
 def build_environment(c: Any, req: dict[str, Any], hours: float) -> None:
     """Run the job's setup as its own Slurm job over `ssh -A`, unless it is already done.
     `c` is the host context (`vibes_scheduler.host.Ctx`)."""
-    if c.sh(f"test -f {c.remote}/SETUP_OK", 30)[0] == 0:
-        say(f"{c.name}: environment already built on {c.host} (SETUP_OK)")
+    if setup_current(c):
+        say(f"{c.name}: environment already built on {c.host} (SETUP_OK, same dependencies)")
         return
     if req["container"]:
         die(
@@ -113,7 +124,7 @@ def build_environment(c: Any, req: dict[str, Any], hours: float) -> None:
         timeout=(minutes + wait) * 60 + 300,
         forward_agent=True,
     )
-    if rc != 0 or c.sh(f"test -f {c.remote}/SETUP_OK", 30)[0] != 0:
+    if rc != 0 or not setup_current(c):
         _, tail = c.sh(f"tail -n 15 {c.remote}/build.log 2>/dev/null", 30)
         die(f"{c.name}: the environment build failed (ssh {rc}); build.log:\n{tail.strip()}")
     say(f"{c.name}: environment built")
