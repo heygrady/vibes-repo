@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.4.0 (2026-11-30)
+
+### Features
+
+- feat(scheduler): resource fields resolve placeholders to numbers (f1ce6be)
+
 ## 0.3.0 (2026-11-30)
 
 ### Features
