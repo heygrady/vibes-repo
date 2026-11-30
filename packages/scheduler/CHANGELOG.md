@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.4.1 (2026-11-30)
+
+### Fixes
+
+- fix(scheduler): rebuild a job's setup when its uploaded dependencies change (922b370)
+
 ## 0.4.0 (2026-11-30)
 
 ### Features
