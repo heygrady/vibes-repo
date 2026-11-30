@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { PROJECTS } from "@heygrady/repo-doctor";
+import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkWorkspaces, createWorkspace, planWorkspace } from "../src/index.ts";
 import { outputStem } from "../src/templates/py-model-package.ts";
@@ -41,18 +40,20 @@ describe("the py-model-package template", () => {
     expect(doc).toContain("| trainer   | absent  |");
   });
 
-  it("depends on rig-core only, with a path source, and is registered and on policy", () => {
+  it("depends on rig-core only, pinned to a release tag, on the uv build backend, on policy", () => {
     const root = healthyRepo();
     expect(createWorkspace(root, "py-model-package", DIR, "What foo decides")).toBe("foo-model");
     const toml = readFileSync(join(root, DIR, "pyproject.toml"), "utf8");
     expect(toml).toContain('dependencies = ["rig-core"]');
-    expect(toml).toContain("[tool.uv.sources]\nrig-core = { path =");
-    // the path reaches the real checkout from the package, whatever the repo's depth under ~/projects
-    const rigPath = /rig-core = \{ path = "([^"]+)"/.exec(toml)?.[1] ?? "";
-    expect(resolve(root, DIR, rigPath)).toBe(join(PROJECTS, "vibes-model", "packages", "rig-core"));
+    expect(toml).toMatch(
+      /\[tool\.uv\.sources\]\nrig-core = \{ git = "https:\/\/github\.com\/heygrady\/vibes-model\.git", tag = "rig-core@\d+\.\d+\.\d+", subdirectory = "packages\/rig-core" \}/,
+    );
+    expect(toml).not.toContain("path =");
+    expect(toml).toContain('build-backend = "uv_build"');
+    expect(toml).not.toContain("hatch");
     expect(toml).not.toContain("[project.scripts]");
-    // the link is the cross-repo policy's warning (fine while developing), nothing else
-    expect(checkWorkspaces(root).map((f) => f.rule)).toEqual(["cross-repo-link"]);
+    // a pinned release tag is the cross-repo policy's default: no link warning
+    expect(checkWorkspaces(root)).toEqual([]);
   });
 
   it("names the output type from the leaf", () => {

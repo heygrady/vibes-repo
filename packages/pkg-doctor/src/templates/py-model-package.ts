@@ -471,17 +471,16 @@ Checked by \`tests/features/test_registry.py\`.
 `;
 }
 
+const RIG_CORE_GIT = "https://github.com/heygrady/vibes-model.git";
+
 /** A Python model package: a stable main interface, \`features/\` for the model's parts. */
 export function pyModelPackage(ctx: TemplateContext): PlannedFile[] {
   const m = ctx.module;
   const out = `${outputStem(ctx.leaf)}Output`;
   const deps = ["rig-core"];
-  const rigPath = ctx.rigCorePath;
-  if (!rigPath)
-    throw new Error(
-      "py-model-package needs rigCorePath (rig-core's checkout relative to the package)",
-    );
-  const sources = `\n[tool.uv.sources]\nrig-core = { path = "${rigPath}", editable = true }\n`;
+  const tag = ctx.rigCoreTag;
+  if (!tag) throw new Error("py-model-package needs rigCoreTag (the rig-core release tag to pin)");
+  const sources = `\n[tool.uv.sources]\nrig-core = { git = "${RIG_CORE_GIT}", tag = "${tag}", subdirectory = "packages/rig-core" }\n`;
   const toml = pyproject(ctx, deps).replace(/\n(\[build-system\])/, `${sources}\n$1`);
   return [
     fileIn(ctx, "pyproject.toml", toml),
