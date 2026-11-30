@@ -148,6 +148,11 @@ def preflight(c: Ctx) -> None:
         die(f"{c.name}: the resource plan is incomplete, missing {', '.join(gaps)} (docs/spec.md)")
     if gaps:
         say(f"{c.name}: warning: resource plan fields not stated: {', '.join(gaps)}")
+    tight = spec.headroom_problem(c.job)
+    if tight and not (c.job.get("plan") or {}).get("tight"):
+        die(f"{c.name}: {tight}")
+    if tight:
+        say(f"{c.name}: warning, declared tight: {c.job['plan']['tight']} ({tight.split(':')[0]})")
     home = c.asset_home
     if c.job.get("assets") and not home:
         die(f"{c.name}: the job names assets but scheduler.json has no `assets` registry")
