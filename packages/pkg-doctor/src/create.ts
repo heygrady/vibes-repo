@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { basename, join, relative, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 import { PROJECTS } from "@heygrady/repo-doctor";
 import { namePrefix } from "./names.ts";
 import {
@@ -39,12 +40,29 @@ function write(root: string, path: string, text: string): void {
   writeFileSync(join(root, path), text);
 }
 
-/** The build backend the repo's other Python members use, so a new one matches them. */
-function buildSystem(root: string, module: string): string {
+/** The newest published rig-core tag (`rig-core@0.13.0`), read from the vibes-model checkout;
+ * the last known tag when there is no checkout or it has none. */
+export const RIG_CORE_FALLBACK_TAG = "rig-core@0.13.0";
+function latestRigCoreTag(): string {
+  try {
+    const out = execFileSync(
+      "git",
+      ["-C", join(PROJECTS, "vibes-model"), "tag", "--list", "rig-core@*", "--sort=-v:refname"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+    return out.split("\n").find((t) => /^rig-core@\d+\.\d+\.\d+$/.test(t)) ?? RIG_CORE_FALLBACK_TAG;
+  } catch {
+    return RIG_CORE_FALLBACK_TAG;
+  }
+}
+
+/** The build backend the repo's other Python members use, so a new one matches them. A model
+ * package always gets the uv build backend (a hatchling sibling is not copied into it). */
+function buildSystem(root: string, module: string, kind: PackageKind): string {
   const sibling = findWorkspaceDirs(root).find((d) => d.hasPyproject && !d.hasPackageJson);
   const toml = sibling ? readText(root, `${sibling.dir}/pyproject.toml`) : "";
   const build = sectionText(toml, "build-system").trim();
-  if (!build)
+  if (!build || (kind === "py-model-package" && !build.includes("uv_build")))
     return '[build-system]\nrequires = ["uv_build>=0.9,<1"]\nbuild-backend = "uv_build"\n';
   const hatch = sectionText(toml, "tool.hatch.build.targets.wheel").trim()
     ? `\n[tool.hatch.build.targets.wheel]\npackages = ["src/${module}"]\n`
@@ -95,13 +113,10 @@ export function planWorkspace(
     module,
     description,
     repositoryUrl,
-    buildSystem: python ? buildSystem(root, module) : "",
+    buildSystem: python ? buildSystem(root, module, kind) : "",
     requiresPython:
       stringValue(readText(root, "pyproject.toml"), "project", "requires-python") ?? ">=3.12",
-    rigCorePath: relative(
-      resolve(root, dir),
-      join(PROJECTS, "vibes-model", "packages", "rig-core"),
-    ),
+    rigCoreTag: kind === "py-model-package" ? latestRigCoreTag() : undefined,
   };
   const files = stamp(make(ctx), dir, kind, spec);
   const manifest = files.find((f) => f.path === `${dir}/package.json`)?.text;

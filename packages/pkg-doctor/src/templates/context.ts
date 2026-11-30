@@ -21,8 +21,8 @@ export interface TemplateContext {
   readonly repositoryUrl?: string;
   /** The root's `requires-python`; Python only. */
   readonly requiresPython: string;
-  /** rig-core's checkout (`~/projects/vibes-model/packages/rig-core`) relative to `dir`; model packages only. */
-  readonly rigCorePath?: string;
+  /** The rig-core release tag to pin (`rig-core@0.13.0`); model packages only. */
+  readonly rigCoreTag?: string;
 }
 
 export function fileIn(ctx: TemplateContext, path: string, text: string): PlannedFile {
