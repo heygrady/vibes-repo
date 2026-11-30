@@ -12,7 +12,7 @@ instead. No token, key or credential is copied to the host or stored on it.
 "environment": { "private_git": true, "max_minutes": 60, "max_wait_minutes": 240 }
 ```
 
-A job with this field and no `SETUP_OK` yet runs its `setup.sh` as **its own Slurm job**, before
+A job with this field and no current `SETUP_OK` (missing, or built from other dependency files: `driver.SETUP_KEY`) runs its `setup.sh` as **its own Slurm job**, before
 the run is submitted: `ssh -A <host> 'sbatch --wait ... build.sh'`. Slurm hands the connection's
 `SSH_AUTH_SOCK` to the job, and the single-node host reaches the socket while the connection
 holds, so `git` inside setup authenticates with the key in the owner's own agent. On success the

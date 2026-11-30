@@ -100,3 +100,27 @@ def test_job_env_quotes_values_and_skips_public_key() -> None:
             capture_output=True, text=True, check=True,
         ).stdout  # fmt: skip
         assert out == "a b; $(rm -rf /) 'q'|"
+
+
+def test_setup_reruns_when_an_uploaded_lock_changes_and_only_then(tmp_path: Path) -> None:
+    """A --rerun keeps the run folder; a venv built from an older lock must not be reused."""
+    (tmp_path / "repo").mkdir()
+    (tmp_path / "repo" / "uv.lock").write_text("lock 1\n")
+    (tmp_path / "setup.sh").write_text("echo x >> setups\n")
+    (tmp_path / "run.sh").write_text("true\n")
+    (tmp_path / "job.env").write_text("")
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "timeout").write_text('#!/bin/bash\nshift 2\nexec "$@"\n')
+    (stub / "timeout").chmod(0o755)
+    path = [str(stub), "/usr/bin", "/bin", "/sbin"]
+    (tmp_path / "driver.sh").write_text(driver(str(tmp_path), str(tmp_path), path, 0.01, None))
+
+    def drive() -> int:
+        subprocess.run(["bash", str(tmp_path / "driver.sh")], check=False)
+        return len((tmp_path / "setups").read_text().splitlines())
+
+    assert drive() == 1 and len((tmp_path / "SETUP_OK").read_text().strip()) == 16
+    assert drive() == 1  # same dependencies: setup is kept
+    (tmp_path / "repo" / "uv.lock").write_text("lock 2\n")
+    assert drive() == 2  # a new lock: setup runs again
