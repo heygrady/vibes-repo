@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.17.4 (2026-11-30)
+
+### Fixes
+
+- fix(pkg-doctor): pin rig-core to its newest release tag (5a3798f)
+
 ## 0.17.3 (2026-11-22)
 
 ### Notes
