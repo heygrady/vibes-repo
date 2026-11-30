@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.3.0 (2026-11-30)
+
+### Features
+
+- feat(scheduler): refuse a memory request without headroom over the planned peak (9b16e2e)
+
 ## 0.2.0 (2026-11-30)
 
 ### Features
