@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.2.0 (2026-11-30)
+
+### Features
+
+- feat(scheduler): health line while a job runs (f25c2c2)
+
 ## 0.1.5 (2026-11-29)
 
 ### Fixes
