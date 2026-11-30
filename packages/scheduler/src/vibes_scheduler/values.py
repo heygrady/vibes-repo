@@ -60,3 +60,25 @@ def require_resolved(obj: Any, spec: str) -> None:
         f"job spec {spec} has unset required variable(s) {names} ({where}): pass --set KEY=VALUE, "
         "or give the placeholder a default (`${KEY:-}` for empty)"
     )
+
+
+NUMERIC = ("host", "plan", "max_hours")
+
+
+def numbers(job: dict[str, Any]) -> dict[str, Any]:
+    """The resource fields as numbers after `subst`: a `host`, `plan` or `max_hours` value that
+    resolved to a numeric string (`"mem_gb": "${MEM_GB:-32}"` with `--set MEM_GB=48`) becomes
+    that number, so one job file can size each launch and the headroom check still reads it."""
+
+    def num(v: Any) -> Any:
+        if isinstance(v, str) and re.fullmatch(r"-?\d+(\.\d+)?", v.strip()):
+            return float(v) if "." in v else int(v)
+        return v
+
+    out = dict(job)
+    for key in NUMERIC:
+        if isinstance(out.get(key), dict):
+            out[key] = {k: num(v) for k, v in out[key].items()}
+        elif key in out:
+            out[key] = num(out[key])
+    return out
