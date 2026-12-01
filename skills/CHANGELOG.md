@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.2 (2026-12-01)
+
+### Fixes
+
+- fix(doc-rework): growth is no reason to refuse a candidate; don't freeze the text (fd3ef07)
+
 ## 0.11.1 (2026-11-22)
 
 ### Docs
