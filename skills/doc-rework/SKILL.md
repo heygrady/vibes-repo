@@ -115,8 +115,9 @@ other and run together. `scripts/rig.py drive` does steps 1 to 8 below except th
 10. **Report and install.** The manager reports, red first, and installs only when the lead's
     brief says so (`rig.py install`, then format, check and commit by skill). Inbound links that
     point at a moved heading are fixed from the script's list, not from the writer's, which
-    misses them. A candidate longer than its original, or one the audit passes but that reads worse,
-    is not installed.
+    misses them. A candidate that reads worse is not installed, whatever the audit says. Growth
+    alone is no reason to refuse one: the report says what the new lines are and whether each
+    earns its place, and the lead decides.
 
 ## Skill standard
 
@@ -148,7 +149,10 @@ report which step or measure earned its cost and which did not: that is how this
 ## What goes wrong
 
 - **Aiming at length.** See the top. The brief never names a line or word target.
-- **A rework that grows the file.** The writer adds a router and moves little. After the first
+- **Freezing the text.** A brief that forbids changing definitions or wording gets a reorder, not
+  a rework: the unclear definitions stay unclear. Let meanings change and have the writer list
+  each change (old, new, how old data maps), so what moved is visible instead of frozen.
+- **A router that moves little.** The writer adds a router and moves little. After the first
   pass compare line counts and, if a skill is still over its aim, give a seam ruling (which topic
   moves to which reference) in the second pass.
 - **Believing an audit's "contradiction".** Read the original before ruling: an inherited
