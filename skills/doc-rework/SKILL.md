@@ -7,8 +7,9 @@ description: Rework a Markdown document that grew organically (a skill, a refere
 
 This skill owns the **document-rework rig**: how to reorganize a grown Markdown document so a
 reader with a task can find their answer, act on it correctly, and extend it without making it
-worse. **Shorter is not the goal.** Words and lines are reported and never targeted: a rewrite
-asked to be shorter joins lines and writes in shorthand, and is worse.
+worse. **Compression is not a numeric target, but trimming bloat is part of the job.** Never hit
+a word count by joining lines or writing in shorthand; instead, actively cut duplicates, chat or
+history noise, and low-value detail so load-bearing rules stand out.
 
 - **Document policy (domains, hierarchy, length, router duty):** [docs/documents.md](../../docs/documents.md) — read it first.
 - **Worker sandboxes and launch rules:** [agent-workers](../agent-workers/SKILL.md) — consult when briefing or troubleshooting a worker.
@@ -23,7 +24,7 @@ is spent on decisions.
 | ------- | ---------------- | ------------------------------------------------------------------------ |
 | Writer  | `hydrogen`       | The survey, the outline, the rewrite, the second pass on findings        |
 | Auditor | `terra`          | The ledger, the diagnosis, the audits, the reader tests                  |
-| Manager | Claude (Sonnet)  | Briefs, approving the outline, deciding each drop, reporting             |
+| Manager | Claude (Sonnet)  | Briefs, approving the outline and drop rules, deciding disputed drops, reporting |
 | Lead    | the main session | Chooses files, settles contradictions, reads, installs, formats, commits |
 
 `sol` cannot manage: a sandboxed Codex worker cannot launch workers. Oversight follows [delegate](../delegate/SKILL.md): every worker and the
@@ -79,7 +80,9 @@ other and run together. `scripts/rig.py drive` does steps 1 to 8 below except th
 1. **Ledger.** The auditor lists every fact in the original as numbered items with line ranges:
    rules, thresholds, names, commands, pointers, definitions, and reasons a rule depends on. For
    a document with hard numbers the writer makes a second list independently and a script merges
-   them, because one list alone misses items.
+   them, because one list alone misses items. Tag each item as `load-bearing` (rule, threshold,
+   command, contract, open decision), `duplicate` (restates another item), or `droppable`
+   (`rationale-only`, chat/session noise, superseded claim, or low-value detail).
 2. **Diagnosis**, by the auditor, against the document policy:
    - the document's domain in one sentence, what is mixed in from another owner, topics hidden
      under one heading, and sub-domains distinct enough to move out;
@@ -96,18 +99,22 @@ other and run together. `scripts/rig.py drive` does steps 1 to 8 below except th
    takes both on the original. That score is the baseline.
 4. **Outline**, by the writer: the new structure with no prose. Each section's one topic, the
    ledger items that go in it, the items that move to another file and where, the items it
-   proposes to drop and why. The manager approves or corrects the outline. Most of the value of
-   a rework is decided here, and an outline is cheap to change.
+   proposes to drop (grouped by kind for `duplicate` and `droppable` items; individually with a
+   reason for any `load-bearing` item). The manager approves or corrects the outline. Most of the
+   value of a rework is decided here, and an outline is cheap to change.
 5. **Rewrite to the outline**, by the writer, under the policy's rules and its protected list.
 6. **Audit**, by the auditor: each ledger item is `kept`, `changed` (the meaning moved), `moved`
-   (to a named home; check the home holds it), or `dropped`, with `rationale-only` tagged apart,
-   plus anything `invented`. Changed numbers are listed first. The auditor also checks **domain
-   policy followed** (hierarchy, length, router duty, and skill standard if a skill) as a verdict,
-   not only "no fact lost".
-7. **Decide**, by the manager: each changed or dropped item is `restore`, `fine` or `lead`.
+   (to a named home; check the home holds it), `trimmed` (pre-approved `duplicate`, `droppable`, or
+   `rationale-only` removal), or `dropped` (unexpected or `load-bearing` loss), plus anything
+   `invented` or still `repeated`. Changed numbers are listed first. The auditor also checks
+   **domain policy followed** (hierarchy, length, router duty, lean prose, and skill standard if a
+   skill) as a verdict, not only "no fact lost".
+7. **Decide**, by the manager: each `changed`, `dropped`, or `repeated` item (and any disputed
+   trim) is `restore`, `trim`, `fine` or `lead`.
 8. **Second pass and re-audit:** the writer (`hydrogen`) makes a second pass on the auditor's
-   findings, and the auditor re-audits, each in its own conversation, at most three rounds. On the
-   re-audit the auditor also re-reads its own first verdicts.
+   findings (both accidental losses and remaining `repeated` or low-value bloat), and the auditor
+   re-audits, each in its own conversation, at most three rounds. On the re-audit the auditor also
+   re-reads its own first verdicts.
 9. **Reader tests on the result** (steps 3 and this one are for a rework the audit cannot judge, a
    policy page for example; skipped in routine skill splits, where the audit, `scripts/rig.py lost`
    and the link check caught every real problem): a fresh auditor conversation takes the same
@@ -140,7 +147,7 @@ measures, and the lead decides, having read the new document:
 
 - the mixed, hidden and shadow domains found, before and after, and where each sub-domain went;
 - comprehension and placement, before and after;
-- every ledger item kept, moved to a home that holds it, or dropped on purpose;
+- every load-bearing ledger item kept, moved to a home that holds it, or dropped on purpose, with duplicates and low-value noise trimmed;
 - whether the lead would rather edit the new one.
 
 A rework that passes the audit and reads worse is not installed. After each rework, say in the
@@ -152,9 +159,10 @@ report which step or measure earned its cost and which did not: that is how this
 - **Freezing the text.** A brief that forbids changing definitions or wording gets a reorder, not
   a rework: the unclear definitions stay unclear. Let meanings change and have the writer list
   each change (old, new, how old data maps), so what moved is visible instead of frozen.
-- **A router that moves little.** The writer adds a router and moves little. After the first
-  pass compare line counts and, if a skill is still over its aim, give a seam ruling (which topic
-  moves to which reference) in the second pass.
+- **A router that moves little (or a rework that grows the file).** Usually two causes: the writer
+  adds a router and moves little, or keeps every redundant/low-value item for fear of `dropped`
+  findings. After the first pass compare line counts; if still over its aim, give a seam ruling
+  (what moves out) and a trim ruling (what duplicates or low-value detail to cut) in the second pass.
 - **Believing an audit's "contradiction".** Read the original before ruling: an inherited
   contradiction the auditor reports is sometimes a misreading, and a ruling built on it changes a
   rule. Rule from the text, never from the finding.
@@ -175,8 +183,8 @@ report which step or measure earned its cost and which did not: that is how this
 Document: <path> (<kind>)
 Diagnosis before -> after: repeated n -> n, contradictions n -> n, mixed sections n -> n, misplaced n -> n
 Comprehension: before k/15, after k/15 (newly wrong: <list or none>); placement: before k/5, after k/5
-Ledger: N items; kept a, changed b, moved c (<homes>), dropped d, rationale-only e, invented f
-Restored: N; dropped on purpose: N (<kinds>); for the lead: <items>
+Ledger: N items; kept a, changed b, moved c (<homes>), trimmed d (<kinds>), dropped e, invented f, repeated g
+Restored: N; trimmed/dropped on purpose: N (<kinds>); for the lead: <items>
 Size, for the record: <lines> -> <lines> lines, <words> -> <words> words
 Turns: writer n, auditor n; quota before -> after per vendor; manager's Claude share
 ```
