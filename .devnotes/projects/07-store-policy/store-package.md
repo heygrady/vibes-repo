@@ -1,6 +1,6 @@
 # Proposal: the store package, one per repo, on the `vibes-store` library
 
-Status: draft for heygrady's review (2026-12-04). Ticket:
+Status: decided 2026-12-04 (section 7); library v1 in progress. Ticket:
 [261203-standards-store-policy](../../tickets/open/261203-standards-store-policy.md). Evidence:
 a read-only comparison of football-scans' block-store and stock-vibes' market-store (2026-12-04,
 summarized in section 2). The manifest plan this extends: [manifest-burndown.md](manifest-burndown.md).
@@ -106,3 +106,20 @@ market-store's shared tier (a real registry, R2, pins by digest).
    by a conformance suite?
 2. The library's scope in section 3, built in that order (v1 first, DuckDB and status after)?
 3. The three choices in section 4?
+
+## 7. Decisions (heygrady, 2026-12-04)
+
+1. **The store package is the formal concept**: "This is pretty standard practice? ... centralizing
+   store policy per repo and keeping a suite a ready-made policy recipes in our vibes-* ecosystem
+   makes this easier to scale." A repo may need more than one; each is a store package in full.
+2. **Library v1's scope and order**: yes.
+3. **Where manifests live**, with a principle for the whole policy: "Rules that create overkill,
+   useless noise or are simply not scalable or recommended are bad policy. We want this to follow
+   common good practices and to make sense and be flexible." One manifest per version: a file for
+   a multi-file version, the catalog row for a one-file version. Written into the skill.
+4. **Names in the library**: yes; adopted when a reader needs them.
+5. **block-store's catalog stays in its SQLite file**: on policy, now written down. A registry
+   is what a working store is for; it commits with the data it describes and is exported at
+   every publish. Postgres when the catalog is shared across people or machines.
+6. **football-scans lands last**, coordinated with heygrady so the 5090 agents are ready for the
+   release ceremony.
