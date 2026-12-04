@@ -10,8 +10,8 @@ It is published to GitHub Packages like the tools and released in the same cerem
 
 - **Found by name.** The root `package.json` `workspaces` names `skills` by plain path.
   repo-doctor's `findWorkspaceDirs` takes such an entry outside apps/, packages/ and tools/
-  when it has a manifest. publish's `findPackages` uses it too, so the post-commit hook keeps a
-  changeset from commits under `skills/`. Commit scopes stay one per skill
+  when it has a manifest. publish's `findPackages` uses it too, so `vibes-publish` versions
+  the package from commits under `skills/`. Commit scopes stay one per skill
   (`docs(work-loop): ...`); the package's own files take `skills`.
 - **Its kind is in the manifest:** `"vibes": { "kind": "skills" }`. It is content, not code, so
   `check` runs `checkSkills` in place of the TS rules: no src/, tests/, docs/, ESM, exports or

@@ -32,7 +32,7 @@ here, and the findings merge into one list and one baseline.
 | Rule                 | Layer   | Severity | Fixable | What                                                              |
 | -------------------- | ------- | -------- | ------- | ----------------------------------------------------------------- |
 | `manifest`           | repo    | error    | no      | no manifest, or `pyproject.toml` beside `package.json` or `deno.json` |
-| `folder-name`        | repo    | error    | no      | a workspace folder name used twice across apps/, packages/ and tools/ (the folder is the tag `<folder>@<version>`, the changeset and the commit scope; rename, a repo job) |
+| `folder-name`        | repo    | error    | no      | a workspace folder name used twice across apps/, packages/ and tools/ (the folder is the tag `<folder>@<version>` and the commit scope; rename, a repo job) |
 | `yarn-workspace`     | repo    | error    | no      | not covered by the root `workspaces` globs                        |
 | `uv-member`          | repo    | error    | yes     | missing from (or stale in) `[tool.uv.workspace].members`          |
 | `uv-root-dependency` | repo    | error    | yes     | not a root dependency, so `uv sync` skips it (only a root with a `[project]`: a virtual root syncs every member) |
@@ -72,6 +72,7 @@ here, and the findings merge into one list and one baseline.
 | `vibes-config`       | repo    | both     | no      | the root `vibes.json`: missing or off its schema (error), a cross-check (warning: an app or model folder, a registry destination with no script), or a `pin` left in `pkg-doctor.json` (error) ([docs/vibes-config.md](docs/vibes-config.md)) |
 | `vibes-home`         | repo    | error    | no      | `vibes.json` copies a key with a natural home (package.json, pyproject, tsconfig, Slurm...); a `docs` pointer that resolves to nothing is a warning |
 | `hooks`              | repo    | warning  | no      | no `.githooks/pre-push` (`yarn vibes-hooks install`), or `core.hooksPath` pointing elsewhere so the hooks do not run |
+| `changesets`         | repo    | warning  | no      | what is left of the changesets layout (vibes-repo ADR 0003): `.changeset/config.json` (the opt-in is `vibes.json` `publish.strategy`), `.changeset/python/`, kept changesets from the old post-commit hook, a `vibes-hooks.json` `commitMsg` that is not `true` |
 | `brand`              | repo    | error    | no      | a brand `vibes.json` declares (`"brands"`) that is not installed, does not load, is not a brand, is built for a newer brand API, or declares a kind badly ([docs/brands.md](docs/brands.md)) |
 | `config`             | repo    | both     | no      | `pkg-doctor.json` itself: an `off` entry or baseline that is malformed, or a baseline over its ceiling ([docs/loose-mode.md](docs/loose-mode.md)) |
 
