@@ -1,8 +1,44 @@
 # Datasets: schema, versions, manifest, time
 
-The generic half of vibes-model's `layer-store` (versions and names, lifecycle), with stock-vibes'
-contract rules and label-dataset's manifest, as one shape. Corpus specifics (layer packages,
-views as ids, the adoption phases) stay in `layer-store`.
+The generic half of what was vibes-model's `layer-store` (words, versions and names, lifecycle,
+files, anti-patterns), with stock-vibes' contract rules and label-dataset's manifest, as one
+shape. Corpus specifics (layer packages, the page base, the adoption phases) stay in
+`layer-store`, which points here.
+
+## Tiers
+
+| Tier | Holds | Format | Home |
+| --- | --- | --- | --- |
+| **raw** | inputs as the producer wrote them | as received, compressed, never changed | archive (the record) |
+| **working** | registries, ledgers of ids, work in flight | one SQLite file, WAL | local, small |
+| **published** | finished versions, views, model outputs | Parquet with a manifest, immutable | archive (record), checkouts elsewhere |
+| **released** | what a customer or HF gets | the published files plus a release manifest | archive, HF |
+
+The record is the raw tier, the code, the registries and the published files. The working store
+is not the record: every derived row in it can be rebuilt, so it is never backed up by copying the
+whole file as routine ([moving.md](moving.md#backups-and-transfers)).
+
+## Words
+
+Use the mainstream word in new docs; a repo's own word stays where it is established and is
+defined once in that repo.
+
+| Word | Means | Mainstream |
+| --- | --- | --- |
+| **dataset** | a table or family of tables with one owner and one schema | table, dataset |
+| **version** (a corpus repo's **build**) | one materialization, with its own id; never changed after publish | dataset version, snapshot |
+| **name** | what a reader asks for (`current`, `next`); points at one version | tag, alias, ref |
+| **promotion** | a candidate built beside current, checked, then the name moves | write-audit-publish |
+| **pin** | a reader resolves a name once and records the version | version pinning, a lockfile |
+| **view** | a version that admits some rows of a base version, stored as ids plus the base's pin | a view, **not a copy** |
+| **partition** | one physical file of a version | Hive-style partition |
+| **subset** | a named selection (a holdout, an id list), stored as ids | a filter |
+| **split** | train, validation, holdout | split |
+| **sample** | a seeded draw | sample |
+| **snapshot** | a verified whole-file copy of a working store, for a compaction | backup checkpoint; not a release |
+| **asset** | anything with an `asset.json` record (`disk-upkeep`) | asset |
+
+"Slice" is not a word here: say partition, subset, split or sample.
 
 ## Schema
 
@@ -17,9 +53,20 @@ views as ids, the adoption phases) stay in `layer-store`.
   path may also carry a human version (`v14`, `r3`, `block=2024-W23`).
 - **Names move, versions do not.** A name (`current`, `next`) points at one version, and every
   move is a history row with its reason.
+- **Names and version ids are separate namespaces.** A new name never equals a version id; where
+  an old one does, the name wins and the version is reached only by an explicit pin.
 - **Readers resolve a name once and pin the version**; a run records what it read (stock-vibes'
-  `MarketPin`, a block id to its digest). A name in a query is a bug.
-- Retention: what a name or a live pin points at stays; the rest retires by `disk-upkeep`.
+  `MarketPin`, a block id to its digest). A version id in a query is a pin; a name in a query is
+  a bug.
+- **Every derived row carries its input hash and code version**, so staleness is found by
+  comparing hashes, never by date.
+- **Publish what is frozen in practice; guard the rest.** Data still being written stays in the
+  working store. Data that could grow in theory but has no planned writer is published, and every
+  write path refuses a published version, so later growth goes to a new version, never silently
+  into it.
+- **Retention:** the current and next version of each name, and every version a live release or
+  a current model pins. Everything else is history: retired from the working store, kept on the
+  archive only if a rebuild would not reproduce it (`disk-upkeep`).
 
 ## The manifest
 
@@ -61,10 +108,52 @@ its manifest until drift says otherwise.
    and every write path refuses it (football-scans' `assert_writable`).
 5. **Promote** a name, with a history row.
 6. **Serve** through the owner's reader.
-7. **Retire** by `disk-upkeep`, after no reader reads it.
+7. **Retire** once no reader reads it there: the gate is a readers audit (every direct read
+   migrated), then chunked deletes from the working store (SQLite: per-key `DELETE`s and
+   `PRAGMA incremental_vacuum` in steps, no freeze). Leaving the store is not leaving use: the
+   published files keep serving.
 
 ## Files
 
-- zstd; sorted by the read key; row groups sized so a typical read touches one or two.
-- Few large files, not many small ones (aim for 100 MB to 1 GB per file where data allows).
+- zstd (level 3); sorted by the read key; row groups sized so a typical read touches one or two
+  (football-scans: about 2,048 rows for page reads).
+- Few large files, not many small ones (aim for 100 MB to 1 GB per file where data allows): a
+  version written once gains nothing from fine partitions and gets the small-files problem.
 - Hive-style folders only for columns readers filter on.
+- Plain Parquet, so pyarrow, polars, DuckDB, hyparquet and DuckLake (`ducklake_add_data_files`)
+  can all read or adopt the files without a rewrite.
+- Verify the data files by the sha list in the manifest; the manifest itself is checked by its own
+  sha where a catalog records one.
+
+## Working store budget
+
+The working store holds registries and work in flight, so it stays small and its budget is a
+number the repo writes down. Growth is a version landing in the working store and never leaving:
+the doctor flags published data still holding rows there.
+
+## Not yet: DuckLake, Iceberg, Lance
+
+**DuckLake** (owner's question, 2026-11-11: "too much too soon for too little gain?") adds catalog
+snapshots, time travel, multi-table commits, inlined row edits and compaction. Our versions are
+written whole and never edited, and the version id is the snapshot. It would route every write
+through DuckDB, take ownership of the files (its names; its cleanup deletes them), hide the current
+files from readers without the catalog, and keep a SQLite catalog to one machine. Plain Parquet
+keeps adoption later to `ducklake_add_data_files`, not a rewrite. **Revisit when** we write
+snapshot, time-travel, compaction or cleanup code by hand; published data needs row edits; or one
+publish must commit several tables atomically. Trial on copies, never the archive's.
+
+Also not: Iceberg and Delta (many writers on object storage), lakeFS (a server), Lance (new;
+perhaps for vectors), one SQLite file per version (no compression, a second frozen format, ATTACH
+defaults to 10 databases).
+
+## Anti-patterns
+
+- A view or subset made by copying its base's rows.
+- Rewriting a published version; reusing a version id; a name in a query.
+- A second format for the same kind of frozen data; a folder copied without a manifest.
+- A per-consumer copy of a subset instead of its ids.
+- Copying the whole working store as the backup routine, or to sync a worker.
+- `VACUUM` in place on a big SQLite file; one read transaction for a whole run (it pins the WAL).
+- Point reads by a random key through a secondary index on a big table: every row is a random
+  seek (football-scans: 150 to 260 ms a page cold, against 12 s for a whole build read by key
+  range). Scan by range, or read the Parquet.

@@ -10,6 +10,23 @@
 - **Verify a copy before its source goes** (sha, or count and size on a slow drive).
 - Raw responses are kept as received, compressed, on the archive, and never re-derived in place.
 
+## Backups and transfers
+
+- **Copy immutable things once.** A published version is copied to the archive and a worker once,
+  verified by its manifest; rsync skips unchanged files; nothing is rewritten.
+- **List what a job really reads before syncing anything whole** (football-scans: one smoke job
+  read a 24 GiB replica).
+- **The archive's copy of a working store is rare**, an online backup at a release or as a
+  compaction's source, not a sync. The record is the published files plus registry exports.
+  Over USB, `sqlite3_rsync` lost to a whole backup (football-scans: 64 minutes against 17; and a
+  replica that was not byte-identical). Retry it only from a fast disk, with a logical verify.
+- **Registries are exported at every publish** (small JSON or Parquet beside the files), so the
+  record never depends on the working file.
+- **Verify in proportion**: a copy whose sha was read back gets a spot check, not a full pass
+  crawling a slow drive.
+- **File backups copy a changed file whole** (Time Machine): keep the working store small and
+  exclude caches and checkouts by designation.
+
 ## Sharing classes
 
 Every dataset's source has one, written in the repo's source register (stock-vibes:

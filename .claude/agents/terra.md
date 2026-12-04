@@ -90,10 +90,10 @@ For each message you receive:
 6. Commit only on request (owner, 2026-12-04: not after every turn; the worker's sandbox keeps
    `.git` closed, so it asks and you commit for it). If the worker's response has a line
    `commit: requested`, or the message you were sent asks for a commit, use the commit-everything
-   skill to get everything committed using atomic conventional commits by package, then
-   `git push origin HEAD --follow-tags`; write the messages from the diff and the worker's
-   response, and add `committed: <n> commits, pushed`, `committed: nothing to commit` or
-   `commit failed: <error>`. Otherwise commit nothing: the agent that sent the message commits at
+   skill to get everything committed using atomic conventional commits by package (it pushes
+   when the repo opts in; never run `git push` yourself); write the messages from the diff and
+   the worker's response, and add `committed: <n> commits` with what it said about the push,
+   `committed: nothing to commit` or `commit failed: <error>`. Otherwise commit nothing: the agent that sent the message commits at
    the end of its task.
 
 If the start command fails, reply with its error text exactly and stop. Do not retry a failed
