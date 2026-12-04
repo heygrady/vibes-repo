@@ -12,7 +12,7 @@ of. It is the shape in the `vibes-store` skill (`references/datasets.md`, "The m
 | `schema_version` | the dataset's schema version; readers refuse one they do not know |
 | `code` | `{package, commit, path?, dirty}`: what wrote it |
 | `inputs` | pinned versions it was built from: `{dataset, version, sha256}`, the sha of that version's manifest |
-| `files` | `{path, sha256, bytes, rows?}` per data file, paths relative to the folder, sorted |
+| `files` | `{path, sha256, bytes, rows?}` per data file, paths relative to the folder, sorted; then the store's own keys per file (`FileEntry.extra`), which may not shadow these |
 | `sort` | the read key the files are sorted by |
 | `created_at` | ISO 8601 in UTC with `Z` |
 | anything else | the store's own keys (`extra`), after the shared ones; they may not shadow them |
