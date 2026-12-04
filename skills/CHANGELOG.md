@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.1 (2026-12-04)
+
+### Docs
+
+- docs(work-loop): others' dirty files are normal; declare a package (ba0bf8e)
+- docs(commit-everything): declared packages, red outside the scope (002bc2c)
+
 ## 0.16.0 (2026-12-04)
 
 ### Features
