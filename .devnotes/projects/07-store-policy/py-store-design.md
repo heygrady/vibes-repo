@@ -1,6 +1,6 @@
 # Design: what `pkg-doctor new py-store` makes
 
-Status: draft for the owner, 2026-12-04. Research, not code. It follows the vibes-store skill
+Status: decided (heygrady, 2026-12-04; section 4). Ready to build. Research, not code. It follows the vibes-store skill
 ("Stores and sources", "What every dataset gets", "A tool per job"; `datasets.md` "Shape follows
 the source"; `moving.md`; `reach.md`), stock-vibes ADR 0019 and 0021, and
 [store-package.md](store-package.md) section 7. It does not re-decide any of them. The owner's
@@ -22,7 +22,7 @@ data and hands customers a read API; nothing else opens its files.
   Each of those was needed by one store, and each is a documented add-on, not scaffolding.
 - It is small on purpose: roughly 12 files that run and pass on day one (a toy dataset, so the
   conformance tests have something to check), then the owner replaces the toy.
-- Four open questions at the end; none blocks building it.
+- The owner's decisions are in section 4.
 
 ## 1. What the three stores have in common
 
@@ -223,22 +223,17 @@ already check a package has these files and that tests mirror `src/`.
 - **ADR-style statements about the repo.** The template writes the package's docs only; the repo
   records its own decisions.
 
-## 4. Open questions for the owner
+## 4. Decisions (heygrady, 2026-12-04)
 
-1. **Does the template default the catalog to the library's `SQLiteCatalog`?** The evidence says
-   yes for a one-machine start (corpus), but market-store began shared. Recommendation: SQLite
-   default, one doc paragraph on when to swap.
-2. **Where does the reader skeleton live: the template or the library?** `scan.py` is generic (it
-   knows only files, columns, `where`, and an `event_at` range), about 100 lines, and both
-   market-store and the corpus need it. Recommendation: template copy now; promote to
-   `vibes_store.reader` when the corpus adopts it (second user), which the skill already says about
-   shared helpers.
-3. **The boundary scanner: template-local or `vibes_store.testing`?** Same question, same
-   recommendation: the library once a second store runs it.
-4. **Should every store be a package named `<domain>-store`?** The corpus store is a folder inside
-   `feeds` (ADR 0020 puts it there). Recommendation: the name matters less than the contracts; a
-   store inside a domain package that has the same files and tests is a store. The template is for
-   new packages; existing stores adopt the parts, not the folder.
+1. **The catalog defaults to the library's `SQLiteCatalog`**, with one doc paragraph on when to
+   swap to Postgres or a domain table (market-store's case).
+2. **The reader: a template copy now, the library later.** The template copies market-store's
+   `scan.py`; it moves to `vibes_store.reader` when the corpus adopts it (its second user).
+3. **The boundary scanner** follows the same rule (not asked; the recommendation stands): the
+   template's own copy until a second store runs it, then `vibes_store.testing`.
+4. **The contracts make a store, not the name.** A store inside a domain package (the corpus in
+   `feeds`) is a store when it has the contracts, conformance and boundary tests. The template is
+   for new packages; existing stores adopt the parts, not the folder.
 
 ## 5. How an existing store adopts it
 

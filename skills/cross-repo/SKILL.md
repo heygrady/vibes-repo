@@ -73,6 +73,9 @@ command after a `moved:` line.
   '@heygrady/*'`, `repo-doctor pin --latest`, `pkg-doctor skills`; it prints what moved), then the
   gates it names (`yarn repo-doctor check && yarn check && yarn test`) and fix what comes up. Bump
   one package alone with `repo-doctor pin <name> --tag <new tag>`.
+- **vibes-repo-example goes first:** after vibes-repo publishes, bump the example repo before
+  any other (owner, 2026-12-04). It has no domain code, so what breaks there is the tools' fault:
+  fix it in vibes-repo and publish, then bump the rest.
 
 ## Publishing for other repos
 
