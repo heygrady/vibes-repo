@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.14.1 (2026-12-04)
+
+### Docs
+
+- docs(work-loop): point the ceremony hold at the vibes-flow lock (1f7ba5e)
+- docs(commit-everything): wait out a running ceremony with --plan --wait (4b17cab)
+
 ## 0.14.0 (2026-12-04)
 
 ### Features
