@@ -63,7 +63,7 @@ Linked into `.agents/skills/` from `@heygrady/vibes-repo-skills` (`yarn pkg-doct
 | `package-doctor`    | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)            |
 | `test-doctor`       | Tests on policy; fast tests on every commit, slow and e2e as gates      |
 | `cli-feature`       | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes      |
-| `publish`           | Version and release from the changesets                                 |
+| `publish`           | Version and release from git history                                   |
 | `cross-repo`        | Packages across repos: link while developing, publish, bump, handoffs   |
 | `agents-doctor`     | This file and any nested AGENTS.md on policy                            |
 | `gh-repo`           | GitHub through gh: the gh doctor, tokens, packages, settings, CI runs   |
