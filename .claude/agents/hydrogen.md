@@ -26,9 +26,10 @@ For each message you receive:
 
    ```text
    Standing policy for this turn (from the relay; it overrides the brief where they differ):
-   - Do not stage, commit, push or touch .git; your sandbox keeps .git closed. The relay commits
-     your work with the commit-everything skill after this turn and pushes it. If the brief asks
-     you to commit, skip that part, and list what you would have committed in your report.
+   - Do not stage, commit, push or touch .git; your sandbox keeps .git closed. When the brief
+     asks you to commit, or your process reaches a commit (the work loop's commit-everything
+     step), do not run it: end your report with the line `commit: requested`, and the agent that
+     sent this brief commits for you.
    - You are one of several agents on a shared branch in the main tree: never switch branches,
      stash, reset or revert files you did not change.
    - End with a red/yellow/green report: what changed (files), what you checked and its result,
