@@ -12,7 +12,7 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 | Command                                       | Pass | Does                                                                                          |
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
 | `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them (or the `working` declaration for the package), live `working:` declarations, a done line an older vibes-flow left uncommitted on `main` (`carried:`, expected, not dirt), PR state (`merged at <sha>`, a `failing: <url>` line per red check), links, the tree's lock (`lock:`, live or stale), the open ceremony's or landing's check boxes, next step |
-| `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN. Refused (`ceremony`) while another process's ceremony holds the tree |
+| `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, commits the BRANCH OPEN line alone (flow's own commit, below) and pushes `-u`. Refused (`ceremony`) while another process's ceremony holds the tree |
 | `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check and fast tests (the gates in the ci env class, recorded as pre-commit's result for that tree), then changed paths grouped by package as JSON; `--paths` / `--paths-from` plan and format only the paths named (a scoped commit), and split a red gate's files inside and outside the scope; a whole-tree plan leaves out the packages declared with `working`. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in. Both refused (`ceremony`) while another process's ceremony holds the tree; `--plan --wait` waits for it, then plans on the branch the tree is on then |
 | `land [--json]`                               | 7 (done) | GitHub mode's merge and release, in code (below). Waits for the PR's CI, merges it, watches the workflows on `main`, merges the version PR CI opened, watches publish, then finishes on an up-to-date `main`. Resumable from any step, from the branch or from `main`; check-box progress; hands back only on red CI, a conflict, a hold, a failed workflow or a timeout. On `main` with nothing open it lands a waiting version PR, or says there is nothing to land |
 | `finish [--json]`                             | 4 (done) | In GitHub mode, `land`. Otherwise the scripted tail of a ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, nothing unpushed), the `RELEASE CEREMONY done` line committed on the branch and pushed (reverted if the merge fails), `gh pr merge <n> --merge`, switch to `main` carrying uncommitted files (`finish/to-main.ts`, below) and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`; `main` is left clean. A PR already merged is only landed locally. The merge and the switch are flow's own (`mergePr`, `toMain`); the clean-up is publish's `deleteMergedBranch`. It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge` (or, in GitHub mode, `ceremony`) |
@@ -149,7 +149,7 @@ Before anything is written, and again on every rerun until the merge, the refusa
 network run first: a dirty tree (`dirty-tree`, with the paths) and, on a fresh start, an open
 hold (`hold`). A refused start leaves no announce commit and no record.
 
-1. **announce:** the RELEASE CEREMONY line, unless one is open for the branch; committed on its own.
+1. **announce:** the RELEASE CEREMONY line, unless one is open for the branch; flow's own commit (below).
 2. **clean:** a dirty tree is refused (`dirty-tree`); the fix is the commit flow.
 3. **pin:** every hot link is pinned in one batch (repo-doctor's `pinMany`: all manifests changed first, then one `yarn`, one `uv lock --upgrade-package` for every Python link, one `uv sync --inexact`, since linked tools and packages like rig-core and match-core cannot be installed one at a time) and committed as `chore(repo): pin ...`. In a GitHub-mode repo (`vibes.json` `publish.prs`) the standing links to vibes-repo's tools are hot too (`src/links.ts`): a `portal:` to this machine breaks CI's `yarn install`. Without PRs they stay exempt.
    The same-tag rule: a Python package that another hot link's package depends on (in the same
@@ -173,14 +173,13 @@ hold (`hold`). A refused start leaves no announce commit and no record.
 9. **release** (outside GitHub mode): publish's tail for a merged PR (`releaseAfterMerge`): tag
    the version commits that rode in, push exactly those tags, run the registry step unless a tags
    workflow does. Each is a run or a stated no-op.
-10. **next:** with `--next`, cut the branch from `origin/main`, commit its BRANCH OPEN
-    (`docs(devnotes): open <next>`), link the pinned packages again (`chore(repo): relink ...`) and
+10. **next:** with `--next`, open the branch as `branch` does (its BRANCH OPEN committed first), link the pinned packages again (`chore(repo): relink ...`) and
     push. Without `--next`, the tree is a clean `main`.
 
 **The done line goes in the PR.** Right before the merge (`land`'s merge step, `finish`), after
 the gate, the ceremony appends `- RELEASE CEREMONY done: <branch> -> main (PR #N). No feature
 branch open.` to the operator's day log (`<date>.md`, or `<date>-<login>.md` per person), commits
-it alone on the branch (`docs(devnotes): mark the <branch> release ceremony done`), pushes (never forced)
+it alone on the branch (flow's own commit, below), pushes (never forced)
 and merges. It names the PR, not the merge commit: that is not known yet, and the PR links it.
 `main` has no required status checks (repo-doctor `requiredChecksRow`), so the devnotes-only commit
 does not hold the merge. Right after the push GitHub may still answer for the old head, then
@@ -195,6 +194,28 @@ A PR merged elsewhere (by hand on GitHub) has no done line: `finish` says so, an
 writes it on the next branch. Logs from vibes-flow before 2026-12-03 may still hold a done line
 left uncommitted on `main`: `status` reports it as `carried:` and the next `vibes-flow branch`
 takes it along.
+
+**Flow's own commits.** Every log line flow writes for a step is committed at once, alone, and
+marked with a `Vibes-Flow: <kind> <branch>` trailer (`src/features/ceremony/own-commit.ts`):
+
+| Kind          | Subject (for people; never matched)                                     |
+| ------------- | ----------------------------------------------------------------------- |
+| `open`        | `docs(devnotes): open <branch>` (`branch`, the ceremony's `--next`)     |
+| `announce`    | `docs(devnotes): announce the <branch> release ceremony`                |
+| `done`        | `docs(devnotes): mark the <branch> release ceremony done`               |
+| `revert-done` | `docs(devnotes): revert the <branch> release ceremony done line`        |
+
+A subject that would pass the commit check's 100-character header drops the branch name; the
+trailer still names it. Flow finds its done commit by the trailer (`isDoneCommit`), and still by
+the subjects older flows wrote (`RELEASE CEREMONY done <branch>`, the subject with the branch, and
+0.16.0's short `mark the release ceremony done`).
+
+The commit holds the day file as `HEAD` has it plus flow's one line, built in a private index: if
+other sessions left lines uncommitted in the same day file, they stay uncommitted in the working
+tree, theirs for their own pass, and nothing else staged rides along. Committing the whole file
+would sweep half-written lines from another session into flow's commit under flow's subject and
+take them from that session's scoped pass. After the commit the day file is unstaged (the real
+index matches `HEAD`), so the others' lines show as their unstaged edits.
 
 ## `land`: merge and release in code (GitHub mode)
 
@@ -245,7 +266,7 @@ stop; check and test run in the ci env class, `VIBES_ENV=ci`, and are recorded a
 result for that tree through git-hooks `recordGates`, so `--apply`'s commits do not run the
 gates again while the tree is unchanged, and a multi-group `--apply` runs them at most once; only
 when the plan ran every gate the hook config names, matched by command, within its time budget),
-then prints JSON: `{ version, head, gates, slow, groups }`. `slow` names each fast-tier
+then prints JSON: `{ version, head, gates, slow, groups }`, alone on stdout: while the plan is made, anything in-process writes to stdout goes to stderr (`stdoutToStderr`), and the gates' output is captured. `slow` names each fast-tier
 test that took a second or more, slowest first (`<test>: 1.4 s`), and stderr says how many: a
 warning, never red. The test gate asks the runners themselves: pytest through `PYTEST_ADDOPTS`
 (`--durations=0 --durations-min=1.0`, added to the caller's), and vitest through
@@ -260,7 +281,7 @@ commit agent writes the messages on the command line, never in the file:
 `commit --apply <plan.json> --message <group>=<message>` (repeatable; `<group>` is the id, or the
 scope when only one group has it; an unknown one is a usage error naming the groups) and
 `--trailer "<text>"` (added after a blank line to every message that lacks it). `--check` checks
-every message (present, conventional, a header of at most 72 characters, naming the length) and
+every message (present, conventional, a header of at most 100 characters, naming the length) and
 commits nothing. `commit --apply <plan.json>` refuses a group without a conventional message (`plan-invalid`) and
 a merge, rebase or cherry-pick in progress (`mid-merge`), then does one `git commit -m <message>
 -- <paths>` per group (hooks run), drops paths that have no changes left, reports changed paths the
@@ -357,7 +378,7 @@ From `gh pr view <branch> --json state,mergeable,statusCheckRollup,number,url`:
 features: `ceremony` (log lines, holds, what is open), `finish` (PR state, refusals, next step).
 `branch` (the name validator and open or join) is its own feature; `commit` gets its folder in the pass that builds it.
 
-`branch`: on a feature branch it prints `joined <branch>` and changes nothing (exit 0), even for another name. On `main` it fetches, cuts from `origin/main`, pushes `-u` and writes BRANCH OPEN; modified tracked files carry over and are reported, untracked files are left alone. Names are `<type>/<slug>` with a conventional type; a bad name or missing text is a usage error (2).
+`branch`: on a feature branch it prints `joined <branch>` and changes nothing (exit 0), even for another name. On `main` it fetches, cuts from `origin/main`, commits BRANCH OPEN alone and pushes `-u`; modified tracked files carry over and are reported, untracked files are left alone. Names are `<type>/<slug>` with a conventional type; a bad name or missing text is a usage error (2).
 
 `stale`: an open BRANCH OPEN line whose branch has no `origin/<branch>` tracking ref and has a merged PR (`gh pr list --head <b> --state merged`). It reads local tracking refs, so run `git fetch --prune` first for a fresh answer. The current branch is never stale.
 
@@ -373,7 +394,7 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
   folder, and leaves closed tickets out.
 - `tests/features/finish/pr.test.ts`: the state machine maps gh's JSON to six states; every
   refusal applies for its condition; the next step follows urgency; gh failures never throw.
-- `tests/features/branch/open.test.ts`: names are validated; open cuts from `origin/main` and pushes; join never switches; carried files are counted.
+- `tests/features/branch/open.test.ts`: names are validated; open cuts from `origin/main`, commits its BRANCH OPEN line alone with the trailer and pushes; with other sessions' lines uncommitted in the day file (tracked or new) only flow's line is committed and theirs stay in the working tree; join never switches; carried files are counted.
 - `tests/features/finish/finish.test.ts`: finish merges with `--merge` only and deletes the branch locally and on origin; the done line lands in `main`'s committed log and `main` is clean; a failed merge reverts the done commit (pushed) and a rerun lands one done line; each gate rule refuses with nothing merged; hold, unhold and log close write their lines.
 - `tests/features/land/steps.test.ts`: the runs on a commit read red, pending, green or none; the
   version PR is found by either branch name; the landing's and the GitHub-mode ceremony's check
@@ -387,7 +408,8 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
 - `tests/features/finish/done-commit.test.ts`: through `land` and the GitHub-mode ceremony, a
   failed merge reverts the done commit (pushed) and a rerun lands one done line; a merge from
   `main` is refused before anything is written; per-person day logs get the announce and the done
-  line, committed, with `main` left clean.
+  line, committed, with `main` left clean; the done and revert commits carry their trailers; the
+  done commit is found by its trailer whatever the subject, and by the older subjects without one.
 - `tests/features/ceremony/ceremony.test.ts`: every step runs against temp repos with a bare remote and a stub `gh`; a failing step stops with the record and a rerun resumes at it; red CI names the failing URL; the merge leaves a clean `main` holding the done line; the next branch starts with its BRANCH OPEN.
 - `tests/features/ceremony/pin.test.ts`: the same-tag rule picks the depending package's tag; one batch and one install for Python links; a refused pin (no remote, no tag) leaves the tree as it was; standing links are hot only with `prs`; an upstream with unreleased code refuses early, its own pin and relink edits do not. `tests/features/finish/pr.test.ts` also covers the stale head.
 - `tests/features/ceremony/lock.test.ts`: a commit pass, `branch` and a second ceremony are

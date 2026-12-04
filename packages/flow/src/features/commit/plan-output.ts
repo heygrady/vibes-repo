@@ -25,3 +25,20 @@ export function planStreams(plan: CommitPlan): { stdout: string; stderr: string[
     );
   return { stdout: JSON.stringify(plan, null, 2), stderr };
 }
+
+/**
+ * Run `body` with anything written to this process's stdout sent to stderr instead: while a plan
+ * is made, stdout is kept for the plan JSON alone, whatever a library or a gate prints (the gates'
+ * child processes have their output captured; this covers what runs in-process).
+ */
+export function stdoutToStderr<T>(body: () => T): T {
+  const own = Object.getOwnPropertyDescriptor(process.stdout, "write");
+  process.stdout.write = ((...args: Parameters<typeof process.stderr.write>) =>
+    process.stderr.write(...args)) as typeof process.stdout.write;
+  try {
+    return body();
+  } finally {
+    if (own) Object.defineProperty(process.stdout, "write", own);
+    else delete (process.stdout as { write?: unknown }).write;
+  }
+}

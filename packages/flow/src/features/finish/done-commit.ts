@@ -1,27 +1,41 @@
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { HEADER_MAX } from "@heygrady/publish";
 import { git } from "../../git.ts";
-import { appendLine, ceremonyDoneLine } from "../ceremony/log.ts";
+import { ceremonyDoneLine } from "../ceremony/log.ts";
+import { commitOwnLine, flowMarks, ownMark, ownMessageArgs } from "../ceremony/own-commit.ts";
 
-/** The longest conventional header the commit check takes (vibes-hooks, commitlint's default). */
-const HEADER_MAX = 72;
-/** A long branch name is left out of a subject rather than pushing it past `HEADER_MAX`; the log
- * line the commit carries still names the branch and the PR. */
+/** A long branch name is left out of a subject rather than pushing it past the commit check's
+ * `HEADER_MAX`; the log line the commit carries and its trailer still name the branch. */
 const fit = (withBranch: string, without: string): string =>
   withBranch.length <= HEADER_MAX ? withBranch : without;
 
 /**
- * The subject of the commit that carries the done line into the PR. Lowercase after the scope, so
- * a repo with commitlint's `subject-case` takes it (stock-vibes refused the old upper-case one),
- * and at most 72 characters (stock-vibes' hook refused it for `feat/market-store-backfill`).
+ * The subject of the commit that carries the done line into the PR: for people. Flow finds the
+ * commit by its `Vibes-Flow: done <branch>` trailer, never by this text. Lowercase after the scope
+ * (commitlint's `subject-case`), within the commit check's header limit.
  */
 export const doneCommitMessage = (branch: string): string =>
   fit(
     `docs(devnotes): mark the ${branch} release ceremony done`,
     "docs(devnotes): mark the release ceremony done",
   );
-/** The subject a run before 2026-12-03 wrote; a HEAD carrying it is the done commit too. */
-const legacyDoneCommitMessage = (branch: string): string =>
-  `docs(devnotes): RELEASE CEREMONY done ${branch}`;
+
+/**
+ * Subjects flow wrote before the trailer (2026-12-04), still recognised for history already
+ * written: before 2026-12-03 `RELEASE CEREMONY done <branch>`, then the subject with the branch,
+ * and flow 0.16.0's short form (20b3685) when the branch made it too long.
+ */
+const legacyDoneSubjects = (branch: string): string[] => [
+  `docs(devnotes): RELEASE CEREMONY done ${branch}`,
+  `docs(devnotes): mark the ${branch} release ceremony done`,
+  "docs(devnotes): mark the release ceremony done",
+];
+
+/** Is `rev` the done commit for `branch`: its trailer, or a subject an older flow wrote? */
+export function isDoneCommit(root: string, branch: string, rev = "HEAD"): boolean {
+  if (flowMarks(root, rev).includes(ownMark("done", branch))) return true;
+  return legacyDoneSubjects(branch).includes(git(root, ["log", "-1", "--format=%s", rev]));
+}
 
 export interface DoneCommit {
   readonly sha: string;
@@ -31,9 +45,10 @@ export interface DoneCommit {
 
 /**
  * Write the `RELEASE CEREMONY done` line into the PR: append it to today's log on the branch,
- * commit it alone and push (never forced). It names the PR, not the merge commit: that is not
- * known yet, and the PR links it. A HEAD that already is this commit (a run stopped between the
- * push and the merge) is pushed again, not written twice.
+ * commit that line alone (`commitOwnLine`, trailer `Vibes-Flow: done <branch>`) and push (never
+ * forced). It names the PR, not the merge commit: that is not known yet, and the PR links it. A
+ * HEAD that already is this commit (a run stopped between the push and the merge) is pushed
+ * again, not written twice.
  */
 export function commitDoneLine(
   root: string,
@@ -41,22 +56,18 @@ export function commitDoneLine(
   pr: number,
   now: Date = new Date(),
 ): DoneCommit {
-  const message = doneCommitMessage(branch);
   let logFile: string;
-  const head = git(root, ["log", "-1", "--format=%s"]);
-  const ours = [
-    message,
-    legacyDoneCommitMessage(branch),
-    `docs(devnotes): mark the ${branch} release ceremony done`,
-  ];
-  if (ours.includes(head))
+  if (isDoneCommit(root, branch))
     logFile = join(root, git(root, ["show", "--name-only", "--format=", "HEAD"]).split("\n")[0]!);
-  else {
-    logFile = appendLine(root, ceremonyDoneLine(branch, `PR #${pr}`), now);
-    const rel = relative(root, logFile);
-    git(root, ["add", "--", rel]);
-    git(root, ["commit", "-q", "-m", message, "--", rel]);
-  }
+  else
+    logFile = commitOwnLine(
+      root,
+      ceremonyDoneLine(branch, `PR #${pr}`),
+      doneCommitMessage(branch),
+      "done",
+      branch,
+      now,
+    ).logFile;
   git(root, ["push", "-q", "origin", branch]);
   return { sha: git(root, ["rev-parse", "HEAD"]), logFile };
 }
@@ -67,10 +78,13 @@ export function revertDoneLine(root: string, branch: string, done: DoneCommit): 
   git(root, [
     "commit",
     "-q",
-    "-m",
-    fit(
-      `docs(devnotes): revert the ${branch} release ceremony done line`,
-      "docs(devnotes): revert the release ceremony done line",
+    ...ownMessageArgs(
+      fit(
+        `docs(devnotes): revert the ${branch} release ceremony done line`,
+        "docs(devnotes): revert the release ceremony done line",
+      ),
+      "revert-done",
+      branch,
     ),
   ]);
   git(root, ["push", "-q", "origin", branch]);

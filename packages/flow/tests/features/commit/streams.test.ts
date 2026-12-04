@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import "../../git-env.ts";
 import type { CommitPlan } from "../../../src/features/commit/plan.ts";
 import { groupPaths } from "../../../src/features/commit/groups.ts";
-import { planStreams } from "../../../src/features/commit/plan-output.ts";
+import { planStreams, stdoutToStderr } from "../../../src/features/commit/plan-output.ts";
 
 describe("plan output streams", () => {
   const plan: CommitPlan = {
@@ -22,6 +22,31 @@ describe("plan output streams", () => {
 
   it("has nothing on stderr when nothing warns", () => {
     expect(planStreams({ ...plan, slow: undefined }).stderr).toEqual([]);
+  });
+
+  it("sends what runs in-process while the plan is made to stderr, and gives stdout back", () => {
+    const err: string[] = [];
+    const out: string[] = [];
+    vi.spyOn(process.stderr, "write").mockImplementation(
+      (chunk: string | Uint8Array) => err.push(String(chunk)) > 0,
+    );
+    vi.spyOn(process.stdout, "write").mockImplementation(
+      (chunk: string | Uint8Array) => out.push(String(chunk)) > 0,
+    );
+    try {
+      // Node's console.log writes through process.stdout.write (vitest swaps console out here).
+      const made = stdoutToStderr(() => {
+        process.stdout.write("a library's chatter\n");
+        process.stdout.write("a raw write\n");
+        return plan;
+      });
+      expect(made).toBe(plan);
+      process.stdout.write("the plan\n");
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(err.join("")).toBe("a library's chatter\na raw write\n");
+    expect(out).toEqual(["the plan\n"]);
   });
 });
 

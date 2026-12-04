@@ -3,28 +3,63 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
 import {
   doneCommitMessage,
+  isDoneCommit,
   mergeRetrying,
   waitSettled,
 } from "../../../src/features/finish/done-commit.ts";
 import { landPr } from "../../../src/features/land/land-pr.ts";
 import { readLandRecord, writeLandRecord } from "../../../src/features/land/record.ts";
-import { commit, sh, stubGh } from "../../fixtures.ts";
+import { commit, sh, stubGh, tempRepo, write } from "../../fixtures.ts";
 import { fast, green, logFile, now, passing } from "../ceremony/work.ts";
 import { githubWork, landing, merges, ok, watch } from "../land/github-work.ts";
 
 // The done line goes into the PR right before the merge (src/features/finish/done-commit.ts),
 // here through `land` and the GitHub-mode ceremony; `finish` has its own in finish.test.ts.
 
-beforeAll(() => githubWork.warm());
+beforeAll(() => {
+  githubWork.warm();
+  tempRepo.warm();
+});
 
 describe("the done commit's subject", () => {
-  it("names the branch when it fits the 72-character header, and leaves it out when not", () => {
-    expect(doneCommitMessage("feat/x")).toBe(
-      "docs(devnotes): mark the feat/x release ceremony done",
+  it("names the branch when it fits the 100-character header, and leaves it out when not", () => {
+    expect(doneCommitMessage("feat/market-store-backfill")).toBe(
+      "docs(devnotes): mark the feat/market-store-backfill release ceremony done",
     );
-    const long = doneCommitMessage("feat/market-store-backfill");
+    const long = doneCommitMessage("feat/a-branch-name-long-enough-to-push-the-subject-past-it");
     expect(long).toBe("docs(devnotes): mark the release ceremony done");
-    expect(long.length).toBeLessThanOrEqual(72);
+    expect(long.length).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("recognising the done commit", () => {
+  const marked = (root: string, subject: string, trailer?: string) => {
+    write(root, "x.txt", subject);
+    sh(root, "add", "x.txt");
+    sh(root, "commit", "-q", "-m", subject, ...(trailer ? ["-m", trailer] : []));
+  };
+
+  it("finds it by its Vibes-Flow trailer, whatever the subject", () => {
+    const { root } = tempRepo();
+    marked(root, "docs(devnotes): anything readable at all", "Vibes-Flow: done feat/x");
+    expect(isDoneCommit(root, "feat/x")).toBe(true);
+    expect(isDoneCommit(root, "feat/y")).toBe(false);
+    marked(root, "docs(devnotes): announce", "Vibes-Flow: announce feat/x");
+    expect(isDoneCommit(root, "feat/x")).toBe(false);
+  });
+
+  it("still knows the subjects older flows wrote, with no trailer", () => {
+    const { root } = tempRepo();
+    for (const subject of [
+      "docs(devnotes): RELEASE CEREMONY done feat/x",
+      "docs(devnotes): mark the feat/x release ceremony done",
+      "docs(devnotes): mark the release ceremony done",
+    ]) {
+      marked(root, subject);
+      expect(isDoneCommit(root, "feat/x")).toBe(true);
+    }
+    marked(root, "docs(devnotes): log the day");
+    expect(isDoneCommit(root, "feat/x")).toBe(false);
   });
 });
 
@@ -42,6 +77,9 @@ describe("the done line in the PR", () => {
       "docs(devnotes): mark the feat/x release ceremony done",
     ]);
     expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "feat/x"));
+    expect(sh(root, "log", "--format=%(trailers:key=Vibes-Flow,valueonly)", `${head}..HEAD`)).toBe(
+      "revert-done feat/x\n\ndone feat/x",
+    );
     expect(readFileSync(logFile(root), "utf8")).not.toContain("RELEASE CEREMONY done");
     expect(readLandRecord(root)?.done).toEqual(["ci"]);
     const r = landPr(root, { env: landing(bare).env, now, wait: fast, watch });

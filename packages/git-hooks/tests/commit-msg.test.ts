@@ -21,15 +21,15 @@ describe("commitMsg (the built-in check)", () => {
       expect({ text, ...commitMsg(text) }).toEqual({ text, lines: [], exitCode: 0 });
   });
 
-  it("refuses a header that is not conventional, an unknown type, or one over 72 characters", () => {
+  it("refuses a header that is not conventional, an unknown type, or one over 100 characters", () => {
     expect(commitMsg("Fixed stuff\n").lines[0]).toContain("not a conventional header");
     expect(commitMsg("wip\n").exitCode).toBe(1);
     expect(commitMsg("feat:no-space\n").lines[0]).toContain("one space after the colon");
     expect(commitMsg("FEAT: shout\n").lines[0]).toContain("the type is lowercase");
     expect(commitMsg("feature(x): add\n").lines[0]).toContain('unknown type "feature"');
-    const long = `feat(a): ${"x".repeat(70)}`;
+    const long = `feat(a): ${"x".repeat(98)}`;
     expect(commitMsg(`${long}\n`)).toEqual({
-      lines: [`refused: "${long}" is 79 characters; a conventional header is at most 72`],
+      lines: [`refused: "${long}" is 107 characters; a conventional header is at most 100`],
       exitCode: 1,
     });
     expect(commitMsg("\n# only comments\n").lines[0]).toContain("empty");

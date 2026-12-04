@@ -8,8 +8,8 @@ import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
 import type { WatchOptions } from "../land/github.ts";
 import { landPr, type LandResult } from "../land/land-pr.ts";
 import { githubMode } from "../land/mode.ts";
-import { relative } from "node:path";
-import { appendLine, ceremonyLine, clockOf, readEvents } from "./log.ts";
+import { ceremonyLine, clockOf, readEvents } from "./log.ts";
+import { commitOwnLine } from "./own-commit.ts";
 import { withLock } from "./lock.ts";
 import { hotLinks, pinAll, relinkAll } from "./pin.ts";
 import type { CeremonyMode } from "./progress.ts";
@@ -114,16 +114,14 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
     const holds = openState(readEvents(root)).holds;
     if (holds.length > 0) throw new RefusalError(["hold"], holds.map((h) => h.text).join("; "));
     if (!ceremonyOpen(openState(readEvents(root)), branch)) {
-      const rel = relative(root, appendLine(root, ceremonyLine(branch, clockOf(now), 15), now));
-      git(root, ["add", "--", rel]);
-      git(root, [
-        "commit",
-        "-q",
-        "-m",
+      commitOwnLine(
+        root,
+        ceremonyLine(branch, clockOf(now), 15),
         `docs(devnotes): announce the ${branch} release ceremony`,
-        "--",
-        rel,
-      ]);
+        "announce",
+        branch,
+        now,
+      );
       say(`announce: RELEASE CEREMONY ${branch} written and committed`);
     } else say("announce: a RELEASE CEREMONY line is already open");
     save({}, "announce");
@@ -225,12 +223,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
     if (record.next) {
       const opened = openBranch(root, record.next.name, record.next.what, now);
       next = opened.branch;
-      // The done line came in with the PR; the new BRANCH OPEN is the first commit.
-      if (opened.logFile) {
-        const rel = relative(root, opened.logFile);
-        git(root, ["add", "--", rel]);
-        git(root, ["commit", "-q", "-m", `docs(devnotes): open ${next}`, "--", rel]);
-      }
+      // The done line came in with the PR; openBranch commits the new BRANCH OPEN first.
       if (record.pinned.length)
         for (const line of relinkAll(root, record.pinned, shell)) say(`relink: ${line}`);
       git(root, ["push", "-q", "origin", "HEAD", "--follow-tags"]);

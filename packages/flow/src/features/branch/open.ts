@@ -1,7 +1,8 @@
 import { RefusalError, usage } from "../../errors.ts";
 import { currentBranch, git, headInOriginMain, inLinkedWorktree, tryGit } from "../../git.ts";
 import { respectLock } from "../ceremony/lock.ts";
-import { appendLine, branchOpenLine, clockOf } from "../ceremony/log.ts";
+import { branchOpenLine, clockOf } from "../ceremony/log.ts";
+import { commitOwnLine } from "../ceremony/own-commit.ts";
 import { branchNameProblem } from "./name.ts";
 
 export interface BranchResult {
@@ -11,6 +12,8 @@ export interface BranchResult {
   readonly carried: number;
   /** The day log the BRANCH OPEN line went into (opened only). */
   readonly logFile?: string;
+  /** The commit holding that line alone, pushed with the branch (opened only). */
+  readonly commit?: string;
 }
 
 /** Tracked files with changes; untracked files are not counted (they never block a switch). */
@@ -21,7 +24,9 @@ function modifiedTracked(root: string): number {
 
 /**
  * Open or join (work-loop, GitHub mode). On a feature branch: join it and change nothing, never
- * switching. On `main`: fetch, cut the branch from `origin/main`, push `-u`, write BRANCH OPEN.
+ * switching. On `main`: fetch, cut the branch from `origin/main`, commit the BRANCH OPEN line alone
+ * (`commitOwnLine`: `docs(devnotes): open <branch>`, trailer `Vibes-Flow: open <branch>`; other
+ * sessions' uncommitted lines in the day file stay theirs), then push `-u`.
  * Refused while another process's ceremony holds the tree (`ceremony/lock.ts`).
  */
 export function openBranch(
@@ -48,7 +53,14 @@ export function openBranch(
   git(root, ["fetch", "-q", "origin"]);
   const carried = modifiedTracked(root);
   git(root, ["switch", "-q", "-c", name, "--no-track", "origin/main"]);
+  const own = commitOwnLine(
+    root,
+    branchOpenLine(name, what.trim(), clockOf(now)),
+    `docs(devnotes): open ${name}`,
+    "open",
+    name,
+    now,
+  );
   git(root, ["push", "-q", "-u", "origin", name]);
-  const logFile = appendLine(root, branchOpenLine(name, what.trim(), clockOf(now)), now);
-  return { action: "opened", branch: name, carried, logFile };
+  return { action: "opened", branch: name, carried, logFile: own.logFile, commit: own.sha };
 }

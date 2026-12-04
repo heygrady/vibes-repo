@@ -65,9 +65,9 @@ describe("messageProblems (the strict check: commit-msg hook and vibes-flow comm
 
   it("refuses an unknown type, a long header, a body without a blank line, an empty message", () => {
     expect(messageProblems("feature(x): add")[0]).toContain('unknown type "feature"');
-    const long = `feat(a): ${"x".repeat(70)}`;
+    const long = `feat(a): ${"x".repeat(98)}`;
     expect(messageProblems(long)).toEqual([
-      `"${long}" is 79 characters; a conventional header is at most 72`,
+      `"${long}" is 107 characters; a conventional header is at most 100`,
     ]);
     expect(messageProblems("feat: a\nbody")).toEqual([
       'a blank line goes between the header and the body ("feat: a")',

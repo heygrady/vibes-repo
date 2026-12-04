@@ -3,7 +3,7 @@ import { define } from "gunshi";
 import { usage } from "../errors.ts";
 import { RefusalError } from "../errors.ts";
 import { messageProblems, withMessages } from "../features/commit/messages.ts";
-import { planStreams } from "../features/commit/plan-output.ts";
+import { planStreams, stdoutToStderr } from "../features/commit/plan-output.ts";
 import { applyPlan, type CommitPlan, makePlan } from "../features/commit/plan.ts";
 import { scopeFrom } from "../features/commit/scope.ts";
 import { run } from "./run.ts";
@@ -76,7 +76,8 @@ export default define({
             throw usage(`cannot read the paths: ${(error as Error).message}`);
           }
         }
-        const { stdout, stderr } = planStreams(makePlan(root, { wait: values.wait, say, paths }));
+        const plan = stdoutToStderr(() => makePlan(root, { wait: values.wait, say, paths }));
+        const { stdout, stderr } = planStreams(plan);
         for (const line of stderr) console.error(line);
         return console.log(stdout);
       }
