@@ -1,5 +1,15 @@
 # @heygrady/git-hooks
 
+## 0.9.0 (2026-12-04)
+
+### Features
+
+- feat(git-hooks): refuse a commit scope the repo does not have (982fa63)
+
+### Notes
+
+- Dependency bumps: publish 0.11.0
+
 ## 0.8.0 (2026-12-04)
 
 ### Breaking changes
