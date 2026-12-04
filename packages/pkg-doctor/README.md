@@ -100,7 +100,7 @@ build backend and the root's `requires-python`.
 
 `new` generates its skeleton in code rather than copying template folders: copying a real
 workspace would mean renaming identifiers inside arbitrary code, and a skeleton named like its
-siblings is all a new package needs. Whole new repos start from text-geometry instead
+siblings is all a new package needs. Whole new repos start from vibes-repo-example instead
 (repo-doctor's `new-repo`; the `repo-create` skill), whose example
 workspaces show a filled-in package of each kind.
 
