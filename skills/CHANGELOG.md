@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.12.3 (2026-12-04)
+
+### Fixes
+
+- fix(agent-workers): relays commit on request, report turn changes (64f3711)
+
 ## 0.12.2 (2026-12-04)
 
 ### Fixes
