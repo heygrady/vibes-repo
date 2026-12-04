@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.15.4 (2026-12-04)
+
+### Docs
+
+- docs(skills): datasets keep their source's shape (214b9b9)
+
 ## 0.15.3 (2026-12-04)
 
 ### Docs
