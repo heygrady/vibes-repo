@@ -57,7 +57,7 @@ export default defineConfig({
 - **Data JSON** is anything a program writes (`JSON.stringify(x, null, 2)`, `json.dump(indent=2)`,
   `code-rules.baseline.json`): oxfmt collapses short arrays, so each regeneration would churn (e.g.
   +17k/-56k lines in tecmo). Hand-written config JSON beside it (`code-rules.json`,
-  `.changeset/config.json`) is left as written too; that costs nothing.
+  `vibes-hooks.json`) is left as written too; that costs nothing.
 - **Captured bytes** (`**/fixtures/**` of scraped HTML or recorded JSON) and folders that are not
   code (an experiments tree, an archived `docs/`) are added per repo, with a comment.
 - The scripts stay unscoped (`vp check --fix`, `vp lint`); scoping them to `apps packages tools`
