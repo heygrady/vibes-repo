@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.15.0 (2026-12-04)
+
+### Features
+
+- feat(repo-doctor): flag the old changesets layout (3bcf46f)
+
 ## 0.14.0 (2026-12-04)
 
 ### Features
