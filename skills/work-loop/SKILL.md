@@ -103,7 +103,12 @@ Everyone works on the **hot branch**: the feature-branch hot branch (`<type>/<sl
 `git add` and `git commit` only—never switch, stash or reset. When a task starts in a shared tree,
 run `yarn vibes-flow status` first: a `lock:` line is another session's release ceremony, so make
 no edits until it ends (the lock stops commits, not edits; an edit during a ceremony is swept into
-it or lost). Read
+it or lost). **Others' dirty files are normal:** `status` names the ticket or declaration that
+claims each; leave them to their owner. A whole-tree commit pass may commit them, and that is
+fine, unless the package is declared. To keep yours out while it waits (a pin, a long job):
+`vibes-flow working <package> --for 2h "<ticket>: <why>"`; later commit it with `--paths` and
+end it with `working <package> --done`. Message another session only to point at a declaration.
+Read
 [references/hot-branch.md](references/hot-branch.md) when coordinating on the shared branch,
 expecting files to move under you, or scheduling a repo or heavy-local job; read
 [references/worktree.md](references/worktree.md) when a change cannot land in small green passes;
