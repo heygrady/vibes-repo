@@ -109,9 +109,11 @@ these in one pass; each has its home in the skills:
   traps; `yarn pkg-doctor fix --rule age-gate` writes the gate and exemptions);
 - `docs/storage.md`, since `repo-doctor storage` errors without it (`disk-upkeep` skill).
 
-Versions (opt in): copy `.changeset/config.json` and `.changeset/README.md` from vibes-repo,
-then `yarn vibes-publish changeset` once to write the changesets for the commits so far. From
-then on post-commit keeps them (toolchain skill, Git hooks and versions; `publish` skill).
+Versions (opt in): set `vibes.json` `publish.strategy` (`tags` or `registry`); no
+`.changeset/config.json` is needed. `.changeset/` holds only a `README.md` (copy vibes-repo's) and
+hand-written overrides. `yarn vibes-publish status` shows what the commits so far would bump;
+nothing is kept between commits (toolchain skill, Git hooks and versions; `publish` skill;
+[ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)).
 
 ## 2. Shape AGENTS.md
 
