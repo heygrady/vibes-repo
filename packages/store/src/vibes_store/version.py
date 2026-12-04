@@ -7,6 +7,7 @@ import hashlib
 import json
 import shutil
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -41,10 +42,12 @@ def write_version(
     inputs: Iterable[m.Input] = (),
     sort: Iterable[str] = (),
     extra: Mapping[str, Any] | None = None,
+    file_extra: Callable[[m.FileEntry], Mapping[str, Any]] | None = None,
     asset: Mapping[str, Any] | None = None,
 ) -> tuple[m.Manifest, str]:
     """Publish one version at `folder`: `fill(partial)` writes the data files, then the manifest
-    is built from them, written, checked and the folder renamed into place. Returns the manifest
+    is built from them (`file_extra` adds a store's per-file keys, such as a partition's source
+    range), written, checked and the folder renamed into place. Returns the manifest
     and the sha256 of its bytes (what a catalog records). Refuses an existing `folder`."""
     if folder.exists():
         raise Published(f"{folder} exists; a new version gets a new folder")
@@ -58,7 +61,10 @@ def write_version(
         version=version,
         schema_version=schema_version,
         code=code,
-        files=m.describe(partial, data_files(partial)),
+        files=tuple(
+            replace(f, extra=dict(file_extra(f))) if file_extra else f
+            for f in m.describe(partial, data_files(partial))
+        ),
         created_at=m.now(),
         inputs=tuple(inputs),
         sort=tuple(sort),

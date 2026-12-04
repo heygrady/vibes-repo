@@ -65,20 +65,36 @@ class Input:
         return {"dataset": self.dataset, "version": self.version, "sha256": self.sha256}
 
 
+FILE_KEYS = ("path", "sha256", "bytes", "rows")
+
+
 @dataclass(frozen=True)
 class FileEntry:
-    """One data file of the version, relative to the manifest's folder."""
+    """One data file of the version, relative to the manifest's folder. `extra` holds what a store
+    says per file (a partition's table or source range), after the shared keys."""
 
     path: str
     sha256: str
     bytes: int
     rows: int | None = None  # None only for files that are not tables
+    extra: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        clash = set(self.extra) & set(FILE_KEYS)
+        if clash:
+            raise ManifestError(f"file extras shadow shared keys: {sorted(clash)}")
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"path": self.path, "sha256": self.sha256, "bytes": self.bytes}
         if self.rows is not None:
             out["rows"] = self.rows
+        out.update(self.extra)
         return out
+
+    @classmethod
+    def from_dict(cls, f: Mapping[str, Any]) -> FileEntry:
+        extra = {k: v for k, v in f.items() if k not in FILE_KEYS}
+        return cls(f["path"], f["sha256"], f["bytes"], f.get("rows"), extra)
 
 
 @dataclass(frozen=True)
@@ -142,10 +158,7 @@ class Manifest:
                 inputs=tuple(
                     Input(i["dataset"], i["version"], i["sha256"]) for i in data["inputs"]
                 ),
-                files=tuple(
-                    FileEntry(f["path"], f["sha256"], f["bytes"], f.get("rows"))
-                    for f in data["files"]
-                ),
+                files=tuple(FileEntry.from_dict(f) for f in data["files"]),
                 sort=tuple(data["sort"]),
                 created_at=data["created_at"],
                 extra={k: v for k, v in data.items() if k not in {*SHARED, "manifest"}},
