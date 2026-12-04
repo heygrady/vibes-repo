@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.16.0 (2026-12-04)
+
+### Features
+
+- feat(repo-doctor): flag a ci.yml off the shared shape (dbdc88b)
+
 ## 0.15.0 (2026-12-04)
 
 ### Features
