@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.13.0 (2026-12-04)
+
+### Features
+
+- feat(publish): raise the commit header limit to 100 (d3ca753)
+
 ## 0.12.1 (2026-12-04)
 
 ### Notes

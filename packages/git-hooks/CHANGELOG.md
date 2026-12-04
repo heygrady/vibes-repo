@@ -1,5 +1,15 @@
 # @heygrady/git-hooks
 
+## 0.10.0 (2026-12-04)
+
+### Features
+
+- feat(git-hooks): take commit headers up to 100 characters (c36f337)
+
+### Notes
+
+- Dependency bumps: publish 0.13.0
+
 ## 0.9.2 (2026-12-04)
 
 ### Notes
