@@ -3,13 +3,13 @@
 Open work, one row per ticket. Tracks in [README.md](README.md).
 
 
-**Waiting on the owner:** a cross-package move in a commit plan lands whole or split ([261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md)).
+**Waiting on the owner:** nothing open.
 
 ## workflow
 
 | Ticket | Summary |
 | --- | --- |
-| [261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md) | Flow commit plan: a cross-package move is split in two (owner picks whole or split); ignore rules hide new folders |
+| [261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md) | Flow commit plan: reproduce a whole-package move (owner: split stays); ignore rules hide new folders |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
 
 ## standards
