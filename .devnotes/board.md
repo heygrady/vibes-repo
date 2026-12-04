@@ -20,6 +20,7 @@ track's Now or a ticket, then run it again). It is not committed.
   commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
   ([261106-workflow-diagnostics-triage](tickets/closed/261106-workflow-diagnostics-triage.md)).
 - stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
+- Git practices review and four-phase plan filed; owner decisions pending (items 5, 7, 10) ([261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
 
 **standards**
 
@@ -83,6 +84,7 @@ track's Now or a ticket, then run it again). It is not committed.
 **Waiting on the owner:**
 
 - [261108-standards-vibes-scheduler](tickets/open/261108-standards-vibes-scheduler.md): the seven decisions in the README (prefer-5090 threshold; where the block store is built; shared host asset root; second copy of the record; the Marker background queue's home; scheduler home; local budget numbers).
+- [261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md): plan items 5 (drop per-commit changeset commits), 7 (required CI
 
 ## workflow
 
@@ -90,6 +92,7 @@ track's Now or a ticket, then run it again). It is not committed.
 | --- | --- |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
 | [261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md) | Flow commit plan: a cross-package move is split in two; ignore rules hide new folders |
+| [261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md) | Git practices: local-first release branches, GitHub release automation, conventional commits, automated changesets |
 
 ## standards
 
@@ -112,7 +115,7 @@ track's Now or a ticket, then run it again). It is not committed.
 | [261111-standards-machine-disk-burndown](tickets/open/261111-standards-machine-disk-burndown.md) | Machine disk burndown (2026-11-11): Chrome clones, $TMPDIR leaks, snapshots |
 | [261111-standards-test-tmpdir-leaks](tickets/open/261111-standards-test-tmpdir-leaks.md) | vibes-repo tool tests leak mkdtemp folders into $TMPDIR (19 GB, 319k entries) |
 | [261203-repo-doctor-link-pin-every-declarer](tickets/open/261203-repo-doctor-link-pin-every-declarer.md) | repo-doctor link and pin rewrite only some declaring workspaces; pin --latest misses new tags |
-| [261203-standards-store-policy](tickets/open/261203-standards-store-policy.md) | vibes-store: one policy for how every repo stores, reads and moves data (DuckDB, Arrow, Parquet) |
+| [261203-standards-store-policy](tickets/open/261203-standards-store-policy.md) | vibes-store: one policy for managing data, a tool per job (Parquet, DuckDB, Arrow, SQLite, Neon) |
 
 ## adoption
 

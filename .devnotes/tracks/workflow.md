@@ -23,6 +23,7 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
   commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
   ([261106-workflow-diagnostics-triage](../tickets/closed/261106-workflow-diagnostics-triage.md)).
 - stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
+- Git practices review and four-phase plan filed; owner decisions pending (items 5, 7, 10) ([261204-workflow-git-practices](../tickets/open/261204-workflow-git-practices.md), [project 08](../projects/08-git-practices/README.md)).
 
 ## Proven, not yet integrated
 
