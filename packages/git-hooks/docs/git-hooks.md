@@ -56,11 +56,16 @@ local-only): `main` changes only by merge, so `["main"]` is protected unless `vi
 sets `protectedBranches` (the override; an explicit `[]` opts out and a push to `main` says so once). It reads git's stdin lines (`<local ref> <local sha> <remote ref> <remote sha>`)
 and exits 1 for any push whose remote ref is `refs/heads/<protected>`, deleting included, with a
 message that says to push the feature branch and open or merge the PR with `gh`. Tags and other
-branches pass. `VIBES_HOOKS=off` skips it like the other hooks. A guard
+branches pass. So does the bootstrap: a push that creates a protected branch on a remote that
+has none (remote sha all zeros, as `gh repo create --push` or the first `git push -u origin main`
+sends), since there is nothing yet to protect and no base for a PR; it says so and names
+`repo-doctor gh protect`. `VIBES_HOOKS=off` skips it like the other hooks. A guard
 on the real failure only: no heuristics. Tests (`tests/pre-push.test.ts`), design goals:
 
 - refuses a protected push: an agent cannot push straight to `main`, and is told the PR route.
 - refuses deleting it: removing the protected branch is the same breach.
+- lets the first push create it: a new remote's `main` has no PR route (owner, 2026-12-03: "a
+  bootstrapping issue"); only a remote sha of all zeros counts, so every later push is refused.
 - passes other branches and tags: the feature-branch push and `vX` tags stay free.
 - protects `main` with no config; an explicit `[]` opts out and says so once.
 - as a program: git's stdin and `vibes-hooks.json` (or its absence) reach the command through the installed hook.
