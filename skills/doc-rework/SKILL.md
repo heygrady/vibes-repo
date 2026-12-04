@@ -24,7 +24,7 @@ is spent on decisions.
 | ------- | ---------------- | ------------------------------------------------------------------------ |
 | Writer  | `hydrogen`       | The survey, the outline, the rewrite, the second pass on findings        |
 | Auditor | `terra`          | The ledger, the diagnosis, the audits, the reader tests                  |
-| Manager | Mid tier        | Briefs, approving the outline and drop rules, deciding disputed drops, reporting |
+| Manager | Mid-low agent  | Briefs, approving the outline and drop rules, deciding disputed drops, reporting |
 | Lead    | the main session | Chooses files, settles contradictions, reads, installs, formats, commits |
 
 `sol` cannot manage: a sandboxed Codex worker cannot launch workers. Oversight follows [delegate](../delegate/SKILL.md): every worker and the
