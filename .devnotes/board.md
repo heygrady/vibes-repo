@@ -3,19 +3,21 @@
 Open work, one row per ticket. Tracks in [README.md](README.md).
 
 
-**Waiting on the owner:** nothing open. The stock-vibes merge is the owner's own (its branch stays as it is).
+**Waiting on the owner:** a cross-package move in a commit plan lands whole or split ([261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md)).
 
 ## workflow
 
 | Ticket | Summary |
 | --- | --- |
-| [261113-flow-ceremony-in-a-worktree](tickets/open/261113-flow-ceremony-in-a-worktree.md) | Flow: `ceremony` from a worktree versions on the branch and dies on an existing tag; no way to land a second branch's PR |
+| [261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md) | Flow commit plan: a cross-package move is split in two (owner picks whole or split); ignore rules hide new folders |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
 
 ## standards
 
 | Ticket | Summary |
 | --- | --- |
+| [261203-repo-doctor-link-pin-every-declarer](tickets/open/261203-repo-doctor-link-pin-every-declarer.md) | repo-doctor `link`/`pin` rewrite only some declaring workspaces (uv lock fails); `pin --latest` misses new tags |
+| [261203-scheduler-self-resume-and-ghost-jobs](tickets/open/261203-scheduler-self-resume-and-ghost-jobs.md) | Scheduler: `--resume` for self-checkpointing jobs; flag ghost RUNNING jobs after a host reboot |
 | [261111-standards-machine-disk-burndown](tickets/open/261111-standards-machine-disk-burndown.md) | Machine disk burndown: Chrome clones 88.8 GB and $TMPDIR leaks 19 GB (owner runs the deletes), snapshots, owner decisions |
 | [261111-standards-test-tmpdir-leaks](tickets/open/261111-standards-test-tmpdir-leaks.md) | vibes-repo tool tests leak mkdtemp folders into $TMPDIR (flow, publish, repo-doctor fixtures and more) |
 | [261111-standards-chrome-code-sign-clones-leak](tickets/open/261111-standards-chrome-code-sign-clones-leak.md) | Agent-launched Google Chrome leaks code_sign_clone folders (chrome-devtools MCP, tecmo web-fetch) |

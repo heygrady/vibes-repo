@@ -3,7 +3,7 @@
 The first place to look when the `du` sum is far under `df` (2026-11-11: 342 GiB measured of
 422 GiB used; 108 GB was here). The per-user folder is `/private/var/folders/<xx>/<hash>/`, with
 `T` (`$TMPDIR`), `X` (code-sign clones and similar) and `C` (caches). Latest survey:
-vibes-repo `.devnotes/reports/261111-machine-disk-survey.md`.
+vibes-repo `.devnotes/notes/261111-machine-disk-survey.md`.
 
 ## Measure huge folders
 

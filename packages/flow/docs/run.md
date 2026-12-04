@@ -203,7 +203,10 @@ warning, never red. The test gate asks the runners themselves: pytest through `P
 `VIBES_TEST_REPORT`, a temp path the root `vite.config.ts` hands to a `json` reporter beside the
 default one (vibes-repo's does; a repo whose config does not gets Python durations only). Groups are the workspace folders, then
 skills, kept changesets, `.devnotes` and the root (`repo`), each with a `scope`, a starting
-`type`, a header `stub` (`<type>(<scope>): `) and its `paths` (a rename lists both sides). The
+`type`, a header `stub` (`<type>(<scope>): `) and its `paths` (a rename lists both sides). A
+lockfile goes with the one workspace whose manifest changed beside it (else `repo`). A group whose
+paths are all deletions carries `deletesOnly: true` and starts as `refactor`; `--apply` refuses a
+`feat` or "add" header on it. The
 commit agent writes the messages on the command line, never in the file:
 `commit --apply <plan.json> --message <group>=<message>` (repeatable; `<group>` is the id, or the
 scope when only one group has it; an unknown one is a usage error naming the groups) and

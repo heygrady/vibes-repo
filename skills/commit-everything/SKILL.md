@@ -85,7 +85,8 @@ or cut it short.
    usually commits them itself. Lockfiles go with the change that caused them. A file that mixes
    two concerns goes whole into the commit for the bigger one. Small, well-organized files keep
    this rare.
-5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters.
+5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters. A group
+   the plan marks `deletesOnly` removes files: say what went (`refactor(x): remove ...`), never "add".
    Lowercase means the summary's first letter, even for a name: `log the dependabot secret`,
    not `Dependabot secret set` (commitlint's `subject-case` refuses it). Wrap a body at 72. Types:
    `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the

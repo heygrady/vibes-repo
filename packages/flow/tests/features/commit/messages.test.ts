@@ -25,6 +25,24 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("a deletion is not an add", () => {
+  it("refuses feat or add on a group that only deletes files", () => {
+    const group = {
+      id: "packages/a",
+      scope: "a",
+      type: "refactor",
+      stub: "refactor(a): ",
+      paths: ["packages/a/x.ts"],
+      deletesOnly: true,
+    };
+    const plan = (message: string) =>
+      ({ groups: [{ ...group, message }] }) as unknown as Parameters<typeof messageProblems>[0];
+    expect(messageProblems(plan("feat(a): add the x module"))[0]).toMatch(/only deletes files/);
+    expect(messageProblems(plan("chore(a): add nothing"))[0]).toMatch(/only deletes files/);
+    expect(messageProblems(plan("refactor(a): remove the x module"))).toEqual([]);
+  });
+});
+
 describe("messages without editing the plan", () => {
   it("proposes a header stub per group from its type and scope", () => {
     const { root } = twoGroups();
