@@ -1,0 +1,69 @@
+---
+title: "publish: version from git history alone; drop the changesets compatibility layer"
+status: open
+track: workflow
+created: 2026-12-04
+updated: 2026-12-04
+---
+
+Plan item 5 of [08-git-practices](../../projects/08-git-practices/README.md) (and the cache fix
+of item 1), widened. Parent: [261204-workflow-git-practices](261204-workflow-git-practices.md).
+
+Owner, 2026-12-04, on whether to stop using changesets for a custom tool that borrows its
+workflow: "Sure, file those tickets." Decided: vibes-publish is its own release engine that
+borrows the changesets file format, not a changesets integration or fork.
+
+## Why
+
+No repo uses the changesets tool: none of vibes-repo, vibes-model, vibes-package or stock-vibes
+installs `@changesets/cli` or `changesets/action`; every release workflow runs
+`yarn vibes-publish ci`. `planVersions` recomputes each package's bump from git
+(`publish/src/version.ts`), so the kept `.changeset/<folder>.md` files are never read for it.
+What is left is compatibility with a tool nobody runs:
+
+- the post-commit `changesetPass` commits, `chore(<folder>): update changeset` (~30-50% of
+  feature-branch commits in vibes-package and vibes-model, per the plan), which also change the
+  pre-commit `treeKey` and re-run the gate on every group of a `vibes-flow commit --apply`;
+- the `.changeset/python/` folder, there only so `changeset version` would not fail on a name
+  with no `package.json`;
+- `.changeset/config.json` as the opt-in, whose `fixed`, `linked`, `ignore` and pre mode
+  vibes-publish never reads (silently ignored today).
+
+## Plan
+
+1. Remove `changesetPass` from post-commit (`git-hooks/src/hooks.ts`, `publish/src/hook.ts`);
+   `vibes-publish changeset` goes too, or becomes an alias of `status`. This replaces the
+   interim item 1 fix (excluding `.changeset/` from `treeKey`): not needed once nothing commits
+   there per commit. The `--plan` then `--apply` double gate (item 1's other half) stays.
+2. Keep hand-written override files in the changesets format (frontmatter bump plus summary):
+   going to 1.0.0, forcing a bump, release notes. One flat `.changeset/` folder for every
+   language (the `python/` subfolder folds in; read it too for one release, for files in
+   flight). Keep the folder name; its README says vibes-publish owns it, not the changesets CLI.
+3. The opt-in moves to `vibes.json` `publish` (read `.changeset/config.json` as a fallback during
+   migration, then `repo-doctor` drops it). Warn, not ignore, on a leftover config with `fixed`,
+   `linked`, `ignore` or a `pre.json`.
+4. Replace what the kept files showed, the pending bump in the PR diff: the plan
+   (`vibes-publish status`) in the PR body or CI job summary, written by `vibes-flow` or CI.
+   stock-vibes' PR template line "(changeset added?)" changes to match.
+5. One strict Conventional Commits parser shared by publish, flow and the commit-msg hook (plan
+   item 2): with history the only input, a misparsed commit silently loses its bump.
+6. Migration in each repo: delete the kept files and `.changeset/python/`, move the opt-in; the
+   skills (`publish`, `commit-everything`, `work-loop` github-mode) and publish `docs/hook.md`,
+   `docs/version.md`, `docs/policy.md` updated.
+
+## Done when
+
+- [ ] A `feat(x): ...` commit makes one commit: no follow-up changeset commit.
+- [ ] A multi-group `vibes-flow commit --apply` runs the gate at most once (git-hooks test).
+- [ ] `vibes-publish status` and `vibes-publish ci` give the same versions and CHANGELOGs as
+      before for TS and Python packages (test against the old kept-file fixtures).
+- [ ] Hand-written overrides still apply, from the one flat folder.
+- [ ] The opt-in is in `vibes.json`; a leftover changesets config with unsupported fields warns.
+- [ ] The pending plan shows on the PR.
+- [ ] vibes-repo, vibes-model, vibes-package and stock-vibes migrated; skills and docs updated.
+
+## Log
+
+- 2026-12-04: filed from a review of publish and repo-doctor links against the git plan; owner
+  agreed to drop changesets compatibility. Follow-up:
+  [261204-publish-language-adapters](261204-publish-language-adapters.md).
