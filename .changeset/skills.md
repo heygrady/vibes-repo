@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.8, kept by vibes-publish:
 
+- docs(test-doctor): describe agent as mid tier (98f111b)
 - docs(split-file): describe agent as mid tier (0f7e8ad)
 - docs(local-upkeep): use tier names for tagging and doctor (6a513cf)
 - docs(doc-rework): use tier names for the manager role (caedf09)
