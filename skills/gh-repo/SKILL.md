@@ -168,7 +168,6 @@ See repo-doctor `docs/gh.md`.
 
 Owner, 2026-11-08: feature-branch ceremony is the baseline for every repo. `yarn repo-doctor gh
 protect [owner/repo]` is a dry run that says whether the "main by PR only" ruleset exists or
-differs; `--apply` creates it (POST), or updates a same-named one (PUT), never a duplicate. In a
-GitHub-mode repo that versions in-branch it also requires the CI check (Settings by mode), so
-renaming the CI job means running it again. Run it for every new GitHub repo, and once per existing
-one. Details: repo-doctor `docs/gh.md`.
+differs; `--apply` creates it (POST), or updates a same-named one (PUT), never a duplicate. It
+requires no status check (Settings by mode): the version PR CI opens never runs one. Run it for
+every new GitHub repo, and once per existing one. Details: repo-doctor `docs/gh.md`.
