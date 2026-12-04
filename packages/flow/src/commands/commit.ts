@@ -66,7 +66,7 @@ export default define({
       if (values.message?.length || values.trailer)
         plan = withMessages(plan, values.message ?? [], values.trailer);
       if (values.check) {
-        const problems = messageProblems(plan);
+        const problems = messageProblems(plan, root);
         if (problems.length > 0) throw new RefusalError(["plan-invalid"], problems.join("; "));
         return console.log(
           `ready: ${plan.groups.length} groups, every message a conventional header`,

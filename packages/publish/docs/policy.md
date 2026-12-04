@@ -52,7 +52,12 @@ commit` and the commit-msg hook (git-hooks, on by default), because a commit the
 be one the version step counts ([ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)).
 New messages are checked strictly (`messageProblems`): `type(scope)!: subject` with a known
 lowercase type, one space after the colon, a header of at most 72 characters, a blank line
-before the body; git's own `Merge ...`, `Revert "..."` and `fixup!` messages pass the hook.
+before the body, a subject that starts lowercase (an identifier like `AGENTS.md` or `CI` passes); git's own `Merge ...`, `Revert "..."` and `fixup!` messages pass the hook. With
+`scopes` given, each scope of `type(a,b):` must be one the repo allows (`allowedScopes`,
+`src/scopes.ts`: the workspace folders, skills, kept changesets, `repo devnotes docs deps ci
+release templates version` and the repo's `commitMsg.scopes.extra`; `commitScopes` reads
+`vibes-hooks.json`); a message with no scope passes. History is never scope-checked (`parseCommit`
+takes any scope).
 History is read as it was always counted (`parseCommit`: any case, any spacing after the colon),
 so a commit made before the hook was on keeps its bump; `vibes-publish status` names such commits
 on stderr. A message whose header is not conventional at all (a merge commit, "WIP") counts for

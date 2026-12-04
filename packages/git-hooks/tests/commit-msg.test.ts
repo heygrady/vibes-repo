@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { commitMsg } from "../src/commit-msg.ts";
@@ -33,6 +33,58 @@ describe("commitMsg (the built-in check)", () => {
       exitCode: 1,
     });
     expect(commitMsg("\n# only comments\n").lines[0]).toContain("empty");
+  });
+});
+
+describe("commitMsg scopes (the repo's own, like commitlint's scope-enum)", () => {
+  function repoWith(hooks: unknown): string {
+    const root = tempRepo();
+    mkdirSync(join(root, "packages/web"), { recursive: true });
+    writeFileSync(join(root, "packages/web/package.json"), `{"name":"@d/web","version":"0.0.0"}`);
+    writeFileSync(join(root, "vibes-hooks.json"), JSON.stringify(hooks));
+    return root;
+  }
+
+  it("passes workspace folders, the repo-wide scopes, no scope and a list", () => {
+    const root = repoWith({});
+    for (const m of [
+      "feat(web): x",
+      "style(repo): format",
+      "chore(version): web@0.1.0",
+      "docs(devnotes): log",
+      "fix(web,docs): x",
+      "feat: x",
+    ])
+      expect({ m, ...commitMsg(m, root) }).toEqual({ m, lines: [], exitCode: 0 });
+  });
+
+  it("refuses a scope the repo does not have, naming it and the nearest", () => {
+    const out = commitMsg("feat(wbe): x", repoWith({}));
+    expect(out.exitCode).toBe(1);
+    expect(out.lines[0]).toContain('unknown scope "wbe"');
+    expect(out.lines[0]).toContain('did you mean "web"');
+  });
+
+  it("takes extras from commitMsg.scopes.extra and turns off with scopes: false", () => {
+    const extra = repoWith({ commitMsg: { scopes: { extra: ["brand"] } } });
+    expect(commitMsg("feat(brand): x", extra).exitCode).toBe(0);
+    expect(commitMsg("feat(other): x", extra).exitCode).toBe(1);
+    const off = repoWith({ commitMsg: { scopes: false } });
+    expect(commitMsg("feat(other): x", off).exitCode).toBe(0);
+    expect(commitMsg("wip", off).exitCode).toBe(1);
+  });
+
+  it("blocks through git", () => {
+    const root = repoWith({ gates: [] });
+    install(root, `node "${BIN}"`);
+    writeFileSync(join(root, "a.txt"), "a");
+    sh(root, "add", "a.txt");
+    const commit = (m: string) =>
+      spawnSync("git", ["commit", "-q", "-m", m], { cwd: root, encoding: "utf8" });
+    const bad = commit("feat(nope): x");
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain('unknown scope "nope"');
+    expect(commit("feat(web): x").status).toBe(0);
   });
 });
 

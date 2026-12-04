@@ -87,3 +87,30 @@ describe("lenientCommits", () => {
     expect(lenientCommits(commits).map((c) => c.header)).toEqual(["feat:x", "Fix(web): y"]);
   });
 });
+
+describe("messageProblems: the subject starts lowercase (commitlint's subject-case)", () => {
+  it("refuses a sentence-, start- or pascal-case subject, naming the fix", () => {
+    for (const m of ["feat(flow): Capital start", "fix: Add Thing", "docs: Dependabot secret set"])
+      expect({ m, n: messageProblems(m).length }).toEqual({ m, n: 1 });
+    expect(messageProblems("feat(flow): Capital start")[0]).toContain("lowercase");
+  });
+
+  it("passes a lowercase start and an identifier that is capitalised on purpose", () => {
+    for (const m of [
+      "feat(flow): lowercase start",
+      "docs(repo): AGENTS.md says where to start",
+      "docs: README and CHANGELOG",
+      "docs: CI gates run first",
+      "docs(devnotes): RELEASE CEREMONY done feat/x",
+      "docs: SKILL.md lists scopes",
+      "docs: PR body names the ADR",
+      "feat: MarketStore reads the cache",
+      "fix: 3d plots render",
+    ])
+      expect({ m, p: messageProblems(m) }).toEqual({ m, p: [] });
+  });
+
+  it("does not apply to the messages git writes itself", () => {
+    expect(messageProblems('Revert "feat: Capital"')).toEqual([]);
+  });
+});

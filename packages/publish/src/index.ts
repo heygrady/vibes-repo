@@ -23,6 +23,7 @@ export {
   parseCommit,
 } from "./commits.ts";
 export type { CheckOptions, Commit } from "./commits.ts";
+export { allowedScopes, commitScopes, nearestScope, REPO_SCOPES } from "./scopes.ts";
 export { COMMIT_GUARD } from "./git.ts";
 export { commitsSince, lastBump, tagName, versionCommit } from "./history.ts";
 export type { Base } from "./history.ts";

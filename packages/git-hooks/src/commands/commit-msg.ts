@@ -14,7 +14,7 @@ export default define({
     const root = repoRoot();
     const { commitMsg: choice } = loadConfig(root);
     if (choice === false) return;
-    if (typeof choice === "object") {
+    if (typeof choice === "object" && "command" in choice) {
       // The repo's own linter (commitlint), given the message file last.
       const done = spawnSync("sh", ["-c", `${choice.command} "$1"`, "commit-msg", values.file], {
         cwd: root,
@@ -23,7 +23,7 @@ export default define({
       process.exitCode = done.status ?? 1;
       return;
     }
-    const { lines, exitCode } = commitMsg(readFileSync(values.file, "utf8"));
+    const { lines, exitCode } = commitMsg(readFileSync(values.file, "utf8"), root);
     say(lines);
     process.exitCode = exitCode;
   },
