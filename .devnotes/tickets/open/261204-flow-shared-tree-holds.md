@@ -44,16 +44,30 @@ agents apply a trimmed plan by hand.
 
 ## Done when
 
-- [ ] work-loop carries the short policy (step 1) and `vibes-flow status` names the claiming
-      ticket for a dirty path.
-- [ ] `hold` writes the log line and the `status` row; a whole-tree `--plan` omits held paths; a
-      release or expiry clears it (flow tests, temp repo).
-- [ ] `finish` switches the tree with another session's dirty and held files present, carrying
-      them over, and refuses only when git does (test).
-- [ ] A scoped `--plan` runs `yarn fmt` over its paths only (test).
-- [ ] A scoped pass reports gate failures outside its paths apart from those inside them (test).
-- [ ] Docs updated: work-loop, commit-everything, `flow/docs/run.md`.
+Design settled 2026-12-04 on the owner's follow-up: "It might be enough to declare what package
+you're actively working on so that the mystery is more easily solved." The lease is a package
+declaration (`vibes-flow working`), not a path hold.
+
+- [x] work-loop carries the short policy (step 1) and `vibes-flow status` names the claiming
+      ticket for a dirty path, or the declaration for a declared package.
+- [x] `working <package> --for <time> "<why>"` writes the log line and the `status` row; a
+      whole-tree `--plan` omits the declared package (lockfile too); `--done` or expiry clears it
+      (flow tests, temp repo).
+- [x] `finish` (and `land`) switch the tree with another session's dirty and declared files
+      present, carrying them over, and refuse only when git does (`carry-conflict`, after the
+      merge, nothing lost; test).
+- [x] A scoped `--plan` formats its paths only, with the hook's formatters (test).
+- [x] A scoped pass reports gate failures outside its paths apart from those inside them (test).
+- [x] Docs updated: work-loop (SKILL.md and `references/hot-branch.md`), commit-everything,
+      `flow/docs/run.md`.
 
 ## Log
 
 - 2026-12-04: filed from the owner's call above; first in the new order; the worker probe passed.
+- 2026-12-04: built on feat/shared-tree-holds. `vibes-flow working <package>` (a WORKING log
+  line, renewable, `--done`, lapses at its time): status shows it beside the package's files, a
+  whole-tree plan leaves it out, a GitHub-mode ceremony starts over it. The merge gate no longer
+  wants a clean tree; the finish fast-forwards `main` then switches once, carrying files
+  (`carry-conflict` only where git refuses). Scoped plans format their own paths and split red
+  gate files inside/outside the scope. Not built: path holds (the package is the unit), a ticket
+  as the lease (tickets name packages all the time; whole-tree passes must keep committing them).
