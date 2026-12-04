@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.11 (2026-12-04)
+
+### Docs
+
+- docs(delegate): host rig, family-effort names, central skip list (fbe130b)
+
 ## 0.11.10 (2026-12-04)
 
 ### Docs
