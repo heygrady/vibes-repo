@@ -40,6 +40,24 @@ defined once in that repo.
 
 "Slice" is not a word here: say partition, subset, split or sample.
 
+
+## Shape follows the source
+
+A dataset keeps the shape its source has, and each consumer's shape is a derived dataset, built
+by a transform with pinned inputs. Do not force a source into a consumer's key.
+
+- **Sources stay natural.** A news archive is keyed by document, a filing by accession number, a
+  market feed by symbol and time. Store each that way, raw as received, then normalized in the
+  same key.
+- **Consumer views are derived.** A ticker-by-week view of the news for a backtest is a version
+  whose inputs are the document dataset and the linker that maps documents to tickers. When the
+  linker improves, the view rebuilds; the documents do not change.
+- **Links are their own dataset** when the mapping is many-to-many or still being worked out
+  (mentions, coreference, entity resolution), versioned by the code that made them.
+- **A store may hold datasets of different shapes.** Its registry's domain columns serve the
+  datasets that have them; the rest register by plain (dataset, version).
+- When unsure how a new source should be keyed, start with how it identifies its own records.
+
 ## Schema
 
 - One Arrow schema per dataset, in the owning package's code; the same table in its `docs/`.
