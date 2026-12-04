@@ -71,7 +71,12 @@ The report lists the lines that still name a dropped example or a removed script
 6. **Secrets.** A repo with CI finishes with `yarn repo-doctor gh secrets` (dry run) then `--apply`
    once the repo is on GitHub: the Keychain secrets bin, the standard. Never paste secrets in the
    GitHub UI (`gh-repo` skill).
-6a. **Protect `main`.** On GitHub, `yarn repo-doctor gh protect` (dry run) then `--apply`: the "main by
+6a. **Put it on GitHub** (when it has a remote): `gh repo create <owner>/<name> --private --source .
+   --remote origin --push` (or `git push -u origin main` to a repo made empty). That first push
+   creates `main` there, the one push to it the pre-push guard allows, since a remote with no `main`
+   has no PR route. An HTTP 400 on it is git's 1 MB chunked post: `git config http.postBuffer
+   157286400` and push again.
+   **Protect `main`** straight after. On GitHub, `yarn repo-doctor gh protect` (dry run) then `--apply`: the "main by
    PR only" ruleset, standard for every GitHub repo. The repo works on a feature-branch hot branch
    from the first commit on (`vibes-flow branch`), even if local-only; `main` moves only by merge
    (the pre-push guard refuses a push to it).

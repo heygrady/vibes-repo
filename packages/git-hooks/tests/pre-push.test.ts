@@ -21,6 +21,15 @@ describe("prePush", () => {
     expect(prePush(line("refs/heads/main", "0".repeat(40)), ["main"]).exitCode).toBe(1);
   });
 
+  it("lets the first push create a protected branch the remote does not have yet", () => {
+    const create = `refs/heads/main ${SHA} refs/heads/main ${"0".repeat(40)}\n`;
+    const out = prePush(create, ["main"]);
+    expect(out.exitCode).toBe(0);
+    expect(out.lines[0]).toContain("gh protect");
+    const both = create + line("refs/heads/main");
+    expect(prePush(both, ["main"]).exitCode).toBe(1);
+  });
+
   it("lets other branches and tags through", () => {
     expect(prePush(line("refs/heads/feat/x"), ["main"]).exitCode).toBe(0);
     expect(prePush(line("refs/tags/main"), ["main"]).exitCode).toBe(0);
