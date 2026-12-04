@@ -66,6 +66,64 @@ describe("groupPaths owners", () => {
     ]);
   });
 
+  it("puts a lockfile with the one workspace whose manifest changed beside it", () => {
+    const groups = groupPaths(
+      [
+        { path: "packages/pkg-doctor/pyproject.toml", status: " M" },
+        { path: "uv.lock", status: " M" },
+        { path: "yarn.lock", status: " M" },
+      ],
+      dirs,
+      false,
+    );
+    expect(groups.find((g) => g.id === "packages/pkg-doctor")?.paths).toEqual([
+      "packages/pkg-doctor/pyproject.toml",
+      "uv.lock",
+    ]);
+    // yarn.lock changed with no package.json: it stays at the root.
+    expect(groups.find((g) => g.id === "repo")?.paths).toEqual(["yarn.lock"]);
+  });
+
+  it("keeps a lockfile in repo when several manifests, or the root's, changed", () => {
+    const several = groupPaths(
+      [
+        { path: "packages/pkg-doctor/package.json", status: " M" },
+        { path: "packages/repo-doctor/package.json", status: " M" },
+        { path: "yarn.lock", status: " M" },
+      ],
+      dirs,
+      false,
+    );
+    expect(several.find((g) => g.id === "repo")?.paths).toEqual(["yarn.lock"]);
+    const root = groupPaths(
+      [
+        { path: "package.json", status: " M" },
+        { path: "packages/pkg-doctor/package.json", status: " M" },
+        { path: "yarn.lock", status: " M" },
+      ],
+      dirs,
+      false,
+    );
+    expect(root.find((g) => g.id === "repo")?.paths).toEqual(["package.json", "yarn.lock"]);
+  });
+
+  it("marks a group that only deletes files, and starts it as refactor", () => {
+    const groups = groupPaths(
+      [
+        { path: "packages/pkg-doctor/src/a.ts", status: " D" },
+        { path: "packages/pkg-doctor/src/b.ts", status: "D " },
+        { path: "packages/repo-doctor/src/c.ts", status: " M" },
+      ],
+      dirs,
+      false,
+    );
+    expect(groups.find((g) => g.id === "packages/pkg-doctor")).toMatchObject({
+      deletesOnly: true,
+      type: "refactor",
+    });
+    expect(groups.find((g) => g.id === "packages/repo-doctor")?.deletesOnly).toBeUndefined();
+  });
+
   it("lists a deleted path once, in the folder it was deleted from", () => {
     const groups = groupPaths(
       [{ path: "packages/pkg-doctor/src/finding.ts", status: " D" }],

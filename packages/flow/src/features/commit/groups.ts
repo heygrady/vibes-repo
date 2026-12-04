@@ -16,6 +16,8 @@ export interface Group {
   readonly stub: string;
   /** The agent's commit message; `--apply` refuses a plan where one is missing. */
   readonly message?: string;
+  /** Every path is a deletion (or a rename's old side): the message says remove, never add. */
+  readonly deletesOnly?: boolean;
 }
 
 const LOCKFILES = new Set(["yarn.lock", "uv.lock", "package-lock.json", "pnpm-lock.yaml"]);
@@ -35,6 +37,14 @@ export function scopeOf(path: string, dirs: readonly string[]): { id: string; sc
 }
 
 const isDoc = (p: string) => p.endsWith(".md") || p.startsWith(".devnotes/");
+
+/** The manifest whose change a lockfile records. */
+const MANIFEST_OF: Record<string, string> = {
+  "yarn.lock": "package.json",
+  "package-lock.json": "package.json",
+  "pnpm-lock.yaml": "package.json",
+  "uv.lock": "pyproject.toml",
+};
 
 /** Group changed files by package, `.devnotes/`, kept changesets, skills and the root. */
 export function groupChanges(root: string, changes: readonly Change[]): Group[] {
@@ -56,30 +66,45 @@ export function groupPaths(
 ): Group[] {
   const byId = new Map<
     string,
-    { scope: string; paths: string[]; docsOnly: boolean; changeset: boolean }
+    { scope: string; paths: string[]; docsOnly: boolean; changeset: boolean; deletes: boolean }
   >();
   const claimed = new Set<string>();
-  const add = (path: string, docsOnly: boolean) => {
+  // Lockfiles ride with the change that caused them (commit-everything step 4): the one workspace
+  // whose manifest changed alongside; with none, or several, or the root's own, they stay in `repo`.
+  const lockHome = (path: string): { id: string; scope: string } | undefined => {
+    const manifest = MANIFEST_OF[path];
+    if (!manifest) return undefined;
+    const owners = new Set(
+      changes
+        .filter((c) => basename(c.path) === manifest)
+        .map((c) => (c.path === manifest ? "repo" : scopeOf(c.path, dirs).id)),
+    );
+    if (owners.size !== 1 || owners.has("repo")) return undefined;
+    const id = [...owners][0]!;
+    return id.startsWith("changeset:") || id === "devnotes" ? undefined : scopeOf(`${id}/x`, dirs);
+  };
+  const add = (path: string, docsOnly: boolean, deleted: boolean) => {
     if (claimed.has(path)) return;
     claimed.add(path);
-    const { id, scope } = scopeOf(path, dirs);
+    const { id, scope } = lockHome(path) ?? scopeOf(path, dirs);
     const group = byId.get(id) ?? {
       scope,
       paths: [],
       docsOnly: true,
+      deletes: true,
       changeset: id.startsWith("changeset:"),
     };
     group.paths.push(path);
     group.docsOnly &&= docsOnly;
+    group.deletes &&= deleted;
     byId.set(id, group);
   };
   for (const c of changes) {
     const from =
       c.from && ignoreCase && c.from.toLowerCase() === c.path.toLowerCase() ? undefined : c.from;
-    add(c.path, isDoc(c.path));
-    if (from) add(from, isDoc(from));
+    add(c.path, isDoc(c.path), c.status.includes("D"));
+    if (from) add(from, isDoc(from), true);
   }
-  // Lockfiles ride with the change that caused them; with no better home they stay in `repo`.
   const rank = (id: string) =>
     id === "repo"
       ? 4
@@ -97,9 +122,18 @@ export function groupPaths(
         ? "chore"
         : g.docsOnly
           ? "docs"
-          : LOCKFILES.has(g.paths[0] ?? "")
-            ? "chore"
-            : "feat";
-      return { id, scope: g.scope, type, stub: `${type}(${g.scope}): `, paths: g.paths.toSorted() };
+          : g.deletes
+            ? "refactor"
+            : LOCKFILES.has(g.paths[0] ?? "")
+              ? "chore"
+              : "feat";
+      return {
+        id,
+        scope: g.scope,
+        type,
+        stub: `${type}(${g.scope}): `,
+        paths: g.paths.toSorted(),
+        ...(g.deletes ? { deletesOnly: true } : {}),
+      };
     });
 }

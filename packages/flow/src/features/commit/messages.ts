@@ -12,6 +12,10 @@ export function messageProblems(plan: CommitPlan): string[] {
     const header = g.message.split("\n")[0]!;
     if (!SHAPE.test(header))
       return [`${g.id}: "${header}" is not a conventional header (<type>(<scope>): <what>)`];
+    if (g.deletesOnly && /^feat\b|:\s*add\b/i.test(header))
+      return [
+        `${g.id}: "${header}" says add, but the group only deletes files; say what was removed (refactor or chore: remove ...)`,
+      ];
     return header.length > MAX
       ? [
           `${g.id}: "${header}" is ${header.length} characters; a conventional header is at most ${MAX}`,
