@@ -52,6 +52,9 @@ Detail, evidence and file references: [the plan](reports/261204-git-plan.md).
 One branch and PR per ticket, in this order. The vibes-repo ones run one at a time, because they
 share publish and flow.
 
+0. [261204-flow-ceremony-lock](../../tickets/open/261204-flow-ceremony-lock.md): a lock while a
+   release ceremony runs, respected by `commit`, `branch` and `ceremony` (owner, 2026-12-04: "the
+   missing piece" for hot branches).
 1. [261204-flow-git-doc-drift](../../tickets/open/261204-flow-git-doc-drift.md): plan item 3 and
    the `--plan`/`--apply` double gate (item 1, second half).
 2. [261204-publish-history-only-versioning](../../tickets/open/261204-publish-history-only-versioning.md):
