@@ -40,12 +40,16 @@ codex-cli 0.174.0 and agy 1.5.23.
 | Effort for a subagent | `effort` in the definition or the call (used) | `model_reasoning_effort` (docs) | the model slug's suffix (`-low`, `-medium`) (local: `agy models`) |
 | Continue a finished subagent | `SendMessage` to it (used) | not found in docs | not found in docs |
 | Repo definitions need trust | no | project config applies to trusted projects only (docs) | folder trust may hide workspace agents (docs, a reported bug) |
-| Headless call (a worker turn) | `claude -p` (used) | `codex exec`, `codex app-server` (used) | `agy -p` (used) |
+| Headless call (a worker turn) | `claude -p` (used) | `codex exec`, `codex app-server` (used) | `agy -p='<prompt>' --model <slug>` (used; `-p` takes the next word as the prompt) |
+| Host marker (a tool knows it runs here) | `CLAUDECODE=1` (local) | `CODEX_THREAD_ID` (local) | `ANTIGRAVITY_AGENT` (local) |
 | List the models | the model list in its docs | `codex debug models` (used) | `agy models` (used) |
 | List the agents | `/agents` | `codex agents` opens the session picker (local) | `agy agents`, though workspace agents may be missing; `/agents` in the CLI (docs) |
 
 agy's workspace folder is `.agents/`, the same rig-neutral folder vibes repos already keep
 skills and worker settings in.
+
+A worker started from another rig inherits the outer rig's marker too, so more than one marker
+can be set; a tool that cannot tell which is innermost asks for an explicit choice.
 
 ## When a row changes
 
