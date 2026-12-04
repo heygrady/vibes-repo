@@ -1,5 +1,12 @@
 # @heygrady/publish
 
+## 0.11.0 (2026-12-04)
+
+### Features
+
+- feat(publish): refuse a subject that starts with a capital (50ff3f2)
+- feat(publish): check commit scopes against the repo's own set (36d3d08)
+
 ## 0.10.0 (2026-12-04)
 
 ### Breaking changes
