@@ -51,4 +51,4 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `delegate`          | core     | Handing work to a subagent and overseeing it without doing it twice: the brief, the red/yellow/green report, the probe, trust per kind of task |
 | `doc-rework`        | optional | Reworking a grown Markdown document for comprehension and organization (`docs/documents.md`): diagnose, outline, rewrite, audit, reader tests; hydrogen writes, terra audits |
 | `record-decision`   | optional | ADRs in repos that keep them: decided when written, superseded not edited (linked there) |
-| `repo-create`       | optional | A new repo from the text-geometry template (account-level link, too)         |
+| `repo-create`       | optional | A new repo from the vibes-repo-example template (account-level link, too)         |
