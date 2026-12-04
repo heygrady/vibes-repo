@@ -202,15 +202,16 @@ def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bo
 def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list[str]:
     """Pull the plain files at the top of the job's `outputs_dir` (a train job's `DONE` and
     `job.json`), which the folder and page pullers never visit: each is read over ssh, checked
-    against the sha256 the host computed, and written atomically. Returns the names pulled; a
-    file already held with the same digest is skipped."""
+    against the sha256 the host computed, and written atomically. Returns the names pulled,
+    sorted; a file already held with the same digest is skipped."""
     out = job["outputs_dir"]
     rc, listing = sess.run(
         f"cd {shlex.quote(out)} 2>/dev/null && find . -maxdepth 1 -type f -print0 | "
         "xargs -0 -r sha256sum"
     )
     pulled = []
-    for line in listing.splitlines() if rc == 0 else []:
+    # sorted: `find` lists in directory order, which differs between filesystems
+    for line in sorted(listing.splitlines() if rc == 0 else [], key=lambda x: x.partition("  ")[2]):
         digest, _, rel = line.partition("  ")
         name = Path(rel).name
         dest = local_root / name
