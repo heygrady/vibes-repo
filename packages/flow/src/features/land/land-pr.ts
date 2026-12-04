@@ -4,7 +4,6 @@ import { crossRepoLinks } from "../../links.ts";
 import { withLock } from "../ceremony/lock.ts";
 import { readEvents } from "../ceremony/log.ts";
 import { openState } from "../ceremony/state.ts";
-import { dirtyGroups } from "../finish/dirty.ts";
 import { mergeWithDoneLine } from "../finish/done-commit.ts";
 import { land } from "../finish/land.ts";
 import { toMain } from "../finish/to-main.ts";
@@ -70,14 +69,15 @@ function startRecord(root: string, o: LandOptions): LandRecord | undefined {
 }
 
 /**
- * The merge gate, as `finish` has it: an open hold, a hot link, and (on the branch) a dirty tree or
- * unpushed commits refuse; so does a PR GitHub says conflicts with `main`.
+ * The merge gate, as `finish` has it: an open hold, a hot link, and (on the branch) unpushed
+ * commits refuse; so does a PR GitHub says conflicts with `main`. Uncommitted files do not: they
+ * are not in the merge, and the finish carries them to `main` (`finish/to-main.ts`).
  */
 function gate(root: string, branch: string, pr: PrFacts): void {
   const here = currentBranch(root) === branch;
   const found = blockers({
     branch,
-    dirty: here ? dirtyGroups(root).reduce((n, g) => n + g.paths.length, 0) : 0,
+    dirty: 0,
     unpushed: here ? unpushedCount(root) : 0,
     pr: { ...pr, state: "open-green" },
     reusedBranch: false,

@@ -1,7 +1,7 @@
 import { applyVersions, planVersions, releaseAfterMerge, tagName } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
 import { currentBranch, git, inLinkedWorktree, localTags, tryGit } from "../../git.ts";
-import { dirtyGroups, formatDirty } from "../finish/dirty.ts";
+import { dirtyGroups, formatDirty, undeclared } from "../finish/dirty.ts";
 import { openBranch } from "../branch/open.ts";
 import { finish } from "../finish/finish.ts";
 import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
@@ -108,7 +108,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
 
   // Every refusal that needs no network comes before anything is written or committed, on a
   // resume too (until the merge: after it the tree is main's).
-  if (!merged()) refuseDirty(root);
+  if (!merged()) refuseDirty(root, github);
   if (!github && o.version !== false && !merged() && todo("version")) refuseTakenTags(root);
   if (todo("announce")) {
     const holds = openState(readEvents(root)).holds;
@@ -130,7 +130,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
   }
 
   if (todo("clean")) {
-    refuseDirty(root);
+    refuseDirty(root, github);
     save({}, "clean");
   }
 
@@ -253,13 +253,17 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
   return result;
 }
 
-/** `dirty-tree`, naming each dirty path by group and the open ticket that mentions it. */
-function refuseDirty(root: string): void {
-  const dirty = dirtyGroups(root);
+/**
+ * `dirty-tree`, naming each dirty path by group and its claim. In GitHub mode a declared package
+ * (`vibes-flow working`) is left out: the landing carries it. Outside it the version step's undo
+ * resets the tree, so every dirty file refuses.
+ */
+function refuseDirty(root: string, github: boolean): void {
+  const dirty = github ? undeclared(dirtyGroups(root)) : dirtyGroups(root);
   if (dirty.length > 0)
     throw new RefusalError(
       ["dirty-tree"],
-      `commit with \`vibes-flow commit --plan\`, then rerun:\n${formatDirty(dirty).join("\n")}`,
+      `commit with \`vibes-flow commit --plan\` (a whole-tree pass leaves declared packages out), then rerun:\n${formatDirty(dirty).join("\n")}`,
     );
 }
 

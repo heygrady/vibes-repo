@@ -12,7 +12,14 @@ import { join } from "node:path";
 /** Where the day's log lives, relative to the repo root. */
 export const LOG_DIR = ".devnotes/log";
 
-export type LogEventKind = "branch-open" | "ceremony" | "ceremony-done" | "hold" | "hold-cleared";
+export type LogEventKind =
+  | "branch-open"
+  | "ceremony"
+  | "ceremony-done"
+  | "hold"
+  | "hold-cleared"
+  | "working"
+  | "working-done";
 
 /** One flow line in a day's log. `text` is the branch for branch and ceremony lines, the snag for holds. */
 export interface LogEvent {
@@ -24,8 +31,10 @@ export interface LogEvent {
   readonly text: string;
   /** The `HH:MM` the line carries, when it has one. */
   readonly time?: string;
-  /** BRANCH OPEN only: what the branch is for. */
+  /** BRANCH OPEN only: what the branch is for. WORKING: who and why. */
   readonly what?: string;
+  /** WORKING only: when the declaration lapses, local `YYYY-MM-DDTHH:MM`. */
+  readonly until?: string;
 }
 
 const TIME = /\b([01]\d|2[0-3]):[0-5]\d\b/;
@@ -38,6 +47,7 @@ const BRANCH = String.raw`([^\s,;():]+)`;
  * - `- RELEASE CEREMONY: <branch>, HH:MM, about N min.`
  * - `- RELEASE CEREMONY done: <branch> -> main (...)` or `- RELEASE CEREMONY done, HH:MM: <branch> ...`
  * - `- HOLD: <snag>, HH:MM` and `- HOLD cleared: <snag>`
+ * - `- WORKING: <package> until [YYYY-MM-DD ]HH:MM: <who and why>` and `- WORKING done: <package>`
  *
  * Retroactive notes, pointers and "waiting" lines do not match: they are prose about other
  * lines, not state.
@@ -49,6 +59,11 @@ const PATTERNS: readonly { kind: LogEventKind; re: RegExp }[] = [
     re: new RegExp(String.raw`^-\s+RELEASE CEREMONY done(?:,\s*\d\d:\d\d)?:\s+${BRANCH}(.*)$`),
   },
   { kind: "ceremony", re: new RegExp(String.raw`^-\s+RELEASE CEREMONY:\s+${BRANCH}(.*)$`) },
+  { kind: "working-done", re: /^-\s+WORKING done:\s+(\S+?)\.?\s*$/ },
+  {
+    kind: "working",
+    re: /^-\s+WORKING:\s+(\S+)\s+until\s+(?:(\d{4}-\d\d-\d\d)\s+)?((?:[01]\d|2[0-3]):[0-5]\d):\s*(.*?)\s*$/,
+  },
   { kind: "hold-cleared", re: /^-\s+HOLD cleared:\s+(.+?)\s*$/ },
   { kind: "hold", re: /^-\s+HOLD:\s+(.+?)\s*$/ },
 ];
@@ -60,7 +75,12 @@ export function parseLog(text: string, date: string): LogEvent[] {
     for (const { kind, re } of PATTERNS) {
       const m = re.exec(raw);
       if (!m) continue;
-      if (kind === "hold" || kind === "hold-cleared") {
+      if (kind === "working") {
+        const until = `${m[2] ?? date}T${m[3]!}`;
+        events.push({ kind, date, line: i + 1, text: m[1]!, what: m[4] || undefined, until });
+      } else if (kind === "working-done") {
+        events.push({ kind, date, line: i + 1, text: m[1]! });
+      } else if (kind === "hold" || kind === "hold-cleared") {
         // A hold line ends with its time (`, HH:MM`); the snag is the rest.
         const tail = /^(.*?)(?:,\s*((?:[01]\d|2[0-3]):[0-5]\d))?$/.exec(m[1]!.replace(/\.$/, ""));
         const snag = (tail?.[1] ?? m[1]!).trim();
@@ -155,3 +175,7 @@ export const ceremonyDoneLine = (branch: string, detail = ""): string =>
   `- RELEASE CEREMONY done: ${branch} -> main${detail ? ` (${detail})` : ""}. No feature branch open.`;
 export const holdLine = (snag: string, time: string): string => `- HOLD: ${snag}, ${time}`;
 export const holdClearedLine = (snag: string): string => `- HOLD cleared: ${snag}`;
+/** `until` is local `YYYY-MM-DDTHH:MM`; the date is written only when it is not the line's day. */
+export const workingLine = (pkg: string, until: string, note: string, day: string): string =>
+  `- WORKING: ${pkg} until ${until.startsWith(day) ? until.slice(11) : until.replace("T", " ")}: ${note}`;
+export const workingDoneLine = (pkg: string): string => `- WORKING done: ${pkg}`;

@@ -43,6 +43,11 @@ const commands = {
     name: "unhold",
     description: "Clear an open hold",
   }),
+  working: lazy(async () => (await import("./commands/working.ts")).default, {
+    name: "working",
+    description:
+      'Declare work in a package for a while: <package> --for 2h "<why>" (status shows it; whole-tree commit passes leave it out); --done ends it',
+  }),
   board: lazy(async () => (await import("./commands/board.ts")).default, {
     name: "board",
     description:

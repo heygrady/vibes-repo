@@ -16,6 +16,7 @@ yarn vibes-flow status --json
 - `src/features/ceremony/`: the log lines (parse, write, "what is open"), holds, the steps and their check-box progress.
 - `src/features/finish/`: the PR state machine, the typed refusals and the next step.
 - `branch`, `finish`, `hold`, `unhold`, `log close`: open or join, the scripted merge tail, holds, the late done line.
+- `working <package>`: declare work in a package until a time (`src/features/working/`); whole-tree commit passes leave it out.
 - `board` (`src/features/board/`): the generated board, from the tracks' Now and the tickets.
 - `src/features/branch/`: the name validator and open or join.
 - `land` (`src/features/land/`): GitHub mode's merge and release in code: wait for the PR's CI,

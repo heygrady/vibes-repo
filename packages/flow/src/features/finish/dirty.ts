@@ -4,6 +4,7 @@ import { currentBranch, rawGit } from "../../git.ts";
 import { LOG_DIR, parseLog } from "../ceremony/log.ts";
 import { changedFiles } from "../commit/changes.ts";
 import { groupChanges } from "../commit/groups.ts";
+import { formatWorking, liveWorking, type Working } from "../working/working.ts";
 
 /** Dirty paths of one commit group, and the open tickets that name them. */
 export interface DirtyGroup {
@@ -11,6 +12,8 @@ export interface DirtyGroup {
   readonly paths: readonly string[];
   /** Open tickets (file names without `.md`) that claim a path (see `claims`); at most three. */
   readonly owners: readonly string[];
+  /** A live `vibes-flow working` declaration for this package: its files are someone's on purpose. */
+  readonly working?: Working;
 }
 
 const TICKETS = ".devnotes/tickets/open";
@@ -79,8 +82,11 @@ interface Ticket {
   readonly text: string;
 }
 
-/** The tree's dirty paths by commit group, each with its owners (the carried done line left out). */
-export function dirtyGroups(root: string): DirtyGroup[] {
+/**
+ * The tree's dirty paths by commit group, each with its owners and any live declaration of work in
+ * it (the carried done line left out).
+ */
+export function dirtyGroups(root: string, now = new Date()): DirtyGroup[] {
   if (carriedDoneLine(root)) return [];
   const tickets: Ticket[] = existsSync(join(root, TICKETS))
     ? readdirSync(join(root, TICKETS))
@@ -91,17 +97,33 @@ export function dirtyGroups(root: string): DirtyGroup[] {
           text: readFileSync(join(root, TICKETS, f), "utf8"),
         }))
     : [];
-  return groupChanges(root, changedFiles(root)).map((g) => ({
-    id: g.id,
-    paths: g.paths,
-    owners: [...new Set(g.paths.flatMap((p) => claims(p, tickets)))].slice(0, 3),
-  }));
+  const working = liveWorking(root, now);
+  return groupChanges(root, changedFiles(root)).map((g) => {
+    const w = working.find((x) => x.pkg === g.id);
+    return {
+      id: g.id,
+      paths: g.paths,
+      owners: [...new Set(g.paths.flatMap((p) => claims(p, tickets)))].slice(0, 3),
+      ...(w ? { working: w } : {}),
+    };
+  });
 }
 
-/** One line per group: `<group>: <paths> (named in <tickets>)` or `(unclaimed)`. */
-export function formatDirty(groups: readonly DirtyGroup[]): string[] {
-  return groups.map(
-    (g) =>
-      `${g.id}: ${g.paths.join(", ")} (${g.owners.length ? `named in ${g.owners.join(", ")}` : "unclaimed"})`,
-  );
+/** The groups nobody declared work in: what a ceremony start and the next step count as dirty. */
+export const undeclared = (groups: readonly DirtyGroup[]): DirtyGroup[] =>
+  groups.filter((g) => !g.working);
+
+/**
+ * One line per group: `<group>: <paths> (named in <tickets>)` or `(unclaimed)`, and for a declared
+ * package `(working: <package> until HH:MM (<note>))`, which says whose they are.
+ */
+export function formatDirty(groups: readonly DirtyGroup[], now = new Date()): string[] {
+  return groups.map((g) => {
+    const owner = g.working
+      ? `working: ${formatWorking(g.working, now)}`
+      : g.owners.length
+        ? `named in ${g.owners.join(", ")}`
+        : "unclaimed";
+    return `${g.id}: ${g.paths.join(", ")} (${owner})`;
+  });
 }

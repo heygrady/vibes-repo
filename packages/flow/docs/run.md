@@ -11,14 +11,15 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 
 | Command                                       | Pass | Does                                                                                          |
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
-| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, a done line an older vibes-flow left uncommitted on `main` (`carried:`, expected, not dirt), PR state (`merged at <sha>`, a `failing: <url>` line per red check), links, the tree's lock (`lock:`, live or stale), the open ceremony's or landing's check boxes, next step |
+| `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them (or the `working` declaration for the package), live `working:` declarations, a done line an older vibes-flow left uncommitted on `main` (`carried:`, expected, not dirt), PR state (`merged at <sha>`, a `failing: <url>` line per red check), links, the tree's lock (`lock:`, live or stale), the open ceremony's or landing's check boxes, next step |
 | `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN. Refused (`ceremony`) while another process's ceremony holds the tree |
-| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check and fast tests (the gates in the ci env class, recorded as pre-commit's result for that tree), then changed paths grouped by package as JSON; `--paths` / `--paths-from` plan only the paths named (a scoped commit). `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in. Both refused (`ceremony`) while another process's ceremony holds the tree; `--plan --wait` waits for it, then plans on the branch the tree is on then |
+| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check and fast tests (the gates in the ci env class, recorded as pre-commit's result for that tree), then changed paths grouped by package as JSON; `--paths` / `--paths-from` plan and format only the paths named (a scoped commit), and split a red gate's files inside and outside the scope; a whole-tree plan leaves out the packages declared with `working`. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in. Both refused (`ceremony`) while another process's ceremony holds the tree; `--plan --wait` waits for it, then plans on the branch the tree is on then |
 | `land [--json]`                               | 7 (done) | GitHub mode's merge and release, in code (below). Waits for the PR's CI, merges it, watches the workflows on `main`, merges the version PR CI opened, watches publish, then finishes on an up-to-date `main`. Resumable from any step, from the branch or from `main`; check-box progress; hands back only on red CI, a conflict, a hold, a failed workflow or a timeout. On `main` with nothing open it lands a waiting version PR, or says there is nothing to land |
-| `finish [--json]`                             | 4 (done) | In GitHub mode, `land`. Otherwise the scripted tail of a ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), the `RELEASE CEREMONY done` line committed on the branch and pushed (reverted if the merge fails), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`; `main` is left clean. A PR already merged is only landed locally. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge` (or, in GitHub mode, `ceremony`) |
+| `finish [--json]`                             | 4 (done) | In GitHub mode, `land`. Otherwise the scripted tail of a ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, nothing unpushed), the `RELEASE CEREMONY done` line committed on the branch and pushed (reverted if the merge fails), `gh pr merge <n> --merge`, switch to `main` carrying uncommitted files (`finish/to-main.ts`, below) and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`; `main` is left clean. A PR already merged is only landed locally. The merge and the switch are flow's own (`mergePr`, `toMain`); the clean-up is publish's `deleteMergedBranch`. It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge` (or, in GitHub mode, `ceremony`) |
 | `board [--stdout]`                            | 8 (done) | Writes `.devnotes/board.md` (gitignored in a repo that opts in) from each track's `## Now`, the open and parked tickets' front matter and their `Owner to decide:` log lines. Tracks in the order `.devnotes/README.md` links them, then the rest. Owner and Issue columns appear only when a ticket has them. From stock-vibes' `yarn board` |
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
 | `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge. `unhold` takes the snag text or an unambiguous start of it (case ignored) and writes the full text; none or several matching is `no-hold` with the open holds listed |
+| `working <package> --for <time> "<who: why>"` / `working <package> --done` | 9 (done) | Declare work in a package (a workspace folder or `skills/<name>`) until a time: writes `WORKING:` to today's log; a rerun renews it, `--done` writes `WORKING done:`, and it lapses by itself at its time. While live, `status` names it beside the package's dirty files and does not count them for the next step, a whole-tree `commit --plan` leaves the package out (its lockfile too), and a GitHub-mode ceremony does not refuse to start over them. `repo` and `devnotes` are everyone's and cannot be declared |
 | `ceremony [--next <type>/<slug> "<what>"]` (outside GitHub mode also `[--merge \| --through] [--skip-version]`) | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, opens the PR from the template. In GitHub mode it then lands it (`land`, in the same run) and cuts `--next`. Outside GitHub mode it versions on the branch, waits for CI and stops at the ready-to-merge checkpoint (exit 0); `--merge`, from the session that holds the owner's approval, merges, cleans up, releases, cuts `--next`; `--through` runs both halves in one go. Resumable from the step it stopped at |
 
 Built: all of them. Every step prints what
@@ -41,11 +42,20 @@ message and a fix; `status` already lists the ones a merge would hit.
 4. **Links never land on `main`** (`links`). `ceremony` pins every cross-repo link
    (repo-doctor's `pinMany`) before the merge and links again on the next branch.
 5. **Never switch, stash, reset or force-push.** `branch` on a feature branch joins it.
-6. **A dirty tree or unpushed commits** stop a ceremony (`dirty-tree`, `unpushed`); `on-main`
-   and `no-pr` say where the work should be. `dirty-tree` names each dirty path by commit group and
-   the open tickets that claim it (`unclaimed` when none does), so the right agent commits it. A
-   ticket claims a path by naming it, or a folder above it of two or more segments
-   (`packages/flow`); the most specific claim wins, and a ticket file claims itself.
+6. **A dirty tree stops a ceremony's start, unpushed commits its merge** (`dirty-tree`,
+   `unpushed`); `on-main` and `no-pr` say where the work should be. `dirty-tree` names each dirty
+   path by commit group and the open tickets that claim it (`unclaimed` when none does), so the
+   right agent commits it. A ticket claims a path by naming it, or a folder above it of two or more
+   segments (`packages/flow`); the most specific claim wins, and a ticket file claims itself. In
+   GitHub mode a package declared with `working` does not stop the start (it says
+   `working: <package> until HH:MM (<note>)` instead of a claim); outside GitHub mode it does, as
+   the version step's undo resets the tree. **The merge and the finish do not wait for a clean
+   tree**: uncommitted files are not in the merge, and the switch to `main` carries them across
+   as `branch` does. The main tree fast-forwards its `main` to `origin/main` first, so the switch
+   only meets what others merged since the branch began; git refuses only a dirty file `main`
+   changed too, and that is `carry-conflict` after the merge, naming the files, with the tree left
+   on the merged branch and nothing lost; the files' owner brings them across and a rerun resumes
+   at finish (owner, 2026-12-04: someone else's dirty file is normal, not a stop).
 7. **No LLM in the tool.** Commit messages, PR text beyond the template and snags are the agent's
    judgment; everything between is one command.
 
@@ -197,8 +207,7 @@ the policy in code. Each step prints its check box as it finishes (`[x] ci: chec
 
 1. **ci:** the CI wait above (`finish/wait.ts`). Red is `red-ci` with each failing check's URL;
    a draft (feature or version PR) is `draft` before this step, and on a resume before the merge.
-2. **merge:** the merge gate first (an open hold, a hot link, and on the branch a dirty tree or
-   unpushed commits; a PR GitHub says conflicts is `not-mergeable`: `blockers` in
+2. **merge:** the merge gate first (an open hold, a hot link, and on the branch unpushed commits; a PR GitHub says conflicts is `not-mergeable`: `blockers` in
    `finish/next-step.ts`), then the done line committed into the PR and pushed (above; the merge
    runs from the branch, else `ceremony-state`), then `gh pr merge <n> --merge`, then
    `gh pr view <n>` for the merge commit. A failed merge reverts the done commit. A PR already
@@ -218,7 +227,8 @@ the policy in code. Each step prints its check box as it finishes (`[x] ci: chec
    `not-mergeable` (CI rewrites it on the next push to `main`).
 5. **publish:** the same watch on the version PR's merge commit: the release run there tags and
    publishes.
-6. **finish:** `src/features/finish/land.ts`: fetch, switch to `main`, `pull --ff-only`,
+6. **finish:** `src/features/finish/land.ts`: fetch, switch to `main` carrying uncommitted
+   files (rule 6; `carry-conflict` where git will not), `pull --ff-only`,
    `git branch -d`, delete on origin if GitHub left it, verify, prune. Nothing is written: the done
    line came in with the PR, and the merge commit and version PR are in the command's output.
 
@@ -277,18 +287,31 @@ side is. `--paths-from` reads a worker's `result-<n>.json` (`rig_core.worker`: t
 of `changed_by_repo`, matched by real path; none means nothing here), a JSON list, or one path per
 line (`#` lines skipped); `--paths` and `--paths-from` add up and go with `--plan` only. The plan
 records `scope`; with nothing in scope it has no groups and stderr says `scoped: nothing to
-commit`. The gates still run on the whole tree (as the hooks will), and everything else is the same
-as a whole-tree plan: the ceremony lock, `--wait`, the branch check and the push backstop on
-`--apply`, which reports as left over only changed paths inside the scope. A declared path hold
-(`hold --paths`, which a whole-tree plan would leave out) is not built: the filter is this one,
-but a hold needs its own log line, clearing and `status` row.
+commit`. It formats only its own paths, with the pre-commit hook's formatters (git-hooks
+`loadConfig`, by file pattern), never `yarn fmt` over other sessions' files. Check and test still
+run on the whole tree (as the hooks will); a failing one carries the files its output names,
+split into `inside` and `outside` the scope (`src/features/commit/blame.ts`: repo files named in
+the output), and stderr says `red only outside the scope (...)`: another session's, not this
+pass's. Everything else is the same as a whole-tree plan: the ceremony lock, `--wait`, the
+branch check and the push backstop on `--apply`, which reports as left over only changed paths
+inside the scope.
+
+**A declared package** (`vibes-flow working <package> --for 2h "<ticket>: <why>"`): a
+whole-tree plan leaves out every group a live declaration names, its lockfile included (the
+lockfile rides with the workspace whose manifest changed), records them as `working`, and stderr
+says so; `--apply` does not report them as left over. A scoped plan ignores declarations: its
+paths say what it commits, so the declaring session commits its own package with `--paths`. The
+unit is the commit group because it already is the unit of the plan, the scopes and the
+ownership map (owner, 2026-12-04: "It might be enough to declare what package you're actively
+working on"); path-level holds were not built. An open ticket naming a path is a claim, not a
+declaration: tickets name packages all the time, and a whole-tree pass must keep committing them.
 
 ## Streams, `--json`, exit codes
 
 - **stdout:** the result. **stderr:** `vibes-flow: <why>`.
 - **`--json`:** the same result as one JSON document on stdout, nothing else printed. For
   `status` that is the report (`branch`, `upstream`, `dirty`, `unpushed`, `openBranches`,
-  `openCeremonies`, `holds`, `pr`, `reusedBranch`, `links`, `ceremony`, `lock`, `landing`, `github`,
+  `openCeremonies`, `holds`, `working`, `pr`, `reusedBranch`, `links`, `ceremony`, `lock`, `landing`, `github`,
   `blockers`, `next`).
 - **Exit codes:** 0 ok; 1 a refusal (it names its rule and fix) or a failure (not in a git
   repository); 2 usage: no command, an unknown command or flag, an extra argument.
@@ -308,6 +331,8 @@ because a branch can stay open for days. Lines are bullets that start with the m
 | `- RELEASE CEREMONY done: <branch> -> main (...)` or `done, HH:MM: <branch>`  | closes the ceremony and the branch's BRANCH OPEN |
 | `- HOLD: <snag>, HH:MM`                                                       | opens a hold                             |
 | `- HOLD cleared: <snag>`                                                      | closes the hold with the same snag text (case-insensitive) |
+| `- WORKING: <package> until [YYYY-MM-DD ]HH:MM: <who: why>`                   | declares work in the package until then (the date only when not the line's day); a newer one for the package replaces it |
+| `- WORKING done: <package>`                                                   | ends the declaration                     |
 
 Retroactive notes (`BRANCH OPEN (retroactive)`), `waiting` lines and pointer lines to another
 repo's log are prose, not state, and are skipped. A later BRANCH OPEN for the same branch opens it
@@ -373,6 +398,16 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
   backstop refuses a merged PR's branch, a deleted remote branch and `main` in GitHub mode before
   committing.
 - `tests/features/commit/commit.test.ts`: groups and scopes; apply commits only a group's paths; the old tools' git edge cases (renames, case-only renames, delete and re-add, symlinks, mode changes, mid-merge).
+- `tests/features/working/working.test.ts`: a declaration writes its line and `status` shows it
+  beside the package's files, not counted as dirty; a whole-tree plan leaves the package and its
+  lockfile out and `--apply` does not call them left over; a scoped plan naming it commits it; it
+  ends with `--done`, lapses at its time (across midnight too) and renews; only a workspace folder
+  or a skill can be declared. A scoped plan formats only its paths with the hook's formatters and
+  splits a red gate's files inside and outside its scope.
+- `tests/features/finish/carry.test.ts`: `land` and `finish` merge with declared and undeclared
+  dirty files present and carry them to `main`, tracked, untracked and branch-changed alike; a
+  dirty file `main` also changed is `carry-conflict` after the merge, with the file intact and a
+  rerun resuming at finish; a GitHub-mode ceremony start refuses undeclared dirty files only.
 - `tests/status.test.ts`: the report is right against a real git history and a bare remote, and
   only reads.
 - `tests/cli.test.ts`: help, version, exit codes 0, 1 and 2, `--json` is one document.
