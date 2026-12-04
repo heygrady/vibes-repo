@@ -58,3 +58,5 @@ stays config-only).
 ## Log
 
 - 2026-12-04: filed from a review of publish and repo-doctor links.
+- 2026-12-04: the why is [ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)
+  (languages are adapters, not a changesets fork).
