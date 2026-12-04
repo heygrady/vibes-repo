@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # tags: the pending-versions summary below counts commits since each tag
 
       - uses: actions/setup-node@v6
         with:
@@ -48,3 +50,7 @@ jobs:
 
       - name: Test
         run: yarn test
+
+      # What the next version PR would bump, on every push: the job summary shows it.
+      - name: Pending versions
+        run: yarn vibes-publish status --markdown >> "$GITHUB_STEP_SUMMARY"
