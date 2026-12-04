@@ -21,7 +21,7 @@ manage our data." Proposal, inventory of four repos and open questions:
       in reach, budgets in moving); each recipe verified against the pinned DuckDB, except
       `hf://` on a private repo (marked not yet run).
 - [x] `local-upkeep` and `archive-upkeep` point at it.
-- [ ] `layer-store`'s generic half moved from vibes-model (its own ticket there).
+- [x] `layer-store`'s generic half moved from vibes-model (2026-12-04, joined there on `fix/relay-push`).
 - [ ] Migration tickets in football-scans, stock-vibes (an ADR superseding ADR 0003's DuckDB
       sentence; `storage:status`), vibes-model users; tecmo by touch.
 
@@ -36,3 +36,4 @@ manage our data." Proposal, inventory of four repos and open questions:
   stock-vibes' cache, R2 and a Neon dev branch (read-only attach confirmed), and a public HF
   dataset. stock-vibes keeps Neon strings in `.env.local` (Neon CLI's file); the skill says
   loaders read `.env` and `.env.local`.
+- 2026-12-04: owner: "Makes sense, let's do it". vibes-store's datasets.md took the tiers, words, versions and names, retire, files, working-store budget, DuckLake and anti-patterns; moving.md took backups and transfers. vibes-model's layer-store keeps the corpus words, layer packages, page reads, the GPU box and adoption. Manifest alignment: planned as a pilot then a burndown (owner), football-scans first.
