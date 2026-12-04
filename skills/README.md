@@ -15,7 +15,7 @@ The Tier column below is what that command reads.
 will be handed over; until each move lands they stay here
 ([261108-standards-package-policy-handover](../.devnotes/tickets/open/261108-standards-package-policy-handover.md)).
 The entry skills `vibes-package` and `domain-doctor` already live there: a package task is
-delegated to a Sonnet sub-agent running the vibes-package loop.
+delegated to a mid-tier sub-agent running the vibes-package loop.
 
 **What a repo chooses.** Every rule is a default (turned off by a declaration), an opt-in
 (off until declared) or a repo's own (kept in that repo). The one list of the defaults and
@@ -28,8 +28,8 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | Skill               | Tier     | For                                                                          |
 | ------------------- | -------- | ---------------------------------------------------------------------------- |
 | `work-loop`         | core     | Every task: ticket and log, hot branch and repo jobs, check, finish          |
-| `commit-everything` | core     | The finish: whole tree, atomic conventional commits by package (Haiku)       |
-| `board-upkeep`      | core     | Tickets, board, track Now and today's log from a short brief (Sonnet)        |
+| `commit-everything` | core     | The finish: whole tree, atomic conventional commits by package (low tier)       |
+| `board-upkeep`      | core     | Tickets, board, track Now and today's log from a short brief (mid tier)        |
 | `code-organization` | core     | Where code belongs, file size, entry files, imports, moving code             |
 | `split-file`        | core     | Breaking a file over the line into named modules, as a repo job              |
 | `toolchain`         | core     | Vite+, Yarn, uv, ruff, ty, pytest; the command contract; storage             |
