@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ci, type CiInputs, decideCi, VERSION_BRANCH } from "../src/index.ts";
+import { ci, type CiInputs, decideCi, releaseNotes, VERSION_BRANCH } from "../src/index.ts";
 import { commit, remoteRepo, sh, stubGh, write } from "./fixtures.ts";
 
 const run = { run: true } as const;
@@ -90,6 +90,7 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
       "tag: no-op: every version is tagged",
       "publish: no-op: publish.strategy is tags",
       "push tags: no-op: nothing was tagged",
+      "releases: no-op: nothing was tagged",
       "version PR: run (opened https://github.com/demo/demo/pull/1: 1 version commit(s))",
     ]);
     expect(sh(root, "branch", "--show-current")).toBe("main");
@@ -137,10 +138,70 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
       `tag: run (web@0.1.0 at ${versionCommit.slice(0, 7)})`,
       "publish: run (release:destinations)",
       "push tags: run (web@0.1.0 to origin)",
+      "releases: run (web@0.1.0 created)",
       "version PR: no-op: nothing to version",
     ]);
     expect(sh(bare, "rev-parse", "web@0.1.0^{commit}")).toBe(versionCommit);
     expect(gh.calls()).toContain("yarn release:destinations");
+    const log = gh.calls().join("\n");
+    expect(log).toContain(
+      "release create web@0.1.0 --title web@0.1.0 --verify-tag --notes ## 0.1.0 (",
+    );
+    expect(log).toContain("### Features");
+    expect(log).toContain("add a");
+    // The tag was pushed before the release was made.
+    expect(gh.calls().indexOf("release view web@0.1.0")).toBeLessThan(
+      gh.calls().findIndex((c) => c.startsWith("release create")),
+    );
+  });
+
+  it("a rerun by hand makes no second release; a tag whose release is missing gets one", () => {
+    const { root } = githubRepo("tags");
+    commit(root, "packages/web/a.ts", "a", "feat(web): add a");
+    commit(root, "packages/store/b.py", "b", "fix(store): fix b");
+    sh(root, "push", "-q", "origin", "main");
+    ci(root, quiet(stubGh().vars));
+    sh(root, "fetch", "-q", "origin");
+    sh(root, "merge", "-q", "--no-ff", "-m", "Merge version PR", `origin/${VERSION_BRANCH}`);
+    sh(root, "push", "-q", "origin", "main");
+    const first = stubGh();
+    ci(root, quiet(first.vars));
+    expect(first.calls().filter((c) => c.startsWith("release create"))).toHaveLength(2);
+    // Every release exists: nothing is created.
+    const again = stubGh({ releases: sh(root, "tag", "--list").split("\n") });
+    const done = ci(root, { vars: { ...again.vars, GITHUB_EVENT_NAME: "workflow_dispatch" } });
+    expect(done).toContain("releases: no-op: every release exists");
+    expect(again.calls().some((c) => c.startsWith("release create"))).toBe(false);
+    // One release failed last time: the rerun makes just that one.
+    const half = stubGh({ releases: sh(root, "tag", "--list", "store@*").split("\n") });
+    const lines = ci(root, { vars: { ...half.vars, GITHUB_EVENT_NAME: "workflow_dispatch" } });
+    expect(lines).toContain("releases: run (web@0.1.0 created)");
+    expect(half.calls().filter((c) => c.startsWith("release create"))).toHaveLength(1);
+  });
+
+  it("makes no release without GitHub mode or when the strategy is none", () => {
+    const { root } = githubRepo("none");
+    const gh = stubGh();
+    expect(ci(root, quiet(gh.vars)).at(-2)).toBe(
+      "releases: no-op: publish.strategy does not version",
+    );
+    expect(gh.calls().some((c) => c.startsWith("release"))).toBe(false);
+    const local = remoteRepo();
+    sh(local.root, "remote", "remove", "origin");
+    const g2 = stubGh();
+    const lines = ci(local.root, quiet(g2.vars));
+    expect(lines.find((l) => l.startsWith("releases:"))).toMatch(/^releases: no-op: /);
+    expect(g2.calls().some((c) => c.startsWith("release"))).toBe(false);
+  });
+
+  it("takes a package's notes from its own CHANGELOG, Python included", () => {
+    expect(
+      releaseNotes(
+        "# x\n\n## 1.2.0 (2026-01-02)\n\n### Fixes\n- a\n\n## 1.1.0 (2026-01-01)\n\n- b\n",
+        "1.2.0",
+      ),
+    ).toBe("## 1.2.0 (2026-01-02)\n\n### Fixes\n- a\n");
+    expect(releaseNotes("# x\n", "1.2.0")).toBeUndefined();
   });
 
   it("closes a version PR left open with nothing pending", () => {

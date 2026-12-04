@@ -2,10 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { git, tryGit } from "./git.ts";
 import { tagName, versionCommit } from "./history.ts";
-import { findPackages } from "./packages.ts";
+import { findPackages, type Versioned } from "./packages.ts";
 
 /** A version with no `<folder>@<version>` tag yet, and the commit that set it. */
 export interface Untagged {
+  readonly pkg: Versioned;
   readonly tag: string;
   readonly at: string;
 }
@@ -16,7 +17,7 @@ export function untaggedVersions(root: string): Untagged[] {
     if (pkg.version === "0.0.0") return [];
     const tag = tagName(pkg);
     if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`])) return [];
-    return [{ tag, at: versionCommit(root, pkg) ?? git(root, ["rev-parse", "HEAD"]) }];
+    return [{ pkg, tag, at: versionCommit(root, pkg) ?? git(root, ["rev-parse", "HEAD"]) }];
   });
 }
 
