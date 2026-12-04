@@ -1,9 +1,9 @@
 ---
 title: "Rig tiers: skills name low, mid and high tiers for any driving rig, always the latest model"
-status: open
+status: closed
 track: workflow
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 The skills name Claude models as roles; the operator may drive from Claude Code, Codex, agy or
@@ -43,3 +43,4 @@ phases: [projects/06-rig-tiers](../../projects/06-rig-tiers/README.md).
   (survey `261203-model-name-survey-model-package.md`), relays for Codex and agy (phase 5),
   `--reason` on `worker --detach` and `schedule`, and setting `RIG_CORE_PROVIDER` per worker so
   nested rigs don't both match.
+- 2026-12-04: closed (completed). All five phases landed: vibes-repo PRs #104, #106, #108, #110, #112, #114 (tier-effort sweep), #116 (cross-rig relays), #118; vibes-model #66, #68, #70, #72, #74; vibes-package #5, #6; stock-vibes #110 and the skills ^0.12.0 bump riding feat/news-in-replay. vibes-package stays on skills 0.7.6 by the owner's choice (no rollout everywhere). vibes-repo runs no workers by design (no rig-core dependency).
