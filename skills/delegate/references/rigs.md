@@ -41,6 +41,26 @@ in its report. Expect it to fill its context faster.
 - **Deprecated, never use:** the Gemini 3.x line (use hydrogen, low) and argon (neon replaced
   it). Treat carbon as deprecated too: it costs too much to try.
 
+## Always the latest release
+
+A tier names a model **family**, and the family means its newest release on the rig: sol is
+whichever GPT sol the vendor ships now (6.0, then 6.2), terra moves to 6.2 when it ships, hydrogen
+to 4.1. Nobody decides an upgrade; it is the default, and "the low tier at low effort on the
+current rig" gets better for free.
+
+- **Text names tiers, never versions.** "Low tier, low effort" stays true across every release;
+  `gpt-6.1-terra` in a skill is stale the day 6.2 ships.
+- **Where a tool must name an exact id** (a reviewer table, a relay's frontmatter, a CLI config),
+  it comes from one table per repo or package, or from a floating alias where the CLI has one
+  (Claude Code's `model: haiku`). Moving that table to the newest release is routine work, not a
+  decision: check the vendor's list (`codex debug models`, `agy models`) and move.
+- **Records name the exact id called** (a commit trailer, a run manifest, a trust row's
+  evidence), so history stays exact while the policy floats. A trust row belongs to the family
+  and tier; a release in the same family keeps it.
+- **Holding a release back is the rare exception**: a deprecated or skipped release, with the
+  owner's word and date beside the pin, revisited at the next release. A pin with no reason is
+  drift, and drift is a bug.
+
 ## Effort
 
 - **Low by default, at every tier.** Most tasks get low effort.
