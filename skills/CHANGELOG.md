@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.12 (2026-12-04)
+
+### Docs
+
+- docs(delegate): tools name their model; tiers are for delegation (9b71cc5)
+
 ## 0.11.11 (2026-12-04)
 
 ### Docs
