@@ -39,7 +39,7 @@ that). A fixed sequence is cheap to run and cheap to read.
 
 ## Done when
 
-- [ ] Prerequisite closed: [261203-repo-doctor-link-pin-every-declarer](261203-repo-doctor-link-pin-every-declarer.md).
+- [x] Prerequisite closed: [261203-repo-doctor-link-pin-every-declarer](261203-repo-doctor-link-pin-every-declarer.md).
 - [ ] The command exists and runs the sequence in at least vibes-repo-example and stock-vibes.
 - [ ] The cross-repo skill's consumer bump says to run it.
 - [ ] Dependabot tried on one repo; the answer to both registry questions recorded here, with a
@@ -49,3 +49,4 @@ that). A fixed sequence is cheap to run and cheap to read.
 
 - 2026-12-04: filed from the owner's call above; third in the new order.
 - 2026-12-04: linked 261203-repo-doctor-link-pin-every-declarer as a prerequisite (owner, "Yes": the upgrade leans on `pin --latest`).
+- 2026-12-04: prerequisite closed (quoted-key bug in `tableKeys`). Command: a `vibes:upgrade` root script in this repo's package.json, not a `repo-doctor upgrade` subcommand: the three steps stay visible and each stops the chain at its own red (`&&`), and a subcommand would shell out to `yarn up` and `pkg-doctor` for no gain. It prints what moved (each step reports) and ends naming `yarn repo-doctor check && yarn check && yarn test`. Cross-repo skill's consumer bump updated. Not done: the same script in vibes-repo-example (the template, a separate repo; handoff) and a run in stock-vibes; vibes-repo's own `@heygrady/*` are all `workspace:*`, so `yarn up` there was not run on the hot branch. Dependabot trial untouched (needs the owner).

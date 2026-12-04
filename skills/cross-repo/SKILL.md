@@ -67,8 +67,12 @@ command after a `moved:` line.
   and refuses, leaving the link, when there is none yet (no tag, no remote, not set up to
   publish). Never run `yarn unlink --all`: it also drops the standing links to `vibes-repo`'s tools.
 - **A change that spans repos lands in the owner first:** commit it there, publish it, then the
-  consumer bumps in its own commit (`repo-doctor pin <name> --tag <new tag>`, or `yarn up`). While
-  both are moving fast, link instead and publish when it settles.
+  consumer bumps in its own commit. While both are moving fast, link instead and publish when it
+  settles.
+- **The consumer bump is a ceremony, not a migration:** run `yarn vibes:upgrade` (`yarn up
+  '@heygrady/*'`, `repo-doctor pin --latest`, `pkg-doctor skills`; it prints what moved), then the
+  gates it names (`yarn repo-doctor check && yarn check && yarn test`) and fix what comes up. Bump
+  one package alone with `repo-doctor pin <name> --tag <new tag>`.
 
 ## Publishing for other repos
 

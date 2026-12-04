@@ -47,9 +47,10 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 - Toolchain: Vite+ and Yarn for the TS packages, one uv workspace (ruff, ty, pytest) for the
   Python one (the `toolchain` skill; Node 24, Python 3.12). `yarn fmt` fixes what it can;
   `yarn check` is `check:ts` (`vp check`), `check:py`, code-rules and pkg-doctor; `yarn test` is
-  vitest and pytest (one package: `yarn vp test run packages/<name>`, `uv run pytest
-  packages/<name>`). Repo decisions: `vibes.json`. Markdown is formatted by hand, so
-  for a skill change step 3 also means reading it end to end and checking its links resolve.
+  vitest and pytest (one package: `yarn vp test run packages/<name>`,
+  `uv run pytest packages/<name>`). `yarn vibes:upgrade` is the consumer bump (`cross-repo`
+  skill). Repo decisions: `vibes.json`. Markdown is formatted by hand, so for a skill change
+  step 3 also means reading it end to end and checking its links resolve.
 - Commit scopes: the skill or package folder name (`work-loop`, `code-rules`...), `devnotes`,
   `repo`; `docs/` changes use `docs` as the type with no scope (`docs: ...`).
 
