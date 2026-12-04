@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.11.4 (2026-12-04)
+
+### Fixes
+
+- fix(flow): lowercase the done-line commit subjects for subject-case (e226c5d)
+
 ## 0.11.3 (2026-12-04)
 
 ### Fixes
