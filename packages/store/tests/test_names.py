@@ -10,7 +10,7 @@ def store() -> tuple[SQLiteCatalog, SQLiteNames]:
     conn = sqlite3.connect(":memory:")
     cat = SQLiteCatalog(conn)
     for v in ("v1", "v2"):
-        cat.register(Entry(testing.sample(version=v), v * 32, v))
+        cat.register(Entry(testing.sample_manifest(version=v), v * 32, v))
     return cat, SQLiteNames(conn, cat)
 
 
