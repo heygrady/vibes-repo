@@ -42,8 +42,8 @@ in its report. Expect it to fill its context faster.
 - **agy has two tiers, not three.** Hydrogen is approved for both low and mid work, and neon is
   its high tier. Gemini's models do not line up with the other vendors' three tiers. The quota
   tier is what the table follows.
-- **Deprecated, never use:** the Gemini 3.x line (use hydrogen, low) and argon (neon replaced
-  it). Treat carbon as deprecated too: it costs too much to try.
+- **Deprecated:** the Gemini 3.x line (hydrogen, low, replaced it) and argon (neon replaced
+  it). Treat carbon as deprecated too: it costs too much to try. Off policy, not forbidden (below).
 
 ## Always the latest release
 
@@ -65,9 +65,31 @@ current rig" gets better for free.
   owner's word and date beside the pin, revisited at the next release. A pin with no reason is
   drift, and drift is a bug.
 
+## Naming a model
+
+Owner, 2026-12-03: "We don't want to put up brutal roadblocks and we don't want silent
+fallbacks. We want graceful upgrade paths."
+
+| Level | Looks like | When |
+| --- | --- | --- |
+| Tier and effort | `mid-low`, `high-medium` | The default: any rig, its own models |
+| Vendor, tier and effort | `codex-mid-low`, `agy-high-low` | The task needs that vendor (its quota, its runtime) |
+| A family on the policy | `terra`, `sol`, `neon` | Allowed; always its newest release, low effort; prefer the forms above |
+| An off-policy model | `carbon`, `argon`, `gpt-6-sol`, `gemini-3.8-flash` | Allowed only with a written reason |
+
+- **Off policy means unusual, not banned**: a frontier or deprecated model, or one pinned
+  version. Owner: "Being specific to an specific off-policy model is allowed so long as it's
+  clear that this is unusual and there's a documented reason for it." The reason sits beside the
+  name where it is chosen and goes into the run's record with the id called.
+- **No silent fallbacks.** Asked for an off-policy model without a reason, a tool stops and says
+  what replaced it and which tier-effort name to ask for instead; with a reason, it calls exactly
+  that model and prints one warning. It never swaps in another model quietly.
+- vibes-model's rig-core reviewer table is the worked example (`reviewer(name, reason=...)`).
+
 ## Effort
 
-- **Low by default, at every tier.** Most tasks get low effort.
+- **Low by default, at every tier and in every table.** Most tasks get low effort; a default
+  of medium is a bug.
 - **Medium when you know the task benefits**: a tier with a known record of needing it, or many
   decisions in a mid-tier task.
 - **Never high or above on the low tier.** Above medium on any tier needs a stated reason.
