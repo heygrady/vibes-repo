@@ -56,10 +56,14 @@ A delegate knows only what the brief says. Five things, short:
 
 1. **The goal and the done-when**, as something checkable.
 2. **The policy to follow**, by path (a skill, a doc): "on policy" is what you will trust it on.
+   A skill you name is one you have read for this task; a skill named unread gets followed
+   nowhere (football-scans, 2026-11-13).
 3. **What is already decided or ruled out**, with the owner's words where they matter, and
    anything it cannot see in the files.
 4. **The limits**: what not to touch, what needs your go, how many turns or minutes.
-5. **The report**: the format below, and the one or two facts you will check (so it knows).
+5. **The report**: the format below, and the one or two facts you will check (so it knows). A
+   brief that submits queued jobs says who reads their results: the delegate, with a watcher, or
+   you; "score them later" with nobody waiting on the queue scores nothing.
 
 State the question, not your answer: a delegate handed a hypothesis returns it confirmed.
 
