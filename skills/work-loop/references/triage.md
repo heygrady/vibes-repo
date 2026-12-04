@@ -36,7 +36,7 @@ sessions).
 
 - **You have it in context: use it.** A fix you can make now beats a ticket someone has to
   rediscover. If it is bigger than a quick fix but in reach, hand it to a delegate with the skill
-  that fits (mid tier usually, high tier when warranted) and get it done.
+  that fits (a mid-low agent usually, a high-low agent when warranted) and get it done.
 - **Check the board if you are worried**, then trust it. The other agents are busy with their own
   tracks; small files and track ownership keep collisions rare.
 - **Set it and forget it.** Over the line (hot, or another track's job)? File the ticket where its
