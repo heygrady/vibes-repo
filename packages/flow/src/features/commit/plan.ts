@@ -7,7 +7,9 @@ import { RefusalError } from "../../errors.ts";
 import { currentBranch, git, tryGit } from "../../git.ts";
 import { respectLock } from "../ceremony/lock.ts";
 import { realShell, type Shell, tail } from "../ceremony/shell.ts";
-import { changedFiles, refuseMidOperation } from "./changes.ts";
+import { type Change, changedFiles, refuseMidOperation } from "./changes.ts";
+import { liveWorking } from "../working/working.ts";
+import { gateBlame } from "./blame.ts";
 import { type Group, groupChanges } from "./groups.ts";
 import { messageProblems } from "./messages.ts";
 import { refuseDeadBranch } from "./push-guard.ts";
@@ -19,6 +21,10 @@ export interface GateResult {
   readonly ok: boolean;
   /** The end of the output of a failing gate; red is reported, not blocking (commit-everything). */
   readonly output?: string;
+  /** A scoped plan's failing gate: the files its output names inside the scope. */
+  readonly inside?: readonly string[];
+  /** A scoped plan's failing gate: the files its output names outside the scope (not this pass's). */
+  readonly outside?: readonly string[];
 }
 
 /** What `commit --plan` prints and `--apply` reads back (with a `message` on every group). */
@@ -32,6 +38,8 @@ export interface CommitPlan {
   readonly slow?: readonly string[];
   /** A scoped plan's paths and folders (`--paths`, `--paths-from`): nothing outside them is planned. */
   readonly scope?: readonly string[];
+  /** A whole-tree plan: packages left out because someone declared work in them (`vibes-flow working`). */
+  readonly working?: readonly string[];
   readonly groups: readonly Group[];
 }
 
@@ -61,17 +69,23 @@ const CI = { VIBES_ENV: "ci" } as const;
  * commits do not run them again while the tree is unchanged. Refused while another process's
  * ceremony holds the tree; `wait` blocks until it ends, then plans the tree as it is then, on
  * whatever branch that is. With `paths`, only the changes they name are grouped (either side of a
- * rename); the gates still run on the whole tree, as the hooks will.
+ * rename) and formatted; check and test still run on the whole tree, as the hooks will, and a
+ * failing one names the files its output blames inside and outside the scope (`blame.ts`).
+ * Without `paths`, the packages someone declared work in (`vibes-flow working`) are left out.
  */
 export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
   refuseMidOperation(root);
   respectLock(root, { wait: o.wait, pollSeconds: o.pollSeconds, say: o.say });
   const shell = o.shell ?? realShell(o.env);
+  const scope = o.paths;
+  const inPlan = (c: { path: string; from?: string }) =>
+    !scope || inScope(scope, c.path) || (c.from !== undefined && inScope(scope, c.from));
   const gates: GateResult[] = [];
   let slow: string[] | undefined;
   const ran: RanGate[] = [];
   if (o.gates ?? true) {
-    for (const args of GATES) {
+    if (scope) gates.push(...formatScope(root, shell, changedFiles(root).filter(inPlan)));
+    for (const args of scope ? GATES.slice(1) : GATES) {
       const start = performance.now();
       const timed = args[0] === "test" ? timedTest(root, shell, o.env ?? process.env) : undefined;
       const done = timed?.done ?? shell(root, "yarn", args, args[0] === "fmt" ? undefined : CI);
@@ -82,17 +96,19 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
       gates.push({
         command,
         ok: done.status === 0,
-        ...(done.status === 0 ? {} : { output: tail(done.output) }),
+        ...(done.status === 0
+          ? {}
+          : { output: tail(done.output), ...(scope ? gateBlame(root, scope, done.output) : {}) }),
       });
     }
     seedHookCache(root, ran);
   }
   const head = tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "";
-  const scope = o.paths;
-  const changes = changedFiles(root).filter(
-    (c) => !scope || inScope(scope, c.path) || (c.from !== undefined && inScope(scope, c.from)),
-  );
-  const groups = groupChanges(root, changes);
+  const all = groupChanges(root, changedFiles(root).filter(inPlan));
+  // A whole-tree pass leaves out the packages someone declared work in; a scope says its own.
+  const declared = scope ? [] : liveWorking(root).map((w) => w.pkg);
+  const groups = all.filter((g) => !declared.includes(g.id));
+  const left = all.filter((g) => declared.includes(g.id)).map((g) => g.id);
   const branch = currentBranch(root);
   return {
     version: 1,
@@ -101,8 +117,31 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
     gates,
     ...(slow ? { slow } : {}),
     ...(scope ? { scope } : {}),
+    ...(left.length ? { working: left } : {}),
     groups,
   };
+}
+
+/**
+ * A scoped plan formats only its own paths, with the pre-commit hook's formatters (git-hooks
+ * `loadConfig`), never `yarn fmt` over others' files. One gate entry per formatter used.
+ */
+function formatScope(root: string, shell: Shell, changes: readonly Change[]): GateResult[] {
+  const present = changes.map((c) => c.path).filter((p) => existsSync(join(root, p)));
+  const out: GateResult[] = [];
+  for (const { pattern, command } of loadConfig(root).format) {
+    const re = new RegExp(pattern);
+    const files = present.filter((f) => re.test(f));
+    const [cmd, ...args] = command;
+    if (!cmd || files.length === 0) continue;
+    const done = shell(root, cmd, [...args, ...files]);
+    out.push({
+      command: `${command.join(" ")} (${files.length} in scope)`,
+      ok: done.status === 0,
+      ...(done.status === 0 ? {} : { output: tail(done.output) }),
+    });
+  }
+  return out;
 }
 
 /**
@@ -238,9 +277,17 @@ export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}):
     committed.push({ group: g.id, commit: tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "" });
   }
   const known = new Set(plan.groups.flatMap((g) => g.paths));
+  // A declared package's paths, its lockfile included, were left out on purpose: not left over.
+  const declared = new Set(
+    plan.working?.length
+      ? groupChanges(root, changedFiles(root))
+          .filter((g) => plan.working!.includes(g.id))
+          .flatMap((g) => g.paths)
+      : [],
+  );
   const leftover = changedFiles(root)
     .map((c) => c.path)
-    .filter((p) => !known.has(p) && (!plan.scope || inScope(plan.scope, p)));
+    .filter((p) => !known.has(p) && !declared.has(p) && (!plan.scope || inScope(plan.scope, p)));
   let pushed = false;
   if (decision.push) {
     if (tryGit(root, ["remote", "get-url", "origin"]) === undefined)

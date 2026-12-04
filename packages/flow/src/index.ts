@@ -6,6 +6,8 @@ export {
   ceremonyLine,
   holdClearedLine,
   holdLine,
+  workingDoneLine,
+  workingLine,
   logLogin,
   logsPerPerson,
   parseLog,
@@ -24,6 +26,13 @@ export { blockers, nextStep, type FlowFacts } from "./features/finish/next-step.
 export { openBranch, type BranchResult } from "./features/branch/open.ts";
 export { BRANCH_TYPES, branchNameProblem } from "./features/branch/name.ts";
 export { closeBranch, hold, unhold } from "./features/ceremony/hold.ts";
+export {
+  declareWorking,
+  doneWorking,
+  liveWorking,
+  parseDuration,
+  type Working,
+} from "./features/working/working.ts";
 export { finish, type FinishResult } from "./features/finish/finish.ts";
 export { staleBranches, type StaleBranch } from "./features/finish/stale.ts";
 export {

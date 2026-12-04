@@ -2,12 +2,23 @@ import { join, relative } from "node:path";
 import { git } from "../../git.ts";
 import { appendLine, ceremonyDoneLine } from "../ceremony/log.ts";
 
+/** The longest conventional header the commit check takes (vibes-hooks, commitlint's default). */
+const HEADER_MAX = 72;
+/** A long branch name is left out of a subject rather than pushing it past `HEADER_MAX`; the log
+ * line the commit carries still names the branch and the PR. */
+const fit = (withBranch: string, without: string): string =>
+  withBranch.length <= HEADER_MAX ? withBranch : without;
+
 /**
  * The subject of the commit that carries the done line into the PR. Lowercase after the scope, so
- * a repo with commitlint's `subject-case` takes it (stock-vibes refused the old upper-case one).
+ * a repo with commitlint's `subject-case` takes it (stock-vibes refused the old upper-case one),
+ * and at most 72 characters (stock-vibes' hook refused it for `feat/market-store-backfill`).
  */
 export const doneCommitMessage = (branch: string): string =>
-  `docs(devnotes): mark the ${branch} release ceremony done`;
+  fit(
+    `docs(devnotes): mark the ${branch} release ceremony done`,
+    "docs(devnotes): mark the release ceremony done",
+  );
 /** The subject a run before 2026-12-03 wrote; a HEAD carrying it is the done commit too. */
 const legacyDoneCommitMessage = (branch: string): string =>
   `docs(devnotes): RELEASE CEREMONY done ${branch}`;
@@ -33,7 +44,12 @@ export function commitDoneLine(
   const message = doneCommitMessage(branch);
   let logFile: string;
   const head = git(root, ["log", "-1", "--format=%s"]);
-  if (head === message || head === legacyDoneCommitMessage(branch))
+  const ours = [
+    message,
+    legacyDoneCommitMessage(branch),
+    `docs(devnotes): mark the ${branch} release ceremony done`,
+  ];
+  if (ours.includes(head))
     logFile = join(root, git(root, ["show", "--name-only", "--format=", "HEAD"]).split("\n")[0]!);
   else {
     logFile = appendLine(root, ceremonyDoneLine(branch, `PR #${pr}`), now);
@@ -52,7 +68,10 @@ export function revertDoneLine(root: string, branch: string, done: DoneCommit): 
     "commit",
     "-q",
     "-m",
-    `docs(devnotes): revert the ${branch} release ceremony done line`,
+    fit(
+      `docs(devnotes): revert the ${branch} release ceremony done line`,
+      "docs(devnotes): revert the release ceremony done line",
+    ),
   ]);
   git(root, ["push", "-q", "origin", branch]);
 }

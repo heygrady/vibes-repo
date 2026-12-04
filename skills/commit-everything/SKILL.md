@@ -76,10 +76,17 @@ is used; a JSON list; or one path per line); a folder means everything under it.
 changes are planned and committed; every other dirty file stays as it is, so this is the pass for
 any agent committing in a busy tree: a relay committing its worker's paths
 ([agent-workers](../agent-workers/SKILL.md)), or a session whose neighbours hold work
-uncommitted on purpose (never trim a whole-tree plan by hand for that). Steps 2 and 3, the
+uncommitted on purpose (never trim a whole-tree plan by hand for that). A scoped plan formats
+only its own paths, and a red gate there names its files `inside` and `outside` the scope: red
+only outside (stderr `red only outside the scope`) is another session's, so commit and name it
+in the report, don't chase it. Steps 2 and 3, the
 ceremony wait and the push are the same; "everything gets committed" and "`git status` ends
 clean" mean everything in the scope. A plan with no groups (stderr `scoped: nothing to commit`)
 is the whole pass: report `committed: nothing to commit`.
+
+**A declared package** (stderr `working: left out <package>`, the plan's `working`): someone
+declared work in it (`vibes-flow working`, work-loop). A whole-tree plan leaves it out on
+purpose; it is not left over and not yours to commit. Say it in one line of the report.
 
 **A release ceremony is running** (`refused (ceremony): RELEASE CEREMONY <branch> since HH:MM;
 your changes are safe uncommitted`, from `--plan` or `--apply`): not red, and not a reason to

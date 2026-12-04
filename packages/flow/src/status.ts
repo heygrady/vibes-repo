@@ -17,12 +17,15 @@ import {
   type DirtyGroup,
   dirtyGroups,
   formatDirty,
+  undeclared,
 } from "./features/finish/dirty.ts";
+import { formatWorking, liveWorking, type Working } from "./features/working/working.ts";
 import { aheadOfMain, currentBranch, hasUpstream, tryGit, unpushedCount } from "./git.ts";
 
 export interface StatusReport {
   readonly branch: string | null;
   readonly upstream: boolean;
+  /** Dirty paths outside the packages someone declared work in (`working`). */
   readonly dirty: number;
   /** The dirty paths by commit group, with the open tickets that name them. */
   readonly dirtyPaths: readonly DirtyGroup[];
@@ -32,6 +35,8 @@ export interface StatusReport {
   readonly openBranches: readonly LogEvent[];
   readonly openCeremonies: readonly LogEvent[];
   readonly holds: readonly LogEvent[];
+  /** Live `vibes-flow working` declarations: who is working in which package, until when. */
+  readonly working: readonly Working[];
   /** BRANCH OPEN lines whose branch merged without a done line. */
   readonly stale: readonly StaleBranch[];
   readonly pr: PrFacts;
@@ -53,6 +58,8 @@ export interface StatusReport {
 export interface StatusOptions {
   /** The environment gh runs in; tests put a stub first on PATH. */
   readonly env?: NodeJS.ProcessEnv;
+  /** The clock a declaration's `until` is read against (tests pin it); default now. */
+  readonly now?: Date;
 }
 
 /** Read the state of the work in `root`. Touches nothing. */
@@ -70,10 +77,11 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const all = crossRepoLinks(root);
   const record = readRecord(root);
   const linked = all.filter((l) => l.state === "linked");
-  const dirtyPaths = dirtyGroups(root);
+  const now = options.now ?? new Date();
+  const dirtyPaths = dirtyGroups(root, now);
   const facts: FlowFacts = {
     branch,
-    dirty: dirtyPaths.reduce((n, g) => n + g.paths.length, 0),
+    dirty: undeclared(dirtyPaths).reduce((n, g) => n + g.paths.length, 0),
     unpushed: unpushedCount(root),
     pr,
     reusedBranch,
@@ -93,6 +101,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     openBranches: log.branches,
     openCeremonies: log.ceremonies,
     holds: log.holds,
+    working: liveWorking(root, now),
     stale: staleBranches(root, log.branches, branch, options.env),
     pr,
     reusedBranch,
@@ -111,14 +120,17 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   };
 }
 
+const declared = (r: StatusReport): number =>
+  r.dirtyPaths.filter((g) => g.working).reduce((n, g) => n + g.paths.length, 0);
+
 const where = (e: LogEvent): string => `${e.date}${e.time ? ` ${e.time}` : ""}`;
 
-/** The report as lines for a person or an agent. */
-export function formatStatus(r: StatusReport): string[] {
+/** The report as lines for a person or an agent; `now` decides whether an `until` shows its date. */
+export function formatStatus(r: StatusReport, now = new Date()): string[] {
   const lines = [
     `branch: ${r.branch ?? "(detached)"}${r.branch && !r.upstream ? " (no upstream)" : ""}`,
-    `tree: ${r.dirty} dirty, ${r.unpushed} unpushed`,
-    ...formatDirty(r.dirtyPaths).map((l) => `dirty: ${l}`),
+    `tree: ${r.dirty} dirty${declared(r) ? ` (and ${declared(r)} in declared packages)` : ""}, ${r.unpushed} unpushed`,
+    ...formatDirty(r.dirtyPaths, now).map((l) => `dirty: ${l}`),
   ];
   if (r.carried)
     lines.push(
@@ -133,6 +145,8 @@ export function formatStatus(r: StatusReport): string[] {
     lines.push(
       `stale: ${s.branch} merged as PR #${s.pr} but its BRANCH OPEN is still open: ${s.fix}`,
     );
+  if (r.working.length)
+    lines.push(`working: ${r.working.map((w) => formatWorking(w, now)).join("; ")}`);
   lines.push(`holds: ${r.holds.length ? r.holds.map((h) => h.text).join("; ") : "none"}`);
   const pr = r.pr;
   const notes = [

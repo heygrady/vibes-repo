@@ -19,7 +19,7 @@ One ticket per box, in the order of the 2026-12-04 re-file (one branch and PR ea
 - [x] [261204-publish-history-only-versioning](../closed/261204-publish-history-only-versioning.md)
 - [x] [261204-publish-github-releases](../closed/261204-publish-github-releases.md)
 - [x] [261204-workers-commit-plumbing](../closed/261204-workers-commit-plumbing.md): live probe passed
-- [ ] [261204-flow-shared-tree-holds](261204-flow-shared-tree-holds.md)
+- [x] [261204-flow-shared-tree-holds](../closed/261204-flow-shared-tree-holds.md)
 - [ ] [261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md)
 - [ ] [261204-flow-local-only-mode](261204-flow-local-only-mode.md)
 - [ ] [261204-gh-app-token-ci-gate](261204-gh-app-token-ci-gate.md)
@@ -54,7 +54,7 @@ Postponed, in tecmo (not edited from here):
 - 2026-12-04: burndown re-filed. Tickets 0-3 landed and closed (ceremony lock, doc drift, history-only
   versioning, GitHub Releases); the workers ticket landed (rig-core 0.19, flow `--paths`, thin
   relays, pinned in stock-vibes) and stays open for one live probe. Owner decisions, 2026-12-04:
-  (1) new ticket [261204-flow-shared-tree-holds](261204-flow-shared-tree-holds.md): "Add some policy
+  (1) new ticket [261204-flow-shared-tree-holds](../closed/261204-flow-shared-tree-holds.md): "Add some policy
   there that is very low waste as far as token count or need to coordinate. The tickets and commit
   history say what's happening. The fact that a file has other edits isn't so mysterious and then
   hints at the protocol to follow from there. Use the system wide comms as a last resort but do it

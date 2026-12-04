@@ -14,7 +14,11 @@ export interface FlowFacts {
   readonly linked: number;
 }
 
-/** The refusals a merge would hit right now, most urgent first. Empty means it could go. */
+/**
+ * The refusals a merge would hit right now, most urgent first. Empty means it could go. A dirty
+ * tree is not one: the merge takes only what is pushed, and the switch to `main` carries the
+ * uncommitted files across (`to-main.ts`), refusing only where git would (`carry-conflict`).
+ */
 export function blockers(f: FlowFacts): Refusal[] {
   if (f.branch === undefined || f.branch === "main") return [REFUSALS["on-main"]];
   const out: Refusal[] = [];
@@ -26,7 +30,6 @@ export function blockers(f: FlowFacts): Refusal[] {
   if (open && f.pr.mergeable === "CONFLICTING") out.push(REFUSALS["not-mergeable"]);
   if (f.holds > 0) out.push(REFUSALS.hold);
   if (f.linked > 0) out.push(REFUSALS.links);
-  if (f.dirty > 0) out.push(REFUSALS["dirty-tree"]);
   if (f.unpushed > 0) out.push(REFUSALS.unpushed);
   return out;
 }
@@ -40,12 +43,13 @@ export function nextStep(f: FlowFacts): string {
     return `PR #${f.pr.number} is a draft: mark it ready (gh pr ready ${f.pr.number}) when it is meant to land`;
   if (state === "open-red") return "CI is red: fix the cause on the branch and push";
   if (state === "open-pending") return "checks are running: wait for CI";
+  // A merged PR comes first: a commit on its branch would be stranded; finish carries the files.
+  if (state === "merged" && !f.reusedBranch)
+    return `PR #${f.pr.number} is merged${f.pr.mergeCommit ? ` at ${f.pr.mergeCommit.slice(0, 7)}` : ""}: run \`vibes-flow finish\` (pull main, delete the branch; uncommitted files come along)`;
   if (f.dirty > 0) return `${f.dirty} dirty files: commit them (the commit-everything skill)`;
   if (f.unpushed > 0) return `${f.unpushed} unpushed commits: git push origin HEAD --follow-tags`;
   if (state === "merged")
-    return f.reusedBranch
-      ? `PR #${f.pr.number} on this branch name already merged and the branch has new commits: recycle the branch, then open a new one`
-      : `PR #${f.pr.number} is merged${f.pr.mergeCommit ? ` at ${f.pr.mergeCommit.slice(0, 7)}` : ""}: run \`vibes-flow finish\` (pull main, delete the branch)`;
+    return `PR #${f.pr.number} on this branch name already merged and the branch has new commits: recycle the branch, then open a new one`;
   if (state === "closed")
     return `PR #${f.pr.number} was closed without merging: reopen it or open a new one`;
   if (state === "none")

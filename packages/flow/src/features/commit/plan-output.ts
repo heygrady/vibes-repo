@@ -2,7 +2,8 @@ import type { CommitPlan } from "./plan.ts";
 
 /**
  * What `commit --plan` prints, by stream: stdout is the plan JSON alone (what `--apply` reads);
- * every message, such as the slow-test warning, is a stderr line (cli-feature skill).
+ * every message, such as the slow-test warning, a declared package left out, or a scoped plan's
+ * red split inside and outside its scope, is a stderr line (cli-feature skill).
  */
 export function planStreams(plan: CommitPlan): { stdout: string; stderr: string[] } {
   const stderr = plan.slow?.length
@@ -10,5 +11,17 @@ export function planStreams(plan: CommitPlan): { stdout: string; stderr: string[
     : [];
   if (plan.scope && plan.groups.length === 0)
     stderr.push(`scoped: nothing to commit in ${plan.scope.length} listed path(s)`);
+  if (plan.working?.length)
+    stderr.push(
+      `working: left out ${plan.working.join(", ")} (declared with vibes-flow working; status says who)`,
+    );
+  for (const g of plan.gates.filter((x) => !x.ok && x.outside && !x.inside))
+    stderr.push(
+      `${g.command}: red only outside the scope (${g.outside!.join(", ")}): another session's, not this pass's`,
+    );
+  for (const g of plan.gates.filter((x) => !x.ok && x.inside))
+    stderr.push(
+      `${g.command}: red inside the scope (${g.inside!.join(", ")})${g.outside ? `; also outside it (${g.outside.join(", ")})` : ""}`,
+    );
   return { stdout: JSON.stringify(plan, null, 2), stderr };
 }

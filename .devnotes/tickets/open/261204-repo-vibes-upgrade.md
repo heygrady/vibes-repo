@@ -7,7 +7,7 @@ updated: 2026-12-04
 ---
 
 Burndown of [08-git-practices](../../projects/08-git-practices/README.md), after
-[261204-flow-shared-tree-holds](261204-flow-shared-tree-holds.md). Parent:
+[261204-flow-shared-tree-holds](../closed/261204-flow-shared-tree-holds.md). Parent:
 [261204-workflow-git-practices](261204-workflow-git-practices.md).
 
 Owner (2026-12-04): the consumer pass is a ceremony, not a migration:

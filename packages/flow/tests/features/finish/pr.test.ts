@@ -156,9 +156,10 @@ describe("refusals and the next step", () => {
     expect(ids({ holds: 1, linked: 2, dirty: 1, unpushed: 1 })).toEqual([
       "hold",
       "links",
-      "dirty-tree",
       "unpushed",
     ]);
+    // Uncommitted files are not in the merge; the finish carries them to main.
+    expect(ids({ dirty: 4 })).toEqual([]);
   });
 
   it("picks the next step in order of urgency", () => {
@@ -177,6 +178,8 @@ describe("refusals and the next step", () => {
     expect(step({ pr: { state: "merged", number: 2, mergeCommit: "abcdef123" } })).toContain(
       "merged at abcdef1: run `vibes-flow finish`",
     );
+    // A merged PR with dirty files: finish (a commit there would be stranded).
+    expect(step({ pr: { state: "merged", number: 2 }, dirty: 3 })).toContain("vibes-flow finish");
     expect(step({ pr: { state: "open-red" } })).toBe(
       "CI is red: fix the cause on the branch and push",
     );

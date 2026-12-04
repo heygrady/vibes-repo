@@ -35,7 +35,8 @@ export type RefusalId =
   | "worktree"
   | "tags-taken"
   | "ceremony"
-  | "branch-gone";
+  | "branch-gone"
+  | "carry-conflict";
 
 export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   "on-main": {
@@ -156,6 +157,12 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     message:
       "this branch's PR is merged or its remote branch is gone: a push would strand these commits off main",
     fix: "nothing was committed; hand it back: the tree needs a live branch (vibes-flow status), then plan again",
+  },
+  "carry-conflict": {
+    id: "carry-conflict",
+    message:
+      "git will not carry these uncommitted files to main: main changed them too since this branch began. The merge is done; the tree stays on the merged branch and nothing is lost",
+    fix: "their owner (vibes-flow status names the ticket or the WORKING package) brings them across by hand, merging main's version; then rerun the same command, which resumes at finish",
   },
   admin: {
     id: "admin",

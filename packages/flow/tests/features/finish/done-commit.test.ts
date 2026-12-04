@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
-import { mergeRetrying, waitSettled } from "../../../src/features/finish/done-commit.ts";
+import {
+  doneCommitMessage,
+  mergeRetrying,
+  waitSettled,
+} from "../../../src/features/finish/done-commit.ts";
 import { landPr } from "../../../src/features/land/land-pr.ts";
 import { readLandRecord, writeLandRecord } from "../../../src/features/land/record.ts";
 import { commit, sh, stubGh } from "../../fixtures.ts";
@@ -12,6 +16,17 @@ import { githubWork, landing, merges, ok, watch } from "../land/github-work.ts";
 // here through `land` and the GitHub-mode ceremony; `finish` has its own in finish.test.ts.
 
 beforeAll(() => githubWork.warm());
+
+describe("the done commit's subject", () => {
+  it("names the branch when it fits the 72-character header, and leaves it out when not", () => {
+    expect(doneCommitMessage("feat/x")).toBe(
+      "docs(devnotes): mark the feat/x release ceremony done",
+    );
+    const long = doneCommitMessage("feat/market-store-backfill");
+    expect(long).toBe("docs(devnotes): mark the release ceremony done");
+    expect(long.length).toBeLessThanOrEqual(72);
+  });
+});
 
 describe("the done line in the PR", () => {
   it("reverts the done commit when the merge fails, and a rerun lands it with one done line", () => {

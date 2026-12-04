@@ -24,6 +24,20 @@ job, and noted in the log. Your track and ticket are your branch.
   your work at any time; the hooks and `yarn fmt` autoformat as part of committing. A file that
   changed on disk, or your change landing in a commit you did not make, is normal and nothing is
   lost: re-read the file before your next edit and carry on. No need to investigate or report it.
+- **Someone else's dirty file** says whose it is: `vibes-flow status` puts the open ticket that
+  names it (or `unclaimed`) beside it, and the tickets, the log and the commit history say what
+  is happening. No coordination is needed in the common case: a whole-tree pass commits it, or a
+  scoped pass (`--paths`) leaves it alone. A ceremony's start refuses undeclared dirty files
+  (`dirty-tree`, naming them): run a whole-tree pass and go on. The merge and the finish do not:
+  the switch to `main` carries others' files across, and only a file `main` also changed stops it
+  (`carry-conflict`, after the merge, nothing lost).
+- **Declaring a package** is for work held uncommitted on purpose, and most work never needs it:
+  `vibes-flow working <package> --for <30m|2h|1d> "<ticket>: <why>"` writes a `WORKING:` line;
+  `status` shows it beside the package's files, a whole-tree `commit --plan` leaves the package
+  out (lockfile too), and a GitHub-mode ceremony starts over it. Rerun to renew, `--done` to end;
+  it lapses by itself at its time. The unit is the package (a workspace folder or
+  `skills/<name>`), the unit of the commit groups; `repo` and `devnotes` are everyone's. A system
+  message to another session is the last resort, and then only to point at a declaration.
 
 ## Repo jobs and heavy-local jobs
 
@@ -45,5 +59,6 @@ job, and noted in the log. Your track and ticket are your branch.
 - **GitHub mode** (PR, CI, merge on green, CI versions on `main`; opt-in: `vibes.json`
   `publish.prs` and a line in `AGENTS.md`) replaces the local merge and backup of the finish: read
   [github-mode.md](github-mode.md) when working in a GitHub-mode repo. Where `vibes-flow` is
-  linked, it carries the branch steps (`status`, `branch <type>/<slug> "<what>"`, `hold`/`unhold`);
+  linked, it carries the branch steps (`status`, `branch <type>/<slug> "<what>"`, `hold`/`unhold`,
+  `working`);
   the hand steps are the fallback.
