@@ -26,12 +26,16 @@ delegate committed by hand. Diagnosis: partly a **design choice**, partly **unve
 
 ## Done when
 
-- [ ] Owner decides: a cross-package move lands whole (destination's group) or split (today).
+- [x] Owner decides: a cross-package move stays split (today's behavior).
 - [ ] The whole-package move case reproduced in a test; fixed if paths go missing.
 - [ ] The ignore-rule warning, or a decision not to.
 
 ## Log
 
+- 2026-12-03: owner, on whole vs split: "It's really not a big deal either way. To the extent
+  that this is easier on the autogenerating change log it might be better as two commits." It is:
+  each half carries its own package's scope, so both changelogs record the move. Split stays; no
+  code change. Left: the whole-package repro and the ignore-rule warning.
 - 2026-12-03: filed from the reports sweep (`261130-tecmo-vibes-flow-plan-drops-renames`). The
   same report's sibling, deletions labelled "add", is fixed (plan marks `deletesOnly`; `--apply`
   refuses a feat/add header on it).
