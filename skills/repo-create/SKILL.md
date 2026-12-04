@@ -1,20 +1,21 @@
 ---
 name: repo-create
-description: Start a brand-new vibes-style repo from the text-geometry template - one command (repo-doctor new-repo) copies it with git archive, renames the root and the @scope, keeps the example workspaces you choose, resets the devnotes, changesets and versions and runs git init; then the judgment steps - make the kept examples real, fill AGENTS.md, install, hooks, check, the first commit, the Customers row. Use when the owner wants a new repo, "bootstrap a fresh vibes-repo based repo", "start a repo from the template". An existing repo adopts the standard instead ([references/adopting.md](references/adopting.md), steps 1-4).
+description: Start a brand-new vibes-style repo from the vibes-repo-example template (heygrady/vibes-repo-example on GitHub) - one command (repo-doctor new-repo) clones it and copies it with git archive, renames the root and the @scope, keeps the example workspaces you choose, resets the devnotes, changesets and versions and runs git init; then the judgment steps - make the kept examples real, fill AGENTS.md, install, hooks, check, the first commit, the Customers row. Use when the owner wants a new repo, "bootstrap a fresh vibes-repo based repo", "start a repo from the template". An existing repo adopts the standard instead ([references/adopting.md](references/adopting.md), steps 1-4).
 ---
 
 # Create a repo
 
-New repos start from **text-geometry** (`~/projects/_fun/text-geometry`), the template
-vibes-repo owns: skill links, `AGENTS.md`/`CLAUDE.md`, the shared packages linked, hooks,
+New repos start from **vibes-repo-example** ([heygrady/vibes-repo-example](https://github.com/heygrady/vibes-repo-example),
+private), the template vibes-repo owns: skill links, `AGENTS.md`/`CLAUDE.md`, the shared packages linked, hooks,
 changesets, test tiers, devnotes, and six example workspaces, one of each kind. A repo that
 already exists does not start over: it adopts the standard
 ([references/adopting.md](references/adopting.md), steps 1-4).
 
 ## The command
 
-From vibes-repo (or any repo that has repo-doctor; in one that has only pkg-doctor,
-`yarn pkg-doctor new-repo` runs the same command until it adds `@heygrady/repo-doctor`):
+From any repo on the standard (each has `@heygrady/repo-doctor` from GitHub Packages; in one that
+has only pkg-doctor, `yarn pkg-doctor new-repo` runs the same command until it adds repo-doctor).
+No checkout of vibes-repo or the template is needed:
 
 ```sh
 yarn repo-doctor new-repo ~/projects/<new> --name <new> --keep ts,py [--remote <url>] [--dry-run]
@@ -24,9 +25,14 @@ yarn repo-doctor new-repo ~/projects/<new> --name <new> --keep ts,py [--remote <
   `cli-py` (tools), or `none`; default all. A kept app or tool keeps the library it uses.
 - `--remote` adds `origin` and writes the backup line in `AGENTS.md`; leave it out for none.
 - `--dry-run` builds the repo in a temp folder, prints the report, and writes nothing.
+- `--template` is where the template comes from: `owner/repo` on GitHub or a git URL (cloned
+  shallow into a temp folder), or a local checkout (read as it is). The default is
+  `heygrady/vibes-repo-example`, so no checkout of it is needed; cloning it takes access to the
+  repo and `gh auth setup-git`. Pass a local checkout only to try a template change before it is
+  pushed.
 
 It copies the template's tracked files at HEAD (`git archive`, so links stay links) and renames
-`text-geometry` and the `@text-geometry/` scope. It deletes the dropped examples along with their
+`vibes-repo-example` and the `@vibes-repo-example/` scope. It deletes the dropped examples along with their
 root registrations (uv members, dependencies and sources, root devDependencies, the scripts that
 ran them, their ownership-map and commands rows). It empties the devnotes history, resets the
 board and the repo track's Now, deletes changesets and CHANGELOGs, sets versions to `0.0.0`, and
@@ -59,7 +65,7 @@ The report lists the lines that still name a dropped example or a removed script
      `references/vibes-config.md`).
 4. **Green.** `yarn fmt && yarn check && yarn test`. The fmt is expected: renames shift markdown
    table widths.
-5. **First commit**, the whole tree: `chore(repo): start from text-geometry`. It cannot be atomic
+5. **First commit**, the whole tree: `chore(repo): start from vibes-repo-example`. It cannot be atomic
    by package (nothing is committed yet), so it is the one exception. A fresh repo has no tags; the
    first publish makes `0.1.0`.
 6. **Secrets.** A repo with CI finishes with `yarn repo-doctor gh secrets` (dry run) then `--apply`
