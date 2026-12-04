@@ -17,6 +17,10 @@ Owner (2026-12-04): the consumer pass is a ceremony, not a migration:
 implementer's call); the cross-repo skill's consumer bump says so. Follow-up step, same ticket:
 try Dependabot on one repo for grouped `@heygrady/*` PRs. Owner approved the direction.
 
+Prerequisite: [261203-repo-doctor-link-pin-every-declarer](261203-repo-doctor-link-pin-every-declarer.md)
+(`link` and `pin --latest` miss some declaring workspaces; folded in 2026-12-04). The upgrade
+command is `pin --latest` first, so fix that bug before the command ships.
+
 ## Why
 
 Each consumer bump is rediscovered by hand, and repos fall behind (tecmo is postponed for exactly
@@ -24,6 +28,7 @@ that). A fixed sequence is cheap to run and cheap to read.
 
 ## Plan
 
+0. Land the prerequisite above.
 1. One command for the sequence above, in vibes-repo-example (the template) and each repo, or a
    `repo-doctor` subcommand; it stops at the first red step and says which. The check, gate and
    tests after it stay a human or agent's fix loop.
@@ -34,6 +39,7 @@ that). A fixed sequence is cheap to run and cheap to read.
 
 ## Done when
 
+- [ ] Prerequisite closed: [261203-repo-doctor-link-pin-every-declarer](261203-repo-doctor-link-pin-every-declarer.md).
 - [ ] The command exists and runs the sequence in at least vibes-repo-example and stock-vibes.
 - [ ] The cross-repo skill's consumer bump says to run it.
 - [ ] Dependabot tried on one repo; the answer to both registry questions recorded here, with a
@@ -42,3 +48,4 @@ that). A fixed sequence is cheap to run and cheap to read.
 ## Log
 
 - 2026-12-04: filed from the owner's call above; third in the new order.
+- 2026-12-04: linked 261203-repo-doctor-link-pin-every-declarer as a prerequisite (owner, "Yes": the upgrade leans on `pin --latest`).

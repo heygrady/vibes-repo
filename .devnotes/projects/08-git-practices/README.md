@@ -2,7 +2,7 @@
 
 Track: [workflow](../../tracks/workflow.md). Ticket:
 [261204-workflow-git-practices](../../tickets/open/261204-workflow-git-practices.md). Status:
-burndown re-filed 2026-12-04; four tickets closed, the rest in the order below.
+burndown re-filed and folded 2026-12-04; the closed ones are listed below, the rest in the order below.
 
 ## Why
 
@@ -63,13 +63,29 @@ time, because they share publish and flow. Landed and closed: the
    shared-tree policy, an optional lease (`hold`), `finish` carrying others' dirty files, a scoped
    `--plan` formatting only its paths.
 3. [261204-repo-vibes-upgrade](../../tickets/open/261204-repo-vibes-upgrade.md): the consumer
-   upgrade as one command, then a Dependabot trial on one repo.
-4. [261204-flow-local-only-mode](../../tickets/open/261204-flow-local-only-mode.md): smaller:
+   upgrade as one command, then a Dependabot trial on one repo. Prerequisite:
+   [261203-repo-doctor-link-pin-every-declarer](../../tickets/open/261203-repo-doctor-link-pin-every-declarer.md)
+   (`pin --latest` misses some declarers; the upgrade leans on it).
+4. [261203-flow-commit-cross-package-moves](../../tickets/open/261203-flow-commit-cross-package-moves.md):
+   the plan splits a move across packages (a staged rename should be one unit); ignore rules hide
+   new folders.
+5. [261204-flow-done-commit-trailer](../../tickets/open/261204-flow-done-commit-trailer.md): flow
+   marks its own commits with a trailer and matches that, any subject; the 72 or 100 header limit
+   is the owner's.
+6. [261204-flow-local-only-mode](../../tickets/open/261204-flow-local-only-mode.md): smaller:
    `publish.remote: "none"` through `branch` and `ceremony`, and `finish` takes the ceremony lock.
-5. [261204-gh-app-token-ci-gate](../../tickets/open/261204-gh-app-token-ci-gate.md): unchanged.
-6. [261204-publish-language-adapters](../../tickets/open/261204-publish-language-adapters.md):
+   Folds in the closed [261108-standards-local-repos-feature-branch](../../tickets/closed/261108-standards-local-repos-feature-branch.md).
+7. [261204-gh-app-token-ci-gate](../../tickets/open/261204-gh-app-token-ci-gate.md): unchanged;
+   folds in [261121-version-pr-ci-startup-failure](../../tickets/open/261121-version-pr-ci-startup-failure.md)
+   (same root cause).
+8. [261204-publish-language-adapters](../../tickets/open/261204-publish-language-adapters.md):
    trimmed to the node/uv cleanup (`packages.ts`, `dependents.ts`, the `uvLock` step in
    `version.ts`); Cargo parked until a Rust repo exists.
+
+Folded in 2026-12-04 (owner, "Yes": closing project 08 leaves no git loose ends). Not folded:
+[261109-flow-ceremony-automation](../../tickets/open/261109-flow-ceremony-automation.md) keeps
+three items of its own (see its log); its brand-hook item moved to
+[261109-standards-brand-extension-point](../../tickets/open/261109-standards-brand-extension-point.md).
 
 Postponed: tecmo, see its
 [catch-up ticket](../../../../_fun/tecmo-super-bowl/.devnotes/tickets/open/261204-vibes-tooling-catch-up.md).

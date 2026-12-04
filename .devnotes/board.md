@@ -84,6 +84,7 @@ track's Now or a ticket, then run it again). It is not committed.
 **Waiting on the owner:**
 
 - [261108-standards-vibes-scheduler](tickets/open/261108-standards-vibes-scheduler.md): the seven decisions in the README (prefer-5090 threshold; where the block store is built; shared host asset root; second copy of the record; the Marker background queue's home; scheduler home; local budget numbers).
+- [261204-flow-done-commit-trailer](tickets/open/261204-flow-done-commit-trailer.md): raise the header limit from 72 to 100?
 - [261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md): plan items 5 (drop per-commit changeset commits), 7 (required CI
 
 ## workflow
@@ -91,9 +92,10 @@ track's Now or a ticket, then run it again). It is not committed.
 | Ticket | Title |
 | --- | --- |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
+| [261121-version-pr-ci-startup-failure](tickets/open/261121-version-pr-ci-startup-failure.md) | Version PR's CI run fails at startup (\"workflow file issue\") |
 | [261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md) | Flow commit plan: a cross-package move is split in two; ignore rules hide new folders |
+| [261204-flow-done-commit-trailer](tickets/open/261204-flow-done-commit-trailer.md) | flow: recognise its own done commit by a trailer, not by subject text |
 | [261204-flow-local-only-mode](tickets/open/261204-flow-local-only-mode.md) | flow: branch and ceremony work in a repo with no remote (publish.remote \"none\") |
-| [261204-flow-shared-tree-holds](tickets/open/261204-flow-shared-tree-holds.md) | flow: shared-tree policy and an optional lease (hold), so one session's dirty files never block another |
 | [261204-gh-app-token-ci-gate](tickets/open/261204-gh-app-token-ci-gate.md) | CI: a GitHub App token for the version PR, so main requires the check server-side |
 | [261204-publish-language-adapters](tickets/open/261204-publish-language-adapters.md) | publish and repo-doctor links: one adapter per language (node, uv, then Cargo) |
 | [261204-repo-vibes-upgrade](tickets/open/261204-repo-vibes-upgrade.md) | repo: one command for the consumer upgrade pass (vibes:upgrade), then try Dependabot |
@@ -104,7 +106,6 @@ track's Now or a ticket, then run it again). It is not committed.
 | Ticket | Title |
 | --- | --- |
 | [261107-standards-libraries-publish](tickets/open/261107-standards-libraries-publish.md) | Every workspace outside apps/ publishes; pkg-doctor checks it |
-| [261108-standards-local-repos-feature-branch](tickets/open/261108-standards-local-repos-feature-branch.md) | Local-only repos move to a feature-branch hot branch |
 | [261108-standards-package-policy-handover](tickets/open/261108-standards-package-policy-handover.md) | Hand package policy and package tools over to vibes-package |
 | [261108-standards-repo-doctor-split](tickets/open/261108-standards-repo-doctor-split.md) | Demux pkg-doctor in place: repo half to repo-doctor, core package rules stay (repo job, small green passes) |
 | [261108-standards-vibes-scheduler](tickets/open/261108-standards-vibes-scheduler.md) | vibes-scheduler: portable jobs and asset sync across local, the 5090, RunPod and CI (decisions settled 2026-11-09; two domains) |
@@ -135,12 +136,6 @@ track's Now or a ticket, then run it again). It is not committed.
 | Ticket | Title |
 | --- | --- |
 | [261118-documents-domain-hierarchy-and-length](tickets/open/261118-documents-domain-hierarchy-and-length.md) | Documents as domains: hierarchy, length policy, routing; the doc-rework rig |
-
-## (no track)
-
-| Ticket | Title |
-| --- | --- |
-| [261121-version-pr-ci-startup-failure](tickets/open/261121-version-pr-ci-startup-failure.md) | 261121-version-pr-ci-startup-failure |
 
 ## scheduler
 

@@ -19,6 +19,7 @@ the base kinds use the same interface. Needs
 - [x] pkg-doctor and publish load declared brands; the base kinds are registered through the same interface.
 - [ ] py-model-package moves to vibes-model as the first brand; vibes-package's optional rules plug in as the second.
 - [ ] Then: does vibes-package stand on its own? Owner call; re-absorb if not.
+- [ ] A brand declares a real release step (vibes-model's HF upload, box 3 step 1), run by the ceremony's release step. Moved from [261109-flow-ceremony-automation](261109-flow-ceremony-automation.md) #8 (2026-12-04); the mechanism (`brand-release.ts`) is done.
 
 ## Box 3 plan (cross-repo; for a handoff)
 
@@ -65,3 +66,4 @@ of each step holds the work, vibes-repo holds only this ticket and the drop.
   refuses when a brand did not load and ends each running stage with the brands' steps (run or
   no-op). Contract: pkg-doctor `docs/brands.md`. Fixture brand `tests/brand-fixture`. Box-3
   plan above; stays open for it.
+- 2026-12-04: took #8 (domain ceremony steps through the brand hook) from 261109-flow-ceremony-automation; see the box above.
