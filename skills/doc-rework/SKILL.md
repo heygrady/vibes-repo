@@ -24,7 +24,7 @@ is spent on decisions.
 | ------- | ---------------- | ------------------------------------------------------------------------ |
 | Writer  | `hydrogen`       | The survey, the outline, the rewrite, the second pass on findings        |
 | Auditor | `terra`          | The ledger, the diagnosis, the audits, the reader tests                  |
-| Manager | Claude (Sonnet)  | Briefs, approving the outline and drop rules, deciding disputed drops, reporting |
+| Manager | Mid tier        | Briefs, approving the outline and drop rules, deciding disputed drops, reporting |
 | Lead    | the main session | Chooses files, settles contradictions, reads, installs, formats, commits |
 
 `sol` cannot manage: a sandboxed Codex worker cannot launch workers. Oversight follows [delegate](../delegate/SKILL.md): every worker and the
@@ -186,5 +186,5 @@ Comprehension: before k/15, after k/15 (newly wrong: <list or none>); placement:
 Ledger: N items; kept a, changed b, moved c (<homes>), trimmed d (<kinds>), dropped e, invented f, repeated g
 Restored: N; trimmed/dropped on purpose: N (<kinds>); for the lead: <items>
 Size, for the record: <lines> -> <lines> lines, <words> -> <words> words
-Turns: writer n, auditor n; quota before -> after per vendor; manager's Claude share
+Turns: writer n, auditor n; quota before -> after per vendor; the driver's share
 ```
