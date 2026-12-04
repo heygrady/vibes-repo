@@ -9,6 +9,8 @@ by linking its skills ([docs/adopting.md](docs/adopting.md)). This repo follows 
 1. [docs/principles.md](docs/principles.md): what the standard is for, in the owner's words;
    [docs/field-notes.md](docs/field-notes.md): what has worked and what has not;
    [docs/operating.md](docs/operating.md): a session from the human's side (customers link it).
+   [docs/decisions/](docs/decisions/README.md): the decisions every repo on the standard lives
+   under (ADRs; the `record-decision` skill writes them).
 2. The `work-loop` skill ([skills/work-loop/SKILL.md](skills/work-loop/SKILL.md)) for every task.
 3. `.devnotes/board.md` for open work; tracks in `.devnotes/tracks/`.
 4. **Changing a skill?** First read the open diagnostic reports that name it
