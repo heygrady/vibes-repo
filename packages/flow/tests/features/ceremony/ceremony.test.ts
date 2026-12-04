@@ -92,7 +92,7 @@ describe("ceremony", () => {
       "- RELEASE CEREMONY done: feat/x -> main (PR #21). No feature branch open.",
     );
     expect(sh(root, "log", "--format=%s", "main")).toContain(
-      "docs(devnotes): RELEASE CEREMONY done feat/x",
+      "docs(devnotes): mark the feat/x release ceremony done",
     );
     expect(said.join("\n")).toContain("main is clean");
     expect(gh.calls().join("\n")).not.toContain("--admin");

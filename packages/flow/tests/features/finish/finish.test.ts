@@ -51,7 +51,7 @@ describe("finish", () => {
       "- RELEASE CEREMONY done: feat/x -> main (PR #12). No feature branch open.",
     );
     expect(sh(root, "rev-parse", "HEAD^2")).toBe(
-      sh(root, "rev-parse", "HEAD^{/RELEASE CEREMONY done feat.x}"),
+      sh(root, "rev-parse", "HEAD^{/mark the feat.x release ceremony done}"),
     );
   });
 
@@ -63,8 +63,8 @@ describe("finish", () => {
     );
     expect(sh(root, "branch", "--show-current")).toBe("feat/x");
     expect(sh(root, "log", "--format=%s", `${head}..HEAD`).split("\n")).toEqual([
-      "docs(devnotes): revert RELEASE CEREMONY done feat/x",
-      "docs(devnotes): RELEASE CEREMONY done feat/x",
+      "docs(devnotes): revert the feat/x release ceremony done line",
+      "docs(devnotes): mark the feat/x release ceremony done",
     ]);
     expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "feat/x"));
     expect(sh(root, "status", "--porcelain")).toBe("");

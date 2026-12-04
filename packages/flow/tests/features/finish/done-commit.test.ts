@@ -23,8 +23,8 @@ describe("the done line in the PR", () => {
       /gh pr merge 21 --merge failed/,
     );
     expect(sh(root, "log", "--format=%s", `${head}..HEAD`).split("\n")).toEqual([
-      "docs(devnotes): revert RELEASE CEREMONY done feat/x",
-      "docs(devnotes): RELEASE CEREMONY done feat/x",
+      "docs(devnotes): revert the feat/x release ceremony done line",
+      "docs(devnotes): mark the feat/x release ceremony done",
     ]);
     expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "feat/x"));
     expect(readFileSync(logFile(root), "utf8")).not.toContain("RELEASE CEREMONY done");

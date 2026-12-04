@@ -2,8 +2,14 @@ import { join, relative } from "node:path";
 import { git } from "../../git.ts";
 import { appendLine, ceremonyDoneLine } from "../ceremony/log.ts";
 
-/** The subject of the commit that carries the done line into the PR. */
+/**
+ * The subject of the commit that carries the done line into the PR. Lowercase after the scope, so
+ * a repo with commitlint's `subject-case` takes it (stock-vibes refused the old upper-case one).
+ */
 export const doneCommitMessage = (branch: string): string =>
+  `docs(devnotes): mark the ${branch} release ceremony done`;
+/** The subject a run before 2026-12-03 wrote; a HEAD carrying it is the done commit too. */
+const legacyDoneCommitMessage = (branch: string): string =>
   `docs(devnotes): RELEASE CEREMONY done ${branch}`;
 
 export interface DoneCommit {
@@ -26,7 +32,8 @@ export function commitDoneLine(
 ): DoneCommit {
   const message = doneCommitMessage(branch);
   let logFile: string;
-  if (git(root, ["log", "-1", "--format=%s"]) === message)
+  const head = git(root, ["log", "-1", "--format=%s"]);
+  if (head === message || head === legacyDoneCommitMessage(branch))
     logFile = join(root, git(root, ["show", "--name-only", "--format=", "HEAD"]).split("\n")[0]!);
   else {
     logFile = appendLine(root, ceremonyDoneLine(branch, `PR #${pr}`), now);
@@ -41,7 +48,12 @@ export function commitDoneLine(
 /** Undo the done commit on the branch (a new commit, pushed): the log claims no merge that failed. */
 export function revertDoneLine(root: string, branch: string, done: DoneCommit): void {
   git(root, ["revert", "--no-commit", done.sha]);
-  git(root, ["commit", "-q", "-m", `docs(devnotes): revert RELEASE CEREMONY done ${branch}`]);
+  git(root, [
+    "commit",
+    "-q",
+    "-m",
+    `docs(devnotes): revert the ${branch} release ceremony done line`,
+  ]);
   git(root, ["push", "-q", "origin", branch]);
 }
 
