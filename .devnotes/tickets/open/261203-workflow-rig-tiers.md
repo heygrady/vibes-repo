@@ -16,9 +16,9 @@ phases: [projects/06-rig-tiers](../../projects/06-rig-tiers/README.md).
       rig, always the latest release, effort); delegate and commit-everything in tiers.
 - [x] vibes-repo's skills say tiers, not models; deprecated models gone; Claude-only mechanics
       labelled (phase 2, survey in the project's reports).
-- [ ] vibes-model's `REVIEWERS` floats to the newest release by tier, with a drift check (phase 3,
+- [x] vibes-model's `REVIEWERS` floats to the newest release by tier, with a drift check (phase 3,
       its own ticket there).
-- [ ] stock-vibes pinned and its AGENTS.md in tiers, as the integration example (phase 4).
+- [x] stock-vibes pinned and its AGENTS.md in tiers, as the integration example (phase 4).
 - [x] The adapters map (`skills/delegate/references/adapters.md`); relays labelled as the Claude
       adapter; the owner answered the workers question (relay is Claude's word; the rig decides).
 - [ ] Relays for Codex and agy (phase 5).
@@ -34,3 +34,12 @@ phases: [projects/06-rig-tiers](../../projects/06-rig-tiers/README.md).
   the template renamed `relay-agent.claude.md`.
 - 2026-12-03: phase 2: skills say tiers (survey bucket A fixed, hydrogen examples for flash, Claude-only
   mechanics labelled, adapters linked); the owner decided an unlisted rig names its tiers in AGENTS.md.
+- 2026-12-03: phases 3 and 4 done. vibes-model PRs #66 and #68: tier, family-effort and
+  host-rig names; off-policy names raise unless a reason is given (recorded in the manifest); a
+  central SKIPPED list; `rig-core reviewers --check`. stock-vibes PR #110 (skills and flow
+  pins, AGENTS.md in tiers). vibes-package PR #5 (tier sweep). vibes-repo PRs #104, #108, #110
+  (rigs.md naming levels, host rig, skip list, host markers) and #106 (vibes-flow done-commit
+  subject lowercase, which had stopped stock-vibes' landing). Left: the vibes-model docs sweep
+  (survey `261203-model-name-survey-model-package.md`), relays for Codex and agy (phase 5),
+  `--reason` on `worker --detach` and `schedule`, and setting `RIG_CORE_PROVIDER` per worker so
+  nested rigs don't both match.
