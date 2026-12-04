@@ -19,4 +19,13 @@ describe("repo-doctor new-repo", () => {
     expect(out.join("\n")).toContain("kept: none");
     expect(existsSync(target)).toBe(false);
   });
+
+  it("clones a --template given as a URL", async () => {
+    const out: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => void out.push(a.join(" ")));
+    const target = join(tempDir("new-repo-cmd-"), "demo");
+    const argv = ["new-repo", target, "--name", "acme", "--keep", "ts", "--dry-run"];
+    expect(await main([...argv, "--template", `file://${templateRepo()}`])).toBe(0);
+    expect(out.join("\n")).toContain("would create");
+  });
 });

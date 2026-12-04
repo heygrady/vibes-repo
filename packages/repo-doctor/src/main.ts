@@ -52,7 +52,7 @@ const commands = {
   "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
     name: "new-repo",
     description:
-      "A new repo from the text-geometry template, renamed and reset (repo-create skill)",
+      "A new repo from the vibes-repo-example template, renamed and reset (repo-create skill)",
   }),
 };
 

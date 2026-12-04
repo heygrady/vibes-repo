@@ -1,9 +1,16 @@
 # new-repo: a new repo from the template
 
-`createRepo(options)` (`src/new-repo/create.ts`) makes a new repo from the template
-(text-geometry by default); `repo-doctor new-repo` is the command ([run.md](run.md);
+`createRepo(options)` (`src/new-repo/create.ts`) makes a new repo from a local checkout of the
+template; `repo-doctor new-repo` is the command ([run.md](run.md);
 `pkg-doctor new-repo` is its alias for one release). The
 `repo-create` skill covers the steps that need judgment afterwards.
+
+The command first gets the template (`src/new-repo/source.ts`): `--template` is a local
+checkout (read as it is), a git URL, or `owner/repo` on GitHub; the default is
+`heygrady/vibes-repo-example`. A URL or `owner/repo` is cloned shallow into a temp folder, removed
+when the command ends, so a new machine needs access to the repo (`gh auth setup-git`) and no
+checkout of it. A failed clone says so and names `--template <local checkout>`. A path that
+exists wins over `owner/repo`.
 
 In order:
 
@@ -56,6 +63,8 @@ describing the dropped Astro server is listed) or a removed `yarn <script>`.
 `--dry-run` builds the repo in a temp folder, reports, and deletes it.
 
 Tests: `tests/new-repo/create.test.ts`, on a fixture template (`tests/new-repo/template.ts`, a
-miniature text-geometry committed to a temp git repo, with the real one's app prose: the
+miniature vibes-repo-example committed to a temp git repo, with the real one's app prose: the
 `yarn check` and `yarn dev` rows, the operator's dev-server paragraph); `--keep none` through
-the command in `tests/new-repo/command.test.ts`. They never touch the real template.
+the command in `tests/new-repo/command.test.ts`, which also clones the fixture from a `file://` URL;
+the template source (owner/repo, URL, local path; a clone released; a failed clone naming access)
+in `tests/new-repo/source.test.ts`. They never touch the real template.
