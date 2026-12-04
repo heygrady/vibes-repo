@@ -34,9 +34,11 @@ changes.
 
 - [ ] flow writes the trailer on its own commits and finds the done commit by it, any subject (test).
 - [ ] The old subject forms still match (test).
-- [ ] Owner decides the header limit (72 or 100); `HEADER_MAX` and the docs follow.
+- [x] Owner decides the header limit: 100 (2026-12-04).
+- [ ] `HEADER_MAX` is 100 and the docs say so.
 
 ## Log
 
 - 2026-12-04: filed from stock-vibes PR #133 (owner asked for it to sit in the git-practices burndown). Fixed for now in flow 0.16.0 by 20b3685.
 - 2026-12-04: Owner to decide: raise the header limit from 72 to 100?
+- 2026-12-04: Owner: "Yes": the header limit goes to 100.
