@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.0 (2026-12-04)
+
+### Features
+
+- feat(agent-workers): thin relays read changes and commit requests (bdc592d)
+
+### Docs
+
+- docs(commit-everything): add the scoped pass for busy trees (4c29369)
+
 ## 0.15.6 (2026-12-04)
 
 ### Docs
