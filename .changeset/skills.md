@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.8, kept by vibes-publish:
 
+- docs(disk-upkeep): use tier names for tagging and doctor (25ae288)
 - docs(delegate): tiers name the model; AGENTS.md names the rig (00a6c30)
 - docs(cross-repo): use low-tier commit pass (37f351c)
 - docs(board-upkeep): describe the agent as mid tier (a265132)
