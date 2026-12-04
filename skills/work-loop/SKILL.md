@@ -100,7 +100,10 @@ Conventions for tickets, tracks, board, log and projects: read
 
 Everyone works on the **hot branch**: the feature-branch hot branch (`<type>/<slug>`,
 `vibes-flow branch`) checked out in the main tree, with `main` moving only by merge. Use
-`git add` and `git commit` only—never switch, stash or reset. Read
+`git add` and `git commit` only—never switch, stash or reset. When a task starts in a shared tree,
+run `yarn vibes-flow status` first: a `lock:` line is another session's release ceremony, so make
+no edits until it ends (the lock stops commits, not edits; an edit during a ceremony is swept into
+it or lost). Read
 [references/hot-branch.md](references/hot-branch.md) when coordinating on the shared branch,
 expecting files to move under you, or scheduling a repo or heavy-local job; read
 [references/worktree.md](references/worktree.md) when a change cannot land in small green passes;
