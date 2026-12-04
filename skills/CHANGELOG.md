@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.3 (2026-12-04)
+
+### Docs
+
+- docs(cross-repo): bump vibes-repo-example first, as the canary (db32c7f)
+
 ## 0.16.2 (2026-12-04)
 
 ### Docs
