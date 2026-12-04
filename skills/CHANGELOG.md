@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.12.2 (2026-12-04)
+
+### Fixes
+
+- fix(agent-workers): relay commits only when the worker's turn changed the tree (b071e32)
+
 ## 0.12.1 (2026-12-04)
 
 ### Fixes
