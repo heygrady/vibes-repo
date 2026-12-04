@@ -1,0 +1,45 @@
+# Moving data: publishing, sharing, workers, budgets
+
+## Publishing
+
+- **Explicit, never a side effect of a read.** A fetch fills the local cache; a publish is its
+  own command.
+- **Order**: write locally, verify, copy to the archive (the record), then to R2 or Hugging Face
+  if the sharing class allows, then the registry row (Neon or SQLite) last, so a reader never
+  sees a version whose bytes are missing.
+- **Verify a copy before its source goes** (sha, or count and size on a slow drive).
+- Raw responses are kept as received, compressed, on the archive, and never re-derived in place.
+
+## Sharing classes
+
+Every dataset's source has one, written in the repo's source register (stock-vibes:
+`docs/text-sources.md`, ADR 0013):
+
+| Class | May go to |
+| --- | --- |
+| `shared` | every store the team uses: R2, Neon, the archive, private HF |
+| `personal` | the licensee's own machine and tiers only; never shared results |
+| `excluded` | nowhere; not fetched |
+
+A derived dataset takes the strictest class of its inputs.
+
+## Workers
+
+Workers are compute, never a record. Their output returns through a publish.
+
+- **Sync host on Tailscale** (the 5090): a leased checkout from the archive or HF
+  (`local-upkeep`); jobs read local Parquet.
+- **RunPod, GitHub Actions**: read by URL from R2 or `hf://` with a read-only secret; write only
+  to a scratch prefix or a job artifact. A publisher with the write token promotes it.
+- **Cloudflare Workers and the browser**: no DuckDB. Serve from Neon or a small Parquet or JSON
+  export read with `hyparquet`.
+- Read products where they are; do not assemble per-worker bundles of copied rows. A `.duckdb`
+  hand-off is allowed, opened read-only and deleted with the job.
+
+## Budgets
+
+- Each repo's `docs/storage.md` states a budget per store it uses: the internal disk floor and
+  `.local/`, the archive, R2 bytes and writes, Neon bytes, private HF storage. The numbers are
+  the repo's, each with its reason (a plan's free tier, a disk's size); this skill sets none.
+- A report command (`storage:status`) prints use against each budget. Going over is a review,
+  like any spend; anything billable needs the human's go-ahead with the estimate first.
