@@ -76,8 +76,8 @@ fallbacks. We want graceful upgrade paths."
 
 | Level | Looks like | When |
 | --- | --- | --- |
-| Tier and effort | `mid-low`, `high-medium` | The default for most docs and code: the host rig's own models |
-| Vendor or family, and effort | `codex-mid-low` = `terra-low`, `agy-high-low` = `neon-low` | Vendor- or model-specific docs and code (that vendor's quota or runtime) |
+| Tier and effort | `mid-low`, `high-medium` | Delegating in skills and briefs: the session's own rig's models |
+| Vendor or family, and effort | `terra-low` = `codex-mid-low`, `neon-low` = `agy-high-low` | Tools that run a chosen model on purpose: a label rig's reviewer, a worker, vendor docs |
 | A family alone | `terra`, `sol`, `neon` | Allowed: newest release, low effort; prefer a form with the effort |
 | An off-policy model | `carbon`, `argon`, `gpt-6-sol`, `gemini-3.8-flash` | Allowed only with a written reason |
 
@@ -85,9 +85,11 @@ Owner, 2026-12-03: "terra-low is the same as codex-mid-low and distinct from mid
 be for whatever the host harness is, which is the preferred for most cases unless we're in
 model-specific docs or code."
 
-- **The host rig** is the harness running the session: Claude Code, Codex, agy or another. A
-  tool resolves `mid-low` from an explicit choice first, then the host it detects
-  ([adapters.md](adapters.md), "Host marker"); with neither, it stops and asks for one.
+- **The session's rig is for delegation, not for tools.** A skill that says "a mid-tier agent"
+  means the rig running the session. A tool that calls a model (a label rig, a reviewer) names
+  it, and does not switch with the rig. Owner, 2026-12-03: "label mining rigs are often very
+  specific like terra-low and that's intentional. So we're not really pushing mid-low and
+  switching the mining rig based on whatever cli tool is running the session."
 - **Off policy means unusual, not banned**: a frontier or deprecated model, or one pinned
   version. Owner: "Being specific to an specific off-policy model is allowed so long as it's
   clear that this is unusual and there's a documented reason for it." The reason sits beside the

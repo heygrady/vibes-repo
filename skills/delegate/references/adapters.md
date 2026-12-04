@@ -41,7 +41,7 @@ codex-cli 0.174.0 and agy 1.5.23.
 | Continue a finished subagent | `SendMessage` to it (used) | not found in docs | not found in docs |
 | Repo definitions need trust | no | project config applies to trusted projects only (docs) | folder trust may hide workspace agents (docs, a reported bug) |
 | Headless call (a worker turn) | `claude -p` (used) | `codex exec`, `codex app-server` (used) | `agy -p='<prompt>' --model <slug>` (used; `-p` takes the next word as the prompt) |
-| Host marker (a tool knows it runs here) | `CLAUDECODE=1` (local) | `CODEX_THREAD_ID` (local) | `ANTIGRAVITY_AGENT` (local) |
+| Host marker (set in the session's environment) | `CLAUDECODE=1` (local) | `CODEX_THREAD_ID` (local) | `ANTIGRAVITY_AGENT` (local) |
 | List the models | the model list in its docs | `codex debug models` (used) | `agy models` (used) |
 | List the agents | `/agents` | `codex agents` opens the session picker (local) | `agy agents`, though workspace agents may be missing; `/agents` in the CLI (docs) |
 
