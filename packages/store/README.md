@@ -1,10 +1,17 @@
 # store
 
-The vibes data store policy in code, for every vibes repo's store package (`vibes-store` skill).
+The vibes data store policy in code (`vibes-store` skill): what every repo's store package
+shares.
 
 ## What's here
 
-- `vibes_store.manifest`: the dataset manifest: `Manifest`, `Code`, `Input`, `FileEntry`;
-  `write` (once, temp then rename), `read` (strict), `is_current`, `verify`, `describe`, `now`.
-
-How it works: [docs/manifest.md](docs/manifest.md).
+- `vibes_store.manifest`: the dataset manifest (`Manifest`, `Code` with `from_git`, `Input`,
+  `FileEntry`; `write` once, `read`, `is_current`, `verify`, `describe`): [docs](docs/manifest.md)
+- `write_version`, `check_version`, `copy_version`: a multi-file version, whole or not at all:
+  [docs](docs/version.md)
+- `Catalog`, `Entry`, `SQLiteCatalog`: one row per version, the manifest kept in it:
+  [docs](docs/catalog.md)
+- `SQLiteNames`, `Move`, `Pin`: names that move with a reason; what a run read:
+  [docs](docs/names.md)
+- `StoreError` and `ManifestError`, `Published`, `Damaged`, `PinMissing`, `SchemaUnknown`
+- `vibes_store.testing`: the conformance suite a store's tests run: [docs](docs/conformance.md)

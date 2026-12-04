@@ -11,23 +11,18 @@ import hashlib
 import importlib
 import json
 import os
+import subprocess
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from vibes_store.errors import ManifestError, Published
+
 FORMAT = "vibes-store/1"  # the `manifest` key: tells this shape from a store's older ones
 NAME = "manifest.json"
 SHARED = ("dataset", "version", "schema_version", "code", "inputs", "files", "sort", "created_at")
-
-
-class ManifestError(ValueError):
-    """A manifest that is missing, malformed, or not this shape."""
-
-
-class Published(FileExistsError):
-    """A manifest already exists there: published versions are never rewritten."""
 
 
 @dataclass(frozen=True)
@@ -38,6 +33,17 @@ class Code:
     commit: str
     path: str | None = None  # the builder module or command, when it helps
     dirty: bool = False
+
+    @classmethod
+    def from_git(cls, package: str, cwd: Path, path: str | None = None) -> Code:
+        """The commit `cwd` is at, dirty when `cwd`'s tree has changes; "unknown" outside git."""
+
+        def git(*args: str) -> str:
+            out = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+            return out.stdout.strip() if out.returncode == 0 else ""
+
+        commit = git("rev-parse", "HEAD") or "unknown"
+        return cls(package, commit, path, bool(git("status", "--porcelain", "--", ".")))
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"package": self.package, "commit": self.commit}
