@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.10 (2026-12-04)
+
+### Docs
+
+- docs(agents-doctor): soften the model tiers line in the template (c750822)
+- docs(delegate): name models by tier and effort, low by default (f19d484)
+
 ## 0.11.9 (2026-12-04)
 
 ### Docs
