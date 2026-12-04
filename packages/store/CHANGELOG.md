@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.3.0 (2026-12-04)
+
+### Features
+
+- feat(store): add per-file extras and a Postgres catalog (749c034)
+
 ## 0.2.0 (2026-12-04)
 
 ### Features
