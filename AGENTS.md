@@ -30,7 +30,7 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 
 ## How we work here
 
-- **Workers:** hydrogen, terra and sol relays in `.claude/agents/`; sandbox settings in `.agents/` (the `agent-workers` skill).
+- **Workers:** hydrogen, terra and sol relays, built for Claude Code (`.claude/agents/`); sandbox settings in `.agents/` (the `agent-workers` skill).
 
 - Work loop; GitHub mode, shared hot PR branch: `main` only by merged PR from the one feature
   branch checked out in the tree (work-loop `references/github-mode.md`; look for it before
