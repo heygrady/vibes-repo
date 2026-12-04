@@ -3,17 +3,18 @@ name = "vibes-repo"
 version = "0.0.0"
 description = "Workspace root for vibes-repo's Python packages"
 requires-python = ">=3.12,<3.14"
-dependencies = ["vibes-scheduler", "vibes-config"]
+dependencies = ["vibes-config", "vibes-scheduler", "vibes-store"]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["packages/scheduler", "packages/vibes-config-py"]
+members = ["packages/scheduler", "packages/store", "packages/vibes-config-py"]
 
 [tool.uv.sources]
 vibes-config = { workspace = true }
 vibes-scheduler = { workspace = true }
+vibes-store = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8.0.0", "ruff>=0.16.0", "ty>=0.0.75"]
