@@ -92,3 +92,12 @@ def test_parquet_rows(tmp_path: Path) -> None:
 
 def test_now_is_utc_z() -> None:
     assert manifest.now().endswith("Z")
+
+
+def test_file_extras_round_trip_and_cannot_shadow(tmp_path: Path) -> None:
+    part = FileEntry("parts/blocks-001.parquet", "f" * 64, 10, 5, {"first_source": "a"})
+    m = make(files=(part,))
+    manifest.write(tmp_path, m)
+    assert manifest.read(tmp_path).files[0].extra == {"first_source": "a"}
+    with pytest.raises(ManifestError):
+        FileEntry("a", "x", 1, None, {"sha256": "y"})

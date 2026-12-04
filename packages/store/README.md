@@ -9,7 +9,8 @@ shares.
   `FileEntry`; `write` once, `read`, `is_current`, `verify`, `describe`): [docs](docs/manifest.md)
 - `write_version`, `check_version`, `copy_version`: a multi-file version, whole or not at all:
   [docs](docs/version.md)
-- `Catalog`, `Entry`, `SQLiteCatalog`: one row per version, the manifest kept in it:
+- `Catalog`, `Entry`, `SQLiteCatalog`, `PostgresCatalog` (`postgres` extra): one row per
+  version, the manifest kept in it:
   [docs](docs/catalog.md)
 - `SQLiteNames`, `Move`, `Pin`: names that move with a reason; what a run read:
   [docs](docs/names.md)

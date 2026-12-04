@@ -4,6 +4,7 @@ the conformance suite a store's tests run."""
 
 from vibes_store import manifest, testing
 from vibes_store.catalog import Catalog, Entry, SQLiteCatalog
+from vibes_store.catalog_postgres import PostgresCatalog
 from vibes_store.errors import (
     Damaged,
     ManifestError,
@@ -28,6 +29,7 @@ __all__ = [
     "Move",
     "Pin",
     "PinMissing",
+    "PostgresCatalog",
     "Published",
     "SQLiteCatalog",
     "SQLiteNames",
