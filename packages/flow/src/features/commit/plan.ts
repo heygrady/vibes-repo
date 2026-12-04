@@ -197,7 +197,7 @@ export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}):
   respectLock(root, {
     fix: "plan again once it ends: vibes-flow commit --plan --wait (the tree may be on another branch then)",
   });
-  const problems = messageProblems(plan);
+  const problems = messageProblems(plan, root);
   if (problems.length > 0) throw new RefusalError(["plan-invalid"], problems.join("; "));
   const here = currentBranch(root);
   if (plan.branch && here !== plan.branch)

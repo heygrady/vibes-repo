@@ -92,6 +92,38 @@ describe("messages without editing the plan", () => {
   });
 });
 
+describe("the scope of a message", () => {
+  const withMessage = (root: string, message: string) => ({
+    ...makePlan(root, { gates: false }),
+    groups: [{ ...makePlan(root, { gates: false }).groups[0]!, message }],
+  });
+
+  it("is refused when the repo has no such scope, naming it and the nearest", () => {
+    const { root } = twoGroups();
+    const [p] = messageProblems(withMessage(root, "feat(b): add x"), root);
+    expect(p).toContain('unknown scope "b"');
+    expect(p).toContain('did you mean "a"');
+    expect(messageProblems(withMessage(root, "feat(a): add x"), root)).toEqual([]);
+  });
+
+  it("passes every scope the plan itself generates, and is not checked without a root", () => {
+    const { root } = twoGroups();
+    write(root, "skills/work-loop/SKILL.md", "# x\n");
+    write(root, ".changeset/brave-lions-run.md", "---\n---\n");
+    write(root, "root.txt", "x");
+    const plan = makePlan(root, { gates: false });
+    const ids = plan.groups.map((g) => g.scope);
+    expect(ids).toEqual(
+      expect.arrayContaining(["a", "devnotes", "work-loop", "brave-lions-run", "repo"]),
+    );
+    for (const g of plan.groups) {
+      const planned = { ...plan, groups: [{ ...g, message: `${g.type}(${g.scope}): do it` }] };
+      expect({ g: g.id, p: messageProblems(planned, root) }).toEqual({ g: g.id, p: [] });
+    }
+    expect(messageProblems(withMessage(root, "feat(b): add x"))).toEqual([]);
+  });
+});
+
 describe("commit --apply --message and --check", () => {
   async function run(root: string, ...argv: string[]) {
     const out: string[] = [];

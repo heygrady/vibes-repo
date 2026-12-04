@@ -1,4 +1,4 @@
-import { messageProblems as conventionalProblems } from "@heygrady/publish";
+import { commitScopes, messageProblems as conventionalProblems } from "@heygrady/publish";
 import { usage } from "../../errors.ts";
 import type { CommitPlan } from "./plan.ts";
 
@@ -6,13 +6,18 @@ import type { CommitPlan } from "./plan.ts";
  * What is wrong with the plan's messages, one line each; empty means it can be applied. The
  * Conventional Commits check is the one `vibes-publish` versions with and the commit-msg hook
  * runs (ADR 0003); a commit pass writes its own headers, so git's `Merge`/`Revert` forms do not
- * pass here.
+ * pass here. Given the repo's `root`, a scope the repo does not allow is refused too, as the
+ * commit-msg hook would (`commitScopes`: `vibes-hooks.json` `commitMsg.scopes`).
  */
-export function messageProblems(plan: CommitPlan): string[] {
+export function messageProblems(plan: CommitPlan, root?: string): string[] {
+  const scopes = root === undefined ? undefined : commitScopes(root);
   return plan.groups.flatMap((g) => {
     if (!g.message?.trim()) return [`${g.id}: no message`];
     const header = g.message.split("\n")[0]!;
-    const problems = conventionalProblems(g.message, { gitMade: false });
+    const problems = conventionalProblems(g.message, {
+      gitMade: false,
+      ...(scopes ? { scopes } : {}),
+    });
     if (problems.length > 0) return problems.map((p) => `${g.id}: ${p}`);
     if (g.deletesOnly && /^feat\b|:\s*add\b/i.test(header))
       return [
