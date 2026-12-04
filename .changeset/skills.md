@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.8, kept by vibes-publish:
 
+- docs(agent-workers): describe relay generically, label Claude as adapter (093f8f7)
 - docs(delegate): map subagent, agent definition, worker and relay per rig (03fcd03)
 - docs(delegate): always run the latest release of a tier (2269ef1)
 - docs(commit-everything): say low-tier agent, not Haiku (f55743e)
