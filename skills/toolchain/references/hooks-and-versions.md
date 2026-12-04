@@ -19,7 +19,7 @@ once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The po
 - **The commit-msg check blocks, on by default** (`"commitMsg": true`; `false` turns it off):
   one strict Conventional Commits 1.0 parser, shared with `vibes-publish` and `vibes-flow commit`.
   A known lowercase type (`feat fix refactor perf test docs style build chore ci revert`), an
-  optional scope without spaces, an optional `!`, a colon and one space, a header of at most 72
+  optional scope without spaces, an optional `!`, a colon and one space, a header of at most 100
   characters, a blank line before any body. `Merge ...`, `Revert "..."` and `fixup!`, `squash!`,
   `amend!` pass. A `{ "command": ... }` still runs a repo's own linter, but repo-doctor warns:
   use `true`. A misparsed commit silently loses its bump, which is why it blocks.
