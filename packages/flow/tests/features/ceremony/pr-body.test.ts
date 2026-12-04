@@ -1,7 +1,8 @@
 import { rmSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { prBody } from "../../../src/features/ceremony/pr-body.ts";
-import { write } from "../../fixtures.ts";
+import { pendingVersions } from "../../../src/features/ceremony/pr-step.ts";
+import { commit, sh, write } from "../../fixtures.ts";
 import { TEMPLATE } from "./work.ts";
 import { tempDir } from "../../temp.ts";
 
@@ -29,5 +30,36 @@ describe("the PR body", () => {
     const root = tempDir("flow-body-");
     expect(prBody(root, { ...parts, changes: [] })).toContain("## Changes\n\n- (no commits)");
     rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe("the pending versions in the PR body", () => {
+  it("lists what CI versions once the branch merges, from git history", () => {
+    const root = tempDir("flow-pending-");
+    sh(root, "init", "-q", "-b", "main");
+    sh(root, "config", "user.email", "test@example.com");
+    sh(root, "config", "user.name", "Test");
+    write(
+      root,
+      "vibes.json",
+      JSON.stringify({
+        kind: "library",
+        visibility: "private",
+        publish: { strategy: "tags" },
+        environments: { local: {} },
+      }),
+    );
+    write(root, "packages/a/package.json", `{ "name": "@d/a", "version": "0.1.0" }\n`);
+    sh(root, "add", ".");
+    sh(root, "commit", "-q", "-m", "chore: init");
+    expect(pendingVersions(root)).toBe("");
+    commit(root, "packages/a/x.ts", "x", "fix(a): x");
+    expect(pendingVersions(root)).toBe(
+      [
+        "Pending versions (`vibes-publish status`; CI versions them once this merges):",
+        "",
+        "- a 0.1.0 -> 0.1.1 (patch) from 1 commit(s) since the start",
+      ].join("\n"),
+    );
   });
 });

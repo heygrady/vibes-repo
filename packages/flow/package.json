@@ -36,6 +36,7 @@
     "build": "vp pack"
   },
   "dependencies": {
+    "@heygrady/git-hooks": "workspace:*",
     "@heygrady/publish": "workspace:*",
     "@heygrady/repo-doctor": "workspace:*",
     "@heygrady/vibes-config": "workspace:*",
