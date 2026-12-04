@@ -1,6 +1,6 @@
 ---
 name: archive-upkeep
-description: The archive ceremony - the archive drive as the home of official copies of datasets (moving toward Hugging Face), cold storage and anything of value, with old bloat to clean up; the .archive/AGENTS.md that declares each top-level folder's policy; tagging an untagged archive folder (a low-tier procedure), the doctor decision per asset (a mid-tier procedure), publishing models and label datasets to private HF repos, migrating checkouts in, and cleaning up. Use when archiving a folder, publishing a model or dataset to Hugging Face, when the storage doctor flags something under .archive, before deleting archive data, or when asked to "clean the archive", "tag", "publish" or "migrate" an asset.
+description: The archive ceremony - the archive drive as the home of official copies of datasets (moving toward Hugging Face), cold storage and anything of value, with old bloat to clean up; the .archive/AGENTS.md that declares each top-level folder's policy; tagging an untagged archive folder (a low-low agent's procedure), the doctor decision per asset (a mid-low agent's procedure), publishing models and label datasets to private HF repos, migrating checkouts in, and cleaning up. Use when archiving a folder, publishing a model or dataset to Hugging Face, when the storage doctor flags something under .archive, before deleting archive data, or when asked to "clean the archive", "tag", "publish" or "migrate" an asset.
 ---
 
 # Archive upkeep
@@ -55,7 +55,7 @@ The repo keeps `.archive/AGENTS.md` (from the tracked `docs/storage.md`; `.archi
 gitignored): one line per top-level folder with its designation and policy, noting that symlinks
 are read-only and not ours.
 
-## Tagging (low tier, one asset)
+## Tagging (low-low agent, one asset)
 
 Follow the reference procedure with archive defaults: a folder already on the archive whose
 proposed tier is archive or HF is `keep` with `record: archive:<path>` (HF ones add the intended
@@ -63,7 +63,7 @@ repo in `purpose`, and `record` stays `archive:` until published); a delete cand
 `archive` designation with the proposed retention as the question, not a lease. `verified` only when
 a sha manifest exists in the folder or the catalogue says it was checked. Never open `*.sqlite`.
 
-## Doctor (mid tier, one asset)
+## Doctor (mid-low agent, one asset)
 
 - **publish** when it is a model or label dataset not yet on HF: Publish above. Weights another
   repo owns are a proposal in its notes, not an edit to its files (e.g. tecmo's).
