@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.14.0 (2026-12-04)
+
+### Features
+
+- feat(vibes-store): take layer-store's general storage policy (66adfd5)
+
+### Fixes
+
+- fix(agent-workers): relay template leaves the push to commit-everything (668630a)
+
 ## 0.13.0 (2026-12-04)
 
 ### Features
