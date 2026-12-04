@@ -32,8 +32,8 @@ export const COMMIT_TYPES: readonly string[] = [
   "revert",
 ];
 
-/** The longest header the standard writes. */
-export const HEADER_MAX = 72;
+/** The longest header the standard writes: commitlint config-conventional's 100 (owner, 2026-12-04). */
+export const HEADER_MAX = 100;
 
 /**
  * What history counts: a type, an optional scope, `!`, a colon and a description. Looser than
@@ -81,7 +81,7 @@ export interface CheckOptions {
 
 /**
  * What is wrong with a message under Conventional Commits 1.0 and the standard's rules (a known
- * lowercase type, a header of at most 72 characters, a blank line before the body); empty means
+ * lowercase type, a header of at most 100 characters, a blank line before the body); empty means
  * it is fine. Comment lines (git's `#`) are not part of the message.
  */
 export function messageProblems(text: string, o: CheckOptions = {}): string[] {
