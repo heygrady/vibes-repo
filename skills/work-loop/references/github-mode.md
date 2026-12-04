@@ -30,7 +30,8 @@ a request for permission.
 With `vibes-flow` linked (`yarn vibes-flow --help`), the steps below are commands:
 
 - `status`: where the work stands (read only)
-- `branch <type>/<slug> "<what>"`: open or join, `BRANCH OPEN` line, push
+- `branch <type>/<slug> "<what>"`: open or join; opening commits the `BRANCH OPEN` line alone
+  (flow's own commit, trailer `Vibes-Flow: open <branch>`) and pushes
 - `commit --plan` / `--apply <plan>`: the commit pass
 - `hold` / `unhold`: a known snag blocks the merge
 - `land`: merge and release in code (the PR on green, the version PR CI opens, publish, the
@@ -70,6 +71,9 @@ branch.
 - **Open and close lines in the log.** Whoever puts the tree on a feature branch logs
   `- BRANCH OPEN: <branch>, <what>, HH:MM; agents commit here, release ceremony announced before merge.`
   so other agents see where they are committing; the ceremony adds its own and done lines.
+  `vibes-flow` commits each of these lines at once, alone, with a `Vibes-Flow: <kind> <branch>`
+  trailer (open, announce, done, revert-done), so no commit pass has to carry them; by hand,
+  commit the line on its own.
 - **Cross-repo links stay in use** while developing (`repo-doctor link`; the links verbs and `gh`
   moved from `pkg-doctor`, and `yarn pkg-doctor <command>` runs them until the repo adds
   `@heygrady/repo-doctor`). A `cross-repo-link` warning is only the reminder to pin before the

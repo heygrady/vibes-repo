@@ -41,7 +41,7 @@ a line for a default it keeps.
 | TS packages to GitHub Packages | `vibes.json` `publish.strategy: "registry"` and the root `release:destinations` script | publish, toolchain `references/sharing.md` |
 | A deployed app | `vibes.json` `apps.<name>.host` | publish `references/contract.md` |
 | Blocking commit hooks | `vibes-hooks.json` `"block": true` | toolchain `references/hooks-and-versions.md` |
-| Turning the commit-msg check off (on by default: versions come from the messages) | `vibes-hooks.json` `"commitMsg": false`; the default `true` is the built-in strict conventional header, at most 72, and blocks (a `{ "command": ... }` still runs but repo-doctor warns: use `true`) | toolchain `references/hooks-and-versions.md` |
+| Turning the commit-msg check off (on by default: versions come from the messages) | `vibes-hooks.json` `"commitMsg": false`; the default `true` is the built-in strict conventional header, at most 100, and blocks (a `{ "command": ... }` still runs but repo-doctor warns: use `true`) | toolchain `references/hooks-and-versions.md` |
 | Diagnostic reports to vibes-repo | `Diagnostics: on` in `AGENTS.md` | work-loop `references/diagnostics.md` |
 | Decision records (ADRs) | `docs/decisions/README.md` and a line in `AGENTS.md` | record-decision |
 | A slow tier, an e2e tier | the package: a `test:slow` script or `@pytest.mark.slow`; an app's `test:e2e` and `e2e/` | test-doctor |
