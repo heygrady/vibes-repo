@@ -1,5 +1,21 @@
 # @heygrady/vibes-repo-skills
 
+## 0.15.2 (2026-12-04)
+
+### Docs
+
+- docs(work-loop): the PR shows pending versions; commit-msg blocks (26f8c26)
+- docs(toolchain): hooks and versions after ADR 0003 (3dad69c)
+- docs(repo-create): opt in through vibes.json, not changesets (eae20d5)
+- docs(publish): versions from git history, overrides in .changeset/ (935e8f1)
+- docs(commit-everything): no kept changesets, commit-msg blocks (ad4083e)
+- docs(agents-doctor): publish row versions from git history (d0f8711)
+- docs(skills): publish row versions from git history (5eb62c7)
+- docs(work-loop): the commit pass already pushes (2d561b6)
+- docs(gh-repo): main by PR requires no status check (fbff3c1)
+- docs(commit-everything): reconcile the wait, rule up front (06fd865)
+- docs(agents-doctor): backup line names the hot branch, not main (42d83db)
+
 ## 0.15.1 (2026-12-04)
 
 ### Docs
