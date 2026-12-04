@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.4 (2026-12-04)
+
+### Docs
+
+- docs(work-loop): flow commits its own log lines; header limit 100 (7378c62)
+- docs(toolchain): the commit-msg header limit is 100 (f3474b0)
+- docs(commit-everything): flow commits its own lines; headers up to 100 (9d649e1)
+
 ## 0.16.3 (2026-12-04)
 
 ### Docs
