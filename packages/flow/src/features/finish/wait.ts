@@ -15,6 +15,8 @@ export interface WaitOptions {
   readonly polls?: number;
   /** Looks to wait for the first check to be reported after a push (default 12). */
   readonly emptyPolls?: number;
+  /** Seconds to let GitHub settle after the done-line push before and while merging (default 60). */
+  readonly settleSeconds?: number;
 }
 
 const sleep = (seconds: number) =>

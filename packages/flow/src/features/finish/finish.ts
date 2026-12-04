@@ -21,6 +21,8 @@ export interface FinishOptions {
   /** Each step as it happens. */
   readonly say?: (line: string) => void;
   readonly now?: Date;
+  /** Seconds to let GitHub settle after the done-line push (default 60; tests pass 0). */
+  readonly settleSeconds?: number;
 }
 
 /**
@@ -57,7 +59,8 @@ export function finish(root: string, options: FinishOptions = {}): FinishResult 
       now: options.now,
       say,
       merged: () => readPr(root, String(pr), options.env).state === "merged",
-      mergeable: () => readPr(root, String(pr), options.env).mergeable,
+      pr: () => readPr(root, String(pr), options.env),
+      settleSeconds: options.settleSeconds,
     },
   );
   // A merge GitHub took though `gh` failed: main is not pulled yet.

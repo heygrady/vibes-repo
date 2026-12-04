@@ -35,7 +35,7 @@ describe("finish", () => {
     const { root, bare } = ready();
     const gh = stubGh(green, { merge: { branch: "feat/x", bare } });
     const said: string[] = [];
-    const r = finish(root, { env: gh.env, now, say: (l) => said.push(l) });
+    const r = finish(root, { settleSeconds: 0, env: gh.env, now, say: (l) => said.push(l) });
     expect(r).toMatchObject({ branch: "feat/x", pr: 12 });
     expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual(["pr merge 12 --merge"]);
     expect(gh.calls().join("\n")).not.toContain("--admin");
@@ -58,7 +58,9 @@ describe("finish", () => {
   it("reverts the done commit (pushed) when the merge fails, and a rerun lands it once", () => {
     const { root, bare } = ready();
     const head = sh(root, "rev-parse", "HEAD");
-    expect(() => finish(root, { env: stubGh(green).env, now })).toThrow(/gh pr merge 12/);
+    expect(() => finish(root, { settleSeconds: 0, env: stubGh(green).env, now })).toThrow(
+      /gh pr merge 12/,
+    );
     expect(sh(root, "branch", "--show-current")).toBe("feat/x");
     expect(sh(root, "log", "--format=%s", `${head}..HEAD`).split("\n")).toEqual([
       "docs(devnotes): revert RELEASE CEREMONY done feat/x",
@@ -68,7 +70,11 @@ describe("finish", () => {
     expect(sh(root, "status", "--porcelain")).toBe("");
     // The day file was new with the done line, so the revert takes it away again.
     expect(existsSync(join(root, ".devnotes/log/2026-11-08.md"))).toBe(false);
-    finish(root, { env: stubGh(green, { merge: { branch: "feat/x", bare } }).env, now });
+    finish(root, {
+      settleSeconds: 0,
+      env: stubGh(green, { merge: { branch: "feat/x", bare } }).env,
+      now,
+    });
     expect(sh(root, "status", "--porcelain")).toBe("");
     const log = sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md");
     expect(log.match(/RELEASE CEREMONY done: feat\/x/g)).toHaveLength(1);
@@ -76,7 +82,7 @@ describe("finish", () => {
 
   /** Finish is refused by `rule`; returns the merges attempted (none) and whether the branch survived. */
   const refuse = (root: string, pr: object | undefined, rule: RegExp, gh = stubGh(pr)) => {
-    expect(() => finish(root, { env: gh.env, now })).toThrow(rule);
+    expect(() => finish(root, { settleSeconds: 0, env: gh.env, now })).toThrow(rule);
     return [
       ...gh.calls().filter((c) => c.startsWith("pr merge")),
       ...(sh(root, "branch", "--list", "feat/x").includes("feat/x") ? [] : ["branch deleted"]),
@@ -92,7 +98,7 @@ describe("finish", () => {
 
   it("refuses on main", () => {
     const { root } = tempRepo();
-    expect(() => finish(root, { env: stubGh(undefined).env })).toThrow(/on-main/);
+    expect(() => finish(root, { settleSeconds: 0, env: stubGh(undefined).env })).toThrow(/on-main/);
   });
 });
 

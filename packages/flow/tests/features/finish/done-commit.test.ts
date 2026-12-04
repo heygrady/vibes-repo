@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
-import { waitMergeable } from "../../../src/features/finish/done-commit.ts";
+import { mergeRetrying, waitSettled } from "../../../src/features/finish/done-commit.ts";
 import { landPr } from "../../../src/features/land/land-pr.ts";
 import { readLandRecord, writeLandRecord } from "../../../src/features/land/record.ts";
 import { commit, sh, stubGh } from "../../fixtures.ts";
@@ -90,17 +90,46 @@ describe("the done line in the PR", () => {
   });
 });
 
-describe("waitMergeable", () => {
-  it("waits out GitHub's UNKNOWN after the push, and stops once it answers", () => {
-    const seen = ["UNKNOWN", "UNKNOWN", "MERGEABLE"];
+describe("settling after the done-line push", () => {
+  it("waits until GitHub shows the pushed head with a known mergeability", () => {
+    const seen = [
+      { head: "old", mergeable: "MERGEABLE" },
+      { head: "new", mergeable: "UNKNOWN" },
+      { head: "new", mergeable: "MERGEABLE" },
+    ];
     let reads = 0;
-    waitMergeable(() => seen[Math.min(reads++, seen.length - 1)], 30);
+    waitSettled(() => seen[Math.min(reads++, seen.length - 1)]!, "new", 30);
     expect(reads).toBe(3);
   });
 
   it("gives up at its bound, leaving the refusal to the merge", () => {
     let reads = 0;
-    waitMergeable(() => (reads++, "UNKNOWN"), 0);
+    waitSettled(() => (reads++, { head: "old" }), "new", 0);
     expect(reads).toBe(1);
+  });
+
+  it("retries GitHub's not-yet refusals and rethrows anything else", () => {
+    let tries = 0;
+    mergeRetrying(
+      () => {
+        if (++tries < 3)
+          throw new Error("GraphQL: Base branch was modified. Review and try the merge again.");
+      },
+      30,
+      0,
+    );
+    expect(tries).toBe(3);
+    let other = 0;
+    expect(() =>
+      mergeRetrying(
+        () => {
+          other++;
+          throw new Error("GraphQL: merge conflict");
+        },
+        30,
+        0,
+      ),
+    ).toThrow(/conflict/);
+    expect(other).toBe(1);
   });
 });

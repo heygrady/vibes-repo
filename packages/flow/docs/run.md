@@ -157,8 +157,11 @@ branch open.` to the operator's day log (`<date>.md`, or `<date>-<login>.md` per
 it alone on the branch (`docs(devnotes): RELEASE CEREMONY done <branch>`), pushes (never forced)
 and merges. It names the PR, not the merge commit: that is not known yet, and the PR links it.
 `main` has no required status checks (repo-doctor `requiredChecksRow`), so the devnotes-only commit
-does not hold the merge. GitHub recomputes mergeability after every push and refuses a merge
-while it reads `UNKNOWN`, so the merge waits (up to 60 s, `waitMergeable`) for an answer first.
+does not hold the merge. Right after the push GitHub may still answer for the old head, then
+recompute mergeability, and a merge in that window is refused ("not mergeable", "Base branch was
+modified"); so the merge first waits until the PR's head is the pushed commit and `mergeable` is
+not `UNKNOWN` (`waitSettled`), then retries those two refusals only (`mergeRetrying`), each
+bounded at 60 s.
 A failed merge (GitHub does not show the PR merged) reverts the commit on
 the branch and pushes the revert, so the log claims no merge that did not happen, then stops as
 before. After the merge nothing is written: `main` is clean (`src/features/finish/done-commit.ts`).

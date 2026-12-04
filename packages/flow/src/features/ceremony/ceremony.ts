@@ -198,7 +198,12 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     return { branch, pr: record.pr!, merged: false, checkpoint: true, steps };
 
   if (!github && todo("finish")) {
-    const r = finish(root, { env: o.env, now, say: (l) => say(`finish: ${l}`) });
+    const r = finish(root, {
+      env: o.env,
+      now,
+      settleSeconds: o.wait?.settleSeconds,
+      say: (l) => say(`finish: ${l}`),
+    });
     save({ pr: r.pr, mergeCommit: r.mergeCommit }, "finish");
   }
 

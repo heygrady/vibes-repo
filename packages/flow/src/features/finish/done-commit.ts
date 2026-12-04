@@ -50,23 +50,53 @@ export interface MergeWithDoneOptions {
   readonly say?: (line: string) => void;
   /** Did the PR merge after all? Asked when `merge` throws (a timeout after GitHub merged). */
   readonly merged?: () => boolean;
-  /** GitHub's `mergeable` for the PR: read after the push until it is no longer `UNKNOWN`. */
-  readonly mergeable?: () => string | undefined;
-  /** How long to wait for GitHub to recompute mergeability after the push (default 60 s). */
+  /** The PR as GitHub sees it (head commit, `mergeable`): read after the push until it settles. */
+  readonly pr?: () => PrView;
+  /** How long to wait for GitHub to catch up with the push, and to retry its refusals (60 s). */
   readonly settleSeconds?: number;
+}
+
+/** What the wait reads: GitHub's head commit for the PR and its mergeability. */
+export interface PrView {
+  readonly head?: string;
+  readonly mergeable?: string;
 }
 
 const sleep = (seconds: number) =>
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
 
 /**
- * Wait while GitHub reports the PR's mergeability `UNKNOWN`: it recomputes it after every push,
- * and a merge asked for in that window fails "Pull Request is not mergeable" (seen 2026-12-03,
- * PR #99). Bounded; on giving up the merge runs anyway and reports GitHub's own refusal.
+ * Wait until GitHub has caught up with the push: the PR's head is the pushed commit and its
+ * mergeability is no longer `UNKNOWN`. Right after a push GitHub may still answer for the old head
+ * (MERGEABLE), then recompute, and a merge in that window is refused (seen 2026-12-03, PR #99).
+ * Bounded; on giving up the merge runs anyway and GitHub's own refusal is reported.
  */
-export function waitMergeable(read: () => string | undefined, settleSeconds = 60): void {
+export function waitSettled(read: () => PrView, sha: string, settleSeconds = 60): void {
   const until = Date.now() + settleSeconds * 1000;
-  while (read() === "UNKNOWN" && Date.now() < until) sleep(2);
+  for (;;) {
+    const pr = read();
+    if (pr.head === sha && pr.mergeable !== "UNKNOWN") return;
+    if (Date.now() >= until) return;
+    sleep(2);
+  }
+}
+
+/** GitHub's refusals that mean "not yet" rather than "no": a push it has not settled. */
+const TRANSIENT = /not mergeable|Base branch was modified/i;
+
+/** Merge, retrying GitHub's "not yet" refusals (above) until `settleSeconds` have passed. */
+export function mergeRetrying(merge: () => void, settleSeconds = 60, pauseSeconds = 5): void {
+  const until = Date.now() + settleSeconds * 1000;
+  for (;;) {
+    try {
+      merge();
+      return;
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      if (!TRANSIENT.test(why) || Date.now() >= until) throw error;
+      sleep(pauseSeconds);
+    }
+  }
 }
 
 /**
@@ -86,9 +116,9 @@ export function mergeWithDoneLine(
   const say = o.say ?? (() => {});
   const done = commitDoneLine(root, branch, pr, o.now);
   say(`log: RELEASE CEREMONY done committed on ${branch} and pushed; it lands with PR #${pr}`);
-  if (o.mergeable) waitMergeable(o.mergeable, o.settleSeconds);
+  if (o.pr) waitSettled(o.pr, done.sha, o.settleSeconds);
   try {
-    merge();
+    mergeRetrying(merge, o.pr ? o.settleSeconds : 0);
   } catch (error) {
     let merged = false;
     try {

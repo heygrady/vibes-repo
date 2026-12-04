@@ -170,7 +170,8 @@ export function landPr(root: string, o: LandOptions = {}): LandResult {
         now: o.now,
         say,
         merged: () => read().state === "merged",
-        mergeable: () => prByNumber(root, n, env).mergeable,
+        pr: () => prByNumber(root, n, env),
+        settleSeconds: o.wait?.settleSeconds,
       },
     );
     const mergeCommit = got.facts?.mergeCommit;
