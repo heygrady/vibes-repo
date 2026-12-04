@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { hold, unhold, closeBranch } from "../../../src/features/ceremony/hold.ts";
@@ -35,7 +35,7 @@ describe("finish", () => {
     const { root, bare } = ready();
     const gh = stubGh(green, { merge: { branch: "feat/x", bare } });
     const said: string[] = [];
-    const r = finish(root, { env: gh.env, now, say: (l) => said.push(l) });
+    const r = finish(root, { settleSeconds: 0, env: gh.env, now, say: (l) => said.push(l) });
     expect(r).toMatchObject({ branch: "feat/x", pr: 12 });
     expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual(["pr merge 12 --merge"]);
     expect(gh.calls().join("\n")).not.toContain("--admin");
@@ -44,14 +44,45 @@ describe("finish", () => {
     expect(sh(root, "branch", "--list", "feat/x")).toBe("");
     expect(lsRemote(root, "feat/x")).toBe("");
     expect(said).toHaveLength(4);
-    expect(readFileSync(join(root, ".devnotes/log/2026-11-08.md"), "utf8")).toContain(
-      `- RELEASE CEREMONY done: feat/x -> main (PR #12, merge commit ${r.mergeCommit.slice(0, 7)})`,
+    // The done line came in with the PR: main is clean, its committed log holds the line.
+    expect(r.logFile).toBe(join(root, ".devnotes/log/2026-11-08.md"));
+    expect(sh(root, "status", "--porcelain")).toBe("");
+    expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md")).toContain(
+      "- RELEASE CEREMONY done: feat/x -> main (PR #12). No feature branch open.",
     );
+    expect(sh(root, "rev-parse", "HEAD^2")).toBe(
+      sh(root, "rev-parse", "HEAD^{/RELEASE CEREMONY done feat.x}"),
+    );
+  });
+
+  it("reverts the done commit (pushed) when the merge fails, and a rerun lands it once", () => {
+    const { root, bare } = ready();
+    const head = sh(root, "rev-parse", "HEAD");
+    expect(() => finish(root, { settleSeconds: 0, env: stubGh(green).env, now })).toThrow(
+      /gh pr merge 12/,
+    );
+    expect(sh(root, "branch", "--show-current")).toBe("feat/x");
+    expect(sh(root, "log", "--format=%s", `${head}..HEAD`).split("\n")).toEqual([
+      "docs(devnotes): revert RELEASE CEREMONY done feat/x",
+      "docs(devnotes): RELEASE CEREMONY done feat/x",
+    ]);
+    expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "feat/x"));
+    expect(sh(root, "status", "--porcelain")).toBe("");
+    // The day file was new with the done line, so the revert takes it away again.
+    expect(existsSync(join(root, ".devnotes/log/2026-11-08.md"))).toBe(false);
+    finish(root, {
+      settleSeconds: 0,
+      env: stubGh(green, { merge: { branch: "feat/x", bare } }).env,
+      now,
+    });
+    expect(sh(root, "status", "--porcelain")).toBe("");
+    const log = sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md");
+    expect(log.match(/RELEASE CEREMONY done: feat\/x/g)).toHaveLength(1);
   });
 
   /** Finish is refused by `rule`; returns the merges attempted (none) and whether the branch survived. */
   const refuse = (root: string, pr: object | undefined, rule: RegExp, gh = stubGh(pr)) => {
-    expect(() => finish(root, { env: gh.env, now })).toThrow(rule);
+    expect(() => finish(root, { settleSeconds: 0, env: gh.env, now })).toThrow(rule);
     return [
       ...gh.calls().filter((c) => c.startsWith("pr merge")),
       ...(sh(root, "branch", "--list", "feat/x").includes("feat/x") ? [] : ["branch deleted"]),
@@ -67,7 +98,7 @@ describe("finish", () => {
 
   it("refuses on main", () => {
     const { root } = tempRepo();
-    expect(() => finish(root, { env: stubGh(undefined).env })).toThrow(/on-main/);
+    expect(() => finish(root, { settleSeconds: 0, env: stubGh(undefined).env })).toThrow(/on-main/);
   });
 });
 

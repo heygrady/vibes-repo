@@ -1,28 +1,28 @@
 import { deleteMergedBranch } from "@heygrady/publish";
 import { git } from "../../git.ts";
 import { toMain } from "./to-main.ts";
-import { appendLine, ceremonyDoneLine } from "../ceremony/log.ts";
+import { readEvents } from "../ceremony/log.ts";
+import { openState } from "../ceremony/state.ts";
 
 export interface LandResult {
   readonly branch: string;
   readonly pr: number;
   readonly mergeCommit: string;
-  /** The log file the done line went into; it is uncommitted on main. */
-  readonly logFile: string;
 }
 
 export interface LandOptions {
   readonly env?: NodeJS.ProcessEnv;
   readonly say?: (line: string) => void;
   readonly now?: Date;
-  /** Added to the done line after the PR and merge commit (`vibes-flow land`: the version PR). */
+  /** Said after the merge (`vibes-flow land`: the version PR). Never written to the log. */
   readonly detail?: string;
 }
 
 /**
  * The local half of a merged PR (the finish of `vibes-flow land`, and of `finish` on a PR merged
  * elsewhere): switch to `main` and pull it fast-forward (a linked worktree goes to a detached `origin/main`), delete the branch locally (and on origin
- * if GitHub left it), verify, prune, then the `RELEASE CEREMONY done` line. Nothing here merges.
+ * if GitHub left it), verify, prune. Nothing here merges, and nothing is written: the done line
+ * came in with the PR (`done-commit.ts`). A PR merged elsewhere has none; `log close` writes it.
  */
 export function land(
   root: string,
@@ -33,17 +33,16 @@ export function land(
   const say = o.say ?? (() => {});
   toMain(root);
   const mergeCommit = pr.mergeCommit ?? git(root, ["rev-parse", "HEAD"]);
-  say(`pull: PR #${pr.number} merged at ${mergeCommit.slice(0, 7)}; main pulled`);
+  say(
+    `pull: PR #${pr.number} merged at ${mergeCommit.slice(0, 7)}${o.detail ? ` (${o.detail})` : ""}; main pulled`,
+  );
   deleteMergedBranch(root, branch, { vars: o.env });
   say(`clean-up: ${branch} deleted locally and on origin (verified), remotes pruned`);
-  const logFile = appendLine(
-    root,
-    ceremonyDoneLine(
-      branch,
-      `PR #${pr.number}, merge commit ${mergeCommit.slice(0, 7)}${o.detail ? `; ${o.detail}` : ""}`,
-    ),
-    o.now,
+  const open = openState(readEvents(root));
+  say(
+    [...open.branches, ...open.ceremonies].some((e) => e.text === branch)
+      ? `log: no done line for ${branch} came in (merged outside the ceremony): \`vibes-flow log close ${branch}\` on the next branch writes it`
+      : `log: the done line came in with PR #${pr.number}; main is clean`,
   );
-  say("log: RELEASE CEREMONY done written to today's log on main, uncommitted");
-  return { branch, pr: pr.number, mergeCommit, logFile };
+  return { branch, pr: pr.number, mergeCommit };
 }

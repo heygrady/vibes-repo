@@ -25,7 +25,7 @@ export interface StatusReport {
   readonly dirty: number;
   /** The dirty paths by commit group, with the open tickets that name them. */
   readonly dirtyPaths: readonly DirtyGroup[];
-  /** On main: the day file carrying only the done line (expected; the next branch carries it). */
+  /** On main: a day file holding only a done line left uncommitted by an older vibes-flow (the next branch carries it). */
   readonly carried: string | null;
   readonly unpushed: number;
   readonly openBranches: readonly LogEvent[];
@@ -114,7 +114,7 @@ export function formatStatus(r: StatusReport): string[] {
   ];
   if (r.carried)
     lines.push(
-      `carried: ${r.carried}: the RELEASE CEREMONY done line (expected; the next vibes-flow branch carries it)`,
+      `carried: ${r.carried}: a RELEASE CEREMONY done line an older vibes-flow left on main (the next vibes-flow branch carries it)`,
     );
   const open = [
     ...r.openBranches.map((e) => `BRANCH OPEN ${e.text} (${where(e)})`),

@@ -39,3 +39,7 @@ delegate committed by hand. Diagnosis: partly a **design choice**, partly **unve
 - 2026-12-03: filed from the reports sweep (`261130-tecmo-vibes-flow-plan-drops-renames`). The
   same report's sibling, deletions labelled "add", is fixed (plan marks `deletesOnly`; `--apply`
   refuses a feat/add header on it).
+- 2026-12-03: second repro from stock-vibes (report `261203-stock-vibes-work-loop-ceremony-log-path`):
+  a staged `git mv` of a ticket (`open/` -> `parked/`), one package, sent the Haiku pass around
+  `commit --apply`, since the plan/apply step does not keep a staged rename as one unit. Same
+  root as the "rename sources" half above: a staged rename should be one group, both paths.

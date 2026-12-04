@@ -15,7 +15,7 @@ export const green = {
   statusCheckRollup: [ok],
 };
 export const passing: Shell = () => ({ status: 0, output: "" });
-export const fast = { pollSeconds: 0, polls: 3, emptyPolls: 0 };
+export const fast = { pollSeconds: 0, polls: 3, emptyPolls: 0, settleSeconds: 0 };
 export const logFile = (root: string) => join(root, ".devnotes/log/2026-11-08.md");
 
 export const TEMPLATE =
@@ -77,7 +77,7 @@ export const checkpointed = templated(buildCheckpointed);
 export const merging = (bare: string) => stubGh(green, { merge: { branch: "feat/x", bare } });
 
 /**
- * feat/x merged and released, on main with the done line uncommitted and the record open at the
+ * feat/x merged and released, on a clean main (the done line came in with the PR), the record open at the
  * `next` step: what `ceremony --merge` leaves just before it cuts the `--next` branch.
  */
 function buildReleased() {

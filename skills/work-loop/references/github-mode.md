@@ -119,8 +119,9 @@ starts it. It is a repo job; the steps below are the hand fallback:
    PR's checks, merge with a merge commit, watch the release workflow, merge the version PR it
    opened, watch the publish, switch the tree to the new `main` and pull, delete the branch. Red
    CI: fix the cause on the branch, push, and run it again.
-7. **Recycle.** The tree is on the new `main`. The ceremony agent logs
-   `- RELEASE CEREMONY done: <branch> -> main (<PR, version PR>)`, and the next feature branch is
+7. **Recycle.** The done line, `- RELEASE CEREMONY done: <branch> -> main (PR #N)`, rides in the
+   PR: `land` commits it on the branch right before the merge (and reverts it if the merge fails),
+   so the tree ends on a clean new `main`. By hand, commit it on the branch before merging. The next feature branch is
    opened from `main` (`git switch -c <type>/<slug>`) by whoever has the next change; **re-link**
    what is hot (`repo-doctor link`). Agents holding resume on it.
 

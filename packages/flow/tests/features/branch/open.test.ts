@@ -44,7 +44,7 @@ describe("openBranch", () => {
   it("on main: cuts from origin/main, pushes -u and writes BRANCH OPEN", () => {
     const { root, bare } = tempRepo();
     const r = openBranch(root, "feat/thing", "do the thing", now);
-    expect(r).toEqual({ action: "opened", branch: "feat/thing", carried: 0 });
+    expect(r).toEqual({ action: "opened", branch: "feat/thing", carried: 0, logFile: log(root) });
     expect(sh(root, "branch", "--show-current")).toBe("feat/thing");
     expect(sh(root, "rev-parse", "@{u}")).toBe(sh(root, "rev-parse", "HEAD"));
     expect(sh(bare, "branch", "--list", "feat/thing")).toContain("feat/thing");

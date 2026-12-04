@@ -8,7 +8,8 @@ import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
 import type { WatchOptions } from "../land/github.ts";
 import { landPr, type LandResult } from "../land/land-pr.ts";
 import { githubMode } from "../land/mode.ts";
-import { appendLine, ceremonyLine, clockOf, LOG_DIR, dayOf, readEvents } from "./log.ts";
+import { relative } from "node:path";
+import { appendLine, ceremonyLine, clockOf, readEvents } from "./log.ts";
 import { hotLinks, pinAll, relinkAll } from "./pin.ts";
 import type { CeremonyMode } from "./progress.ts";
 import { prStep } from "./pr-step.ts";
@@ -99,15 +100,14 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
   const merged = () => !todo(github ? "land" : "finish");
 
   // Every refusal that needs no network comes before anything is written or committed, on a
-  // resume too (until the merge: after it the tree is main's, with the carried done line).
+  // resume too (until the merge: after it the tree is main's).
   if (!merged()) refuseDirty(root);
   if (!github && o.version !== false && !merged() && todo("version")) refuseTakenTags(root);
   if (todo("announce")) {
     const holds = openState(readEvents(root)).holds;
     if (holds.length > 0) throw new RefusalError(["hold"], holds.map((h) => h.text).join("; "));
     if (!ceremonyOpen(openState(readEvents(root)), branch)) {
-      appendLine(root, ceremonyLine(branch, clockOf(now), 15), now);
-      const rel = `${LOG_DIR}/${dayOf(now)}.md`;
+      const rel = relative(root, appendLine(root, ceremonyLine(branch, clockOf(now), 15), now));
       git(root, ["add", "--", rel]);
       git(root, [
         "commit",
@@ -198,7 +198,12 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     return { branch, pr: record.pr!, merged: false, checkpoint: true, steps };
 
   if (!github && todo("finish")) {
-    const r = finish(root, { env: o.env, now, say: (l) => say(`finish: ${l}`) });
+    const r = finish(root, {
+      env: o.env,
+      now,
+      settleSeconds: o.wait?.settleSeconds,
+      say: (l) => say(`finish: ${l}`),
+    });
     save({ pr: r.pr, mergeCommit: r.mergeCommit }, "finish");
   }
 
@@ -213,18 +218,17 @@ export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult 
     if (record.next) {
       const opened = openBranch(root, record.next.name, record.next.what, now);
       next = opened.branch;
-      // The done line (carried from main) and the new BRANCH OPEN are the first commit.
-      const rel = `${LOG_DIR}/${dayOf(now)}.md`;
-      git(root, ["add", "--", rel]);
-      git(root, ["commit", "-q", "-m", `docs(devnotes): close ${branch}, open ${next}`, "--", rel]);
+      // The done line came in with the PR; the new BRANCH OPEN is the first commit.
+      if (opened.logFile) {
+        const rel = relative(root, opened.logFile);
+        git(root, ["add", "--", rel]);
+        git(root, ["commit", "-q", "-m", `docs(devnotes): open ${next}`, "--", rel]);
+      }
       if (record.pinned.length)
         for (const line of relinkAll(root, record.pinned, shell)) say(`relink: ${line}`);
       git(root, ["push", "-q", "origin", "HEAD", "--follow-tags"]);
-      say(`next: ${next} opened; the done line and relinks are its first commits, pushed`);
-    } else
-      say(
-        "next: no --next; the done line is uncommitted on main, and the next `vibes-flow branch` carries it",
-      );
+      say(`next: ${next} opened; its BRANCH OPEN and relinks are its first commits, pushed`);
+    } else say("next: no --next; main is clean (the done line came in with the PR)");
     save({}, "next");
   }
 

@@ -1,15 +1,18 @@
 import { deleteMergedBranch, mergePullRequest } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
+import { git } from "../../git.ts";
 import { status } from "../../status.ts";
-import { appendLine, ceremonyDoneLine } from "../ceremony/log.ts";
+import { mergeWithDoneLine } from "./done-commit.ts";
 import { land } from "./land.ts";
+import { readPr } from "./pr.ts";
+import { toMain } from "./to-main.ts";
 
 export interface FinishResult {
   readonly branch: string;
   readonly pr: number;
   readonly mergeCommit: string;
-  /** The log file the done line went into; it is uncommitted on main. */
-  readonly logFile: string;
+  /** The log file the done line went into, committed in the PR; unset when it merged elsewhere. */
+  readonly logFile?: string;
 }
 
 export interface FinishOptions {
@@ -18,12 +21,16 @@ export interface FinishOptions {
   /** Each step as it happens. */
   readonly say?: (line: string) => void;
   readonly now?: Date;
+  /** Seconds to let GitHub settle after the done-line push (default 60; tests pass 0). */
+  readonly settleSeconds?: number;
 }
 
 /**
- * The scripted tail of a ceremony outside GitHub mode: gate, merge, resync, delete the branch
- * (verified), done line. The gate is `status`'s blockers (a green PR, no hold, no hot link, a
- * clean pushed tree), so a refusal here is exactly what `status` already showed. The merge is
+ * The scripted tail of a ceremony outside GitHub mode: gate, the done line committed into the PR,
+ * merge, resync, delete the branch (verified). A failed merge reverts the done commit
+ * (`done-commit.ts`); after the merge nothing is written on `main`. The gate is `status`'s
+ * blockers (a green PR, no hold, no hot link, a clean pushed tree), so a refusal here is exactly
+ * what `status` already showed. The merge is
  * `--merge` and nothing else. A PR already merged (on GitHub, by hand) is not merged again:
  * finish only lands it locally (`land.ts`).
  */
@@ -42,17 +49,27 @@ export function finish(root: string, options: FinishOptions = {}): FinishResult 
   const branch = report.branch!;
   const pr = report.pr.number!;
   say(`gate: ok (PR #${pr} green, no hold, no hot link, clean and pushed)`);
-  const mergeCommit = mergePullRequest(root, pr, { vars: options.env });
+  let mergeCommit = "";
+  const logFile = mergeWithDoneLine(
+    root,
+    branch,
+    pr,
+    () => void (mergeCommit = mergePullRequest(root, pr, { vars: options.env })),
+    {
+      now: options.now,
+      say,
+      merged: () => readPr(root, String(pr), options.env).state === "merged",
+      pr: () => readPr(root, String(pr), options.env),
+      settleSeconds: options.settleSeconds,
+    },
+  );
+  // A merge GitHub took though `gh` failed: main is not pulled yet.
+  if (!mergeCommit) {
+    toMain(root);
+    mergeCommit = git(root, ["rev-parse", "HEAD"]);
+  }
   say(`merge: PR #${pr} merged; main pulled at ${mergeCommit.slice(0, 7)}`);
   deleteMergedBranch(root, branch, { vars: options.env });
   say(`clean-up: ${branch} deleted locally and on origin (verified), remotes pruned`);
-  const logFile = appendLine(
-    root,
-    ceremonyDoneLine(branch, `PR #${pr}, merge commit ${mergeCommit.slice(0, 7)}`),
-    options.now,
-  );
-  say(
-    "log: RELEASE CEREMONY done written to today's log on main, uncommitted (main takes PRs only); the next `vibes-flow branch` carries it",
-  );
   return { branch, pr, mergeCommit, logFile };
 }
