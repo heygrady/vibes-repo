@@ -69,7 +69,7 @@ time, because they share publish and flow. Landed and closed: the
 4. [261203-flow-commit-cross-package-moves](../../tickets/open/261203-flow-commit-cross-package-moves.md):
    the plan splits a move across packages (a staged rename should be one unit); ignore rules hide
    new folders.
-5. [261204-flow-done-commit-trailer](../../tickets/open/261204-flow-done-commit-trailer.md): flow
+5. [261204-flow-done-commit-trailer](../../tickets/closed/261204-flow-done-commit-trailer.md): flow
    marks its own commits with a trailer and matches that, any subject; the 72 or 100 header limit
    is the owner's.
 6. [261204-flow-local-only-mode](../../tickets/open/261204-flow-local-only-mode.md): smaller:

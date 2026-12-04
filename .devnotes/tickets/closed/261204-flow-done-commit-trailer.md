@@ -1,6 +1,6 @@
 ---
 title: "flow: recognise its own done commit by a trailer, not by subject text"
-status: open
+status: closed
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
