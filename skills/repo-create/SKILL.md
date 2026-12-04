@@ -21,6 +21,36 @@ No checkout of vibes-repo or the template is needed:
 yarn repo-doctor new-repo ~/projects/<new> --name <new> --keep ts,py [--remote <url>] [--dry-run]
 ```
 
+### With no repo yet (a fresh machine)
+
+`yarn dlx` runs repo-doctor without a host repo. It reads only the user-level `~/.yarnrc.yml`, so
+that file needs the `@heygrady` scope once (tested 2026-12-03):
+
+1. GitHub: `gh auth login`, then `gh auth setup-git` (the template clone uses gh's credentials),
+   and access to `heygrady/vibes-repo-example` and the `@heygrady` packages (an invite, accepted).
+2. A classic token with `read:packages` in `GITHUB_PACKAGES_TOKEN` (fine-grained tokens do not
+   work; the keychain recipe is in the `gh-repo` skill).
+3. `~/.yarnrc.yml`:
+
+   ```yaml
+   npmRegistries:
+     "https://npm.pkg.github.com/":
+       npmAuthToken: "${GITHUB_PACKAGES_TOKEN:-}"
+   npmScopes:
+     heygrady:
+       npmAlwaysAuth: true
+       npmRegistryServer: "https://npm.pkg.github.com"
+   # Yarn 4.19+ holds back versions under a day old (npmMinimalAgeGate 1440): without this,
+   # dlx runs yesterday's repo-doctor (ADR 0012 exempts our own packages the same way).
+   npmPreapprovedPackages:
+     - "@heygrady/*"
+   ```
+
+4. `yarn dlx @heygrady/repo-doctor new-repo ~/projects/<new> --name <new> --keep ts,py`, with
+   the flags below.
+
+### Flags
+
 - `--keep` takes the examples to keep: `ts`, `py` (libraries), `astro`, `api` (apps), `cli-ts`,
   `cli-py` (tools), or `none`; default all. A kept app or tool keeps the library it uses.
 - `--remote` adds `origin` and writes the backup line in `AGENTS.md`; leave it out for none.
@@ -44,7 +74,9 @@ The report lists the lines that still name a dropped example or a removed script
 
 ## Then, in the new repo
 
-1. **Install.** `yarn && uv sync && yarn vibes-hooks install`.
+1. **Install.** `yarn up '@heygrady/*' && uv sync && yarn vibes-hooks install`. `yarn up`
+   installs and brings the standard's tools to their latest releases: the template's lockfile can
+   lag a release.
 2. **Make the kept examples real.** Rename each to its domain (`git mv packages/example-ts
    packages/<domain>`, then the manifest name, imports, uv registration), replace the code,
    docs and tests, and rewrite its ownership-map row. Need a kind you dropped? Use

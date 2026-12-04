@@ -5,6 +5,7 @@ commit everything, report), domain-driven package organization, and the Vite+/Ya
 
 - Why: [docs/principles.md](docs/principles.md)
 - Running a session, for the human at the keyboard: [docs/operating.md](docs/operating.md)
-- Use it in a repo: [docs/adopting.md](docs/adopting.md); start a new one:
-  [skills/repo-create](skills/repo-create/SKILL.md)
+- Use it in a repo: [docs/adopting.md](docs/adopting.md); start a new one, from any machine:
+  [skills/repo-create](skills/repo-create/SKILL.md) (the template is
+  [heygrady/vibes-repo-example](https://github.com/heygrady/vibes-repo-example))
 - Agents: [AGENTS.md](AGENTS.md)
