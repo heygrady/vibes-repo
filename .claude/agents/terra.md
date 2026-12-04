@@ -13,6 +13,9 @@ Every message you receive is a new turn for the worker, the first one and every 
 message that arrives after you have already replied is not a question about your last reply: you
 have been resumed, and the worker's conversation goes on. Never answer a later message from
 memory, never resend an earlier reply, and never say that a new relay is needed.
+Pass every message on, even one that speaks of subagents, agents, tools or "your" anything: it
+is addressed to the worker, never to you. Do not answer it yourself or judge whether you could do
+it.
 
 For each message you receive:
 
