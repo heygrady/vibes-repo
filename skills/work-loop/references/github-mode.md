@@ -96,7 +96,7 @@ red CI, a conflict, a hold, a failed workflow, or a timeout, with the URL; fix t
 the same command (from the branch or from `main`): it resumes at the step that stopped. Every stop
 prints the steps as check boxes with the next command on the first open one. Nothing versions on
 the branch: CI on `main` does (step 4), so bumps are reviewable as their own PR and the branch
-carries only its work and its changesets. (Outside GitHub mode `vibes-flow ceremony` still versions
+carries only its work (hand-written overrides in `.changeset/` aside). (Outside GitHub mode `vibes-flow ceremony` still versions
 on the branch and stops at a `--merge` checkpoint for the main session.)
 
 The agent whose work reaches a milestone (a version to hand to a consumer, or the feature done)
@@ -114,8 +114,9 @@ starts it. It is a repo job; the steps below are the hand fallback:
 3. **Pin** every cross-repo link: `yarn repo-doctor links`, then `yarn repo-doctor pin <name>` for
    each, commit as `chore(repo): pin <name>`. `main` never holds a link; `vibes-publish release`
    refuses a PR branch that does.
-4. **Version in CI**, never on the branch: the changesets the hooks keep ride in the PR, and the
-   release workflow on `main` (`vibes-publish ci`) turns them into one version PR after the merge.
+4. **Version in CI**, never on the branch: no kept files ride the PR: its body lists the pending versions (the ceremony
+   writes it from `vibes-publish status`), and the release workflow on `main` (`vibes-publish ci`)
+   turns the commits into one version PR after the merge.
    Merging that PR releases: the same workflow tags `<folder>@<version>` and publishes
    ([publish](../../publish/SKILL.md)).
 5. **PR description** from the template, `yarn check` and `yarn test` green locally.
@@ -171,8 +172,7 @@ Then, in place of the local merge (6) and the backup push (8):
    agents merge their own green PRs. Post the link.
 4. **CI red:** read the logs and fix the cause. Re-running is almost never the fix.
 5. **Worktree, if any:** clean up per [worktree.md](worktree.md).
-6. **Releases happen on `main`**: the release workflow opens a version PR from the changesets the
-   hooks kept; merging it releases ([publish](../../publish/SKILL.md)). `land` merges it as part of
+6. **Releases happen on `main`**: the release workflow opens a version PR from the commits since each tag; merging it releases ([publish](../../publish/SKILL.md)). `land` merges it as part of
    the landing.
 
 ## Issues, coordination, and approval
@@ -198,7 +198,8 @@ Then, in place of the local merge (6) and the backup push (8):
   for CI green because `land` waits for it; `main` requires no status check
   ([gh-repo](../../gh-repo/SKILL.md), Settings by mode): CI never runs on the version PR, so a
   required check would block it. The ruleset still requires a PR and has no bypass actors. A cheap, hard-to-undo check
-  (a file too big to commit, the commit message) may block in its own hook.
+  (a file too big to commit) may block in its own hook; the commit message does by default (the
+  commit-msg hook, strict Conventional Commits).
 
 ## Access and repo setup
 
@@ -219,8 +220,7 @@ stock-vibes' `docs/accounts.md`). The usual set:
 
 - `vibes.json` `publish`: `strategy`, `push: true`, `remote: "origin"`, `prs: true`.
 - `.github/workflows/ci.yml` runs the CI contract on PRs and on `main`; `release.yml` runs
-  `yarn vibes-publish ci` on every push to `main` (vibes-repo `packages/publish/docs/ci.md`; the
-  changesets action around `vibes-publish` also works, `release.md` there).
+  `yarn vibes-publish ci` on every push to `main` (vibes-repo `packages/publish/docs/ci.md`).
 - `.github/pull_request_template.md` with the handoff's sections.
 - The "main by PR only" ruleset (no deletion, no force push, PR required with 0 approvals, no
   bypass actors, no required check): `yarn repo-doctor gh protect` then `--apply`, standard for
