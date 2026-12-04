@@ -128,3 +128,57 @@ one-line relay that runs `uv run python -m rig_core.worker status` then a read-o
 Skill edits needed: agent-workers SKILL.md "Under Codex or agy" paragraph (replace "none built
 yet" with the per-rig templates), onboarding.md step 3 (per-rig relay files), sandbox.md (a relay
 profile row), and two templates beside relay-agent.claude.md; adapters.md rows gain "relay" notes.
+
+## Probe results (2026-12-03, by the lead session, opus low)
+
+Both workers started directly with `uv run --project ~/projects/vibes-model python -m rig_core.worker`
+from vibes-repo (vibes-repo has no rig-core dependency, so its own relays' `uv run python -m
+rig_core.worker` cannot work there today: a separate gap).
+
+- **Claude relays misroute a brief about subagents.** Sent through `.claude/agents/terra.md` and
+  `hydrogen.md`, a brief saying "use your subagent X" was answered by the haiku relay itself, which
+  listed its own tools. Started directly, the workers got it.
+- **terra (Codex) -> hydrogen relay: Codex side works.** Codex found `.codex/agents/hydrogen.toml`
+  and started it (used). The relay ran the launcher; the agy worker failed:
+  `worker failed: JSONDecodeError`. Cause, reproduced with `codex sandbox ... -- agy models`:
+  agy needs `~/.gemini/antigravity-cli` writable (log and crash files: "operation not permitted")
+  and network (`listen tcp 127.0.0.1:0: bind: operation not permitted`). With both,
+  `agy models` works in the sandbox (local). The repo's `.agents/codex-worker.config.toml` has
+  `network_access = false` and no agy state root: the owner decides.
+- **hydrogen (agy) -> terra relay: agy side does not load custom agents in a worker.** With the
+  definition in `.agents/agents/terra.md` or in `~/.gemini/config/agents/terra.md`, the worker's
+  `invoke_subagent` sees only `self`, `research`, `image-generator`: `subagent "terra" not found or
+  not allowed to be invoked`. `agy agents` lists nothing either (local). Open: whether headless
+  `-p` mode or the worker's `--settings` hide custom agents, or the frontmatter needs more fields.
+- **Direct hydrogen worker** from vibes-repo: `pong from hydrogen` in 4.6 s (used).
+- **Claude worker sandbox** (vibes-model `feat/claude-worker`): `.git` shell write, `.git` Write
+  tool and a write outside the repo all denied; nothing created (used).
+- **agy calls them swarm agents** (owner: the older "sub-agents" feature is deprecated and confuses
+  it). Asked for a swarm agent, the hydrogen worker used the `swarm` tool (`action: "add"`, a name
+  and a brief), continued it with `post_message` and `swarm_wait`/`read_board` (used). `swarm add`
+  takes no agent definition: a named swarm worker is plain Hydrogen low and does not read
+  `.agents/agents/<name>.md`.
+- **hydrogen -> terra works with the relay in the swarm brief** (used): the brief was the body of
+  `.agents/agents/terra.md` plus the message. The swarm worker ran the launcher, reached the Codex
+  terra worker: "pong from terra", `thread 01a23fe6-...`, 5.1 s; the second turn continued the same
+  thread, 3.9 s. The agy worker's sandbox allowed the network and Codex's state.
+- So the agy adapter of a relay is a brief template for `swarm add`, not an agent definition; the
+  Codex adapter is an agent definition (`.codex/agents/<name>.toml`), blocked today only by the
+  Codex worker sandbox (network, agy state folder).
+
+## Phase 5 finish (2026-12-03)
+
+- Codex worker network opened by default (owner: "normal" for a subagent); terra ran
+  `curl -sI https://example.com` -> `HTTP/2 200` (used). agy's state folder for Codex driving agy
+  workers is a documented opt-in only (agent-workers `references/sandbox.md`).
+- Claude worker landed in vibes-model (PR #72, rig-core 0.18.0).
+- Adapters: `templates/relay-agent.codex.toml`, the agy swarm-brief procedure and the Claude worker
+  settings template, in agent-workers `references/other-drivers.md`. `.agents/agents/terra.md`
+  removed: agy's `swarm add` never loads it.
+- **Open: vibes-repo cannot run its own relays.** Adding rig-core to vibes-repo's dev group fails
+  to lock: rig-core depends on vibes-config from vibes-repo by git tag, which conflicts with
+  vibes-repo's own editable workspace copy (`Requirements contain conflicting URLs for package
+  vibes-config`). A `uvx --from 'rig-core @ git+...@rig-core@0.18.0'` launcher also failed to
+  resolve. Workers run from repos that carry rig-core (vibes-model, data-labelling-skill);
+  vibes-repo's relays stay as examples until the cycle is broken (a uv override, or a packaged
+  launcher: vibes-model 261113-rig-core-agent-worker).
