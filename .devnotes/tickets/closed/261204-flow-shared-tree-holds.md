@@ -1,6 +1,6 @@
 ---
 title: "flow: shared-tree policy and an optional lease (hold), so one session's dirty files never block another"
-status: open
+status: closed
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04

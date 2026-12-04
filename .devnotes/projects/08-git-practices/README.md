@@ -59,7 +59,7 @@ time, because they share publish and flow. Landed and closed: the
 1. [261204-workers-commit-plumbing](../../tickets/closed/261204-workers-commit-plumbing.md): landed
    (rig-core 0.19, flow `--paths`, thin relays, pinned in stock-vibes); the live probe passed in
    stock-vibes (one scoped commit, an unrelated draft left alone); closed.
-2. [261204-flow-shared-tree-holds](../../tickets/open/261204-flow-shared-tree-holds.md): the
+2. [261204-flow-shared-tree-holds](../../tickets/closed/261204-flow-shared-tree-holds.md): the
    shared-tree policy, an optional lease (`hold`), `finish` carrying others' dirty files, a scoped
    `--plan` formatting only its paths.
 3. [261204-repo-vibes-upgrade](../../tickets/open/261204-repo-vibes-upgrade.md): the consumer
