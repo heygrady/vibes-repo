@@ -11,5 +11,5 @@ see the evidence).
 
 | Agent    | Kind of task                                   | Level   | Evidence                                                                                                                         | Probe that works                                         |
 | -------- | ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| haiku | Commit pass (`commit-everything`) | trusted | Owner's standing rule. | Its report's red lines |
-| sonnet | Board upkeep (`board-upkeep`) | trusted | Owner's standing rule. | Its report's open items |
+| low (haiku) | Commit pass (`commit-everything`) | trusted | Owner's standing rule. | Its report's red lines |
+| mid (sonnet) | Board upkeep (`board-upkeep`) | trusted | Owner's standing rule. | Its report's open items |

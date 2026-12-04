@@ -85,9 +85,10 @@ current rig" gets better for free.
 ## A rig not listed here
 
 Any other harness follows the skills as written once its low, mid and high models are named.
-The repo's `AGENTS.md` names them, in one line beside the table above. If nothing names them,
-ask the operator once which models fill the three tiers, log the answer, and carry on. Assume
-nothing more of an unknown rig than the prerequisites above.
+The owner decided (2026-12-03) that the repo's `AGENTS.md` names them, in one line beside the
+subagent policy. If that line is missing, ask the operator once which models fill the three
+tiers, add the line, and carry on. Assume nothing more of an unknown rig than the prerequisites
+above.
 
 ## Old wording
 
