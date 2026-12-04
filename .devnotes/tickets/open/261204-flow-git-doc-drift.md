@@ -47,8 +47,8 @@ Each is one edit; seam numbers are from the inventory report.
 
 ## Done when
 
-- [ ] `yarn check` and `yarn test` pass in each repo touched.
-- [ ] Each listed seam is closed: inventory seams 1-4 and 7-10.
+- [x] `yarn check` and `yarn test` pass in each repo touched.
+- [x] Each listed seam is closed: inventory seams 1-4 and 7-10 (item 8 is the gate-cache item below).
 - [ ] `vibes-flow commit --apply` right after `--plan` on the same tree runs `yarn check` and
       `yarn test` zero times (a `git-hooks` test).
 
@@ -60,3 +60,19 @@ Each is one edit; seam numbers are from the inventory report.
   were stranded off main and re-applied on `docs/git-burndown`. `vibes-flow commit --apply` should
   refuse, or move to a fresh branch, when its branch's PR is already merged or the remote branch is
   gone. Also seen: a commit-everything agent committed with plain `git commit` and skipped the push.
+- 2026-12-04: the stranded-commit log item above is closed by
+  [261204-flow-ceremony-lock](261204-flow-ceremony-lock.md) (the lock and the push backstop,
+  flow 0.12.0); nothing more is built for it. The plain-`git commit` agent is answered in the
+  commit-everything skill (the rule now leads the `vibes-flow` section).
+- 2026-12-04: done (sonnet). Docs fixed to match code: `flow/docs/run.md` done-commit subject,
+  `gh-repo` (no required check), `agents-doctor` template (no `git push origin main`),
+  `work-loop` step 8 (`--apply` already pushes; github-mode and worktree.md already agreed).
+  commit-everything: step 7 reconciled with `--plan --wait`, a refused plan (`no message`) says
+  write the message and rerun, the only-through-vibes-flow rule moved to the top. Code fixed to
+  match the docs: `vibes-publish version --no-tag` (test first, `publish/tests/cli.test.ts`).
+  `finish` linked-worktree guard: no code needed, `to-main.ts` already detaches in a linked
+  worktree (the seam was filed before it); a regression test now pins it
+  (`finish.test.ts`). Item 8 (gate cache) NOT built: seeding `last.json` from `--plan` would pass
+  off a run made without `VIBES_ENV=ci` as the hook's (`git-hooks/src/gates.ts` sets it), and
+  flow does not depend on git-hooks; a decision (options in the report to the owner). The
+  vibes-package AGENTS.md item is done in that repo (branch `docs/agents-md-on-spec`).
