@@ -1,5 +1,13 @@
 # @heygrady/flow
 
+## 0.11.3 (2026-12-04)
+
+### Fixes
+
+- fix(flow): wait for GitHub to settle after the done-line push (a11e897)
+- fix(flow): wait for GitHub's mergeability after the done-line push (f222efb)
+- fix(flow): commit the done line on the branch before the merge (f33b273)
+
 ## 0.11.2 (2026-12-04)
 
 ### Notes

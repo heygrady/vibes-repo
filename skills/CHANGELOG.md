@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.7 (2026-12-04)
+
+### Docs
+
+- docs(work-loop): say the done line is committed before the merge (8292534)
+
 ## 0.11.6 (2026-12-04)
 
 ### Docs
