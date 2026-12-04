@@ -107,8 +107,8 @@ Apply all five rules on every call, whichever CLI:
 
 ## Model, effort, and cost
 
-- The model slug carries the effort (`gemini-3.8-flash-low`, `-medium`, `-high`); `--effort` sets
-  it too. Thinking tokens are most of the cost (medium thought 10k to 27k tokens on a ten-picture
+- The model slug carries the effort (`gemini-4-hydrogen-low`, `-medium`; `agy models` lists them and neon);
+  `--effort` sets it too. Thinking tokens are most of the cost (medium thought 10k to 27k tokens on a ten-picture
   batch). Calibrate at the lowest effort first and move up only when calibration says so (e.g.
   `vibes-model`'s `label-rig` tiers).
 - Each print-mode call starts a process and sends `agy`'s own system prompt and tool list, about
@@ -132,7 +132,7 @@ per 5 hours and per week), never API tokens, AI credits, or overage, ever, on `a
 
 ## Budget per call and red flags
 
-From the `agy` audit and `usage` (ten pictures, flash at medium, 2026-11-07):
+From the `agy` audit and `usage` (ten pictures, medium effort on the old gemini-3.8-flash, 2026-11-07):
 
 | Measure | Healthy | Red flag: stop and look |
 | --- | --- | --- |
