@@ -44,8 +44,9 @@ In a repo with the `vibes-flow` tool linked (`yarn vibes-flow --help` works), th
 steps of the happy path below are one command each, and only the messages are yours:
 
 1. `yarn vibes-flow commit --plan > /tmp/plan.json` (any scratch path): runs `yarn fmt`,
-   `yarn check` and `yarn test`, then prints the changed paths grouped by package, `.devnotes`,
-   kept changesets, skills and the root, with a starting `type` and header `stub` for each. Red
+   `yarn check` and `yarn test` (in the ci env class, and records the result as pre-commit's for
+   that tree, so `--apply`'s commits do not run the gates again while the tree is unchanged),
+   then prints the changed paths grouped by package, `.devnotes`, skills and the root, with a starting `type` and header `stub` for each. Red
    gates are listed in `gates` and do not stop it (red work is committed as it is; name it in
    your report). `slow` lists fast tests over a second: name them in your report too, as a
    warning (test-doctor skill, Tiers). A merge, rebase or cherry-pick in progress is refused.
@@ -109,9 +110,8 @@ or cut it short.
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
    formatting pass; a package's new `docs/` and its new tests are two commits, `docs` and `test`). `.devnotes/` changes get their own commit(s); when the group is large (a board
    reorganization), a few commits by concern (parked, closed, tracks, board and plan), not one. Root config and repo tooling go
-   under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). Kept changesets
-   (`.changeset/<folder>.md`, `.changeset/python/<folder>.md`) are `chore(<folder>)`; the hook
-   usually commits them itself. Lockfiles go with the change that caused them. A file that mixes
+   under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). The hook no longer commits changesets (ADR 0003): a hand-written
+   override in `.changeset/` is `chore(<folder>)`. Lockfiles go with the change that caused them. A file that mixes
    two concerns goes whole into the commit for the bigger one. Small, well-organized files keep
    this rare.
 5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters. A group
@@ -163,8 +163,9 @@ or cut it short.
 - **Scripting the groups:** macOS runs bash 3.2, which has no `mapfile` or `readarray`; build a
   group's paths with `while IFS= read -r p; do ...; done` or name them by hand. Check a group is
   not empty before `git add`: `git add -A --` with no paths after it stages the whole tree.
-- **The commit-msg hook refuses the message** (a repo with commitlint, such as stock-vibes; its
-  lines start `✖`): **the commit did not happen**, though the pre-commit gates printed green
+- **The commit-msg hook refuses the message** (on by default: it blocks a header that is not
+  strict Conventional Commits, at most 72 characters, a blank line before any body; a repo may
+  run its own commitlint, whose lines start `✖`): **the commit did not happen**, though the pre-commit gates printed green
   first. Know it from `git commit`'s exit status or `git log --oneline -1`, never by grepping the
   output for a symbol. Read the `✖` lines, fix the message, and commit the same paths again. The
   usual ones: `subject-case` (the first word is capitalized), `scope-enum` (a scope the repo
