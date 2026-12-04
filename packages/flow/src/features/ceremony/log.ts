@@ -6,6 +6,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 /** Where the day's log lives, relative to the repo root. */
@@ -95,24 +96,52 @@ export interface ReadOptions {
   readonly days?: number;
 }
 
-/** The flow events in the newest day logs, oldest first. A missing log folder is no events. */
+/** A day log: `<date>.md`, or `<date>-<login>.md` in a repo where several humans log (devnotes.md). */
+const DAY_FILE = /^(\d{4}-\d{2}-\d{2})(?:-[A-Za-z0-9][A-Za-z0-9-]*)?\.md$/;
+
+/** The flow events in the newest day logs (every person's file), oldest first. A missing log folder is no events. */
 export function readEvents(root: string, options: ReadOptions = {}): LogEvent[] {
   const dir = join(root, LOG_DIR);
   if (!existsSync(dir)) return [];
   const files = readdirSync(dir)
-    .filter((f) => /^\d{4}-\d{2}-\d{2}\.md$/.test(f))
-    .sort()
-    .slice(-(options.days ?? 7));
-  return files.flatMap((f) => parseLog(readFileSync(join(dir, f), "utf8"), f.slice(0, -3)));
+    .filter((f) => DAY_FILE.test(f))
+    .sort();
+  const days = [...new Set(files.map((f) => f.slice(0, 10)))].slice(-(options.days ?? 7));
+  return files
+    .filter((f) => days.includes(f.slice(0, 10)))
+    .flatMap((f) => parseLog(readFileSync(join(dir, f), "utf8"), f.slice(0, 10)));
 }
 
-/** Append one line to today's log, creating the file with its heading when it is new. */
-export function appendLine(root: string, line: string, now: Date = new Date()): string {
+/** True when the log folder already holds per-person day files (`<date>-<login>.md`). */
+export function logsPerPerson(root: string): boolean {
+  const dir = join(root, LOG_DIR);
+  return existsSync(dir) && readdirSync(dir).some((f) => /^\d{4}-\d{2}-\d{2}-.+\.md$/.test(f));
+}
+
+/** The operator's login for a per-person log: `VIBES_LOG_LOGIN`, else gh's user; undefined if neither. */
+export function logLogin(): string | undefined {
+  const fromEnv = process.env.VIBES_LOG_LOGIN?.trim();
+  if (fromEnv) return fromEnv;
+  const gh = spawnSync("gh", ["api", "user", "--jq", ".login"], { encoding: "utf8" });
+  const login = gh.status === 0 ? gh.stdout.trim() : "";
+  return /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(login) ? login : undefined;
+}
+
+/**
+ * Append one line to today's log, creating the file with its heading when it is new. In a repo
+ * that logs per person, that is `<date>-<login>.md`; without a login it falls back to `<date>.md`.
+ */
+export function appendLine(
+  root: string,
+  line: string,
+  now: Date = new Date(),
+  login: string | undefined = logsPerPerson(root) ? logLogin() : undefined,
+): string {
   const dir = join(root, LOG_DIR);
   mkdirSync(dir, { recursive: true });
   const date = dayOf(now);
-  const file = join(dir, `${date}.md`);
-  if (!existsSync(file)) writeFileSync(file, `# ${date}\n\n`);
+  const file = join(dir, login ? `${date}-${login}.md` : `${date}.md`);
+  if (!existsSync(file)) writeFileSync(file, login ? `# ${date} (${login})\n\n` : `# ${date}\n\n`);
   const body = readFileSync(file, "utf8");
   appendFileSync(file, `${body.endsWith("\n") ? "" : "\n"}${line}\n`);
   return file;

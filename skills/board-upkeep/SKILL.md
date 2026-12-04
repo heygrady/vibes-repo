@@ -16,7 +16,8 @@ happened. The files are the source of truth for where things stand.
    [the conventions](../work-loop/references/devnotes.md). Look at a recent ticket, the board and
    today's log to match their voice: short, plain, linked.
 2. **Find what the brief touches.** The ticket(s) named, their track file, the board's rows for
-   them, today's log (`.devnotes/log/<YYYY-MM-DD>.md`, made if missing).
+   them, today's log (`.devnotes/log/<YYYY-MM-DD>.md`, or `<YYYY-MM-DD>-<login>.md` in a repo that logs per
+   person; made if missing).
 3. **Tickets.**
    - A dated log line on each ticket touched: what happened, with links.
    - Tick done-when items the brief shows are done.
@@ -39,7 +40,8 @@ happened. The files are the source of truth for where things stand.
      template has no field for it) and a row under **Waiting on the owner** on the board.
    - The owner's words, when the brief quotes them, go in as `Owner (YYYY-MM-DD): "..."`. That is
      the decision record.
-4. **Board.** Rows added for new tickets, removed for closed ones, summaries current. Open each
+4. **Board.** A generated board (the repo gitignores `board.md`): run `yarn vibes-flow board` after
+   steps 3 and 5 and skip the rest of this step. Otherwise: rows added for new tickets, removed for closed ones, summaries current. Open each
    ticket you add or reword a row for and write its summary from the ticket, never from its
    slug (slugs mislead). Refresh the
    top lines (**Now**, **Running**, **Waiting on the owner**) when the brief changes them.

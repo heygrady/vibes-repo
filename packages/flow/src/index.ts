@@ -6,6 +6,8 @@ export {
   ceremonyLine,
   holdClearedLine,
   holdLine,
+  logLogin,
+  logsPerPerson,
   parseLog,
   readEvents,
   type LogEvent,
@@ -49,3 +51,12 @@ export { applyPlan, makePlan, type CommitPlan } from "./features/commit/plan.ts"
 export { messageProblems, withMessages } from "./features/commit/messages.ts";
 export { groupChanges, scopeOf, type Group } from "./features/commit/groups.ts";
 export { changedFiles, midOperation } from "./features/commit/changes.ts";
+export { buildBoard, type BoardResult } from "./features/board/board.ts";
+export { renderBoard } from "./features/board/render.ts";
+export {
+  frontMatter,
+  parseTicket,
+  readBoardTickets,
+  type BoardTicket,
+} from "./features/board/tickets.ts";
+export { nowBullets, readNow, trackOrder } from "./features/board/tracks.ts";

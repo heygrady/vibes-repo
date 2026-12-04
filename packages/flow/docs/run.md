@@ -16,6 +16,7 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 | `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in |
 | `land [--json]`                               | 7 (done) | GitHub mode's merge and release, in code (below). Waits for the PR's CI, merges it, watches the workflows on `main`, merges the version PR CI opened, watches publish, then finishes on an up-to-date `main`. Resumable from any step, from the branch or from `main`; check-box progress; hands back only on red CI, a conflict, a hold, a failed workflow or a timeout. On `main` with nothing open it lands a waiting version PR, or says there is nothing to land |
 | `finish [--json]`                             | 4 (done) | In GitHub mode, `land`. Otherwise the scripted tail of a ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`, then the `RELEASE CEREMONY done` line with the PR number and merge commit; a PR already merged is only landed locally. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge` (or, in GitHub mode, `ceremony`) |
+| `board [--stdout]`                            | 8 (done) | Writes `.devnotes/board.md` (gitignored in a repo that opts in) from each track's `## Now`, the open and parked tickets' front matter and their `Owner to decide:` log lines. Tracks in the order `.devnotes/README.md` links them, then the rest. Owner and Issue columns appear only when a ticket has them. From stock-vibes' `yarn board` |
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
 | `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge. `unhold` takes the snag text or an unambiguous start of it (case ignored) and writes the full text; none or several matching is `no-hold` with the open holds listed |
 | `ceremony [--next <type>/<slug> "<what>"]` (outside GitHub mode also `[--merge \| --through] [--skip-version]`) | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, opens the PR from the template. In GitHub mode it then lands it (`land`, in the same run) and cuts `--next`. Outside GitHub mode it versions on the branch, waits for CI and stops at the ready-to-merge checkpoint (exit 0); `--merge`, from the session that holds the owner's approval, merges, cleans up, releases, cuts `--next`; `--through` runs both halves in one go. Resumable from the step it stopped at |
@@ -229,9 +230,11 @@ outside the group is staged.
 
 ## State: the log lines
 
-State lives in today's `.devnotes/log/<YYYY-MM-DD>.md`, the one record agents already read. The
-parser (`src/features/ceremony/log.ts`) looks back over the newest seven day files, because a
-branch can stay open for days. Lines are bullets that start with the marker:
+State lives in today's `.devnotes/log/<YYYY-MM-DD>.md`, the one record agents already read. In a
+repo that logs per person (the folder holds `<date>-<login>.md` files), lines go to the operator's
+file (login from `VIBES_LOG_LOGIN`, else `gh api user`; neither: `<date>.md`) and the parser reads
+every person's. The parser (`src/features/ceremony/log.ts`) looks back over the newest seven days,
+because a branch can stay open for days. Lines are bullets that start with the marker:
 
 | Line                                                                         | Opens or closes                          |
 | ---------------------------------------------------------------------------- | ---------------------------------------- |
@@ -273,7 +276,11 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
 
 - `tests/features/ceremony/log.test.ts`: the parser reads the line shapes the repos really write
   and skips prose about them; a line written is a line read; the file helpers create today's log
-  and keep lines apart.
+  and keep lines apart; per-person day files are written for the given login and all read, the
+  seven-day window counting days, not files.
+- `tests/features/board/board.test.ts`: the board takes front matter and the last `Owner to
+  decide:` line, orders tracks as the README links them, shows the tracks' Now with links from its
+  folder, and leaves closed tickets out.
 - `tests/features/finish/pr.test.ts`: the state machine maps gh's JSON to six states; every
   refusal applies for its condition; the next step follows urgency; gh failures never throw.
 - `tests/features/branch/open.test.ts`: names are validated; open cuts from `origin/main` and pushes; join never switches; carried files are counted.

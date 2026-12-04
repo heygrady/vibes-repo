@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
   appendLine,
+  logsPerPerson,
   branchOpenLine,
   ceremonyDoneLine,
   ceremonyLine,
@@ -125,6 +126,39 @@ describe("the files", () => {
     const state = openState(readEvents(root));
     expect(state.branches.map((e) => e.text)).toEqual(["feat/a"]);
     expect(state.holds).toEqual([]);
+  });
+
+  it("writes and reads per-person day files in a repo that logs per person", () => {
+    const root = tempDir("vibes-flow-log-");
+    write(
+      root,
+      ".devnotes/log/2026-11-07-bob.md",
+      `# 2026-11-07 (bob)\n\n${branchOpenLine("feat/a", "a", "09:00")}`,
+    );
+    expect(logsPerPerson(root)).toBe(true);
+    const file = appendLine(root, holdLine("snag", "10:00"), new Date(2026, 10, 8, 10, 0), "alice");
+    expect(file.endsWith(".devnotes/log/2026-11-08-alice.md")).toBe(true);
+    expect(readFileSync(file, "utf8")).toBe("# 2026-11-08 (alice)\n\n- HOLD: snag, 10:00\n");
+    const events = readEvents(root);
+    expect(events.map((e) => `${e.date} ${e.kind}`)).toEqual([
+      "2026-11-07 branch-open",
+      "2026-11-08 hold",
+    ]);
+    expect(openState(events).branches.map((e) => e.text)).toEqual(["feat/a"]);
+  });
+
+  it("counts days, not files, for the days window", () => {
+    const root = tempDir("vibes-flow-log-");
+    write(root, ".devnotes/log/2026-11-06-bob.md", `${holdLine("old", "09:00")}\n`);
+    write(root, ".devnotes/log/2026-11-07-alice.md", `${holdLine("a", "09:00")}\n`);
+    write(root, ".devnotes/log/2026-11-07-bob.md", `${holdLine("b", "09:00")}\n`);
+    expect(readEvents(root, { days: 1 }).map((e) => e.text)).toEqual(["a", "b"]);
+  });
+
+  it("logs to the shared day file when nobody logs per person", () => {
+    const root = tempDir("vibes-flow-log-");
+    write(root, ".devnotes/log/2026-11-07.md", "# 2026-11-07\n");
+    expect(logsPerPerson(root)).toBe(false);
   });
 
   it("starts a new line after a file that does not end with one", () => {
