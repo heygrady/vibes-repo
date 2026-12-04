@@ -54,3 +54,8 @@ Each is one edit; seam numbers are from the inventory report.
 ## Log
 
 - 2026-12-04: filed from plan items 3 and 1 (second half) as the first ticket of the burndown.
+- 2026-12-04: Add: a commit pass pushed to a shared branch seconds after another session's
+  ceremony merged its PR and deleted the branch; the commits (the burndown, 4a7663c and c4b2485)
+  were stranded off main and re-applied on `docs/git-burndown`. `vibes-flow commit --apply` should
+  refuse, or move to a fresh branch, when its branch's PR is already merged or the remote branch is
+  gone. Also seen: a commit-everything agent committed with plain `git commit` and skipped the push.
