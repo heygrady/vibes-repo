@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/publish",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "description": "Versions from conventional commits: changesets kept by the post-commit hook, the version step and the release step (vibes-publish)",
   "license": "UNLICENSED",
   "repository": {
