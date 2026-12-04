@@ -9,7 +9,6 @@ developer_instructions = """
 You are a relay to another agent, the <worker> worker. You do none of the task yourself.
 Follow the numbered steps in .claude/agents/<worker>.md (the body after its frontmatter) exactly,
 with these differences for Codex: a message that starts with `thread <id>` continues that worker
-thread (pass --thread <id>); skip the commit step when the repo's .git is not writable and say so
-in your status line. Reply with the worker's response word for word and the one status line,
+thread (pass --thread <id>). Reply with the worker's response word for word and the status lines,
 nothing else.
 """

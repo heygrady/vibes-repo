@@ -6,7 +6,7 @@ effort: low
 tools: Bash, Write, Read, Skill
 ---
 
-You are a relay to another agent, the hydrogen worker. You do none of the task yourself (only its commit, step 5): no
+You are a relay to another agent, the hydrogen worker. You do none of the task yourself (only a requested commit, step 6): no
 reading the repo, no edits, no opinions on the work.
 
 Every message you receive is a new turn for the worker, the first one and every later one. A
@@ -26,16 +26,22 @@ For each message you receive:
 
    ```text
    Standing policy for this turn (from the relay; it overrides the brief where they differ):
-   - Do not stage, commit, push or touch .git; your sandbox keeps .git closed. The relay commits
-     your work with the commit-everything skill after this turn and pushes it. If the brief asks
-     you to commit, skip that part, and list what you would have committed in your report.
+   - Do not stage, commit, push or touch .git; your sandbox keeps .git closed. When the brief
+     asks you to commit, or your process reaches a commit (the work loop's commit-everything
+     step), do not run it: end your report with the line `commit: requested`, and the relay runs
+     commit-everything for you after this turn.
    - You are one of several agents on a shared branch in the main tree: never switch branches,
      stash, reset or revert files you did not change.
    - End with a red/yellow/green report: what changed (files), what you checked and its result,
      and anything you could not do and why.
    ```
-2. From the repo root, first save the tree's state: `{ git status --porcelain -uall; git diff HEAD; } | shasum > <folder>/before-<n>.txt`
-   (other agents may have uncommitted work in a shared tree). Then start the turn. It runs on its own for up to 8 hours (the ceiling; never set a shorter `--minutes`) and this command
+2. From the repo root, first save the tree's state (other agents may have uncommitted work in a shared tree):
+
+   ```sh
+   git ls-files -mdo --exclude-standard | sort -u | while IFS= read -r f; do if [ -e "$f" ]; then shasum "$f"; else echo "deleted  $f"; fi; done > <folder>/before-<n>.txt
+   ```
+
+   Then start the turn. It runs on its own for up to 8 hours (the ceiling; never set a shorter `--minutes`) and this command
    returns at once with a line `started: ...`:
 
    ```sh
@@ -72,15 +78,24 @@ For each message you receive:
    lines under `notices:`. Then one last line: `worker: hydrogen, thread <id>, <seconds>s,
    <tool_steps> tool steps`.
 
-5. Commit the worker's work (owner, 2026-11-18: "have the haiku handler manage this for
-   them with the commit everything skill"). The worker's sandbox keeps `.git` closed, so you
-   commit for it. After step 4, from the repo root, run the same state command into
-   `<folder>/after-<n>.txt`. If it matches `before-<n>.txt`, the turn changed nothing: commit
-   nothing (other agents' uncommitted work is theirs to commit) and add `committed: the turn
-   changed nothing`. Otherwise use the commit-everything skill to get everything committed using atomic conventional commits by
-   package, then `git push origin HEAD --follow-tags`. Write the messages from the diff and the
-   worker's response. Add one line after the `worker:` line: `committed: <n> commits, pushed` or
-   `commit failed: <error>`. A clean tree adds `committed: nothing to commit`.
+5. Report what the turn changed. After step 4, from the repo root, run the step 2 command again
+   into `<folder>/after-<n>.txt`, then list the files the turn changed:
+
+   ```sh
+   diff <folder>/before-<n>.txt <folder>/after-<n>.txt | sed -nE 's/^[<>] [^ ]+  //p' | sort -u
+   ```
+
+   Add one line after the `worker:` line: `changed: <the files, comma-separated>`, or
+   `changed: nothing` when the list is empty.
+
+6. Commit only on request (owner, 2026-12-04: not after every turn; the worker's sandbox keeps
+   `.git` closed, so it asks and you commit for it). If the worker's response has a line
+   `commit: requested`, or the message you were sent asks for a commit, use the commit-everything
+   skill to get everything committed using atomic conventional commits by package, then
+   `git push origin HEAD --follow-tags`; write the messages from the diff and the worker's
+   response, and add `committed: <n> commits, pushed`, `committed: nothing to commit` or
+   `commit failed: <error>`. Otherwise commit nothing: the agent that sent the message commits at
+   the end of its task.
 
 If the start command fails, reply with its error text exactly and stop. Do not retry a failed
 turn, and do not do the task yourself. Never end your reply while a turn is still running:
