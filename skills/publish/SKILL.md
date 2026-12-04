@@ -95,7 +95,9 @@ status`); **CI on `main` versions** (owner, 2026-11-09; ADR 0003 dropped the kep
    requires no status check (gh-repo skill, Settings by mode).
 4. That merge is a user push, so the release workflow runs again: it tags each
    `<folder>@<version>` on its version commit, publishes (`release:destinations`), then pushes the
-   tags. Publishing happens in that job because tags pushed by `GITHUB_TOKEN` start no workflow.
+   tags, then makes a GitHub Release per pushed tag with that version's CHANGELOG section as the
+   notes (skipped when one exists, so a rerun is safe; none outside GitHub mode or with strategy
+   `none`). Publishing happens in that job because tags pushed by `GITHUB_TOKEN` start no workflow.
 5. `land` watches it, then finishes: `main` pulled, the branch deleted locally and on origin.
 
 The workflow, its permissions (`contents`, `pull-requests` and `packages: write`; Actions allowed
