@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.16.1 (2026-12-04)
+
+### Fixes
+
+- fix(repo-doctor): see quoted uv source keys when pinning and linking (50d2e14)
+
 ## 0.16.0 (2026-12-04)
 
 ### Features

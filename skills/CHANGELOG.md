@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.2 (2026-12-04)
+
+### Docs
+
+- docs(cross-repo): the consumer bump is one command, then the gates (3270855)
+
 ## 0.16.1 (2026-12-04)
 
 ### Docs
