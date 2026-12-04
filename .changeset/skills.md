@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.8, kept by vibes-publish:
 
+- docs(local-upkeep): use tier names for tagging and doctor (6a513cf)
 - docs(doc-rework): use tier names for the manager role (caedf09)
 - docs(disk-upkeep): use tier names for tagging and doctor (25ae288)
 - docs(delegate): tiers name the model; AGENTS.md names the rig (00a6c30)
