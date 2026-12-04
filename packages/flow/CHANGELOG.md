@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.13.0 (2026-12-04)
+
+### Features
+
+- feat(flow): seed the hook's gate cache, list pending versions on the PR (f114a52)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.8.0, publish 0.10.0, repo-doctor 0.15.0
+
 ## 0.12.0 (2026-12-04)
 
 ### Features
