@@ -110,7 +110,7 @@ parser, a report) declare nothing.
    the files first; `new --list` shows every kind.
 2. `yarn` or `uv sync`; `yarn <name> --help` or `uv run <name> --help` works at once.
 3. Replace `hello` with the real commands (below), add the ownership-map row (`package-create`).
-4. Filled-in examples of both: text-geometry's `tools/example-cli-ts` and `tools/example-cli-py`.
+4. Filled-in examples of both: vibes-repo-example's `tools/example-cli-ts` and `tools/example-cli-py`.
 
 ## Add a command
 

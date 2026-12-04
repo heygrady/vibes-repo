@@ -61,7 +61,7 @@ const commands = {
 
 ```ts
 import { define } from "gunshi";
-import { measureText } from "@text-geometry/example-ts";
+import { measureText } from "@vibes-repo-example/example-ts";
 import { readInput } from "../input.ts";
 
 export default define({
