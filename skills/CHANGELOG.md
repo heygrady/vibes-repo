@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.15.5 (2026-12-04)
+
+### Docs
+
+- docs(work-loop): check the ceremony lock before editing (d63ae7f)
+- docs(publish): describe the release step (3a40ae7)
+
 ## 0.15.4 (2026-12-04)
 
 ### Docs
