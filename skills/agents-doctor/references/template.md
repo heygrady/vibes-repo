@@ -8,8 +8,8 @@ template filled in. Keep the section names, so every repo reads the same.
 # <repo>
 
 <What the repo is and what it produces, in two to four lines.> <Backup: "Pushed to GitHub as a
-backup (`git push origin main --follow-tags`); no PRs or issues." or "No remote: nothing is
-pushed.">
+backup (the hot branch, `<type>/<slug>`, by `vibes-flow commit --apply`; `main` only by merge);
+no PRs or issues." or "No remote: nothing is pushed.">
 
 ## How work moves
 
