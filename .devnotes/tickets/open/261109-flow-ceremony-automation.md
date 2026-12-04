@@ -3,7 +3,7 @@ title: "Flow: take sub-steps out of the agent's view, hand back at checkpoints a
 status: open
 track: workflow
 created: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-03
 ---
 
 Owner, 2026-11-09: "take unneccessary sub-steps out of the llm's perview; but surface check-box
@@ -70,3 +70,12 @@ Out of flow's scope, noted:
   - Progress: `progressLines` in `features/ceremony/progress.ts`, which now owns `STEPS`, prints `[x]`/`[ ]` with the next command on the first open step. It shows at the checkpoint, at the end, before every refusal (stderr), and in `status` (`ceremony` in the report).
   - Library: `CeremonyOptions.mode` and `CeremonyResult.merged`/`checkpoint`.
   - Docs and skills: flow `docs/run.md` and README; work-loop `SKILL.md` (delegation line and step 6, 199 lines), `references/github-mode.md` (commands, the release ceremony, main-session paragraph); repo-create `references/adopting.md`; publish `SKILL.md`.
+- 2026-12-03: from the reports sweep (`261116-football-scans-ceremony-dirty-tree-live-agents`):
+  with two live agents on the shared branch, the ceremony's dirty-tree check refused three times
+  (each commit pass cleared the tree, the other session wrote again); it landed after a hand-asked
+  write pause. github-mode.md already makes the RELEASE CEREMONY line a write hold ("no new edits
+  on the branch until the done line"). Still open here (checkpoint class): the ceremony writes its
+  line first, then waits (bounded, about two minutes) for a still tree, and on giving up names the
+  dirty files and their mtimes so the lead knows which session to ask. Same report: the commit
+  hooks' over-budget line could name the slow test and its package (`commit --plan` already lists
+  slow tests; git-hooks' summary does not).

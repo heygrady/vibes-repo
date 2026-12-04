@@ -7,7 +7,7 @@ updated: 2026-11-11
 ---
 
 The internal drive is at about 14 GB free, under the 15 GiB machine floor (`disk-upkeep`). The
-survey found the missing 80 GiB: [261111-machine-disk-survey](../../reports/261111-machine-disk-survey.md)
+survey found the missing 80 GiB: [261111-machine-disk-survey](../../notes/261111-machine-disk-survey.md)
 (TSV beside it). Nothing was deleted; the owner runs the commands in the report (they are also the
 first three rows below). The harness's auto mode refuses sweeps of system temp folders.
 
