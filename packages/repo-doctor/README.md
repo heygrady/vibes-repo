@@ -14,7 +14,7 @@ repo-doctor pin rig-core          # the portable form; a Python package with its
 repo-doctor pin --latest          # every pinned package behind its host checkout's newest tag
 repo-doctor rename packages/x     # its published name, @heygrady/<repo>-x, on a first cross-repo customer
 repo-doctor gh                    # the repo's GitHub side, read-only (--json, --repo; gh secrets, gh protect)
-repo-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from text-geometry (--keep none)
+repo-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from vibes-repo-example (--keep none)
 repo-doctor registry              # ~/.yarnrc.yml and ~/.npmrc from one policy; dry run (--apply writes)
 repo-doctor storage               # the storage doctor, read-only: .local and .archive assets (--json)
 ```

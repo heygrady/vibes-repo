@@ -92,14 +92,14 @@ export const BASE_KINDS: KindRegistry = {
   "ts-app": {
     manifest: "package.json",
     describe:
-      "node app under apps/ (no template: text-geometry's apps/example-app is the Astro example)",
+      "node app under apps/ (no template: vibes-repo-example's apps/example-app is the Astro example)",
     evidence: (e) => e.top === "apps",
     fallback: true,
   },
   "py-app": {
     manifest: "pyproject.toml",
     describe:
-      "Python app under apps/ (no template: text-geometry's apps/example-api is the FastAPI example)",
+      "Python app under apps/ (no template: vibes-repo-example's apps/example-api is the FastAPI example)",
     evidence: (e) => e.top === "apps",
     fallback: true,
   },

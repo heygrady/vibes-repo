@@ -5,7 +5,7 @@
 ([run.md](run.md)).
 
 - **Named like its siblings** (`names.ts`): the prefix most existing workspaces of the same
-  language put before their folder name (`@text-geometry/` for node, none for `block-store`).
+  language put before their folder name (`@vibes-repo-example/` for node, none for `block-store`).
   With no siblings, node falls back to `@<root package name>/`.
 - **Built like its siblings:** a Python one copies a sibling's `[build-system]` (and hatch's
   `packages = ["src/<module>"]`) and the root's `requires-python`; with no Python sibling,

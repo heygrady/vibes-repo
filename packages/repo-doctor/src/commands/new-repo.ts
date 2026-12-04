@@ -1,13 +1,10 @@
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { define } from "gunshi";
 import { createRepo, type RepoReport } from "../new-repo/create.ts";
 import { EXAMPLE_KINDS, EXAMPLES, type ExampleKind, isExampleKind } from "../new-repo/examples.ts";
+import { DEFAULT_TEMPLATE, openTemplate } from "../new-repo/source.ts";
 
 const USAGE = `repo-doctor new-repo <path> --name <name> [--keep ${EXAMPLE_KINDS.join(",")}|none] [--remote <url>] [--template <repo>] [--dry-run]`;
-
-/** The repo template vibes-repo owns. */
-export const DEFAULT_TEMPLATE = join(homedir(), "projects/_fun/text-geometry");
 
 function usage(why: string): void {
   console.error(`repo-doctor: ${why}; usage: ${USAGE}`);
@@ -39,7 +36,7 @@ function print(report: RepoReport, dryRun: boolean, remote?: string): void {
   make the kept examples real; fill the "To fill" lines and fix the lines listed above
   yarn fmt && yarn check && yarn test   (fmt: renames shift markdown table widths)
   git add -A && git commit -m "chore(repo): start from ${templateName}"
-  add a Customers row in ~/projects/vibes-repo/docs/adopting.md
+  add a Customers row in vibes-repo's docs/adopting.md (heygrady/vibes-repo)
   once it is on GitHub, the CI secrets (dry run; the owner applies): repo-doctor gh secrets <owner/repo>
   and the "main by PR only" ruleset (dry run; --apply is standard for every GitHub repo): repo-doctor gh protect <owner/repo>`);
 }
@@ -53,7 +50,10 @@ export default define({
       description: `Example workspaces to keep, comma-separated (${EXAMPLE_KINDS.join(",")}), or none; default all`,
     },
     remote: { type: "string", description: "A git remote for origin (the backup); default none" },
-    template: { type: "string", description: `The template repo (default ${DEFAULT_TEMPLATE})` },
+    template: {
+      type: "string",
+      description: `The template: a local checkout, a git URL or owner/repo on GitHub (default ${DEFAULT_TEMPLATE}, cloned shallow)`,
+    },
     "dry-run": { type: "boolean", description: "Build it in a temp folder, report, write nothing" },
   },
   run: ({ values }) => {
@@ -71,15 +71,21 @@ export default define({
     if (unknown.length > 0) return usage(`no example kind ${unknown.join(", ")}`);
     const dryRun = values["dry-run"] ?? false;
     // Yarn runs bins from the project root; INIT_CWD is where the command was typed.
-    const target = resolve(process.env.INIT_CWD ?? process.cwd(), path);
-    const report = createRepo({
-      target,
-      name,
-      template: resolve(values.template ?? DEFAULT_TEMPLATE),
-      keep: keep as ExampleKind[] | undefined,
-      remote: values.remote,
-      dryRun,
-    });
-    print(report, dryRun, values.remote);
+    const cwd = process.env.INIT_CWD ?? process.cwd();
+    const target = resolve(cwd, path);
+    const template = openTemplate(values.template ?? DEFAULT_TEMPLATE, cwd);
+    try {
+      const report = createRepo({
+        target,
+        name,
+        template: template.dir,
+        keep: keep as ExampleKind[] | undefined,
+        remote: values.remote,
+        dryRun,
+      });
+      print(report, dryRun, values.remote);
+    } finally {
+      template.release();
+    }
   },
 });

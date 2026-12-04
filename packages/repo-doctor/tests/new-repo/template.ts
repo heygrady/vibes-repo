@@ -9,7 +9,7 @@ const pkg = (name: string, extra: Record<string, unknown> = {}) =>
 const pyproject = (name: string) =>
   `[project]\nname = "${name}"\nversion = "0.2.0"\nrequires-python = ">=3.12"\ndependencies = []\n`;
 
-/** A miniature text-geometry: the six examples, the root registrations, history to reset. */
+/** A miniature vibes-repo-example: the six examples, the root registrations, history to reset. */
 export const TEMPLATE_FILES: Record<string, string> = {
   "vibes.json": `${JSON.stringify({
     kind: "template",
