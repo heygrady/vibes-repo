@@ -1,5 +1,16 @@
 # @heygrady/flow
 
+## 0.16.0 (2026-12-04)
+
+### Features
+
+- feat(flow): declare work in a package; finish carries others' files (385d19a)
+
+### Fixes
+
+- fix(flow): read declarations at status's own clock, pinned in tests (211ab33)
+- fix(flow): keep the done commit's subject within 72 characters (20b3685)
+
 ## 0.15.0 (2026-12-04)
 
 ### Features
