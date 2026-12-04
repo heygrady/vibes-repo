@@ -64,8 +64,8 @@ while it runs:
 
 | Ceremony                               | Who          | Brief                                                                                                    |
 | -------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
-| Commits                                | Haiku agent  | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
-| Tickets, board, track Now, today's log | Sonnet agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`)   |
+| Commits                                | Low-tier agent | "Use the commit-everything skill to get everything committed using atomic conventional commits by package" |
+| Tickets, board, track Now, today's log | Mid-tier agent | What changed, what was decided (owner's words), what is open, which tickets (it follows `board-upkeep`)   |
 
 Each repo you touched gets its own commit pass, from that repo's root. Put in the brief any fact
 the delegate cannot see in the files (a re-ingest you ran, a count): low-effort delegates do what
@@ -162,16 +162,16 @@ and carry on with the recommended path.
 1. **Docs.** Fix any doc the change made wrong, now; you know best what it was. Behavior you
    added or changed gets its words in the package's `docs/` (the spec the tests check).
 2. **Test doctor** for the tests you added or changed: `test-doctor` skill, yourself for a file
-   or two, or a Sonnet agent ("Use the test-doctor skill on `<package>`"). Every test has a design
+   or two, or a mid-tier agent ("Use the test-doctor skill on `<package>`"). Every test has a design
    goal the docs state; nothing slow, redundant or asserting nothing. Packages with slow tests get
    the slow gate, and apps you changed that have e2e tests get the e2e gate (`test-doctor` skill,
    Tiers), each through a delegate that reports a summary.
 3. **Leftovers** (a default): stop what your session started, then kill this repo's orphans by
    the orphan test, and log one line ([references/processes.md](references/processes.md)).
-4. **Board upkeep** (Sonnet, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
+4. **Board upkeep** (mid tier, `board-upkeep`): ticket logs, done-when, closing and filing tickets,
    board, track Now, today's log. Your brief: what changed, what was decided (with the owner's
    words), what surprised you, what is open.
-5. **Commit everything** (Haiku): "Use the commit-everything skill to get everything committed
+5. **Commit everything** (low tier): "Use the commit-everything skill to get everything committed
    using atomic conventional commits by package". The whole tree, everyone's changes. With
    `vibes-flow` linked the skill runs `vibes-flow commit --plan` and `--apply` (the agent only
    writes the messages).

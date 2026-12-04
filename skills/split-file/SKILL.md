@@ -1,6 +1,6 @@
 ---
 name: split-file
-description: Break a file that is over the line (300 warns, 500 fails) into modules named for their responsibilities, sized to how far gone it is - a quick pull-out at 550 lines, a planned burndown of several repo jobs at 6,000. Covers the responsibility map, where each piece goes (flat module, feature folder, another package, a new package), moving without behavior change, splitting tests, the common traps, and scheduling the split as a repo job. Use when code-rules flags a file, a ticket says to split one, or the next feature would mean scrolling past unrelated code. Usually handed to a Sonnet agent.
+description: Break a file that is over the line (300 warns, 500 fails) into modules named for their responsibilities, sized to how far gone it is - a quick pull-out at 550 lines, a planned burndown of several repo jobs at 6,000. Covers the responsibility map, where each piece goes (flat module, feature folder, another package, a new package), moving without behavior change, splitting tests, the common traps, and scheduling the split as a repo job. Use when code-rules flags a file, a ticket says to split one, or the next feature would mean scrolling past unrelated code. Usually handed to a mid-tier agent.
 ---
 
 # Split a file

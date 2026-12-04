@@ -1,15 +1,17 @@
 ---
 name: agent-workers
-description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a hydrogen (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a thin Haiku relay agent; which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a hydrogen agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is the agy-jobs skill instead.
+description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a hydrogen (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-tier subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a hydrogen agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is the agy-jobs skill instead.
 ---
 
 # Agent workers
 
 This skill owns **delegating repo tasks to another vendor's headless coding agent** (`hydrogen`,
-`terra`, or `sol`) through a thin Haiku relay. It exists so an agent can hand off repo work to
+`terra`, or `sol`) through a **relay**: a thin low-tier subagent of the rig driving the session,
+whose only job is to hand the brief to the worker and bring the reply back. It exists so an agent can hand off repo work to
 another vendor's coding agent without babysitting it, and teaches which worker to pick, how to
 spawn and brief one, and where sandbox, launcher, and onboarding rules live. A worker reads
-`AGENTS.md`, uses its tools, edits files, and reports like a Sonnet agent.
+`AGENTS.md`, uses its tools, edits files, and reports like a mid-tier agent. What each rig calls
+subagents and agent definitions: [delegate/references/adapters.md](../delegate/references/adapters.md).
 
 - **Labeller or reviewer calls** (fenced in to read one packet and answer): use the `agy-jobs` skill
   instead.
@@ -25,42 +27,50 @@ spawn and brief one, and where sandbox, launcher, and onboarding rules live. A w
 
 ## Using a worker
 
-Spawn a worker like any subagent and continue it the same way:
+Spawn a worker like any subagent and continue it the same way. The relays are built as Claude
+Code agent definitions so far; under Claude Code:
 
 ```text
 Agent(subagent_type: "hydrogen", prompt: <the brief>)
 SendMessage(to: <that agent>, message: <the next turn>)
 ```
 
-The agent you spawn is a Haiku relay (`.claude/agents/<worker>.md`): it hands the brief to the
-launcher, waits, and returns the worker's reply word for word with one status line. A follow-up
+The agent you spawn is the relay (Claude: `.claude/agents/<worker>.md`, haiku at low effort): it
+hands the brief to the launcher, waits, and returns the worker's reply word for word with one status line. A follow-up
 continues the same conversation, so the worker remembers the first turn. It runs in the background
 and notifies you when done. A message to a finished relay resumes it and continues the same worker
 conversation; a manager that is itself a subagent spawns and continues relays the same way. It
-holds one background stream while running, on the vendor's quota rather than Claude's.
+holds one background stream while running, on the worker vendor's quota rather than the driver's.
+
+Under Codex or agy, a relay is the same instructions as an agent definition in that rig's folder
+(`.codex/agents/`, `.agents/agents/`; [adapters](../delegate/references/adapters.md)), on its low
+tier. None is built yet: a session driven there either writes one from
+[templates/relay-agent.claude.md](templates/relay-agent.claude.md) or calls the launcher itself,
+and says which in its report. A worker of the driver's own vendor is just its own subagent: no relay needed.
 
 One turn may run up to 8 hours (the default and ceiling). Never set a short `--minutes` and never
 tell a worker to stop by a minute mark. A turn that reaches its limit fails with its thread id, and
 `"carry on"` continues it; for long work, ask the worker to keep a state file as it goes.
 
-| Worker     | Model, effort                | Reach for it when                                                                                    |
+| Worker     | Tier, effort                 | Reach for it when                                                                                    |
 | ---------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `hydrogen` | Gemini 4 Hydrogen, low (agy) | Rewriting or condensing documents, consistency passes, an audit of one text against another          |
-| `terra`    | GPT terra, low (Codex)       | Well-specified work: checks against the code, mechanical edits, a second read                        |
-| `sol`      | GPT sol, low (Codex)         | Detailed work with many decisions; `effort: medium` as a brief's first line is the rare exception (it spends the quota fast); never bulk |
+| `hydrogen` | agy low/mid, low             | Rewriting or condensing documents, consistency passes, an audit of one text against another          |
+| `terra`    | Codex mid, low               | Well-specified work: checks against the code, mechanical edits, a second read                        |
+| `sol`      | Codex high, low              | Detailed work with many decisions; `effort: medium` as a brief's first line is the rare exception (it spends the quota fast); never bulk |
 
-Names and models come from one table (`rig_core.reviewers`); a model moves there only.
+Names and models come from one table (`rig_core.reviewers`), always the family's newest release
+([rigs](../delegate/references/rigs.md)); a model moves there only.
 
 - **State:** each agy turn is saved under `~/.gemini/antigravity-cli/` and each Codex thread under
   `~/.codex/sessions/`; a worker's thread must stay on disk to be continued. agy keeps a rolling
   500 conversations ([agy-jobs state](../agy-jobs/references/state.md)).
 - **Quota:** quota is the plan's, never keys or credits; the floor is read before each turn.
-  `hydrogen` low and `terra` low are cheap; `sol` and `argon` are not.
+  `hydrogen` low and `terra` low are cheap; `sol` is not.
 
 ## Briefing
 
 Follow [delegate](../delegate/SKILL.md) for the brief and report structure. A worker starts with
-no context from your session; brief it as you would a Sonnet agent:
+no context from your session; brief it as you would a mid-tier agent:
 
 - Say it is one of several agents on a shared branch, then state the task, the files, what done
   looks like, and what to report.

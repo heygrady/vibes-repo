@@ -7,7 +7,7 @@ The owner's storage policy, 2026-11-08, in the owner's words (football-scans fir
 > enforcing this policy and declaring it."
 >
 > "Anything that is in the wrong place or lacking the proper metadata or format it is flagged
-> and fixed by a haiku agent that uses the appropriate skill to tag it properly. Then we can
+> and fixed by a low-tier agent that uses the appropriate skill to tag it properly. Then we can
 > decide how to handle this properly onboarded asset. This might mean moving it to the
 > 'correct' spot local and then migrating to archive or publishing to hf or deleting according
 > to policy."
@@ -145,7 +145,7 @@ fresh clone), so it is re-applied, not set once: `yarn repo-doctor storage` warn
 `--apply-backup-scope` excludes them, and `vibes-hooks install` does the same. Without `tmutil`
 (Linux, CI) it is a no-op.
 
-## Tagging procedure (a Haiku agent, one asset at a time)
+## Tagging procedure (a low-tier agent, one asset at a time)
 
 You tag; you do not move, delete or publish. Input: one path the doctor flagged.
 
@@ -175,7 +175,7 @@ You tag; you do not move, delete or publish. Input: one path the doctor flagged.
 7. Re-run the doctor; your path is gone from the findings, or the line says what is still
    missing. Report one line: path, designation, record, question if any.
 
-## Doctor procedure (a Sonnet agent, one asset at a time)
+## Doctor procedure (a mid-tier agent, one asset at a time)
 
 Input: one tagged asset (the track's next row). Decide one of four and do it, per the tier
 skill (`local-upkeep` Doctor, `archive-upkeep` Doctor):

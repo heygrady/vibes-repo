@@ -1,6 +1,6 @@
 ---
 name: delegate
-description: Hand work to a subagent and oversee it without doing it twice - when to delegate, the four lanes (lead, detailed, planned, bulk) and which agents of which vendor suit each, the brief (goal, done-when, the policy to follow, what is already decided, the report wanted), the red, yellow and green report every delegate returns with evidence pointers, what the overseer reads (the report, every red, a sample of yellow, one probe chosen in advance) and does not (the whole output, the work again, a poll loop), how trust is earned per kind of task and when to tighten, picking the cheapest manager that can decide, and layers of managers that roll reports up. Use when spawning any subagent or worker, choosing which model or vendor a task goes to, sequencing work across agents, writing a brief, putting a manager in charge of workers, reading a delegate's report, when oversight is costing as much as the work, or when tempted to re-read or re-check what a delegate did.
+description: Hand work to a subagent and oversee it without doing it twice - when to delegate, the rig's low, mid and high model tiers (claude haiku/sonnet/opus, codex luna/terra/sol, agy hydrogen/hydrogen/neon, or any rig that names its own) and effort, the four lanes (lead, detailed, planned, bulk) and which tier suits each, the brief (goal, done-when, the policy to follow, what is already decided, the report wanted), the red, yellow and green report every delegate returns with evidence pointers, what the overseer reads (the report, every red, a sample of yellow, one probe chosen in advance) and does not (the whole output, the work again, a poll loop), how trust is earned per kind of task and when to tighten, picking the cheapest manager that can decide, and layers of managers that roll reports up. Use when spawning any subagent or worker, choosing which model, tier, effort or vendor a task goes to, when a skill says low-, mid- or high-tier agent, when the session runs on Codex, agy or another rig, sequencing work across agents, writing a brief, putting a manager in charge of workers, reading a delegate's report, when oversight is costing as much as the work, or when tempted to re-read or re-check what a delegate did.
 ---
 
 # Delegate
@@ -24,18 +24,38 @@ yellow, green issues so that oversight can redirect without doubling all of the 
   task ([agent-workers](../agent-workers/SKILL.md) for other vendors' agents). A manager exists
   to keep decisions cheap, so a manager that reads everything has no reason to exist.
 
-## Lanes and tiers
+## Rigs and tiers
+
+Skills name tiers, not models, because the session may be driven by Claude Code, Codex, agy or
+another rig. Every rig is assumed to start subagents on a low, mid and high tier the operator
+approves; [references/rigs.md](references/rigs.md) holds those prerequisites, the model table per
+rig, effort and what to do on an unlisted rig. In short:
+
+| Tier | claude | codex | agy      |
+| ---- | ------ | ----- | -------- |
+| low  | haiku  | luna  | hydrogen |
+| mid  | sonnet | terra | hydrogen |
+| high | opus   | sol   | neon     |
+
+Prefer the lowest tier that suits and low effort; medium effort when the task is known to
+benefit, never high on the low tier. Frontier models (fable, astra, carbon) are avoided; Gemini
+3.x and argon are deprecated.
+
+## Lanes
 
 Provisional (owner, 2026-11-13: "We're still figuring out this ability to utilize the other agent
 types and which works best"). Work is sequenced into four lanes, so each task goes to the cheapest
-agent that suits it and the quotas of every vendor are spent evenly, not Claude's alone.
+agent that suits it and the quotas of every vendor are spent evenly, not one vendor's alone.
 
-| Lane     | What goes in it                                                                 | Usually            | Also                                         |
-| -------- | ------------------------------------------------------------------------------- | ------------------ | -------------------------------------------- |
-| Lead     | Working with the owner on policy; the roadmap; sequencing the other lanes       | the main session   |                                              |
-| Detailed | Work with many decisions in it                                                  | opus medium        | sol low, terra medium, hydrogen medium       |
-| Planned  | We know what we need, the process is decent and the policy stable               | sonnet medium, low | terra low, hydrogen low                      |
-| Bulk     | Scanning many files; a rough pass that adapts or migrates and preps a follow-up | haiku low, medium  | terra low, luna low, hydrogen low            |
+| Lane     | What goes in it                                                                 | Tier and effort        |
+| -------- | ------------------------------------------------------------------------------- | ---------------------- |
+| Lead     | Working with the owner on policy; the roadmap; sequencing the other lanes       | the main session       |
+| Detailed | Work with many decisions in it                                                  | high, low or medium    |
+| Planned  | We know what we need, the process is decent and the policy stable               | mid, low or medium     |
+| Bulk     | Scanning many files; a rough pass that adapts or migrates and preps a follow-up | low, low               |
+
+The driving rig's own model for the tier comes first; another vendor's worker at the same tier
+([agent-workers](../agent-workers/SKILL.md)) spreads the load across quotas.
 
 - **Planned work reports upward**: a policy gap, or a mixed, hidden or shadow domain it runs
   into, is a yellow in its report, not something it settles.

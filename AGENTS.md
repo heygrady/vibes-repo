@@ -30,7 +30,11 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 
 ## How we work here
 
-- **Workers:** hydrogen, terra and sol relays in `.claude/agents/`; sandbox settings in `.agents/` (the `agent-workers` skill).
+- **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
+  release: claude haiku, sonnet, opus; codex luna, terra, sol; agy hydrogen, hydrogen, neon. Low
+  effort unless the task needs medium. Frontier models (fable, astra, carbon) are out. (Test tiers,
+  fast and slow, are a different thing.) Detail: the `delegate` skill, `references/rigs.md`.
+- **Workers:** hydrogen, terra and sol relays, built for Claude Code (`.claude/agents/`); sandbox settings in `.agents/` (the `agent-workers` skill).
 
 - Work loop; GitHub mode, shared hot PR branch: `main` only by merged PR from the one feature
   branch checked out in the tree (work-loop `references/github-mode.md`; look for it before

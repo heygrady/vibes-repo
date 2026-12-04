@@ -1,0 +1,97 @@
+# Rigs and tiers
+
+A **rig** is the CLI harness that drives a session: Claude Code, Codex, agy, or another. The
+operator picks the rig, and may switch between them from one session to the next. The skills name
+**tiers** (low, mid, high), never one vendor's models, so they read the same under any rig.
+"Handed to a low-tier agent" means the driving rig's low-tier model.
+
+Owner, 2026-12-03: "We want to lean more generic while also admitting that we're formally
+supporting these three."
+
+## What every skill assumes of the rig
+
+These are prerequisites. Claude Code, Codex and agy meet all of them out of the box.
+
+1. **It can start subagents**, briefed in full, that run in the repo and report back.
+2. **It has a low, mid and high tier** that the operator approves (the table below for the three
+   supported rigs; the repo's `AGENTS.md` for any other), and it can start a subagent on any of
+   them.
+3. **It can set a subagent's effort** (low or medium). A rig that cannot runs the model's default
+   and says `default effort` wherever a skill asks for the effort (a commit trailer).
+4. **A subagent finds the rules itself**: it reads `AGENTS.md` and the skills in `.agents/skills/`
+   without being told where they are.
+5. **Quota is the cost that matters.** Each vendor's quota is separate; the tier sets how fast a
+   task spends it.
+
+What each rig calls these features and where it keeps them (Claude's subagents are agy's swarms;
+agent definitions live in `.claude/agents/`, `.codex/agents/` or `.agents/agents/`):
+[adapters.md](adapters.md).
+
+A rig that cannot start subagents does the delegated steps itself, in the same order, and says so
+in its report. Expect it to fill its context faster.
+
+## The tiers
+
+| Tier     | For                                                                        | claude | codex | agy      |
+| -------- | -------------------------------------------------------------------------- | ------ | ----- | -------- |
+| low      | Bulk and mechanical passes: the commit pass, tagging, scans, rough drafts  | haiku  | luna  | hydrogen |
+| mid      | The workhorse: planned work with a decent process and stable policy        | sonnet | terra | hydrogen |
+| high     | Detailed work with many decisions in it                                     | opus   | sol   | neon     |
+| frontier | Experimental. Avoid it; use it only for a named, rare case with the owner's go | fable  | astra | carbon   |
+
+- **agy has two tiers, not three.** Hydrogen is approved for both low and mid work, and neon is
+  its high tier. Gemini's models do not line up with the other vendors' three tiers. The quota
+  tier is what the table follows.
+- **Deprecated, never use:** the Gemini 3.x line (use hydrogen, low) and argon (neon replaced
+  it). Treat carbon as deprecated too: it costs too much to try.
+
+## Always the latest release
+
+A tier names a model **family**, and the family means its newest release on the rig: sol is
+whichever GPT sol the vendor ships now (6.0, then 6.2), terra moves to 6.2 when it ships, hydrogen
+to 4.1. Nobody decides an upgrade; it is the default, and "the low tier at low effort on the
+current rig" gets better for free.
+
+- **Text names tiers, never versions.** "Low tier, low effort" stays true across every release;
+  `gpt-6.1-terra` in a skill is stale the day 6.2 ships.
+- **Where a tool must name an exact id** (a reviewer table, a relay's frontmatter, a CLI config),
+  it comes from one table per repo or package, or from a floating alias where the CLI has one
+  (Claude Code's `model: haiku`). Moving that table to the newest release is routine work, not a
+  decision: check the vendor's list (`codex debug models`, `agy models`) and move.
+- **Records name the exact id called** (a commit trailer, a run manifest, a trust row's
+  evidence), so history stays exact while the policy floats. A trust row belongs to the family
+  and tier; a release in the same family keeps it.
+- **Holding a release back is the rare exception**: a deprecated or skipped release, with the
+  owner's word and date beside the pin, revisited at the next release. A pin with no reason is
+  drift, and drift is a bug.
+
+## Effort
+
+- **Low by default, at every tier.** Most tasks get low effort.
+- **Medium when you know the task benefits**: a tier with a known record of needing it, or many
+  decisions in a mid-tier task.
+- **Never high or above on the low tier.** Above medium on any tier needs a stated reason.
+
+## Picking a tier
+
+- **Prefer the lowest tier that suits**, then the lowest effort. Move up when the task proves
+  it needs it, and record that (`SKILL.md`, Trust is earned per kind of task).
+- **Use the driving rig's own tier first.** Another vendor's agent at the same tier (the
+  `agent-workers` skill) is the way to spread work across quotas, not the default.
+- **Name the real model wherever a skill asks for it.** A commit trailer, a lane note or a trust
+  row says `luna (low)` or `hydrogen (low)`, not the tier. That is how the record learns which
+  model does which task well.
+
+## A rig not listed here
+
+Any other harness follows the skills as written once its low, mid and high models are named.
+The owner decided (2026-12-03) that the repo's `AGENTS.md` names them, in one line beside the
+subagent policy. If that line is missing, ask the operator once which models fill the three
+tiers, add the line, and carry on. Assume nothing more of an unknown rig than the prerequisites
+above.
+
+## Old wording
+
+Older text, and every owner quote, may name Claude models as roles ("a Haiku agent", "Sonnet
+does the board"). Read them as tiers: Haiku is low, Sonnet is mid, Opus is high. Quotes keep
+their words; the rule text says the tier.

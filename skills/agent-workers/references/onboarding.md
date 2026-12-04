@@ -49,7 +49,9 @@ comment beside the setting (JSON has no comments: put it in the repo's AGENTS.md
 
 ## 3. The relays
 
-Copy `templates/relay-agent.md` to `.claude/agents/hydrogen.md`, `terra.md` and `sol.md`. In each,
+The relays are Claude Code agent definitions, the only adapter built so far (other rigs:
+[delegate/references/adapters.md](../../delegate/references/adapters.md)). Copy
+`templates/relay-agent.claude.md` to `.claude/agents/hydrogen.md`, `terra.md` and `sol.md`. In each,
 change every `hydrogen` (frontmatter name, the launcher command, the status line), the
 description (the rows in SKILL.md say what each is for), and the settings file it mentions
 (`codex-worker.config.toml` for terra and sol). A session started after the files exist has the
