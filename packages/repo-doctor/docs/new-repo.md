@@ -41,7 +41,7 @@ In order:
 5. **Reset** (`reset.ts`):
    - make sure the operator's drop folder is there: `.operator/README.md` (written when the
      template has none) and `/.operator/*`, `!/.operator/README.md` in `.gitignore`;
-   - delete `.devnotes/` tickets, log and projects, the pending changesets, and the workspace
+   - delete `.devnotes/` tickets, log and projects, the pending overrides in `.changeset/` (all but its README), and the workspace
      CHANGELOGs;
    - set every workspace's version to `0.0.0`;
    - reset the board's Now, Running and table rows, and the repo track's Now ("started from
