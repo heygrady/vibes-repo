@@ -1,6 +1,6 @@
 ---
 title: "The template's @heygrady pins follow each release (a bump PR in vibes-repo-example)"
-status: open
+status: closed
 track: standards
 created: 2026-12-03
 updated: 2026-12-03
@@ -27,3 +27,6 @@ registry secret, and the template has none.
 ## Log
 
 - 2026-12-03: filed (owner: "Do it", on the review's list); the hand bump is template PR #1.
+- 2026-12-03: closed, not doing (owner: "That seems extra. It's fine, we don't need to obsessively
+  keep this up to date."). The template is bumped by hand when convenient; repo-create step 1's
+  `yarn up '@heygrady/*'` is what keeps a new repo current.
