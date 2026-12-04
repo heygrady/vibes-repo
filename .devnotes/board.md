@@ -20,7 +20,7 @@ track's Now or a ticket, then run it again). It is not committed.
   commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
   ([261106-workflow-diagnostics-triage](tickets/closed/261106-workflow-diagnostics-triage.md)).
 - stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
-- Git practices review and four-phase plan filed; owner decisions pending (items 5, 7, 10) ([261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
+- Git practices burndown filed 2026-12-04: seven tickets, one branch and PR each, doc drift first; owner decided items 5, 7, 10 yes ([261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
 
 **standards**
 
@@ -92,6 +92,13 @@ track's Now or a ticket, then run it again). It is not committed.
 | --- | --- |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
 | [261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md) | Flow commit plan: a cross-package move is split in two; ignore rules hide new folders |
+| [261204-flow-git-doc-drift](tickets/open/261204-flow-git-doc-drift.md) | flow and docs: reconcile stale git docs and CLI seams; --apply stops re-running the gate after --plan |
+| [261204-flow-local-only-mode](tickets/open/261204-flow-local-only-mode.md) | flow: branch and ceremony work in a repo with no remote (publish.remote \"none\") |
+| [261204-gh-app-token-ci-gate](tickets/open/261204-gh-app-token-ci-gate.md) | CI: a GitHub App token for the version PR, so main requires the check server-side |
+| [261204-publish-github-releases](tickets/open/261204-publish-github-releases.md) | publish: create a GitHub Release per new tag; one ci.yml across repos |
+| [261204-publish-history-only-versioning](tickets/open/261204-publish-history-only-versioning.md) | publish: version from git history alone; drop the changesets compatibility layer |
+| [261204-publish-language-adapters](tickets/open/261204-publish-language-adapters.md) | publish and repo-doctor links: one adapter per language (node, uv, then Cargo) |
+| [261204-workers-commit-plumbing](tickets/open/261204-workers-commit-plumbing.md) | workers: the launcher reports what changed in every repo; a relay commits only the worker's paths |
 | [261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md) | Git practices: local-first release branches, GitHub release automation, conventional commits, automated changesets |
 
 ## standards
