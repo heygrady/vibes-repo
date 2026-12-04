@@ -39,7 +39,7 @@ npmPreapprovedPackages: ["@heygrady/*"]
 - **The scope is the GitHub account or org that owns the package**: GitHub Packages names npm
   packages `@<owner>/<name>`. The owner's repos use `@heygrady`; an org's repos use the org (e.g.
   neat-js publishes `@neat-evolution/*`; a consumer adds a block for each scope it takes). A
-  workspace named for its repo (e.g. `@text-geometry/x`) cannot be published as it is:
+  workspace named for its repo (e.g. `@vibes-repo-example/x`) cannot be published as it is:
   `repo-doctor rename <folder>` makes it `@heygrady/<repo>-<folder>` when it first gets a consumer
   in another repo (the name rule: `cross-repo` skill).
 - **Auth is the owner's, at user level**, never in a repo file. `~/.yarnrc.yml`:
