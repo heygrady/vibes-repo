@@ -50,13 +50,14 @@ describe("vibes-flow working: a declared package", () => {
     const line = declareWorking(root, "packages/a/", 150, "261204-store: waiting on the pin", now);
     expect(line).toBe("- WORKING: packages/a until 16:30: 261204-store: waiting on the pin");
     expect(log(root)).toContain(line);
-    const r = status(root);
+    // Read at a pinned clock: the runner's own clock (CI is UTC) may be past 16:30 already.
+    const r = status(root, { now: later(60) });
     expect(r.working).toEqual([
       { pkg: "packages/a", until: "2026-12-04T16:30", note: "261204-store: waiting on the pin" },
     ]);
     // b's file and the log count as dirty for the next step; a's three are someone's on purpose.
     expect(r.dirty).toBe(2);
-    const lines = formatStatus(r);
+    const lines = formatStatus(r, later(60));
     expect(lines).toContain(
       "dirty: packages/a: packages/a/a.ts, packages/a/package.json, yarn.lock (working: packages/a until 16:30 (261204-store: waiting on the pin))",
     );

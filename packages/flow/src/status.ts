@@ -58,6 +58,8 @@ export interface StatusReport {
 export interface StatusOptions {
   /** The environment gh runs in; tests put a stub first on PATH. */
   readonly env?: NodeJS.ProcessEnv;
+  /** The clock a declaration's `until` is read against (tests pin it); default now. */
+  readonly now?: Date;
 }
 
 /** Read the state of the work in `root`. Touches nothing. */
@@ -75,7 +77,8 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const all = crossRepoLinks(root);
   const record = readRecord(root);
   const linked = all.filter((l) => l.state === "linked");
-  const dirtyPaths = dirtyGroups(root);
+  const now = options.now ?? new Date();
+  const dirtyPaths = dirtyGroups(root, now);
   const facts: FlowFacts = {
     branch,
     dirty: undeclared(dirtyPaths).reduce((n, g) => n + g.paths.length, 0),
@@ -98,7 +101,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     openBranches: log.branches,
     openCeremonies: log.ceremonies,
     holds: log.holds,
-    working: liveWorking(root),
+    working: liveWorking(root, now),
     stale: staleBranches(root, log.branches, branch, options.env),
     pr,
     reusedBranch,
@@ -122,12 +125,12 @@ const declared = (r: StatusReport): number =>
 
 const where = (e: LogEvent): string => `${e.date}${e.time ? ` ${e.time}` : ""}`;
 
-/** The report as lines for a person or an agent. */
-export function formatStatus(r: StatusReport): string[] {
+/** The report as lines for a person or an agent; `now` decides whether an `until` shows its date. */
+export function formatStatus(r: StatusReport, now = new Date()): string[] {
   const lines = [
     `branch: ${r.branch ?? "(detached)"}${r.branch && !r.upstream ? " (no upstream)" : ""}`,
     `tree: ${r.dirty} dirty${declared(r) ? ` (and ${declared(r)} in declared packages)` : ""}, ${r.unpushed} unpushed`,
-    ...formatDirty(r.dirtyPaths).map((l) => `dirty: ${l}`),
+    ...formatDirty(r.dirtyPaths, now).map((l) => `dirty: ${l}`),
   ];
   if (r.carried)
     lines.push(
@@ -142,7 +145,8 @@ export function formatStatus(r: StatusReport): string[] {
     lines.push(
       `stale: ${s.branch} merged as PR #${s.pr} but its BRANCH OPEN is still open: ${s.fix}`,
     );
-  if (r.working.length) lines.push(`working: ${r.working.map((w) => formatWorking(w)).join("; ")}`);
+  if (r.working.length)
+    lines.push(`working: ${r.working.map((w) => formatWorking(w, now)).join("; ")}`);
   lines.push(`holds: ${r.holds.length ? r.holds.map((h) => h.text).join("; ") : "none"}`);
   const pr = r.pr;
   const notes = [
