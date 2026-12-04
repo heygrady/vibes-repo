@@ -56,13 +56,13 @@ What is left is compatibility with a tool nobody runs:
 
 ## Done when
 
-- [ ] A `feat(x): ...` commit makes one commit: no follow-up changeset commit.
-- [ ] A multi-group `vibes-flow commit --apply` runs the gate at most once (git-hooks test).
-- [ ] `vibes-publish status` and `vibes-publish ci` give the same versions and CHANGELOGs as
+- [x] A `feat(x): ...` commit makes one commit: no follow-up changeset commit.
+- [x] A multi-group `vibes-flow commit --apply` runs the gate at most once (git-hooks test).
+- [x] `vibes-publish status` and `vibes-publish ci` give the same versions and CHANGELOGs as
       before for TS and Python packages (test against the old kept-file fixtures).
-- [ ] Hand-written overrides still apply, from the one flat folder.
-- [ ] The opt-in is in `vibes.json`; a leftover changesets config with unsupported fields warns.
-- [ ] The pending plan shows on the PR.
+- [x] Hand-written overrides still apply, from the one flat folder.
+- [x] The opt-in is in `vibes.json`; a leftover changesets config with unsupported fields warns.
+- [x] The pending plan shows on the PR.
 - [ ] `git commit -m "wip"` and `"feat:no-space"` are refused by `.githooks/commit-msg` in every
       repo; `Merge ...` and `Revert "..."` pass (unit tests for the edge cases).
 - [ ] vibes-repo, vibes-model, vibes-package and stock-vibes migrated; skills and docs updated.
@@ -77,3 +77,26 @@ What is left is compatibility with a tool nobody runs:
   [261204-flow-git-doc-drift](261204-flow-git-doc-drift.md). Second in the burndown.
 - 2026-12-04: decision recorded as [ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md);
   the docs and skills this ticket updates link it for the why.
+- 2026-12-04: Takes the gate-cache item from 261204-flow-git-doc-drift (yellow there): `--plan`
+  runs check and test in its own shell and never writes `.git/vibes-hooks/last.json`, so the first
+  `--apply` commit's pre-commit runs them again. Options (a) flow runs the gates through
+  git-hooks' `runGate`, (b) git-hooks exports `seedGateCache` and `--plan` runs its gates in the CI
+  env and seeds it (recommended there), (c) an env var pre-commit honours on a matching treeKey,
+  (d) leave it. Decide here, after the changeset commits stop changing the key.
+- 2026-12-04: built in vibes-repo (consumers later). publish: `changesetPass`, kept files and
+  `syncChangesets` gone; `vibes-publish changeset` is an alias of `status`; kept files left on
+  branches in flight are told apart by their summary, skipped, and removed by the version commit;
+  overrides read from one flat `.changeset/` (plus `python/` for now, with a warning); the opt-in
+  is `vibes.json` `publish.strategy` (`none` off; `.changeset/config.json` a warned fallback;
+  `fixed`/`linked`/`ignore`/`pre.json` warn); `status --markdown`; one parser in `commits.ts`
+  (`messageProblems` strict for new messages; history still counted as before, loose old headers
+  named by `status`, so no bump is lost). git-hooks: post-commit formats only, `commitMsg: true`
+  by default, `recordGates`. flow: messages use the shared check; the ceremony PR body lists the
+  pending versions. repo-doctor: `changesets` rule (the consumers' migration list). Parity:
+  `packages/publish/tests/parity.test.ts`, golden files recorded from the old code; live
+  `status` old vs new identical in vibes-repo, vibes-model, vibes-package, stock-vibes,
+  vibes-repo-example (tecmo is `strategy: none`, now off by design). Gate cache: option (b),
+  `--plan` runs check and test with `VIBES_ENV=ci` and seeds the hook cache through git-hooks'
+  `recordGates` when its commands match the hook's gates within the time budget. Open: a CI
+  job-summary step (`vibes-publish status --markdown >> $GITHUB_STEP_SUMMARY`, needs
+  `fetch-depth: 0`) is a workflow change, left for the owner; consumers' migration is the next pass.
