@@ -79,3 +79,13 @@ Out of flow's scope, noted:
   dirty files and their mtimes so the lead knows which session to ask. Same report: the commit
   hooks' over-budget line could name the slow test and its package (`commit --plan` already lists
   slow tests; git-hooks' summary does not).
+- 2026-12-03: #7 now fixed at the source (owner: "That is definitely a bug that has been snagging
+  people. Can we fix it? Why leave this loose end after every ceremony?"). The done line goes
+  into the PR: right before the merge (`land`, `finish`) the ceremony commits
+  `- RELEASE CEREMONY done: <branch> -> main (PR #N).` on the branch
+  (`docs(devnotes): RELEASE CEREMONY done <branch>`), pushes, then merges; a failed merge reverts
+  that commit and pushes the revert. Nothing is written on `main`, so it is clean after every
+  ceremony (`src/features/finish/done-commit.ts`). The version PR number moved from the log to
+  `land`'s output. The announce and `--next` commits now stage the file `appendLine` wrote, so
+  per-person logs (`<date>-<login>.md`) work (the 2026-12-03 stock-vibes report). `carried:`
+  stays for logs from older versions, now per-person names too.
