@@ -61,9 +61,13 @@ current rig" gets better for free.
 - **Records name the exact id called** (a commit trailer, a run manifest, a trust row's
   evidence), so history stays exact while the policy floats. A trust row belongs to the family
   and tier; a release in the same family keeps it.
-- **Holding a release back is the rare exception**: a deprecated or skipped release, with the
-  owner's word and date beside the pin, revisited at the next release. A pin with no reason is
-  drift, and drift is a bug.
+- **Skipping a release is the one hold, and it is central.** Owner, 2026-12-03: "We lean upgrade
+  unless it's a very rare exception ... if, say, it becomes our policy that model foo X.Y is not
+  reliable even though it's the published latest ... we'd want to be able to centrally skip that
+  version but otherwise support the generic model codes." The skip goes in one list with the
+  owner's word and date (vibes-model: rig-core's `SKIPPED`); the family stays on its last good
+  release, the generic names keep working, and the next release moves on. A skipped id asked for
+  by name is off policy. A pin anywhere else is drift, and drift is a bug.
 
 ## Naming a model
 
@@ -72,11 +76,18 @@ fallbacks. We want graceful upgrade paths."
 
 | Level | Looks like | When |
 | --- | --- | --- |
-| Tier and effort | `mid-low`, `high-medium` | The default: any rig, its own models |
-| Vendor, tier and effort | `codex-mid-low`, `agy-high-low` | The task needs that vendor (its quota, its runtime) |
-| A family on the policy | `terra`, `sol`, `neon` | Allowed; always its newest release, low effort; prefer the forms above |
+| Tier and effort | `mid-low`, `high-medium` | The default for most docs and code: the host rig's own models |
+| Vendor or family, and effort | `codex-mid-low` = `terra-low`, `agy-high-low` = `neon-low` | Vendor- or model-specific docs and code (that vendor's quota or runtime) |
+| A family alone | `terra`, `sol`, `neon` | Allowed: newest release, low effort; prefer a form with the effort |
 | An off-policy model | `carbon`, `argon`, `gpt-6-sol`, `gemini-3.8-flash` | Allowed only with a written reason |
 
+Owner, 2026-12-03: "terra-low is the same as codex-mid-low and distinct from mid-low, which would
+be for whatever the host harness is, which is the preferred for most cases unless we're in
+model-specific docs or code."
+
+- **The host rig** is the harness running the session: Claude Code, Codex, agy or another. A
+  tool resolves `mid-low` from an explicit choice first, then the host it detects
+  ([adapters.md](adapters.md), "Host marker"); with neither, it stops and asks for one.
 - **Off policy means unusual, not banned**: a frontier or deprecated model, or one pinned
   version. Owner: "Being specific to an specific off-policy model is allowed so long as it's
   clear that this is unusual and there's a documented reason for it." The reason sits beside the
