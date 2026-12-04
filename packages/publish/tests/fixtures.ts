@@ -93,6 +93,8 @@ export interface GhStub {
   readonly merge?: { readonly bare: string; readonly branch?: string };
   /** What `gh pr list` prints (default nothing: no PR open). */
   readonly prList?: string;
+  /** Tags that already have a GitHub Release (`gh release view <tag>` succeeds for them). */
+  readonly releases?: readonly string[];
 }
 
 const GH_BIN = join(import.meta.dirname, "bin");
@@ -110,6 +112,7 @@ export function stubGh(more: GhStub = {}): {
   if (more.run) writeFileSync(join(dir, "run"), more.run);
   if (more.watchExit) writeFileSync(join(dir, "watch-exit"), more.watchExit);
   if (more.prList) writeFileSync(join(dir, "pr-list"), more.prList);
+  if (more.releases) writeFileSync(join(dir, "releases"), `${more.releases.join("\n")}\n`);
   if (more.merge) {
     writeFileSync(join(dir, "merge-bare"), more.merge.bare);
     if (more.merge.branch) writeFileSync(join(dir, "merge-branch"), more.merge.branch);

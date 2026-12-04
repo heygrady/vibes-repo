@@ -16,6 +16,7 @@ import { dropMembers, registerPython } from "./register.ts";
 import {
   checkAgeGate,
   checkChangesets,
+  checkCiWorkflow,
   checkCommitted,
   checkFolderNames,
   checkHooks,
@@ -61,6 +62,7 @@ export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding
     ...checkBrands(root),
     ...checkHooks(root),
     ...checkChangesets(root),
+    ...checkCiWorkflow(root),
     ...checkYarnrc(root),
     ...checkAgeGate(root),
     ...checkCommitted(root),

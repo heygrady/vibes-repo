@@ -9,3 +9,9 @@
   vendor (EDGAR) looked forbidden; fixed in the repo. Shape: point at the register instead of a list.
 - market-store has no command to drop an unpublished block fetched wrong (a bad acceptance-time
   parse); removed by hand (block file, raw, fetch-log rows). Worth a `drop --unpublished` verb.
+- Commit hooks: when the commit-msg check (header length) or the pre-commit check rejects a
+  commit, the files stay staged and the next `git commit` that passes sweeps them all in under
+  its own message (here a `docs:` commit took three packages' `feat` work, which matters under
+  history-only versioning). The hook output only shows on stderr the agent filtered. Worth: the
+  hook printing "nothing committed; N files still staged", and work-loop telling agents to check
+  each commit's exit status.

@@ -2,7 +2,7 @@
 # The stub gh for publish's tests (fixtures.ts stubGh). One file for every test: macOS checks a
 # new executable on its first run (100-200 ms, serialized across workers), so the stub is not
 # written per test. Each test's answers live in $GH_STUB_DIR. Defaults: one workflow run (42),
-# watched green, no PR open, checks green; `pr merge` merges the branch into main in the bare
+# watched green, no PR open, checks green, no release made (`release create` records its tag); `pr merge` merges the branch into main in the bare
 # remote itself (plumbing, as GitHub would: no clone, no push).
 d="$GH_STUB_DIR"
 echo "$*" >> "$d/gh.log"
@@ -13,6 +13,8 @@ case "$1 $2" in
   "pr create") echo "https://github.com/demo/demo/pull/1"; exit 0 ;;
   "pr list") if [ -f "$d/pr-list" ]; then cat "$d/pr-list"; fi; exit 0 ;;
   "pr checks") exit 0 ;;
+  "release view") if [ -f "$d/releases" ] && grep -qxF "$3" "$d/releases"; then exit 0; fi; exit 1 ;;
+  "release create") echo "$3" >> "$d/releases"; echo "https://github.com/demo/demo/releases/tag/$3"; exit 0 ;;
   "pr merge")
     bare=$(cat "$d/merge-bare")
     if [ -f "$d/merge-branch" ]; then branch=$(cat "$d/merge-branch"); else branch="$3"; fi

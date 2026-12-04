@@ -15,6 +15,7 @@ export const REPO_RULES = [
   "lock-stale",
   "hooks",
   "changesets",
+  "ci-workflow",
   "config",
   "vibes-config",
   "vibes-home",

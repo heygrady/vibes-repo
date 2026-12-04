@@ -1,5 +1,7 @@
 export { changelogSection, prependChangelog } from "./changelog.ts";
 export { ci } from "./ci.ts";
+export { packageNotes, releaseJob, releaseNotes } from "./releases.ts";
+export type { ReleaseJob } from "./releases.ts";
 export type { CiOptions } from "./ci.ts";
 export { decideCi, VERSION_BRANCH, VERSION_TITLE, versionPrBody } from "./ci-facts.ts";
 export type { CiInputs, CiPlan, VersionPrAction } from "./ci-facts.ts";

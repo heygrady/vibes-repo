@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { brandSteps } from "./brand-release.ts";
 import { type CiPlan, decideCi, VERSION_BRANCH, VERSION_TITLE, versionPrBody } from "./ci-facts.ts";
-import { git } from "./git.ts";
+import { git, tryGit } from "./git.ts";
+import { findPackages } from "./packages.ts";
 import { versioning } from "./opt-in.ts";
-import { MAIN, releaseFacts } from "./release-facts.ts";
+import { type Gate, MAIN, releaseFacts } from "./release-facts.ts";
+import { releaseJob } from "./releases.ts";
 import { untaggedVersions } from "./tags.ts";
 import { applyVersions, describePlan, planVersions } from "./version.ts";
 
@@ -109,8 +111,76 @@ export function ci(root: string, o: CiOptions = {}): string[] {
     steps("github", say);
   } else say("push tags: no-op: nothing was tagged");
 
+  releases(
+    root,
+    vars,
+    facts.github,
+    versioning(root).on,
+    untagged,
+    vars.GITHUB_EVENT_NAME === "workflow_dispatch",
+    say,
+  );
+
   versionPr(root, vars, facts.remote, decided, versions, say);
   return lines;
+}
+
+/**
+ * A GitHub Release per newly pushed tag, notes from that version's CHANGELOG section, made after
+ * the tag push. Idempotent: a tag whose release exists (`gh release view`) is skipped, so a rerun
+ * by hand makes none twice, and (by hand only) also makes one a failed run left out, for every
+ * package's current tag. Only in GitHub mode with a strategy that versions. The workflow's
+ * GITHUB_TOKEN with `contents: write` is enough.
+ */
+function releases(
+  root: string,
+  vars: Vars,
+  github: Gate,
+  versions: boolean,
+  untagged: ReturnType<typeof untaggedVersions>,
+  dispatch: boolean,
+  say: (line: string) => void,
+): void {
+  if (!github.run) return say(gate("releases", github, ""));
+  if (!versions) return say("releases: no-op: publish.strategy does not version");
+  const jobs = new Map(untagged.map((u) => [u.tag, releaseJob(root, u.pkg)]));
+  if (dispatch)
+    for (const pkg of findPackages(root)) {
+      const job = pkg.version === "0.0.0" ? undefined : releaseJob(root, pkg);
+      if (
+        job &&
+        !jobs.has(job.tag) &&
+        tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${job.tag}`])
+      )
+        jobs.set(job.tag, job);
+    }
+  if (jobs.size === 0) return say("releases: no-op: nothing was tagged");
+  const made: string[] = [];
+  for (const { tag, notes } of jobs.values()) {
+    if (releaseExists(root, vars, tag)) continue;
+    exec(root, vars, "gh", [
+      "release",
+      "create",
+      tag,
+      "--title",
+      tag,
+      "--verify-tag",
+      ...(notes === undefined ? ["--generate-notes"] : ["--notes", notes]),
+    ]);
+    made.push(tag);
+  }
+  say(
+    made.length > 0
+      ? `releases: run (${made.map((t) => `${t} created`).join(", ")})`
+      : "releases: no-op: every release exists",
+  );
+}
+
+function releaseExists(root: string, vars: Vars, tag: string): boolean {
+  return (
+    spawnSync("gh", ["release", "view", tag], { cwd: root, env: { ...vars }, stdio: "ignore" })
+      .status === 0
+  );
 }
 
 function describeAction(p: CiPlan): string {

@@ -37,3 +37,12 @@ One ticket per box, in burndown order (one branch and PR each):
   and 10 yes. Order and decisions in the project README.
 - 2026-12-04: Filed [261204-flow-ceremony-lock](261204-flow-ceremony-lock.md) at the top of the
   burndown (owner). Burndown started: one ticket at a time, re-assessed after each.
+- 2026-12-04: Burndown so far: ceremony lock (flow 0.12), doc drift and history-only versioning
+  (PR #142), shared commit check with scopes and subject case (PR #144, owner: stock-vibes drops
+  commitlint, "integrating this with our tool"); consumers migrated (vibes-model #82,
+  vibes-package #9, vibes-repo-example #2, tecmo and stock-vibes on their shared branches).
+  Owner approved the CI pending-versions summary step (with ticket 3). Learned: a session can hold
+  work uncommitted on purpose (stock-vibes-a3: market-store on a local vibes-store link), and the
+  whole-tree commit pass has no way to know; agents apply a trimmed plan by hand. Candidate: a
+  declared path hold (`vibes-flow hold --paths`) that `commit --plan` leaves out. `--plan` also runs
+  `yarn fmt` over the whole tree, held files included.

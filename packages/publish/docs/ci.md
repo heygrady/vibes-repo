@@ -25,7 +25,14 @@ pure), then acts, each step printing `run (...)` or `no-op: <reason>`:
 4. **push tags:** only after publishing, so a failed publish leaves no tag on GitHub and a rerun
    tags and publishes again (already-published versions are skipped). Then the brands' `github`
    steps (`docs/release.md`, Brand steps).
-5. **version PR:** with bumps pending: `git switch -C chore/version-packages` from `main`,
+5. **releases:** after the tag push, a GitHub Release for each pushed tag
+   (`gh release create <tag> --title <tag> --verify-tag --notes <that version's CHANGELOG section>`;
+   `--generate-notes` when the CHANGELOG has none). Idempotent: `gh release view <tag>` first, and
+   a tag with a release is skipped. A run by hand also covers every package's current tag, so a
+   release a failed run left out is made and none is made twice. A no-op outside GitHub mode and
+   when `publish.strategy` is `none`. Python and TS packages alike (each reads its own
+   `CHANGELOG.md`). The workflow's `GITHUB_TOKEN` with `contents: write` is enough.
+6. **version PR:** with bumps pending: `git switch -C chore/version-packages` from `main`,
    `applyVersions(..., { tag: false })` (one `chore(version): <folder>@<version>` commit per
    package, the dependents cascade, uv.lock, no tags), `git push -f`, then `gh pr create` (title
    `chore(version): version packages`, the plan as the body) or `gh pr edit` on the open one.

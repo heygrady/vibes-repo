@@ -1,4 +1,5 @@
 export { checkAgeGate } from "./age-gate.ts";
+export { checkCiWorkflow } from "./ci-workflow.ts";
 export { checkChangesets } from "./changesets.ts";
 export { checkCommitted, DEFAULT_EXEMPT, DEVNOTES_LAYOUT } from "./committed.ts";
 export { checkHooks } from "./hooks.ts";
