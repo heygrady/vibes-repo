@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseChangeset, readChangesets, renderChangeset } from "../src/index.ts";
+import { isKept, parseChangeset, readChangesets, renderChangeset } from "../src/index.ts";
 import { tempRepo, write } from "./fixtures.ts";
 
 describe("changeset files", () => {
@@ -25,5 +25,18 @@ describe("changeset files", () => {
       ".changeset/brave-dogs.md",
       ".changeset/python/store.md",
     ]);
+  });
+});
+
+describe("kept changesets from the old hook", () => {
+  it("are told apart by their summary, not their path", () => {
+    const kept = parseChangeset(
+      ".changeset/web.md",
+      '---\n"@demo/web": minor\n---\n\nCommits to packages/web since web@0.1.0, kept by vibes-publish:\n\n- feat(web): a (abc1234)\n',
+    );
+    expect(isKept(kept)).toBe(true);
+    expect(
+      isKept(parseChangeset(".changeset/web.md", '---\n"@demo/web": major\n---\n\n1.0.\n')),
+    ).toBe(false);
   });
 });

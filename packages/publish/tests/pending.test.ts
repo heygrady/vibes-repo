@@ -1,8 +1,15 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { findPackages, syncChangesets } from "../src/index.ts";
+import { findPackages, pendingFor, type Versioned } from "../src/index.ts";
 import { commit, read, sh, tempRepo, write } from "./fixtures.ts";
+
+const pkg = (root: string, folder: string): Versioned => {
+  const found = findPackages(root).find((p) => p.folder === folder);
+  if (!found) throw new Error(`no package ${folder}`);
+  return found;
+};
+
+const headers = (root: string, folder: string) =>
+  pendingFor(root, pkg(root, folder))?.commits.map((c) => c.header);
 
 describe("findPackages", () => {
   it("finds a workspace the root names by path, such as skills/, with its folder as the tag", () => {
@@ -13,13 +20,12 @@ describe("findPackages", () => {
       folder: "skills",
       name: "@demo/skills",
     });
-    const c = commit(root, "skills/work-loop/SKILL.md", "x", "feat(work-loop): x");
-    expect(syncChangesets(root, findPackages(root))).toContain(".changeset/skills.md");
-    expect(read(root, ".changeset/skills.md")).toContain(c.slice(0, 7));
+    commit(root, "skills/work-loop/SKILL.md", "x", "feat(work-loop): x");
+    expect(headers(root, "skills")).toEqual(["feat(work-loop): x"]);
   });
 });
 
-describe("syncChangesets", () => {
+describe("pendingFor", () => {
   it("counts docs commits for a content package (kind skills) as a patch, not for code", () => {
     const root = tempRepo();
     write(root, "package.json", JSON.stringify({ workspaces: ["packages/*", "skills"] }));
@@ -30,38 +36,27 @@ describe("syncChangesets", () => {
     );
     commit(root, "skills/package.json", read(root, "skills/package.json"), "chore: add skills");
     commit(root, "packages/web/a.md", "a", "docs(web): a");
-    const c = commit(root, "skills/work-loop/SKILL.md", "x", "docs(work-loop): x");
-    expect(syncChangesets(root, findPackages(root))).toEqual([".changeset/skills.md"]);
-    expect(read(root, ".changeset/skills.md")).toContain('"@demo/skills": patch');
-    expect(read(root, ".changeset/skills.md")).toContain(c.slice(0, 7));
+    commit(root, "skills/work-loop/SKILL.md", "x", "docs(work-loop): x");
+    expect(pendingFor(root, pkg(root, "skills"))?.bump).toBe("patch");
+    expect(headers(root, "skills")).toEqual(["docs(work-loop): x"]);
+    expect(pendingFor(root, pkg(root, "web"))).toBeUndefined();
   });
 
-  it("writes one changeset per package from its bumping commits", () => {
+  it("keeps a package's bumping commits, newest first, adjusted for 0.x", () => {
     const root = tempRepo();
-    const a = commit(root, "packages/web/a.ts", "a", "feat(web): add a");
+    commit(root, "packages/web/a.ts", "a", "feat(web): add a");
     commit(root, "packages/web/b.ts", "b", "docs(web): b");
-    const c = commit(root, "packages/web/c.ts", "c", "fix(web): c\n\nBREAKING CHANGE: c moved");
-    expect(syncChangesets(root, findPackages(root))).toEqual([".changeset/web.md"]);
-    expect(read(root, ".changeset/web.md")).toBe(
-      [
-        "---",
-        '"@demo/web": minor',
-        "---",
-        "",
-        "Commits to packages/web since the start, kept by vibes-publish:",
-        "",
-        `- fix(web): c (BREAKING CHANGE) (${c.slice(0, 7)})`,
-        `- feat(web): add a (${a.slice(0, 7)})`,
-        "",
-      ].join("\n"),
-    );
+    commit(root, "packages/web/c.ts", "c", "fix(web): c\n\nBREAKING CHANGE: c moved");
+    const p = pendingFor(root, pkg(root, "web"));
+    expect(p?.bump).toBe("minor");
+    expect(p?.base.label).toBe("the start");
+    expect(p?.commits.map((c) => c.header)).toEqual(["fix(web): c", "feat(web): add a"]);
   });
 
-  it("keeps a uv member's changeset under .changeset/python/", () => {
+  it("reads a uv member the same way, from 0.0.0 to at least a minor", () => {
     const root = tempRepo();
     commit(root, "packages/store/a.py", "a", "fix(store): a");
-    expect(syncChangesets(root, findPackages(root))).toEqual([".changeset/python/store.md"]);
-    expect(read(root, ".changeset/python/store.md")).toMatch(/^---\n"store": minor\n---/);
+    expect(pendingFor(root, pkg(root, "store"))?.bump).toBe("minor");
   });
 
   it("counts a commit for every package whose folder it touched, whatever its scope", () => {
@@ -70,19 +65,15 @@ describe("syncChangesets", () => {
     write(root, "packages/store/y.py", "y");
     sh(root, "add", "-A");
     sh(root, "commit", "-q", "-m", "feat(store): move x into store");
-    expect(syncChangesets(root, findPackages(root)).toSorted()).toEqual([
-      ".changeset/python/store.md",
-      ".changeset/web.md",
-    ]);
+    expect(headers(root, "web")).toEqual(["feat(store): move x into store"]);
+    expect(headers(root, "store")).toEqual(["feat(store): move x into store"]);
   });
 
-  it("changes nothing when up to date, and removes a changeset with nothing left", () => {
+  it("counts from the package's tag: nothing pending right after it", () => {
     const root = tempRepo();
     commit(root, "packages/web/a.ts", "a", "feat(web): a");
-    syncChangesets(root, findPackages(root));
-    expect(syncChangesets(root, findPackages(root))).toEqual([]);
+    expect(pendingFor(root, pkg(root, "web"))).toBeDefined();
     sh(root, "tag", "web@0.0.0");
-    expect(syncChangesets(root, findPackages(root))).toEqual([".changeset/web.md"]);
-    expect(existsSync(join(root, ".changeset/web.md"))).toBe(false);
+    expect(pendingFor(root, pkg(root, "web"))).toBeUndefined();
   });
 });

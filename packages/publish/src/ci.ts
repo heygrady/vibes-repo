@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { brandSteps } from "./brand-release.ts";
 import { type CiPlan, decideCi, VERSION_BRANCH, VERSION_TITLE, versionPrBody } from "./ci-facts.ts";
 import { git } from "./git.ts";
+import { versioning } from "./opt-in.ts";
 import { MAIN, releaseFacts } from "./release-facts.ts";
 import { untaggedVersions } from "./tags.ts";
 import { applyVersions, describePlan, planVersions } from "./version.ts";
@@ -73,6 +74,7 @@ export function ci(root: string, o: CiOptions = {}): string[] {
   const facts = releaseFacts(root, undefined, vars);
   const branch = facts.branch === "HEAD" ? (vars.GITHUB_REF_NAME ?? "HEAD") : facts.branch;
   const untagged = untaggedVersions(root);
+  for (const w of versioning(root).warnings) say(`warning: ${w}`);
   const versions = planVersions(root);
   const steps = brandSteps(root);
   const decided: CiPlan = decideCi({
@@ -116,7 +118,7 @@ function describeAction(p: CiPlan): string {
   if (a.action === "none") return `no-op: ${a.reason}`;
   if (a.action === "open") return "run (open it)";
   if (a.action === "update") return `run (update #${a.pr})`;
-  return `run (close #${a.pr}: no changesets pending)`;
+  return `run (close #${a.pr}: nothing to version)`;
 }
 
 /** Rewrite the version branch from `main`, force-push it, then open or edit its PR (or close it). */
@@ -139,7 +141,7 @@ function versionPr(
       "--comment",
       "Nothing is pending on main any more; closed by vibes-publish ci.",
     ]);
-    return say(`version PR: run (closed #${a.pr}: no changesets pending)`);
+    return say(`version PR: run (closed #${a.pr}: nothing to version)`);
   }
   git(root, ["switch", "-q", "-C", VERSION_BRANCH]);
   try {

@@ -2,12 +2,13 @@ import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { changelogSection, prependChangelog } from "./changelog.ts";
-import { keptPath, readChangesets, type Changeset } from "./changesets.ts";
+import { isKept, readChangesets, type Changeset } from "./changesets.ts";
 import { commitOnly, dirty, git, tracked, tryGit } from "./git.ts";
 import { tagName } from "./history.ts";
 import { cascadeBumps, dependencyGraph } from "./dependents.ts";
 import { denoManifest, findPackages, writeVersion, type Versioned } from "./packages.ts";
 import { pendingFor, type Pending } from "./pending.ts";
+import { versioning } from "./opt-in.ts";
 import { highest, type Bump } from "./policy.ts";
 
 /** One package's next version and what it comes from. */
@@ -15,25 +16,33 @@ export interface PlannedVersion {
   readonly pkg: Versioned;
   readonly to: string;
   readonly bump: Bump;
-  /** Its commits since the last bump (the kept changeset, fresh from git). */
+  /** Its commits since the last bump, from git: the only input besides the overrides. */
   readonly pending?: Pending;
-  /** Hand-written changesets that name it (`changeset add`, or by hand). */
+  /** Hand-written override files that name it (`.changeset/*.md`). */
   readonly changesets: readonly Changeset[];
+  /**
+   * Kept changesets the old post-commit hook committed for it (branches from before ADR 0003):
+   * never read, removed by its version commit.
+   */
+  readonly kept: readonly string[];
   /** The workspace dependencies bumping with it, as `<folder> <version>` (dependents.ts). */
   readonly dependencies: readonly string[];
 }
 
 /**
- * What the version step would do. Kept changesets are recomputed from git (so a skipped hook
- * changes nothing); hand-written ones are read from `.changeset/` and applied as written. Then
- * every published dependent of a bumped package gets at least a patch (`cascadeBumps`), and the
- * plan runs dependencies first.
+ * What the version step would do, from git history (ADR 0003): each package's commits since its
+ * last version, then the hand-written override files in `.changeset/`, applied as written (kept
+ * changesets an old hook committed are skipped). Then every published dependent of a bumped
+ * package gets at least a patch (`cascadeBumps`), and the plan runs dependencies first. Nothing
+ * when the repo does not version (`versioning`).
  */
 export function planVersions(root: string): PlannedVersion[] {
+  if (!versioning(root).on) return [];
   const packages = findPackages(root);
   const byName = new Map(packages.map((p) => [p.name, p]));
-  const kept = new Set(packages.map(keptPath));
-  const written = readChangesets(root).filter((c) => !kept.has(c.path));
+  const files = readChangesets(root);
+  const kept = files.filter(isKept);
+  const written = files.filter((c) => !isKept(c));
   for (const c of written)
     for (const name of c.releases.keys())
       if (!byName.has(name)) throw new Error(`${c.path}: no workspace is named ${name}`);
@@ -57,6 +66,7 @@ export function planVersions(root: string): PlannedVersion[] {
         bump: c.bump,
         pending: mine?.pending,
         changesets: mine?.changesets ?? [],
+        kept: kept.filter((c) => c.releases.has(name)).map((c) => c.path),
         dependencies,
       },
     ];
@@ -79,7 +89,7 @@ export function describePlans(plan: readonly PlannedVersion[]): string {
 }
 
 export interface VersionOptions {
-  /** Commit and tag each package (default). The changesets action passes false: it commits. */
+  /** Commit and tag each package (default); false only writes the files. */
   readonly commit?: boolean;
   /**
    * Tag each version commit (default true). `vibes-publish ci` passes false for the version PR:
@@ -91,7 +101,8 @@ export interface VersionOptions {
 
 /**
  * Apply the plan: per package the manifest version, CHANGELOG.md, uv.lock for a uv member, the
- * changeset files used up, then one `chore(version): <folder>@<version>` commit and its tag.
+ * override files used up and any kept changeset left by the old hook, then one
+ * `chore(version): <folder>@<version>` commit and its tag.
  */
 export function applyVersions(
   root: string,
@@ -117,7 +128,7 @@ export function applyVersions(
       if (uvLock(root)) paths.push("uv.lock");
       else lines.push("uv.lock not updated (uv lock failed): run `uv lock` and commit it");
     }
-    const used = [keptPath(v.pkg)];
+    const used = [...v.kept];
     for (const c of v.changesets) {
       const left = (uses.get(c.path) ?? 1) - 1;
       uses.set(c.path, left);
@@ -176,7 +187,7 @@ function refuseUnsafe(root: string, plan: readonly PlannedVersion[], lock: boole
 }
 
 /**
- * The folder is a package's identity (its tag, its kept changeset, its commit scope), so a planned
+ * The folder is a package's identity (its tag, its commit scope), so a planned
  * package whose folder name another workspace shares is refused before anything is written, naming
  * every folder (pkg-doctor's `folder-name` rule says the same at check time).
  */

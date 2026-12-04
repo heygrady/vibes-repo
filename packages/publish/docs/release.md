@@ -64,10 +64,6 @@ CI on `main` versions into a version PR and publishes when it merges: `vibes-pub
 the release workflow ([ci.md](ci.md)); `vibes-flow land` merges the feature PR and the version PR
 locally with the owner's `gh`. Nothing versions on a branch.
 
-A repo may instead run `changesets/action` around these commands (stock-vibes did first): its
-`version-script` is `yarn vibes-publish version --no-commit`, its `publish-script`
-`yarn vibes-publish release --push`, with `fetch-depth: 0`, uv for uv members, and the action's
-v2 input names (`version-script`, `publish-script`, `commit-message`, `pr-title`; checked against
-v2.1.2's `action.yml`). Its version PR's branch is `changeset-release/main`, which
-`vibes-flow land` also finds. The job needs `contents: write`, `pull-requests: write` and
-`packages: write`.
+`changesets/action` is not supported any more ([ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)):
+no repo runs it. `vibes-flow land` still finds its `changeset-release/main` branch, for a repo
+that has not moved off it yet.

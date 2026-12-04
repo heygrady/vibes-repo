@@ -1,0 +1,21 @@
+{
+  "status": "core 1.2.3 -> 2.0.0 (major) from 2 commit(s) since core@1.2.3\nweb 0.4.1 -> 0.5.0 (minor) from 3 commit(s) since web@0.4.1, 1 changeset file(s), dependency bumps: core 2.0.0\napp 0.0.0 -> 0.1.0 (minor) from dependency bumps: web 0.5.0\nstore 0.2.0 -> 1.0.0 (major) from 1 commit(s) since store@0.2.0, 1 changeset file(s)\nclient 0.0.0 -> 0.0.1 (patch) from 1 changeset file(s), dependency bumps: store 1.0.0\nquiet 2.0.0 -> 2.0.1 (patch) from 1 commit(s) since quiet@2.0.0\nskills 0.3.0 -> 0.4.0 (minor) from 1 commit(s) since skills@0.3.0, 1 changeset file(s)",
+  "version": "<sha> chore(version): core@2.0.0\n<sha> chore(version): web@0.5.0\n<sha> chore(version): app@0.1.0\n<sha> chore(version): store@1.0.0\n<sha> chore(version): client@0.0.1\n<sha> chore(version): quiet@2.0.1\n<sha> chore(version): skills@0.4.0",
+  "packages/core/package.json": "{\n  \"name\": \"@demo/core\",\n  \"version\": \"2.0.0\",\n  \"dependencies\": {}\n}\n",
+  "packages/core/CHANGELOG.md": "# @demo/core\n\n## 2.0.0 (2026-01-02)\n\n### Breaking changes\n\n- fix(core): b (BREAKING CHANGE) (4704bfc)\n- feat(core)!: drop the old api (eaeac15)\n",
+  "packages/web/package.json": "{\n  \"name\": \"@demo/web\",\n  \"version\": \"0.5.0\",\n  \"dependencies\": {\n    \"@demo/core\": \"workspace:*\"\n  }\n}\n",
+  "packages/web/CHANGELOG.md": "# @demo/web\n\n## 0.5.0 (2026-01-02)\n\n### Features\n\n- feat:no space in web (0dcf1e6)\n\n### Fixes\n\n- fix(web): c (5b5cfaa)\n\n### Performance\n\n- Perf(web): e (8be181f)\n\n### Notes\n\n- Shared note.\n- Dependency bumps: core 2.0.0\n",
+  "packages/app/package.json": "{\n  \"name\": \"@demo/app\",\n  \"version\": \"0.1.0\",\n  \"dependencies\": {\n    \"@demo/web\": \"workspace:^\"\n  }\n}\n",
+  "packages/app/CHANGELOG.md": "# @demo/app\n\n## 0.1.0 (2026-01-02)\n\n### Notes\n\n- Dependency bumps: web 0.5.0\n",
+  "packages/skills/package.json": "{\n  \"name\": \"@demo/skills\",\n  \"version\": \"0.4.0\",\n  \"dependencies\": {},\n  \"vibes\": { \"kind\": \"skills\" }\n}\n",
+  "packages/skills/CHANGELOG.md": "# @demo/skills\n\n## 0.4.0 (2026-01-02)\n\n### Docs\n\n- docs(skills): s (9bfdc89)\n\n### Notes\n\n- Shared note.\n",
+  "packages/store/pyproject.toml": "[project]\nname = \"store\"\nversion = \"1.0.0\"\ndependencies = []\n",
+  "packages/store/CHANGELOG.md": "# store\n\n## 1.0.0 (2026-01-02)\n\n### Features\n\n- feat(store): f (6ba4252)\n\n### Notes\n\n- Store goes to 1.0.0.\n",
+  "packages/client/pyproject.toml": "[project]\nname = \"client\"\nversion = \"0.0.1\"\ndependencies = [\"store>=0.2\"]\n",
+  "packages/client/CHANGELOG.md": "# client\n\n## 0.0.1 (2026-01-02)\n\n### Notes\n\n- Client release note.\n- Dependency bumps: store 1.0.0\n",
+  "packages/quiet/pyproject.toml": "[project]\nname = \"quiet\"\nversion = \"2.0.1\"\ndependencies = []\n",
+  "packages/quiet/CHANGELOG.md": "# quiet\n\n## 2.0.1 (2026-01-02)\n\n### Fixes\n\n- fix(quiet): r (ca821da)\n",
+  ".changeset": "README.md\nconfig.json\npython",
+  "tags": "core@1.2.3\nquiet@2.0.0\nskills@0.3.0\nstore@0.2.0\nweb@0.4.1",
+  "log": "chore(version): skills@0.4.0\nchore(version): quiet@2.0.1\nchore(version): client@0.0.1\nchore(version): store@1.0.0\nchore(version): app@0.1.0\nchore(version): web@0.5.0\nchore(version): core@2.0.0\ndocs: add release notes\nMerge branch 'side'\nrefactor(quiet): q\nfix(quiet): r\nRevert \"feat(store): g\""
+}

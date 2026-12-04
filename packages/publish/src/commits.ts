@@ -1,3 +1,10 @@
+/**
+ * The one Conventional Commits 1.0 parser (ADR 0003): `vibes-publish` reads history with it,
+ * `vibes-flow commit` and the commit-msg hook (`@heygrady/git-hooks`) check new messages with it.
+ * Git history is the only input to a version, so a commit the hook lets through must be one the
+ * version step counts, and a commit already made keeps the bump it was counted for.
+ */
+
 /** A conventional commit, as much of it as versioning needs. */
 export interface Commit {
   readonly sha: string;
@@ -9,8 +16,35 @@ export interface Commit {
   readonly header: string;
 }
 
+/** The types the standard's commits use (commit-everything skill), lowercase. */
+export const COMMIT_TYPES: readonly string[] = [
+  "feat",
+  "fix",
+  "refactor",
+  "perf",
+  "test",
+  "docs",
+  "style",
+  "build",
+  "chore",
+  "ci",
+  "revert",
+];
+
+/** The longest header the standard writes. */
+export const HEADER_MAX = 72;
+
+/**
+ * What history counts: a type, an optional scope, `!`, a colon and a description. Looser than
+ * `STRICT` on purpose: commits made before the hook was on (`feat:x`, `Fix: y`) keep the bump
+ * they were counted for (`status` names them, `lenientCommits`).
+ */
 const HEADER = /^(\w+)(?:\(([^)]+)\))?(!)?:\s*\S/;
+/** Conventional Commits 1.0 as the standard writes it: lowercase type, one space after the colon. */
+const STRICT = /^([a-z]+)(?:\(([^()\s]+)\))?(!)?: \S/;
 const BREAKING_FOOTER = /^BREAKING[ -]CHANGE:/m;
+/** Messages git writes itself (merges, reverts, autosquash): not the author's header to check. */
+const GIT_MADE = /^(Merge |Revert "|fixup! |squash! |amend! )/;
 
 /** Parse a commit message; undefined when the header is not conventional. */
 export function parseCommit(sha: string, message: string): Commit | undefined {
@@ -27,4 +61,58 @@ export function parseCommit(sha: string, message: string): Commit | undefined {
     breaking: match[3] === "!" || BREAKING_FOOTER.test(body),
     header,
   };
+}
+
+/** A header git wrote itself (`Merge ...`, `Revert "..."`, `fixup! ...`). */
+export function isGitMade(header: string): boolean {
+  return GIT_MADE.test(header);
+}
+
+export interface CheckOptions {
+  /** Pass the messages git writes itself (the commit-msg hook does); default true. */
+  readonly gitMade?: boolean;
+}
+
+/**
+ * What is wrong with a message under Conventional Commits 1.0 and the standard's rules (a known
+ * lowercase type, a header of at most 72 characters, a blank line before the body); empty means
+ * it is fine. Comment lines (git's `#`) are not part of the message.
+ */
+export function messageProblems(text: string, o: CheckOptions = {}): string[] {
+  const message = text
+    .split("\n")
+    .filter((l) => !l.startsWith("#"))
+    .join("\n")
+    .trim();
+  if (!message) return ["the message is empty"];
+  const [first = "", second] = message.split("\n");
+  const header = first.trim();
+  if ((o.gitMade ?? true) && isGitMade(header)) return [];
+  const loose = HEADER.exec(header);
+  if (!loose || !STRICT.test(header))
+    return [`"${header}" is not a conventional header (<type>(<scope>): <what>)${hint(header)}`];
+  const type = loose[1] ?? "";
+  if (!COMMIT_TYPES.includes(type))
+    return [`unknown type "${type}" in "${header}" (${COMMIT_TYPES.join(", ")})`];
+  const problems: string[] = [];
+  if (header.length > HEADER_MAX)
+    problems.push(
+      `"${header}" is ${header.length} characters; a conventional header is at most ${HEADER_MAX}`,
+    );
+  if (second !== undefined && second.trim() !== "")
+    problems.push(`a blank line goes between the header and the body ("${header}")`);
+  return problems;
+}
+
+function hint(header: string): string {
+  const loose = HEADER.exec(header);
+  if (!loose) return "";
+  if (/^[^:\s]+:\S/.test(header)) return ": one space after the colon";
+  if (loose[1] !== loose[1]?.toLowerCase()) return ": the type is lowercase";
+  return "";
+}
+
+/** Commits history counts whose header the strict check refuses now (made before it was on). */
+export function lenientCommits(commits: readonly Commit[]): Commit[] {
+  return commits.filter((c) => !STRICT.test(c.header));
 }
