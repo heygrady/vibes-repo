@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.12.0 (2026-12-04)
+
+### Features
+
+- feat(flow): a ceremony lock that commit, branch and ceremony respect (8ed7232)
+
 ## 0.11.4 (2026-12-04)
 
 ### Fixes
