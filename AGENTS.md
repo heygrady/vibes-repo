@@ -70,6 +70,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | `packages/vibes-config` | The `vibes.json` contract: schema, reader, natural-homes check, environment classes, the explicit no-op helper | — |
 | `packages/vibes-config-py` | The Python twin: reading `vibes.json` and the no-op helper for Python commands | — |
 | `packages/scheduler` | Portable job launching for a repo with a worker host (`vibes-scheduler`): job-file rules, upload, Slurm submit over ssh, follow and verified pull, asset replicas by version, the private-git environment build, booking lines; project 05 | — |
+| `packages/store` | The data store policy in code (`vibes-store`): the dataset manifest (write once, read, verify); later the store-package interface; project 07 | — |
 | `skills`             | The skills as one package, `@heygrady/vibes-repo-skills` (`"vibes": { "kind": "skills" }`); customers pin it and run `pkg-doctor skills` | — |
 
 Shared packages reach customers through `yarn link` as standing links (`docs/adopting.md`);

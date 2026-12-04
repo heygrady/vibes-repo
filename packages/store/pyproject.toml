@@ -1,0 +1,14 @@
+[project]
+name = "vibes-store"
+version = "0.0.0"
+description = "The data store policy in code: dataset manifests (write, read, verify) for every vibes repo's store package"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.vibes]
+kind = "py"
