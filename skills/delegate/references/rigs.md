@@ -23,6 +23,10 @@ These are prerequisites. Claude Code, Codex and agy meet all of them out of the 
 5. **Quota is the cost that matters.** Each vendor's quota is separate; the tier sets how fast a
    task spends it.
 
+What each rig calls these features and where it keeps them (Claude's subagents are agy's swarms;
+agent definitions live in `.claude/agents/`, `.codex/agents/` or `.agents/agents/`):
+[adapters.md](adapters.md).
+
 A rig that cannot start subagents does the delegated steps itself, in the same order, and says so
 in its report. Expect it to fill its context faster.
 
