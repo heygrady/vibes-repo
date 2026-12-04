@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.15.3 (2026-12-04)
+
+### Docs
+
+- docs(commit-everything): name the scopes the hook allows (323ce6a)
+
 ## 0.15.2 (2026-12-04)
 
 ### Docs
