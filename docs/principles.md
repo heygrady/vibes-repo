@@ -47,12 +47,12 @@ or several, and that is fluid. Worktrees are for work that needs isolation.
 "Get *everything* in this repo committed using atomic conventional commits by package." Other
 agents may be mid-feature or may have left lint errors before reaching their own check step: "Fix
 it and commit it honestly and keep going. We're all in this together." The commit pass is
-mechanical, so a light agent (Haiku) does it.
+mechanical, so a low-tier agent does it.
 
 ## Offload the ceremony
 
-The working agent stays on the work. Commits go to a Haiku agent and devnotes upkeep (tickets,
-board, log) to a Sonnet agent, each following its skill: "putting their nose in the docs and the
+The working agent stays on the work. Commits go to a low-tier agent and devnotes upkeep (tickets,
+board, log) to a mid-tier agent, each following its skill: "putting their nose in the docs and the
 charter of that ceremony means they'll do it better and you can stay focused." A delegate's work
 is trusted as it is: "Haiku low made this commit and no one double checked it", and everyone can
 tell from its trailer. Skills trust the
