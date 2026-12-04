@@ -8,5 +8,7 @@ export function planStreams(plan: CommitPlan): { stdout: string; stderr: string[
   const stderr = plan.slow?.length
     ? [`warning: ${plan.slow.length} test(s) over a second (plan "slow"): ${plan.slow.join("; ")}`]
     : [];
+  if (plan.scope && plan.groups.length === 0)
+    stderr.push(`scoped: nothing to commit in ${plan.scope.length} listed path(s)`);
   return { stdout: JSON.stringify(plan, null, 2), stderr };
 }

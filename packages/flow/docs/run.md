@@ -13,7 +13,7 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
 | `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, a done line an older vibes-flow left uncommitted on `main` (`carried:`, expected, not dirt), PR state (`merged at <sha>`, a `failing: <url>` line per red check), links, the tree's lock (`lock:`, live or stale), the open ceremony's or landing's check boxes, next step |
 | `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN. Refused (`ceremony`) while another process's ceremony holds the tree |
-| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check and fast tests (the gates in the ci env class, recorded as pre-commit's result for that tree), then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in. Both refused (`ceremony`) while another process's ceremony holds the tree; `--plan --wait` waits for it, then plans on the branch the tree is on then |
+| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check and fast tests (the gates in the ci env class, recorded as pre-commit's result for that tree), then changed paths grouped by package as JSON; `--paths` / `--paths-from` plan only the paths named (a scoped commit). `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in. Both refused (`ceremony`) while another process's ceremony holds the tree; `--plan --wait` waits for it, then plans on the branch the tree is on then |
 | `land [--json]`                               | 7 (done) | GitHub mode's merge and release, in code (below). Waits for the PR's CI, merges it, watches the workflows on `main`, merges the version PR CI opened, watches publish, then finishes on an up-to-date `main`. Resumable from any step, from the branch or from `main`; check-box progress; hands back only on red CI, a conflict, a hold, a failed workflow or a timeout. On `main` with nothing open it lands a waiting version PR, or says there is nothing to land |
 | `finish [--json]`                             | 4 (done) | In GitHub mode, `land`. Otherwise the scripted tail of a ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), the `RELEASE CEREMONY done` line committed on the branch and pushed (reverted if the merge fails), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`; `main` is left clean. A PR already merged is only landed locally. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge` (or, in GitHub mode, `ceremony`) |
 | `board [--stdout]`                            | 8 (done) | Writes `.devnotes/board.md` (gitignored in a repo that opts in) from each track's `## Now`, the open and parked tickets' front matter and their `Owner to decide:` log lines. Tracks in the order `.devnotes/README.md` links them, then the rest. Owner and Issue columns appear only when a ticket has them. From stock-vibes' `yarn board` |
@@ -266,6 +266,22 @@ repo opts in to the push with `vibes.json`
 `publish.push: false`; no `vibes.json`, no push. `--push` pushes anyway, `--no-push` skips; the last line says which decided (`pushed HEAD with tags (vibes.json publish.prs (GitHub mode))`, `not pushed (no vibes.json)`, `--push`, `--no-push`); no `origin` is an error after
 the commits. A case-only rename on a case-insensitive checkout commits plainly when nothing
 outside the group is staged.
+
+**A scoped commit** (`commit --plan --paths <path> ...` or `--paths-from <file>`;
+`src/features/commit/scope.ts`) plans only the changed paths the scope names, so any agent
+committing in a busy tree leaves every other dirty file alone: a relay committing the paths its
+worker changed, or a session whose neighbours hold work uncommitted on purpose. An entry is a
+repo-relative path or a folder (everything under it; `./`, a trailing `/` and an absolute path
+under the root are normalized; another repo's path is dropped); a rename is in scope when either
+side is. `--paths-from` reads a worker's `result-<n>.json` (`rig_core.worker`: this repo's entry
+of `changed_by_repo`, matched by real path; none means nothing here), a JSON list, or one path per
+line (`#` lines skipped); `--paths` and `--paths-from` add up and go with `--plan` only. The plan
+records `scope`; with nothing in scope it has no groups and stderr says `scoped: nothing to
+commit`. The gates still run on the whole tree (as the hooks will), and everything else is the same
+as a whole-tree plan: the ceremony lock, `--wait`, the branch check and the push backstop on
+`--apply`, which reports as left over only changed paths inside the scope. A declared path hold
+(`hold --paths`, which a whole-tree plan would leave out) is not built: the filter is this one,
+but a hold needs its own log line, clearing and `status` row.
 
 ## Streams, `--json`, exit codes
 

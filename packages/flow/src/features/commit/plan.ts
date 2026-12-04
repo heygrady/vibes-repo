@@ -11,6 +11,7 @@ import { changedFiles, refuseMidOperation } from "./changes.ts";
 import { type Group, groupChanges } from "./groups.ts";
 import { messageProblems } from "./messages.ts";
 import { refuseDeadBranch } from "./push-guard.ts";
+import { inScope } from "./scope.ts";
 import { durationEnv, pytestSlow, slowLines, vitestSlow } from "./slow.ts";
 
 export interface GateResult {
@@ -29,6 +30,8 @@ export interface CommitPlan {
   readonly gates: readonly GateResult[];
   /** Fast-tier tests over a second, slowest first: a warning to name, never red (test-doctor). */
   readonly slow?: readonly string[];
+  /** A scoped plan's paths and folders (`--paths`, `--paths-from`): nothing outside them is planned. */
+  readonly scope?: readonly string[];
   readonly groups: readonly Group[];
 }
 
@@ -43,6 +46,8 @@ export interface PlanOptions {
   readonly pollSeconds?: number;
   /** Progress on stderr (the wait). */
   readonly say?: (line: string) => void;
+  /** Plan only these repo-relative paths and folders (`scope.ts`); every other change is left alone. */
+  readonly paths?: readonly string[];
 }
 
 const GATES: readonly (readonly string[])[] = [["fmt"], ["check"], ["test"]];
@@ -55,7 +60,8 @@ const CI = { VIBES_ENV: "ci" } as const;
  * and test are recorded as pre-commit's result for this tree (`recordGates`), so `--apply`'s
  * commits do not run them again while the tree is unchanged. Refused while another process's
  * ceremony holds the tree; `wait` blocks until it ends, then plans the tree as it is then, on
- * whatever branch that is.
+ * whatever branch that is. With `paths`, only the changes they name are grouped (either side of a
+ * rename); the gates still run on the whole tree, as the hooks will.
  */
 export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
   refuseMidOperation(root);
@@ -82,7 +88,11 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
     seedHookCache(root, ran);
   }
   const head = tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "";
-  const groups = groupChanges(root, changedFiles(root));
+  const scope = o.paths;
+  const changes = changedFiles(root).filter(
+    (c) => !scope || inScope(scope, c.path) || (c.from !== undefined && inScope(scope, c.from)),
+  );
+  const groups = groupChanges(root, changes);
   const branch = currentBranch(root);
   return {
     version: 1,
@@ -90,6 +100,7 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
     ...(branch ? { branch } : {}),
     gates,
     ...(slow ? { slow } : {}),
+    ...(scope ? { scope } : {}),
     groups,
   };
 }
@@ -188,7 +199,8 @@ export interface ApplyResult {
  * One `git commit -m <message> -- <paths>` per group, then push HEAD `--follow-tags` when the
  * repo opts in. Hook
  * commits that follow are fine. A path that no longer has changes is dropped from its group, and
- * a changed path the plan does not know is left alone. Before anything is committed: refused
+ * a changed path the plan does not know is left alone (a scoped plan reports as left over only
+ * those inside its scope). Before anything is committed: refused
  * while another process's ceremony holds the tree, when the tree has left the plan's branch, and
  * when the push would strand the commits (`push-guard.ts`).
  */
@@ -228,7 +240,7 @@ export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}):
   const known = new Set(plan.groups.flatMap((g) => g.paths));
   const leftover = changedFiles(root)
     .map((c) => c.path)
-    .filter((p) => !known.has(p));
+    .filter((p) => !known.has(p) && (!plan.scope || inScope(plan.scope, p)));
   let pushed = false;
   if (decision.push) {
     if (tryGit(root, ["remote", "get-url", "origin"]) === undefined)

@@ -3,7 +3,11 @@
 The relay is the same everywhere: a thin low-low subagent of the driving rig that hands a brief to
 the launcher and returns the worker's reply. Its steps have one home, the Claude relay
 (`.claude/agents/<worker>.md`, from [templates/relay-agent.claude.md](../templates/relay-agent.claude.md));
-the other rigs' adapters point at those steps instead of copying them. What each rig calls the
+the other rigs' adapters point at those steps instead of copying them. The steps are thin: the
+launcher (`rig_core.worker`) works out what changed in every repo the worker may write
+(`changed_by_repo`) and whether it asked for a commit (`commit_requested`), and a requested commit
+is `vibes-flow commit --plan --paths-from <result>` in each touched repo, so a relay on any rig
+runs the same commands and reads the same fields. What each rig calls the
 parts: [delegate/references/adapters.md](../../delegate/references/adapters.md).
 
 A worker of the driver's own vendor is just its own subagent: no relay. Results below were probed

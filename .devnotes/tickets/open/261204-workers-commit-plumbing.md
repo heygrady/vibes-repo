@@ -50,8 +50,20 @@ them (why the owner moved to commit-on-request, 2026-12-04).
 - [ ] The relay templates are thin wrappers (line count and shell recipes gone).
 - [ ] A worker turn with `commit_requested` commits only its own paths in each touched repo,
       leaving unrelated dirty files alone (test in `packages/flow/tests/`).
-- [ ] rig-core released and pinned where vibes-repo uses it (cross-repo skill).
+- [ ] rig-core released (after 0.18.0); the pin and the new relay template go to the consumers
+      that run workers (stock-vibes, tecmo-super-bowl) in a later consumer pass, not here
+      (vibes-repo does not depend on rig-core).
 
 ## Log
 
 - 2026-12-04: filed from plan items 9 and 10; owner decided item 10 yes, after item 9.
+- 2026-12-04: built in both repos, uncommitted pending the commit pass at that time. vibes-model
+  (feat/worker-changed-paths): `rig_core.worker_changes`; `result-<n>.json` gains
+  `changed_by_repo` (the run's repo plus each declared-writable git root of the turn's vendor file;
+  paths dirty after the turn whose content changed) and `commit_requested` (a `commit: requested`
+  line in the response's last five non-empty lines); a failed turn carries `changed_by_repo` too.
+  vibes-repo (feat/scoped-commits): `vibes-flow commit --plan --paths/--paths-from` (any agent in
+  a busy tree, not only relays; lock, branch check and push backstop unchanged), documented in
+  commit-everything; relay template thin (no shell diffing; commits only on `commit_requested`,
+  scoped per touched repo). Path hold (`hold --paths`) not built: same filter, but it needs its own
+  log line, clearing and status row. Deployed relays in `.claude/agents/` stay until the pin moves.

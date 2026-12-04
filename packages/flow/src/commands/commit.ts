@@ -5,6 +5,7 @@ import { RefusalError } from "../errors.ts";
 import { messageProblems, withMessages } from "../features/commit/messages.ts";
 import { planStreams } from "../features/commit/plan-output.ts";
 import { applyPlan, type CommitPlan, makePlan } from "../features/commit/plan.ts";
+import { scopeFrom } from "../features/commit/scope.ts";
 import { run } from "./run.ts";
 
 export default define({
@@ -44,6 +45,17 @@ export default define({
       description:
         "With --plan: while a ceremony holds the tree, wait for it to end, then plan on the branch the tree is on then",
     },
+    paths: {
+      type: "string",
+      multiple: true,
+      description:
+        "With --plan: plan only this path or folder (repeatable); every other dirty file is left alone",
+    },
+    "paths-from": {
+      type: "string",
+      description:
+        "With --plan: plan only the paths in this file: a worker's result-<n>.json (this repo's changed_by_repo), a JSON list, or one per line",
+    },
     json: { type: "boolean", description: "Print the result as JSON (--plan always does)" },
   },
   run: ({ values }) =>
@@ -51,9 +63,20 @@ export default define({
       if (Boolean(values.plan) === Boolean(values.apply))
         throw usage("give exactly one of --plan or --apply <plan.json>");
       if (values.wait && !values.plan) throw usage("--wait goes with --plan");
+      const from = values["paths-from"];
+      if ((values.paths?.length || from) && !values.plan)
+        throw usage("--paths and --paths-from go with --plan");
       if (values.plan) {
         const say = (line: string) => console.error(line);
-        const { stdout, stderr } = planStreams(makePlan(root, { wait: values.wait, say }));
+        let paths: string[] | undefined;
+        if (values.paths?.length || from) {
+          try {
+            paths = [...(values.paths ?? []), ...(from ? scopeFrom(root, String(from)) : [])];
+          } catch (error) {
+            throw usage(`cannot read the paths: ${(error as Error).message}`);
+          }
+        }
+        const { stdout, stderr } = planStreams(makePlan(root, { wait: values.wait, say, paths }));
         for (const line of stderr) console.error(line);
         return console.log(stdout);
       }

@@ -1,6 +1,6 @@
 ---
 name: commit-everything
-description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first - under a relaxed, good-enough contract. The finish of the work loop, handed to a low-low agent (haiku, luna or hydrogen, whichever rig drives the session). Use when asked to "use the commit-everything skill", "get everything committed", "commit everything" or "commit it all".
+description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first - under a relaxed, good-enough contract. The finish of the work loop, handed to a low-low agent (haiku, luna or hydrogen, whichever rig drives the session). A scoped pass commits only the paths it is given (`--paths`, a worker's result with `--paths-from`) in a busy tree. Use when asked to "use the commit-everything skill", "get everything committed", "commit everything", "commit it all", or to commit a named set of paths or a worker's changes.
 ---
 
 # Commit everything
@@ -68,6 +68,18 @@ steps of the happy path below are one command each, and only the messages are yo
    first to see every such line at once. Never commit the one group by hand to get round it.
    Paths that already got committed
    meanwhile are dropped; paths the plan did not know are reported as left for the next pass.
+
+**A scoped pass** (the brief names the paths, or a worker's result file): plan with
+`yarn vibes-flow commit --plan --paths <path> [--paths <path> ...] > /tmp/plan.json`, or
+`--paths-from <file>` (a worker's `result-<n>.json`, whose `changed_by_repo` entry for this repo
+is used; a JSON list; or one path per line); a folder means everything under it. Only those
+changes are planned and committed; every other dirty file stays as it is, so this is the pass for
+any agent committing in a busy tree: a relay committing its worker's paths
+([agent-workers](../agent-workers/SKILL.md)), or a session whose neighbours hold work
+uncommitted on purpose (never trim a whole-tree plan by hand for that). Steps 2 and 3, the
+ceremony wait and the push are the same; "everything gets committed" and "`git status` ends
+clean" mean everything in the scope. A plan with no groups (stderr `scoped: nothing to commit`)
+is the whole pass: report `committed: nothing to commit`.
 
 **A release ceremony is running** (`refused (ceremony): RELEASE CEREMONY <branch> since HH:MM;
 your changes are safe uncommitted`, from `--plan` or `--apply`): not red, and not a reason to

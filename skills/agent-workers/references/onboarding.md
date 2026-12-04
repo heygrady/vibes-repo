@@ -54,7 +54,10 @@ opt-in: [sandbox.md](sandbox.md#codex-driving-agy-workers).
 ## 3. The relays
 
 The relay steps live in Claude Code agent definitions; Codex points an agent definition at them
-and agy carries them in a swarm brief ([other-drivers.md](other-drivers.md)). Copy the Codex
+and agy carries them in a swarm brief ([other-drivers.md](other-drivers.md)).
+The template reads `changed_by_repo` and `commit_requested` from the result, which rig-core
+releases after 0.18.0 write: a repo pinned at 0.18.0 or older keeps its old relay (the shell
+snapshot) until its rig-core pin moves, and then takes the template and the pin together. Copy the Codex
 template too if Codex sessions drive here. Copy
 `templates/relay-agent.claude.md` to `.claude/agents/hydrogen.md`, `terra.md` and `sol.md`. In each,
 change every `hydrogen` (frontmatter name, the launcher command, the status line), the
