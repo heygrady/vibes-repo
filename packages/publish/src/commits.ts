@@ -103,6 +103,8 @@ export function messageProblems(text: string, o: CheckOptions = {}): string[] {
   const problems: string[] = [];
   const scopeProblem = o.scopes ? badScopes(loose[2] ?? "", header, o.scopes) : undefined;
   if (scopeProblem) problems.push(scopeProblem);
+  const caseProblem = subjectCase(header);
+  if (caseProblem) problems.push(caseProblem);
   if (header.length > HEADER_MAX)
     problems.push(
       `"${header}" is ${header.length} characters; a conventional header is at most ${HEADER_MAX}`,
@@ -110,6 +112,20 @@ export function messageProblems(text: string, o: CheckOptions = {}): string[] {
   if (second !== undefined && second.trim() !== "")
     problems.push(`a blank line goes between the header and the body ("${header}")`);
   return problems;
+}
+
+/**
+ * commitlint's `subject-case` (config-conventional: never sentence-, start-, pascal- or
+ * upper-case): the subject starts with a lowercase letter. Unlike commitlint, a first word with a
+ * capital past its first letter is an identifier and passes: `AGENTS.md`, `CI`, `ADR`, `README`,
+ * `SKILL.md`, `MarketStore`. A word that is only its first letter capitalised (`Add`,
+ * `Dependabot`) is a sentence start and is refused.
+ */
+function subjectCase(header: string): string | undefined {
+  const subject = header.slice(header.indexOf(": ") + 2);
+  const word = subject.split(/\s/)[0] ?? "";
+  if (!/^\p{Lu}/u.test(word) || /\p{Lu}/u.test(word.slice(1))) return undefined;
+  return `the subject of "${header}" starts with a capital; start it lowercase (an identifier such as AGENTS.md, CI or MarketStore is fine)`;
 }
 
 /** The refusal for the scopes of a header that are not allowed; undefined when all are. */
