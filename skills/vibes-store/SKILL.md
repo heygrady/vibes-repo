@@ -49,7 +49,7 @@ A dataset is any table a second step, a second person or a later run reads. Each
   process, where SQLite lets others read during a write.
 - **DuckLake** (and Iceberg, Delta, lakeFS): not yet. Revisit when we hand-write snapshots, time
   travel or compaction, published data needs row edits, or one publish must commit several
-  tables together (`layer-store` in vibes-model has the reasoning).
+  tables together ([datasets.md](references/datasets.md#not-yet-ducklake-iceberg-lance)).
 
 ## Where each store fits
 
