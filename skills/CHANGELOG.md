@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.12.1 (2026-12-04)
+
+### Fixes
+
+- fix(agent-workers): relay passes on every message (1267448)
+
 ## 0.12.0 (2026-12-04)
 
 ### Features
