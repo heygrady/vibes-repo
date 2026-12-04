@@ -175,10 +175,8 @@ rig_core.worker` cannot work there today: a separate gap).
 - Adapters: `templates/relay-agent.codex.toml`, the agy swarm-brief procedure and the Claude worker
   settings template, in agent-workers `references/other-drivers.md`. `.agents/agents/terra.md`
   removed: agy's `swarm add` never loads it.
-- **Open: vibes-repo cannot run its own relays.** Adding rig-core to vibes-repo's dev group fails
-  to lock: rig-core depends on vibes-config from vibes-repo by git tag, which conflicts with
-  vibes-repo's own editable workspace copy (`Requirements contain conflicting URLs for package
-  vibes-config`). A `uvx --from 'rig-core @ git+...@rig-core@0.18.0'` launcher also failed to
-  resolve. Workers run from repos that carry rig-core (vibes-model, data-labelling-skill);
-  vibes-repo's relays stay as examples until the cycle is broken (a uv override, or a packaged
-  launcher: vibes-model 261113-rig-core-agent-worker).
+- **vibes-repo runs no workers, by design** (owner, 2026-12-03: "we don't want a circular
+  dependency. That's fine."). rig-core depends on vibes-config from vibes-repo, so vibes-repo does
+  not take rig-core back (tried: the lock fails with `conflicting URLs for package vibes-config`).
+  Workers run from the repo a session works in (stock-vibes, vibes-model, data-labelling-skill),
+  which is the common case; vibes-repo's own relay files are examples of the templates.
