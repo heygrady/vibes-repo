@@ -36,7 +36,7 @@ SendMessage(to: <that agent>, message: <the next turn>)
 ```
 
 The agent you spawn is the relay (Claude: `.claude/agents/<worker>.md`, haiku at low effort): it
-hands the brief to the launcher, waits, and returns the worker's reply word for word with a status line and a `changed:` line (the files the turn changed). A follow-up
+hands the brief to the launcher, waits, and returns the worker's reply word for word with a status line and a `changed:` line (the files the turn changed in each repo it may write, from the launcher's `changed_by_repo`). A follow-up
 continues the same conversation, so the worker remembers the first turn. It runs in the background
 and notifies you when done. A message to a finished relay resumes it and continues the same worker
 conversation; a manager that is itself a subagent spawns and continues relays the same way. It
@@ -75,11 +75,16 @@ no context from your session; brief it as you would a mid-low agent:
 - Say it is one of several agents on a shared branch, then state the task, the files, what done
   looks like, and what to report.
 - The sandbox refuses writes to `.git`, so a worker never commits itself. Each turn the relay
-  reports the files it changed (`changed:`, relay step 5), and you commit them with the rest of
-  your task at your finish. When a worker's process needs a commit (the brief asks, or its work
-  loop reaches commit-everything), it ends its report with `commit: requested` and the relay runs
-  commit-everything for it (relay step 6; owner, 2026-12-04, replacing a commit pass after every
-  turn). Ask for a commit in the brief only when the work must land before your finish. The relay also puts a standing policy block at the top of every brief it sends (no
+  reports the files it changed in each repo (`changed:`, relay step 4, from the launcher's
+  `changed_by_repo`), and you commit them with the rest of your task at your finish. When a
+  worker's process needs a commit (the brief asks, or its work loop reaches commit-everything),
+  it ends its report with `commit: requested`; the launcher records `commit_requested`, and the
+  relay commits only the worker's own paths in each touched repo (commit-everything's scoped
+  pass, `vibes-flow commit --plan --paths-from <result>`; relay step 5; owner, 2026-12-04:
+  commit on request, never after every turn, never a separate push), so your half-written files
+  stay yours. A turn's changes are a snapshot: an edit another agent makes in the same files
+  during the turn is counted too. Ask for a commit in the brief only when the work must land
+  before your finish. The relay also puts a standing policy block at the top of every brief it sends (no
   `.git`, the shared branch, the report shape: relay step 1; owner, 2026-11-19, after a brief that
   told sol to commit sent it into the closed `.git`), so a brief that forgets it is still safe.
 - Name a skill as you would to any agent (`"use the test-doctor skill"`). agy lists a skill only
