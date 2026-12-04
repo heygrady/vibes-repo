@@ -45,6 +45,14 @@ anything.
 
 What this track owns and what it does not (and which track does).
 
+Read first: the ADRs, contracts and docs to read before changing its code or data. Code: the
+workspaces it owns. (Optional.)
+
+## Policies
+
+- **A standing rule work in this track lives under.** One or two lines. (Its source: an ADR, a
+  contract, or the owner's words with the date.) (Optional.)
+
 ## Now
 
 What is in flight or next, 3-6 bullets with ticket links. Older bullets move, unchanged, to
@@ -63,7 +71,9 @@ Next items in order, each with a ticket.
 Bullets that left Now, newest first, as they were written.
 ```
 
-Keep a track to a page. Detail goes in tickets and projects.
+Keep a track to a page. Detail goes in tickets and projects. **Policies** are where a decision
+"that many tickets live under" goes (Tickets, below): each cites its source, and the track never
+decides on its own. From stock-vibes (2026-12-03), where agents read the track before starting.
 
 ## Tickets
 
@@ -121,12 +131,20 @@ Two optional shapes, only when they earn their lines:
 ## Board
 
 One table per track, one row per open ticket, plus a few lines at the top: **Now**, **Running**
-(long jobs), **Waiting on the owner** (decisions only) and **Owner's read** (closed tickets whose work is done and only wait for the owner to read them: closed, never held open for a read). Hand-edited, or generated from front matter if the repo
-has a tool for it (then never edit it by hand).
+(long jobs), **Waiting on the owner** (decisions only) and **Owner's read** (closed tickets whose work is done and only wait for the owner to read them: closed, never held open for a read). Hand-edited, or generated.
+
+**Generated** (`yarn vibes-flow board`, from stock-vibes): the board is built from each track's
+Now, the tickets' front matter and their `Owner to decide: ...` log lines, and is gitignored, so
+it never conflicts on a shared branch and cannot drift. Then nobody edits it: long jobs and
+owner's reads are bullets in the track's Now (`Running: ...`, `Owner's read: ...`), and the board
+shows them there. A repo opts in by gitignoring `.devnotes/board.md` and saying so in its
+`.devnotes/README.md`.
 
 ## Log
 
-One file per day (per person per day when several humans share the repo). Short bullets: what was
+One file per day (per person per day when several humans share the repo: `<date>-<login>.md`;
+`vibes-flow` writes its lines to the operator's file once the folder holds per-person files, and
+reads every person's). Short bullets: what was
 started and done (link tickets), what was decided, what surprised you, long jobs started and
 finished. Agents append; they do not rewrite other agents' lines. The file is the local date you
 write the line on: a task that crosses midnight logs its finish in the new day's file.
