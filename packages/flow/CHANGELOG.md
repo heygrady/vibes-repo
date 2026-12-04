@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.15.0 (2026-12-04)
+
+### Features
+
+- feat(flow): scoped commit plans with --paths and --paths-from (305349d)
+
 ## 0.14.1 (2026-12-04)
 
 ### Notes
