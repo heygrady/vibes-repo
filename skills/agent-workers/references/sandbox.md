@@ -58,7 +58,7 @@ only under a written policy).
 
 Work here spans repos: a skill fix in vibes-repo found from a customer, a launcher change in
 vibes-model, a bridge fix in another repo's worktree. A worker that can only write in the repo it
-was started from is blocked on all of it, and the task falls back to the driver's own mid-tier agent
+was started from is blocked on all of it, and the task falls back to the driver's own mid-low agent
 (Claude: a Claude agent). So a repo
 declares its **connected repos** in its worker files at setup as one standing decision by the
 owner, not one snag at a time:
@@ -96,7 +96,7 @@ refuses it (Claude Code's auto mode denies the edit as self-modification).
 3. **When the owner says yes, make the edit yourself:** their go is the authorization, and the
    edit then goes through. Run the probe below. Say in the report what was added.
 4. **Meanwhile, do not stall:** give the task to a worker that can already read the path (a Codex
-   worker or the driver's own mid-tier agent), or have the blocked worker write a script that you run.
+   worker or the driver's own mid-low agent), or have the blocked worker write a script that you run.
 
 **The probe**, after any change to a declared file: run one worker turn that lists the new path,
 reads one file in it, and tries to create a file there (which must fail for a read mount and
