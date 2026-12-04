@@ -1,7 +1,7 @@
 # The AGENTS.md template
 
 Copy everything inside the fence, fill the `<placeholders>`, and delete what the repo does not
-have (no Python: drop the `:py` rows; no apps: drop `dev`). text-geometry's `AGENTS.md` is this
+have (no Python: drop the `:py` rows; no apps: drop `dev`). vibes-repo-example's `AGENTS.md` is this
 template filled in. Keep the section names, so every repo reads the same.
 
 ````markdown
