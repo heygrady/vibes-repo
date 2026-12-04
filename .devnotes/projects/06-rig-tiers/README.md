@@ -93,7 +93,6 @@ also can do sub agents ... We can presume that capability."
 Write the relay as a Codex and an agy agent definition, probe each once (a turn, a continue), and
 mark the adapters rows used. Open: continuing a finished subagent is not documented for either.
 
-## Open question for the owner
+## Decided (owner, 2026-12-03)
 
-- Where does an unlisted rig's tier line live: the repo's `AGENTS.md` (proposed), or `vibes.json`
-  so tools can read it?
+- An unlisted rig names its low, mid and high models in the repo's `AGENTS.md`, not `vibes.json`.
