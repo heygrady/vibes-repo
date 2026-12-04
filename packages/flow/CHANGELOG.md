@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.11.0 (2026-12-04)
+
+### Features
+
+- feat(flow): per-person day logs, and vibes-flow board (22cc20e)
+
 ## 0.10.6 (2026-11-22)
 
 ### Notes
