@@ -1,0 +1,57 @@
+---
+title: "workers: the launcher reports what changed in every repo; a relay commits only the worker's paths"
+status: open
+track: workflow
+created: 2026-12-04
+updated: 2026-12-04
+---
+
+Plan items 9 and 10 of [08-git-practices](../../projects/08-git-practices/README.md)
+([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)). Parent:
+[261204-workflow-git-practices](261204-workflow-git-practices.md). Fourth in the burndown; it may
+run alongside the others because most of it is in vibes-model. Item 10 follows item 9.
+
+Work spans two repos: `rig_core.worker` is in vibes-model (rig-core); `vibes-flow` and the
+`agent-workers` skill are in vibes-repo. The ticket lives here (cross-repo skill: file here,
+hand the vibes-model half to its session).
+
+Owner, 2026-12-04: item 10 yes, after item 9.
+
+## Why
+
+The relay is a low-tier model running `shasum` and `diff` recipes in bash and parsing a free-text
+`commit: requested` line. It only snapshots the driver's repo, so edits a worker makes in a
+connected repo (vibes-model, vibes-package) are invisible to `changed:` and to the commit pass. A
+relay's whole-tree `commit-everything` also sweeps up the driver's half-written files and pushes
+them (why the owner moved to commit-on-request, 2026-12-04).
+
+## Plan
+
+1. **Item 9, vibes-model.** `rig_core.worker` snapshots `git status` and file hashes before and
+   after each turn across the primary repo and every declared connected repo (`writable_roots`,
+   `write_file` mounts), and writes `changed_by_repo: { "<repo>": ["path", ...] }` and
+   `commit_requested: bool` into `result-<n>.json`; `commit_requested` is parsed by the launcher
+   from the worker's footer, not by the relay. Files: `rig_core/worker.py`, `worker_turns.py`.
+2. **Item 9, vibes-repo.** The relay templates shrink from about 100 lines of shell to a thin
+   wrapper that calls the launcher and reads `result-<n>.json`: `relay-agent.claude.md`,
+   `relay-agent.codex.toml`, `references/other-drivers.md`. Claude, Codex and agy relays then
+   behave the same.
+3. **Item 10.** `vibes-flow commit --plan --paths-from <file>`: plan and commit only the paths
+   listed (per repo, from `changed_by_repo`), so a relay commits what its worker touched and the
+   driver's whole-tree `commit-everything` stays the driver's finish. Files:
+   `flow/src/features/commit/plan.ts`, `flow/src/commands/commit.ts`,
+   `skills/agent-workers/SKILL.md`, the relay template.
+
+## Done when
+
+- [ ] A `hydrogen` or `terra` turn that edits files in vibes-model and vibes-repo reports exact
+      per-repo `changed_by_repo` in `result-<n>.json`, with no bash diffing in the relay prompt.
+- [ ] `commit_requested` is a field in `result-<n>.json`, parsed by the launcher.
+- [ ] The relay templates are thin wrappers (line count and shell recipes gone).
+- [ ] A worker turn with `commit_requested` commits only its own paths in each touched repo,
+      leaving unrelated dirty files alone (test in `packages/flow/tests/`).
+- [ ] rig-core released and pinned where vibes-repo uses it (cross-repo skill).
+
+## Log
+
+- 2026-12-04: filed from plan items 9 and 10; owner decided item 10 yes, after item 9.
