@@ -15,7 +15,8 @@ local is sometimes required; that copy is a checkout.
 Read `disk-upkeep` first for the designations, the floor and the never-touched list; the record
 format (`asset.json`), the lease and the tagging and doctor procedures are in its
 [asset-record reference](../disk-upkeep/references/asset-record.md). This skill is what is
-specific to `.local/`.
+specific to `.local/`. What a dataset is, its format and how it is read or written:
+[vibes-store](../vibes-store/SKILL.md).
 
 ## The ceremony
 

@@ -1,9 +1,9 @@
 ---
-title: "vibes-store: one policy for how every repo stores, reads and moves data (DuckDB, Arrow, Parquet)"
+title: "vibes-store: one policy for managing data, a tool per job (Parquet, DuckDB, Arrow, SQLite, Neon)"
 status: open
 track: standards
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 Owner, 2026-12-03: "vibes-store would define how we work with stores broadly. This would
@@ -15,11 +15,13 @@ manage our data." Proposal, inventory of four repos and open questions:
 ## Done when
 
 - [x] Proposal drafted for the owner's review (no skill, package or code changed anywhere).
-- [ ] Owner answers the open questions (proposal section 5).
-- [ ] `vibes-store` skill written in `skills/` with references (reach, datasets, moving,
-      secrets-budgets); each recipe verified against the pinned DuckDB.
-- [ ] `local-upkeep` and `archive-upkeep` point at it; `layer-store`'s generic half moved from
-      vibes-model (its own ticket there).
+- [x] Owner answers the open questions (proposal section 5): all accepted, with the frame changed
+      to "manage our data properly", a tool per job (proposal, Decisions).
+- [x] `vibes-store` skill written in `skills/` with references (reach, datasets, moving; secrets
+      in reach, budgets in moving); each recipe verified against the pinned DuckDB, except
+      `hf://` on a private repo (marked not yet run).
+- [x] `local-upkeep` and `archive-upkeep` point at it.
+- [ ] `layer-store`'s generic half moved from vibes-model (its own ticket there).
 - [ ] Migration tickets in football-scans, stock-vibes (an ADR superseding ADR 0003's DuckDB
       sentence; `storage:status`), vibes-model users; tecmo by touch.
 
@@ -28,3 +30,9 @@ manage our data." Proposal, inventory of four repos and open questions:
 - 2026-12-03: filed with the proposal (on the shared hot branch docs/relays-no-cycle). Read: stock-vibes ADRs 0003, 0008,
   0013, contract market-cache 1.4, data-pull; vibes-model `layer-store`, `label-dataset`,
   `model-package` data-access; the three upkeep skills; football-scans and tecmo storage docs.
+- 2026-12-04: owner accepted section 5 and changed the frame: "The goal is to make it our policy to
+  manage our data properly", a tool per job rather than one engine. Skill written
+  (`skills/vibes-store/`, core tier). Recipes run against DuckDB 1.4.2 in Python and Node over
+  stock-vibes' cache, R2 and a Neon dev branch (read-only attach confirmed), and a public HF
+  dataset. stock-vibes keeps Neon strings in `.env.local` (Neon CLI's file); the skill says
+  loaders read `.env` and `.env.local`.

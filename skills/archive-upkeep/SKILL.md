@@ -17,6 +17,7 @@ leases and the tagging and doctor procedures are in its
 [asset-record reference](../disk-upkeep/references/asset-record.md). This skill is what is
 specific to the archive. The one ceremony skill per tier keeps the facts apart: what a folder may
 hold and when it goes differs, while the record, lease and doctor procedure are shared.
+Format, manifest and how a dataset is read or published: [vibes-store](../vibes-store/SKILL.md).
 
 ## Rules of the archive
 

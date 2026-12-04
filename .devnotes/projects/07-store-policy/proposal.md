@@ -1,8 +1,27 @@
 # Proposal: vibes-store, one policy for how every vibes repo stores, reads and moves data
 
-Status: draft for heygrady's review (2026-12-03). Nothing here is decided; no skill, package or
-code was changed in any repo. Track: [standards](../../tracks/standards.md). Ticket:
+Status: decided 2026-12-04; written up as the `vibes-store` skill (`skills/vibes-store/`). Track:
+[standards](../../tracks/standards.md). Ticket:
 [261203-standards-store-policy](../../tickets/open/261203-standards-store-policy.md).
+
+## Decisions (heygrady, 2026-12-04)
+
+- **The frame changed.** "I guess I'm seeing that 'only duckdb' is not a good policy because we
+  need exceptions ... The goal is to make it our policy to manage our data properly." So the
+  policy is managing every dataset the same way (owner, schema, versions, manifest, as-of time,
+  sharing class, pins), with **a tool per job**: Parquet at rest, DuckDB as the default for
+  querying and transforming, Arrow in memory and pyarrow for measured hot paths, SQLite for
+  working stores, Neon Postgres for app data and shared registries. Section 2.1's "DuckDB is the
+  engine" reads as "DuckDB is the default query engine", not the only tool.
+- **Section 5's recommendations, all accepted** ("Sure", then "Yes. This seems right"): 1 as
+  reframed above; 2 a `vibes-store` skill in vibes-repo, the layer format staying in
+  vibes-model; 3 `.duckdb` only as scratch or hand-off; 4 no helper package yet; 5 HF checkout
+  for long jobs, `hf://` for ad-hoc reads; 6 hyparquet or exports, no wasm yet; 7 football-scans'
+  manifest as the base; 8 `available_at` only for as-of datasets; 9 DuckLake not yet; 10 Neon read
+  through DuckDB read-only; 11 `duckdb==1.4.2` pinned everywhere.
+- Section 6's unverified recipes were run on 2026-12-04 against DuckDB 1.4.2 (local, Parquet
+  writes, Arrow, SQLite, R2, public `hf://`, Neon read-only; Python and Node); the results are in
+  `skills/vibes-store/references/reach.md`.
 
 ## The owner's words (2026-12-03)
 
