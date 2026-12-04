@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.11.1 (2026-12-04)
+
+### Fixes
+
+- fix(flow): lockfiles ride with their manifest; flag deletion-only groups (58ab289)
+
 ## 0.11.0 (2026-12-04)
 
 ### Features
