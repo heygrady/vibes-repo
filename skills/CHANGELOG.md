@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.8 (2026-12-04)
+
+### Docs
+
+- docs(repo-create): start from a fresh machine with yarn dlx; bump the tools on install (052b5e5)
+
 ## 0.11.7 (2026-12-04)
 
 ### Docs
