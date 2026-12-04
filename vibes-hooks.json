@@ -1,1 +1,1 @@
-{ "protectedBranches": ["main"] }
+{ "protectedBranches": ["main"], "commitMsg": true }
