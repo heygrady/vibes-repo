@@ -1,5 +1,15 @@
 # @heygrady/git-hooks
 
+## 0.8.0 (2026-12-04)
+
+### Breaking changes
+
+- feat(git-hooks)!: commit-msg on by default, no changeset pass (39761da)
+
+### Notes
+
+- Dependency bumps: publish 0.10.0, repo-doctor 0.15.0
+
 ## 0.7.5 (2026-12-04)
 
 ### Fixes
