@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.11.2 (2026-12-04)
+
+### Notes
+
+- Dependency bumps: publish 0.9.6, repo-doctor 0.14.0
+
 ## 0.11.1 (2026-12-04)
 
 ### Fixes
