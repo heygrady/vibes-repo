@@ -8,9 +8,9 @@ updated: 2026-12-04
 
 Plan item 7 of [08-git-practices](../../projects/08-git-practices/README.md)
 ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)). Parent:
-[261204-workflow-git-practices](261204-workflow-git-practices.md). Seventh in the burndown:
+[261204-workflow-git-practices](261204-workflow-git-practices.md). Fifth in the new order (owner: unchanged):
 ready, and sequenced after
-[261204-publish-github-releases](261204-publish-github-releases.md) (both edit `release.yml`).
+[261204-publish-github-releases](../closed/261204-publish-github-releases.md) (both edit `release.yml`).
 
 Owner, 2026-12-04: "Ok. This is easy to set up if this is helpful and recommended" (item 7, yes).
 
@@ -50,3 +50,4 @@ server-side gate.
 ## Log
 
 - 2026-12-04: filed from plan item 7; owner said yes, ready after the GitHub Releases ticket.
+- 2026-12-04: owner: unchanged; after local-only mode in the new order.

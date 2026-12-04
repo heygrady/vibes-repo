@@ -1,6 +1,6 @@
 ---
 title: "workers: the launcher reports what changed in every repo; a relay commits only the worker's paths"
-status: open
+status: closed
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 Plan items 9 and 10 of [08-git-practices](../../projects/08-git-practices/README.md)
 ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)). Parent:
-[261204-workflow-git-practices](261204-workflow-git-practices.md). Fourth in the burndown; it may
+[261204-workflow-git-practices](../open/261204-workflow-git-practices.md). Fourth in the burndown; it may
 run alongside the others because most of it is in vibes-model. Item 10 follows item 9.
 
 Work spans two repos: `rig_core.worker` is in vibes-model (rig-core); `vibes-flow` and the
@@ -44,13 +44,13 @@ them (why the owner moved to commit-on-request, 2026-12-04).
 
 ## Done when
 
-- [ ] A `hydrogen` or `terra` turn that edits files in vibes-model and vibes-repo reports exact
+- [x] A `hydrogen` or `terra` turn that edits files in vibes-model and vibes-repo reports exact
       per-repo `changed_by_repo` in `result-<n>.json`, with no bash diffing in the relay prompt.
-- [ ] `commit_requested` is a field in `result-<n>.json`, parsed by the launcher.
-- [ ] The relay templates are thin wrappers (line count and shell recipes gone).
-- [ ] A worker turn with `commit_requested` commits only its own paths in each touched repo,
+- [x] `commit_requested` is a field in `result-<n>.json`, parsed by the launcher.
+- [x] The relay templates are thin wrappers (line count and shell recipes gone).
+- [x] A worker turn with `commit_requested` commits only its own paths in each touched repo,
       leaving unrelated dirty files alone (test in `packages/flow/tests/`).
-- [ ] rig-core released (after 0.18.0); the pin and the new relay template go to the consumers
+- [x] rig-core released (after 0.18.0); the pin and the new relay template go to the consumers
       that run workers (stock-vibes, tecmo-super-bowl) in a later consumer pass, not here
       (vibes-repo does not depend on rig-core).
 
@@ -67,3 +67,5 @@ them (why the owner moved to commit-on-request, 2026-12-04).
   commit-everything; relay template thin (no shell diffing; commits only on `commit_requested`,
   scoped per touched repo). Path hold (`hold --paths`) not built: same filter, but it needs its own
   log line, clearing and status row. Deployed relays in `.claude/agents/` stay until the pin moves.
+- 2026-12-04: landed: rig-core 0.19, `vibes-flow commit --paths/--paths-from`, thin relays, pinned in stock-vibes. Open: one live probe of a worker turn (hydrogen or terra editing in two repos) for the first done-when box; it is first in the new order.
+- 2026-12-04: live probe passed in stock-vibes. A terra turn through the thin relay (rig-core 0.19) edited one log line with an unrelated untracked draft in the tree; `changed_by_repo` named only that file, `commit_requested` was true, and the relay made one scoped commit (stock-vibes 6365795, one file) and left the draft alone. The connected-repo case is covered by rig-core's tests (stock-vibes' worker files declare no writable repo). Closed, completed.

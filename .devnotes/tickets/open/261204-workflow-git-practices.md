@@ -12,16 +12,21 @@ with a four-phase plan. Owner's words, goals and phases:
 
 ## Done when
 
-One ticket per box, in burndown order (one branch and PR each):
+One ticket per box, in the order of the 2026-12-04 re-file (one branch and PR each):
 
-- [ ] [261204-flow-ceremony-lock](261204-flow-ceremony-lock.md)
-- [ ] [261204-flow-git-doc-drift](261204-flow-git-doc-drift.md)
-- [ ] [261204-publish-history-only-versioning](261204-publish-history-only-versioning.md)
-- [ ] [261204-publish-github-releases](261204-publish-github-releases.md)
-- [ ] [261204-workers-commit-plumbing](261204-workers-commit-plumbing.md)
+- [x] [261204-flow-ceremony-lock](../closed/261204-flow-ceremony-lock.md)
+- [x] [261204-flow-git-doc-drift](../closed/261204-flow-git-doc-drift.md)
+- [x] [261204-publish-history-only-versioning](../closed/261204-publish-history-only-versioning.md)
+- [x] [261204-publish-github-releases](../closed/261204-publish-github-releases.md)
+- [x] [261204-workers-commit-plumbing](../closed/261204-workers-commit-plumbing.md): live probe passed
+- [ ] [261204-flow-shared-tree-holds](261204-flow-shared-tree-holds.md)
+- [ ] [261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md)
 - [ ] [261204-flow-local-only-mode](261204-flow-local-only-mode.md)
-- [ ] [261204-publish-language-adapters](261204-publish-language-adapters.md)
 - [ ] [261204-gh-app-token-ci-gate](261204-gh-app-token-ci-gate.md)
+- [ ] [261204-publish-language-adapters](261204-publish-language-adapters.md): node/uv cleanup only
+
+Postponed, in tecmo (not edited from here):
+[261204-vibes-tooling-catch-up](../../../../_fun/tecmo-super-bowl/.devnotes/tickets/open/261204-vibes-tooling-catch-up.md).
 
 ## Log
 
@@ -29,13 +34,13 @@ One ticket per box, in burndown order (one branch and PR each):
 - 2026-12-04: Owner to decide: plan items 5 (drop per-commit changeset commits), 7 (required CI
   checks via a GitHub App token) and 10 (scoped relay commits versus driver-owned).
 - 2026-12-04: Item 5 decided yes (owner), widened to dropping the changesets compatibility layer:
-  [261204-publish-history-only-versioning](261204-publish-history-only-versioning.md) (replaces
+  [261204-publish-history-only-versioning](../closed/261204-publish-history-only-versioning.md) (replaces
   item 1's `treeKey` exclusion). Follow-up:
   [261204-publish-language-adapters](261204-publish-language-adapters.md) (node, uv, then Cargo).
   To integrate into the plan and the project README.
 - 2026-12-04: burndown filed as seven child tickets (the boxes above); owner decided items 5, 7
   and 10 yes. Order and decisions in the project README.
-- 2026-12-04: Filed [261204-flow-ceremony-lock](261204-flow-ceremony-lock.md) at the top of the
+- 2026-12-04: Filed [261204-flow-ceremony-lock](../closed/261204-flow-ceremony-lock.md) at the top of the
   burndown (owner). Burndown started: one ticket at a time, re-assessed after each.
 - 2026-12-04: Burndown so far: ceremony lock (flow 0.12), doc drift and history-only versioning
   (PR #142), shared commit check with scopes and subject case (PR #144, owner: stock-vibes drops
@@ -46,3 +51,23 @@ One ticket per box, in burndown order (one branch and PR each):
   whole-tree commit pass has no way to know; agents apply a trimmed plan by hand. Candidate: a
   declared path hold (`vibes-flow hold --paths`) that `commit --plan` leaves out. `--plan` also runs
   `yarn fmt` over the whole tree, held files included.
+- 2026-12-04: burndown re-filed. Tickets 0-3 landed and closed (ceremony lock, doc drift, history-only
+  versioning, GitHub Releases); the workers ticket landed (rig-core 0.19, flow `--paths`, thin
+  relays, pinned in stock-vibes) and stays open for one live probe. Owner decisions, 2026-12-04:
+  (1) new ticket [261204-flow-shared-tree-holds](261204-flow-shared-tree-holds.md): "Add some policy
+  there that is very low waste as far as token count or need to coordinate. The tickets and commit
+  history say what's happening. The fact that a file has other edits isn't so mysterious and then
+  hints at the protocol to follow from there. Use the system wide comms as a last resort but do it
+  if you need it to draw attention to the module/feature/package lock system that you all adopt to
+  make it clear who is actively working and how long the lease is so it's easy to share. But also
+  that this super formal file locking is just when it helps and usually not worth worrying about
+  unless there's a system message or something in the logs."; (2) new ticket
+  [261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md): the consumer pass is a ceremony, not a
+  migration, shipped as one command, then a Dependabot trial on one repo; (3) local-only mode
+  stays, smaller: remote none through `branch` and `ceremony`, and `finish` takes the ceremony lock;
+  (4) the App token gate is unchanged; (5) language adapters shrink to the node/uv cleanup, Cargo
+  parked until a Rust repo exists; (6) tecmo is postponed (owner: "there is a lot of overdue
+  refactoring that needs done before it's fully on spec anyway"), its catch-up ticket is in tecmo.
+  New order: worker probe, shared-tree holds, vibes upgrade, local-only mode, App token gate,
+  trimmed adapters.
+- 2026-12-04: the worker probe passed in stock-vibes (a terra turn, one scoped commit, an unrelated draft left alone); workers-commit-plumbing closed.
