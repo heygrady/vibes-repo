@@ -170,7 +170,7 @@ hold (`hold`). A refused start leaves no announce commit and no record.
 **The done line goes in the PR.** Right before the merge (`land`'s merge step, `finish`), after
 the gate, the ceremony appends `- RELEASE CEREMONY done: <branch> -> main (PR #N). No feature
 branch open.` to the operator's day log (`<date>.md`, or `<date>-<login>.md` per person), commits
-it alone on the branch (`docs(devnotes): RELEASE CEREMONY done <branch>`), pushes (never forced)
+it alone on the branch (`docs(devnotes): mark the <branch> release ceremony done`), pushes (never forced)
 and merges. It names the PR, not the merge commit: that is not known yet, and the PR links it.
 `main` has no required status checks (repo-doctor `requiredChecksRow`), so the devnotes-only commit
 does not hold the merge. Right after the push GitHub may still answer for the old head, then

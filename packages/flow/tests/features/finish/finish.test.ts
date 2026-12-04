@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { hold, unhold, closeBranch } from "../../../src/features/ceremony/hold.ts";
@@ -78,6 +79,22 @@ describe("finish", () => {
     expect(sh(root, "status", "--porcelain")).toBe("");
     const log = sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md");
     expect(log.match(/RELEASE CEREMONY done: feat\/x/g)).toHaveLength(1);
+  });
+
+  it("from a linked worktree lands its own branch and leaves main to the main tree", () => {
+    const { root, bare } = ready();
+    sh(root, "switch", "-q", "main");
+    const wt = join(mkdtempSync(join(tmpdir(), "vibes-flow-finish-wt-")), "wt");
+    sh(root, "worktree", "add", "-q", wt, "feat/x");
+    const gh = stubGh(green, { merge: { branch: "feat/x", bare } });
+    const r = finish(wt, { settleSeconds: 0, env: gh.env, now });
+    expect(r).toMatchObject({ branch: "feat/x", pr: 12 });
+    // Detached at the merge, not a raw `git switch main` failure; the main tree keeps main.
+    expect(sh(wt, "branch", "--show-current")).toBe("");
+    expect(sh(wt, "rev-parse", "HEAD")).toBe(r.mergeCommit);
+    expect(sh(root, "branch", "--show-current")).toBe("main");
+    expect(sh(root, "branch", "--list", "feat/x")).toBe("");
+    expect(lsRemote(root, "feat/x")).toBe("");
   });
 
   /** Finish is refused by `rule`; returns the merges attempted (none) and whether the branch survived. */
