@@ -10,6 +10,7 @@ import { landPr, type LandResult } from "../land/land-pr.ts";
 import { githubMode } from "../land/mode.ts";
 import { relative } from "node:path";
 import { appendLine, ceremonyLine, clockOf, readEvents } from "./log.ts";
+import { withLock } from "./lock.ts";
 import { hotLinks, pinAll, relinkAll } from "./pin.ts";
 import type { CeremonyMode } from "./progress.ts";
 import { prStep } from "./pr-step.ts";
@@ -56,9 +57,15 @@ export interface CeremonyResult {
  * `"through"` runs every step and merges itself. Each step is recorded in
  * `.git/vibes-flow-ceremony.json` when it succeeds; a refusal or failure stops with the record in
  * place and a rerun resumes at the step that stopped. A record from another branch is refused,
- * never overwritten.
+ * never overwritten. It holds the tree's lock while it runs (`lock.ts`): a second ceremony, a
+ * commit pass or a branch move from another process is refused until it ends.
  */
 export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult {
+  const branch = readRecord(root)?.branch ?? currentBranch(root);
+  return withLock(root, "ceremony", branch, () => runCeremony(root, o));
+}
+
+function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
   const say = o.say ?? (() => {});
   const shell = o.shell ?? realShell(o.env);
   const now = o.now ?? new Date();

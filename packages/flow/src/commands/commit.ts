@@ -39,14 +39,21 @@ export default define({
       description:
         "With --apply: push after the commits (default: only when vibes.json opts in; --no-push never)",
     },
+    wait: {
+      type: "boolean",
+      description:
+        "With --plan: while a ceremony holds the tree, wait for it to end, then plan on the branch the tree is on then",
+    },
     json: { type: "boolean", description: "Print the result as JSON (--plan always does)" },
   },
   run: ({ values }) =>
     run((root) => {
       if (Boolean(values.plan) === Boolean(values.apply))
         throw usage("give exactly one of --plan or --apply <plan.json>");
+      if (values.wait && !values.plan) throw usage("--wait goes with --plan");
       if (values.plan) {
-        const { stdout, stderr } = planStreams(makePlan(root));
+        const say = (line: string) => console.error(line);
+        const { stdout, stderr } = planStreams(makePlan(root, { wait: values.wait, say }));
         for (const line of stderr) console.error(line);
         return console.log(stdout);
       }
