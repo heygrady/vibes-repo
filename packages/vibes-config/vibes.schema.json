@@ -103,7 +103,7 @@
       "additionalProperties": false,
       "properties": {
         "strategy": {
-          "description": "none: never versioned; tags: versions and tags only (local); registry: tags plus release:destinations.",
+          "description": "The versioning opt-in (ADR 0003). none: never versioned (vibes-publish plans nothing); tags: versions from git history and tags only (local); registry: tags plus release:destinations.",
           "enum": ["none", "tags", "registry"]
         },
         "push": {
