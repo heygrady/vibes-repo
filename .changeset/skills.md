@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.8, kept by vibes-publish:
 
+- docs(agent-workers): describe fallback as the driver's mid-tier agent (35a5793)
 - docs(skills): tier names in the skills index table (afc5c9c)
 - docs(agent-workers): describe relay generically, label Claude as adapter (093f8f7)
 - docs(delegate): map subagent, agent definition, worker and relay per rig (03fcd03)
