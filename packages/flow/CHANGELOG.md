@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.14.0 (2026-12-04)
+
+### Features
+
+- feat(flow): check commit messages' scopes like the hook (4da6006)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.9.0, publish 0.11.0
+
 ## 0.13.0 (2026-12-04)
 
 ### Features
