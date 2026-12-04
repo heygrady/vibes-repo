@@ -1,5 +1,15 @@
 # @heygrady/publish
 
+## 0.12.0 (2026-12-04)
+
+### Features
+
+- feat(publish): create a GitHub Release per pushed tag (f57b60a)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.16.0
+
 ## 0.11.0 (2026-12-04)
 
 ### Features
