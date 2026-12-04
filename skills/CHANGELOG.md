@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.4 (2026-12-04)
+
+### Docs
+
+- docs(disk-upkeep): machine surveys live in devnotes notes (d422df6)
+- docs(commit-everything): a deletion-only group says remove (be300bd)
+- docs(delegate): named skills are read; queued jobs name their reader (3be8a25)
+
 ## 0.11.3 (2026-12-04)
 
 ### Docs
