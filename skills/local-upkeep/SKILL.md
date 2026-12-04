@@ -1,6 +1,6 @@
 ---
 name: local-upkeep
-description: The local folder ceremony - what may sit under .local/ and for how long: checkouts of hot datasets with a lease and a budget, caches with a rebuild, scratch with an expiry, keep only for the sole copy; the .local/AGENTS.md that declares each folder's retention; tagging an untagged folder (a low-tier procedure), the doctor decision per asset (a mid-tier procedure), expiring leases, and a sync host as a destination. Use when making a work folder or checking out a dataset, at the end of a job that made scratch, when the storage doctor flags something under .local, when disk is low, or when asked to "tag", "check out", "lease" or "expire" a local asset.
+description: The local folder ceremony - what may sit under .local/ and for how long: checkouts of hot datasets with a lease and a budget, caches with a rebuild, scratch with an expiry, keep only for the sole copy; the .local/AGENTS.md that declares each folder's retention; tagging an untagged folder (a low-low agent's procedure), the doctor decision per asset (a mid-low agent's procedure), expiring leases, and a sync host as a destination. Use when making a work folder or checking out a dataset, at the end of a job that made scratch, when the storage doctor flags something under .local, when disk is low, or when asked to "tag", "check out", "lease" or "expire" a local asset.
 ---
 
 # Local upkeep
@@ -53,13 +53,13 @@ retention and budget, pointing at the table and this skill. Regenerate it when t
 | Code and docs | not here | GitHub |
 | A file loose at the `.local/` root | a violation | tag it or move it into a family |
 
-## Tagging (low tier, one asset)
+## Tagging (low-low agent, one asset)
 
 Follow the tagging procedure in the reference (its step 3 maps a catalogue's tiers). Work
 folders (`.local/work/<slug>/`) take their own `asset.json`; the folders in the table (`store/`,
 `cache/<tool>/`) take a table row. Never open `*.sqlite`.
 
-## Doctor (mid tier, one asset)
+## Doctor (mid-low agent, one asset)
 
 Take the next tagged asset and decide, per the reference table:
 

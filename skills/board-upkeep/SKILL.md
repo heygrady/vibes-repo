@@ -1,6 +1,6 @@
 ---
 name: board-upkeep
-description: Keep a repo's devnotes in step with the work - ticket logs and done-when, closing or filing tickets, the board, the track's Now, and today's log - from a short brief of what happened. Usually handed to a mid-tier agent so the working agent stays on the work. Use when asked to "update the board", "update the tickets", "log this", "close that ticket", or at the finish of the work loop.
+description: Keep a repo's devnotes in step with the work - ticket logs and done-when, closing or filing tickets, the board, the track's Now, and today's log - from a short brief of what happened. Usually handed to a mid-low agent so the working agent stays on the work. Use when asked to "update the board", "update the tickets", "log this", "close that ticket", or at the finish of the work loop.
 ---
 
 # Board upkeep

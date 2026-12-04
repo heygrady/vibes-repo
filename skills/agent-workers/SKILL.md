@@ -1,16 +1,16 @@
 ---
 name: agent-workers
-description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a hydrogen (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-tier subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a hydrogen agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is the agy-jobs skill instead.
+description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a hydrogen (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-low subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a hydrogen agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is the agy-jobs skill instead.
 ---
 
 # Agent workers
 
 This skill owns **delegating repo tasks to another vendor's headless coding agent** (`hydrogen`,
-`terra`, or `sol`) through a **relay**: a thin low-tier subagent of the rig driving the session,
+`terra`, or `sol`) through a **relay**: a thin low-low subagent of the rig driving the session,
 whose only job is to hand the brief to the worker and bring the reply back. It exists so an agent can hand off repo work to
 another vendor's coding agent without babysitting it, and teaches which worker to pick, how to
 spawn and brief one, and where sandbox, launcher, and onboarding rules live. A worker reads
-`AGENTS.md`, uses its tools, edits files, and reports like a mid-tier agent. What each rig calls
+`AGENTS.md`, uses its tools, edits files, and reports like a mid-low agent. What each rig calls
 subagents and agent definitions: [delegate/references/adapters.md](../delegate/references/adapters.md).
 
 - **Labeller or reviewer calls** (fenced in to read one packet and answer): use the `agy-jobs` skill
@@ -70,7 +70,7 @@ Names and models come from one table (`rig_core.reviewers`), always the family's
 ## Briefing
 
 Follow [delegate](../delegate/SKILL.md) for the brief and report structure. A worker starts with
-no context from your session; brief it as you would a mid-tier agent:
+no context from your session; brief it as you would a mid-low agent:
 
 - Say it is one of several agents on a shared branch, then state the task, the files, what done
   looks like, and what to report.

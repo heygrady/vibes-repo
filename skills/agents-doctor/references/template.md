@@ -27,11 +27,12 @@ pushed.">
 - **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
   release: claude haiku, sonnet, opus; codex luna, terra, sol; agy hydrogen, hydrogen, neon. Low
   effort unless the task needs medium. Frontier and deprecated models only with a written
-  reason. (Test tiers, fast and slow, are a different thing.) Detail: the `delegate` skill, `references/rigs.md`.
-- **Delegate the ceremony** and stay on the work: commits to a low-tier agent at low effort ("Use
+  reason. (Test tiers, fast and slow, are a different thing.) A delegate is written tier-effort: "a mid-low
+  agent". Detail: the `delegate` skill, `references/rigs.md`.
+- **Delegate the ceremony** and stay on the work: commits to a low-low agent ("Use
   the commit-everything skill to get everything committed using atomic conventional commits by
-  package"), devnotes to a mid-tier agent (`board-upkeep`, a short brief), wide reads and doctor
-  passes to mid-tier agents (Claude: Explore, read-only) with a narrow brief. <Only for a rig outside
+  package"), devnotes to a mid-low agent (`board-upkeep`, a short brief), wide reads and doctor
+  passes to mid-low agents (Claude: Explore, read-only) with a narrow brief. <Only for a rig outside
   claude, codex and agy, add to the Model tiers line: "<rig>: low X, mid Y, high Z.">
 - **Commit hooks** (`yarn vibes-hooks install` once per clone) format what is staged and run
   check and the fast tests in seconds; read their lines and fix the easy things.
@@ -53,8 +54,8 @@ Linked into `.agents/skills/` from `@heygrady/vibes-repo-skills` (`yarn pkg-doct
 | Skill               | For                                                                     |
 | ------------------- | ----------------------------------------------------------------------- |
 | `work-loop`         | Every task: ticket and log, hot branch and repo jobs, check, finish     |
-| `commit-everything` | The finish: whole tree, atomic conventional commits by package (low tier) |
-| `board-upkeep`      | Tickets, board, track Now and today's log from a short brief (mid tier) |
+| `commit-everything` | The finish: whole tree, atomic conventional commits by package (low-low agent) |
+| `board-upkeep`      | Tickets, board, track Now and today's log from a short brief (mid-low agent) |
 | `toolchain`         | Vite+, Yarn, uv, ruff, ty, pytest; the command contract; workspaces     |
 | `code-organization` | Where code belongs, file size, entry files, imports, moving code        |
 | `split-file`        | Breaking a file over the line into named modules, as a repo job         |
