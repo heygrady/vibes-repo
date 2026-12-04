@@ -14,6 +14,7 @@ with a four-phase plan. Owner's words, goals and phases:
 
 One ticket per box, in burndown order (one branch and PR each):
 
+- [ ] [261204-flow-ceremony-lock](261204-flow-ceremony-lock.md)
 - [ ] [261204-flow-git-doc-drift](261204-flow-git-doc-drift.md)
 - [ ] [261204-publish-history-only-versioning](261204-publish-history-only-versioning.md)
 - [ ] [261204-publish-github-releases](261204-publish-github-releases.md)
@@ -34,3 +35,5 @@ One ticket per box, in burndown order (one branch and PR each):
   To integrate into the plan and the project README.
 - 2026-12-04: burndown filed as seven child tickets (the boxes above); owner decided items 5, 7
   and 10 yes. Order and decisions in the project README.
+- 2026-12-04: Filed [261204-flow-ceremony-lock](261204-flow-ceremony-lock.md) at the top of the
+  burndown (owner). Burndown started: one ticket at a time, re-assessed after each.

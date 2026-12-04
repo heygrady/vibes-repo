@@ -8,7 +8,8 @@ updated: 2026-12-04
 
 Plan item 3, and the second half of item 1, of
 [08-git-practices](../../projects/08-git-practices/README.md) ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)).
-Parent: [261204-workflow-git-practices](261204-workflow-git-practices.md). First in the burndown.
+Parent: [261204-workflow-git-practices](261204-workflow-git-practices.md). Second in the burndown, after
+[261204-flow-ceremony-lock](261204-flow-ceremony-lock.md).
 The first half of item 1 (the `treeKey` cache bust) is
 [261204-publish-history-only-versioning](261204-publish-history-only-versioning.md).
 

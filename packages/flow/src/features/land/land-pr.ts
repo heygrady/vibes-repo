@@ -1,6 +1,7 @@
 import { RefusalError } from "../../errors.ts";
 import { currentBranch, git, unpushedCount } from "../../git.ts";
 import { crossRepoLinks } from "../../links.ts";
+import { withLock } from "../ceremony/lock.ts";
 import { readEvents } from "../ceremony/log.ts";
 import { openState } from "../ceremony/state.ts";
 import { dirtyGroups } from "../finish/dirty.ts";
@@ -104,9 +105,17 @@ function watched(w: Watched, sha: string): string {
  * before its merge (`finish/done-commit.ts`, reverted if the merge fails); nothing is written on `main`. Each step is recorded in
  * `.git/vibes-flow-land.json` as it succeeds; a refusal (red CI, a conflict, a failed workflow, a
  * timeout) stops with the record in place, and a rerun, from the branch or from `main`, resumes.
- * A step already done on GitHub (the PR merged meanwhile) is read, not done again.
+ * A step already done on GitHub (the PR merged meanwhile) is read, not done again. It holds the
+ * tree's lock while it runs (`ceremony/lock.ts`); inside a ceremony, the ceremony's.
  */
 export function landPr(root: string, o: LandOptions = {}): LandResult {
+  const here = currentBranch(root);
+  const branch =
+    o.start?.branch ?? readLandRecord(root)?.branch ?? (here === "main" ? undefined : here);
+  return withLock(root, "land", branch, () => runLand(root, o));
+}
+
+function runLand(root: string, o: LandOptions): LandResult {
   const say = o.say ?? (() => {});
   const env = o.env;
   let record = startRecord(root, o);

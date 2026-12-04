@@ -1,5 +1,6 @@
 import { RefusalError, usage } from "../../errors.ts";
 import { currentBranch, git, headInOriginMain, inLinkedWorktree, tryGit } from "../../git.ts";
+import { respectLock } from "../ceremony/lock.ts";
 import { appendLine, branchOpenLine, clockOf } from "../ceremony/log.ts";
 import { branchNameProblem } from "./name.ts";
 
@@ -21,6 +22,7 @@ function modifiedTracked(root: string): number {
 /**
  * Open or join (work-loop, GitHub mode). On a feature branch: join it and change nothing, never
  * switching. On `main`: fetch, cut the branch from `origin/main`, push `-u`, write BRANCH OPEN.
+ * Refused while another process's ceremony holds the tree (`ceremony/lock.ts`).
  */
 export function openBranch(
   root: string,
@@ -32,6 +34,9 @@ export function openBranch(
   if (problem) throw usage(problem);
   if (!what.trim())
     throw usage('say what the branch is for: vibes-flow branch <type>/<slug> "<what>"');
+  respectLock(root, {
+    fix: "wait for it to end, then rerun: the tree may be on another branch by then",
+  });
   const here = currentBranch(root);
   // A linked worktree finishes a landing on a detached origin/main (finish/to-main.ts): that is
   // the start of the next branch, so long as HEAD holds nothing origin/main lacks.

@@ -105,7 +105,11 @@ starts it. It is a repo job; the steps below are the hand fallback:
 1. **Announce** in today's log: `- RELEASE CEREMONY: <branch>, HH:MM, about N min.` Any agent that
    sees an open ceremony line (no done line) reaches a green commit and **holds**: no new edits on
    the branch until the done line. A quick fix to something the ceremony itself needs goes to the
-   ceremony's agent as a ticket line.
+   ceremony's agent as a ticket line. With `vibes-flow`, the running ceremony also holds the
+   tree's lock (`.git/vibes-flow-lock.json`; `status` shows it): `commit`, `branch` and a second
+   `ceremony` from any other process are refused (`refused (ceremony)`) until it ends, and a
+   commit pass waits with `commit --plan --wait`, so the commits hold themselves. The lock guards
+   commits and branch moves, not edits: the hold on edits is still this line's.
 2. **Board upkeep**, then a **commit pass** (the whole tree, everyone's changes).
 3. **Pin** every cross-repo link: `yarn repo-doctor links`, then `yarn repo-doctor pin <name>` for
    each, commit as `chore(repo): pin <name>`. `main` never holds a link; `vibes-publish release`

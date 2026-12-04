@@ -1,6 +1,7 @@
 import type { Link } from "@heygrady/repo-doctor";
 import { crossRepoLinks } from "./links.ts";
 import { openState } from "./features/ceremony/state.ts";
+import { lockLabel, type LockState, readLock } from "./features/ceremony/lock.ts";
 import { readEvents, type LogEvent } from "./features/ceremony/log.ts";
 import { progressLines } from "./features/ceremony/progress.ts";
 import { readRecord } from "./features/ceremony/resume.ts";
@@ -38,6 +39,8 @@ export interface StatusReport {
   readonly links: { readonly linked: readonly Link[]; readonly pinned: number };
   /** The open ceremony's record: its branch and the steps done (`.git/vibes-flow-ceremony.json`). */
   readonly ceremony: { readonly branch: string; readonly done: readonly string[] } | null;
+  /** The lock a running ceremony or landing holds on this tree (`.git/vibes-flow-lock.json`); `stale` when its process is gone. */
+  readonly lock: LockState | null;
   /** An open landing (`vibes-flow land`, `.git/vibes-flow-land.json`): how far it got. */
   readonly landing: LandRecord | null;
   /** GitHub mode (`vibes.json` `publish.prs`): the ceremony lands with `vibes-flow land`. */
@@ -79,6 +82,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     linked: linked.length,
   };
   const landing = readLandRecord(root) ?? null;
+  const lock = readLock(root) ?? null;
   return {
     branch: branch ?? null,
     upstream: hasUpstream(root),
@@ -94,12 +98,16 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     reusedBranch,
     links: { linked, pinned: all.length - linked.length },
     ceremony: record ? { branch: record.branch, done: record.done } : null,
+    lock,
     landing,
     github: githubMode(root),
     blockers: blockers(facts),
-    next: landing
-      ? `a landing is open for ${landing.branch ?? "the version PR"}${landing.pr ? ` (PR #${landing.pr})` : ""}: \`vibes-flow ${record ? "ceremony" : "land"}\` resumes it`
-      : nextStep(facts),
+    next:
+      lock && !lock.stale
+        ? `${lockLabel(lock)} is running (pid ${lock.pid}): hold; a commit pass waits for it with \`vibes-flow commit --plan --wait\``
+        : landing
+          ? `a landing is open for ${landing.branch ?? "the version PR"}${landing.pr ? ` (PR #${landing.pr})` : ""}: \`vibes-flow ${record ? "ceremony" : "land"}\` resumes it`
+          : nextStep(facts),
   };
 }
 
@@ -138,6 +146,12 @@ export function formatStatus(r: StatusReport): string[] {
   lines.push(
     `links: ${r.links.linked.length} hot${r.links.linked.length ? ` (${[...new Set(r.links.linked.map((l) => l.name))].join(", ")})` : ""}, ${r.links.pinned} pinned`,
   );
+  if (r.lock)
+    lines.push(
+      r.lock.stale
+        ? `lock: stale: ${lockLabel(r.lock)} (pid ${r.lock.pid} is gone); the next commit, branch or ceremony clears it`
+        : `lock: ${lockLabel(r.lock)} (pid ${r.lock.pid}); commit and branch are refused until it ends`,
+    );
   if (r.ceremony)
     lines.push(
       `ceremony: ${r.ceremony.branch}`,

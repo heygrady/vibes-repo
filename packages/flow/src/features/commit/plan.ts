@@ -3,11 +3,13 @@ import { tmpdir } from "node:os";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
-import { git, tryGit } from "../../git.ts";
+import { currentBranch, git, tryGit } from "../../git.ts";
+import { respectLock } from "../ceremony/lock.ts";
 import { realShell, type Shell, tail } from "../ceremony/shell.ts";
 import { changedFiles, refuseMidOperation } from "./changes.ts";
 import { type Group, groupChanges } from "./groups.ts";
 import { messageProblems } from "./messages.ts";
+import { refuseDeadBranch } from "./push-guard.ts";
 import { durationEnv, pytestSlow, slowLines, vitestSlow } from "./slow.ts";
 
 export interface GateResult {
@@ -21,6 +23,8 @@ export interface GateResult {
 export interface CommitPlan {
   readonly version: 1;
   readonly head: string;
+  /** The branch it was planned on; `--apply` on another branch is refused (a plan from before a ceremony). */
+  readonly branch?: string;
   readonly gates: readonly GateResult[];
   /** Fast-tier tests over a second, slowest first: a warning to name, never red (test-doctor). */
   readonly slow?: readonly string[];
@@ -32,16 +36,25 @@ export interface PlanOptions {
   /** Skip fmt, check and the tests (for a quick plan). */
   readonly gates?: boolean;
   readonly env?: NodeJS.ProcessEnv;
+  /** While another process's ceremony holds the tree, wait for it instead of refusing (`--wait`). */
+  readonly wait?: boolean;
+  /** Seconds between looks while waiting (default 5). */
+  readonly pollSeconds?: number;
+  /** Progress on stderr (the wait). */
+  readonly say?: (line: string) => void;
 }
 
 const GATES: readonly (readonly string[])[] = [["fmt"], ["check"], ["test"]];
 
 /**
  * Format (always safe), check and test, then the changed paths grouped for the commit agent.
- * Red is reported in `gates` and does not stop the plan: red work is committed as it is.
+ * Red is reported in `gates` and does not stop the plan: red work is committed as it is. Refused
+ * while another process's ceremony holds the tree; `wait` blocks until it ends, then plans the
+ * tree as it is then, on whatever branch that is.
  */
 export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
   refuseMidOperation(root);
+  respectLock(root, { wait: o.wait, pollSeconds: o.pollSeconds, say: o.say });
   const shell = o.shell ?? realShell(o.env);
   const gates: GateResult[] = [];
   let slow: string[] | undefined;
@@ -58,7 +71,15 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
     }
   const head = tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "";
   const groups = groupChanges(root, changedFiles(root));
-  return { version: 1, head, gates, ...(slow ? { slow } : {}), groups };
+  const branch = currentBranch(root);
+  return {
+    version: 1,
+    head,
+    ...(branch ? { branch } : {}),
+    gates,
+    ...(slow ? { slow } : {}),
+    groups,
+  };
 }
 
 /** `yarn test`, asking pytest and vitest for their durations, and the tests over a second. */
@@ -101,6 +122,8 @@ function commitPaths(root: string, message: string, paths: readonly string[]): v
 export interface ApplyOptions {
   /** Push HEAD with tags after the commits; by default only when the repo opts in (`pushDecision`). */
   readonly push?: boolean;
+  /** The environment gh runs in (the merged-PR backstop); tests put a stub first on PATH. */
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 /**
@@ -139,12 +162,25 @@ export interface ApplyResult {
  * One `git commit -m <message> -- <paths>` per group, then push HEAD `--follow-tags` when the
  * repo opts in. Hook
  * commits that follow are fine. A path that no longer has changes is dropped from its group, and
- * a changed path the plan does not know is left alone.
+ * a changed path the plan does not know is left alone. Before anything is committed: refused
+ * while another process's ceremony holds the tree, when the tree has left the plan's branch, and
+ * when the push would strand the commits (`push-guard.ts`).
  */
 export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}): ApplyResult {
   refuseMidOperation(root);
+  respectLock(root, {
+    fix: "plan again once it ends: vibes-flow commit --plan --wait (the tree may be on another branch then)",
+  });
   const problems = messageProblems(plan);
   if (problems.length > 0) throw new RefusalError(["plan-invalid"], problems.join("; "));
+  const here = currentBranch(root);
+  if (plan.branch && here !== plan.branch)
+    throw new RefusalError(
+      ["plan-invalid"],
+      `planned on ${plan.branch}, the tree is on ${here ?? "a detached HEAD"} now: plan again`,
+    );
+  const decision = pushChoice(root, o.push);
+  if (decision.push) refuseDeadBranch(root, o.env);
   const committed: { group: string; commit: string }[] = [];
   const skipped: string[] = [];
   for (const g of plan.groups) {
@@ -167,7 +203,6 @@ export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}):
   const leftover = changedFiles(root)
     .map((c) => c.path)
     .filter((p) => !known.has(p));
-  const decision = pushChoice(root, o.push);
   let pushed = false;
   if (decision.push) {
     if (tryGit(root, ["remote", "get-url", "origin"]) === undefined)

@@ -33,7 +33,9 @@ export type RefusalId =
   | "plan-invalid"
   | "mid-merge"
   | "worktree"
-  | "tags-taken";
+  | "tags-taken"
+  | "ceremony"
+  | "branch-gone";
 
 export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   "on-main": {
@@ -143,6 +145,17 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     message:
       "a version the ceremony would tag already has its tag (tags are shared by every worktree)",
     fix: "is that version released already? Pull the tags (git fetch --tags), drop the stale changeset, or bump past it; nothing was committed or tagged",
+  },
+  ceremony: {
+    id: "ceremony",
+    message: "a release ceremony is running in this tree (.git/vibes-flow-lock.json)",
+    fix: "wait for it: vibes-flow commit --plan --wait plans again once it ends, on the branch the tree is on then",
+  },
+  "branch-gone": {
+    id: "branch-gone",
+    message:
+      "this branch's PR is merged or its remote branch is gone: a push would strand these commits off main",
+    fix: "nothing was committed; hand it back: the tree needs a live branch (vibes-flow status), then plan again",
   },
   admin: {
     id: "admin",

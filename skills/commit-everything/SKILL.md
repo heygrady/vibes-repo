@@ -58,8 +58,21 @@ steps of the happy path below are one command each, and only the messages are yo
    Every message is checked before anything is committed. Paths that already got committed
    meanwhile are dropped; paths the plan did not know are reported as left for the next pass.
 
-Without the tool, or where it refuses, the happy path below is the same job by hand and stays
-the description of what the tool does.
+**A release ceremony is running** (`refused (ceremony): RELEASE CEREMONY <branch> since HH:MM;
+your changes are safe uncommitted`, from `--plan` or `--apply`): not red, and not a reason to
+commit by hand. Wait for it: `yarn vibes-flow commit --plan --wait > /tmp/plan.json` blocks until
+the ceremony ends, then plans the tree on the branch it is on by then (run it in the background
+if the harness's foreground limit bites); write the messages again from the new plan and apply.
+`--apply` of a plan made before the ceremony is refused (`plan-invalid`, planned on another
+branch): plan again the same way. `refused (branch-gone)` or `refused (on-main)` from `--apply`
+means the push would strand the commits (the branch was merged or deleted, or the tree is on
+`main` in GitHub mode): nothing was committed; stop and hand it back, the driving session moves
+the tree to a live branch.
+
+Without the tool, or where it refuses for any other reason, the happy path below is the same job by
+hand and stays the description of what the tool does. By hand, look first: an open `RELEASE
+CEREMONY` line with no done line in today's log, or a `lock:` line in `yarn vibes-flow status`,
+means wait for it the same way.
 
 ## The happy path
 
