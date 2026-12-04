@@ -18,7 +18,7 @@ On every commit, in a few seconds and a few lines:
   `vibes-hooks.json` says `"block": true`.
 - **post-commit:** commits what pre-commit formatted as `style(<scope>): format`; nothing else
   (versions come from git history, no changeset commits: ADR 0003).
-- **commit-msg:** on by default; blocks a header that is not strict Conventional Commits or whose scope the repo does not
+- **commit-msg:** on by default; blocks a header that is not strict Conventional Commits (subject starts lowercase) or whose scope the repo does not
   have (workspace folders, skills, changesets, `repo`, `devnotes`, ...; `commitMsg.scopes.extra` adds,
   `commitMsg.scopes: false` turns the scope check off).
 

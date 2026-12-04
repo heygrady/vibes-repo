@@ -79,7 +79,9 @@ check is the one strict Conventional Commits 1.0 parser in `@heygrady/publish` (
 `parseCommit`), shared with `vibes-publish` and `vibes-flow commit`: a known lowercase type
 (`feat fix refactor perf test docs style build chore ci revert`), an optional scope with no
 spaces, an optional `!`, a colon and exactly one space, a header of at most 72 characters, and a
-blank line before any body. Comment lines are ignored and messages git writes itself (`Merge `,
+blank line before any body, and a subject that starts lowercase (commitlint's `subject-case`; a first
+word with a capital past its first letter, such as `AGENTS.md`, `CI`, `ADR` or `MarketStore`, is an
+identifier and passes). Comment lines are ignored and messages git writes itself (`Merge `,
 `Revert "`, `fixup!`, `squash!`, `amend!`) pass.
 
 The scope is checked like commitlint's `scope-enum` (`commitScopes` in `@heygrady/publish`,
