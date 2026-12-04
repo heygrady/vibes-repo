@@ -67,7 +67,7 @@ describe("folder claims", () => {
   });
 });
 
-describe("the done line carried on main", () => {
+describe("the done line carried on main (logs from vibes-flow before 2026-12-03)", () => {
   it("is expected, not dirt: status says so and counts nothing dirty", () => {
     const { root } = tempRepo();
     commit(root, ".devnotes/log/2026-11-09.md", "# 2026-11-09\n\n", "docs: log");
@@ -88,6 +88,12 @@ describe("the done line carried on main", () => {
     sh(root, "switch", "-q", "-c", "feat/y");
     sh(root, "clean", "-fdq", "--", "other.txt");
     expect(carriedDoneLine(root)).toBeUndefined();
+  });
+
+  it("in a per-person day file too", () => {
+    const { root } = tempRepo();
+    write(root, ".devnotes/log/2026-11-10-alice.md", `# 2026-11-10 (alice)\n\n${DONE}`);
+    expect(carriedDoneLine(root)).toBe(".devnotes/log/2026-11-10-alice.md");
   });
 
   it("is not carried when the log change is anything more than that one line", () => {

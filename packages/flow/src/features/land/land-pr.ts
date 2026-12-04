@@ -4,6 +4,7 @@ import { crossRepoLinks } from "../../links.ts";
 import { readEvents } from "../ceremony/log.ts";
 import { openState } from "../ceremony/state.ts";
 import { dirtyGroups } from "../finish/dirty.ts";
+import { mergeWithDoneLine } from "../finish/done-commit.ts";
 import { land } from "../finish/land.ts";
 import { toMain } from "../finish/to-main.ts";
 import { blockers } from "../finish/next-step.ts";
@@ -99,7 +100,8 @@ function watched(w: Watched, sha: string): string {
  * Land a PR in GitHub mode (docs/run.md, `land`): wait for its CI, merge it with a merge commit,
  * watch the release workflow's run on the merge commit (it opens the version PR), merge the version
  * PR, watch the release workflow on that merge (it tags and publishes), then finish: `main` pulled, the
- * branch deleted locally and on origin, pruned, the done line. Each step is recorded in
+ * branch deleted locally and on origin, pruned. The done line is committed into the PR right
+ * before its merge (`finish/done-commit.ts`, reverted if the merge fails); nothing is written on `main`. Each step is recorded in
  * `.git/vibes-flow-land.json` as it succeeds; a refusal (red CI, a conflict, a failed workflow, a
  * timeout) stops with the record in place, and a rerun, from the branch or from `main`, resumes.
  * A step already done on GitHub (the PR merged meanwhile) is read, not done again.
@@ -143,13 +145,31 @@ export function landPr(root: string, o: LandOptions = {}): LandResult {
   }
 
   if (todo("merge")) {
-    gate(root, record.branch!, prByNumber(root, record.pr!, env));
-    mergePr(root, record.pr!, env);
-    const merged = prByNumber(root, record.pr!, env);
-    if (merged.state !== "merged")
-      throw new Error(`gh merged PR #${record.pr}, but GitHub shows it ${merged.state}`);
-    const at = merged.mergeCommit?.slice(0, 7) ?? "?";
-    save({ mergeCommit: merged.mergeCommit }, "merge", `PR #${record.pr} merged at ${at}`);
+    const branch = record.branch!;
+    const n = record.pr!;
+    gate(root, branch, prByNumber(root, n, env));
+    // The done line goes into the PR, so it is committed on the branch: never switched to here.
+    if (currentBranch(root) !== branch)
+      throw new RefusalError(
+        ["ceremony-state"],
+        `the merge commits the done line on ${branch}, but the tree is on ${currentBranch(root) ?? "a detached HEAD"}: switch to ${branch} and rerun`,
+      );
+    const got: { facts?: PrFacts } = {};
+    const read = (): PrFacts => (got.facts = prByNumber(root, n, env));
+    mergeWithDoneLine(
+      root,
+      branch,
+      n,
+      () => {
+        mergePr(root, n, env);
+        const facts = read();
+        if (facts.state !== "merged")
+          throw new Error(`gh merged PR #${n}, but GitHub shows it ${facts.state}`);
+      },
+      { now: o.now, say, merged: () => read().state === "merged" },
+    );
+    const mergeCommit = got.facts?.mergeCommit;
+    save({ mergeCommit }, "merge", `PR #${n} merged at ${mergeCommit?.slice(0, 7) ?? "?"}`);
   }
 
   if (todo("release")) {
@@ -201,7 +221,7 @@ export function landPr(root: string, o: LandOptions = {}): LandResult {
         root,
         record.branch,
         { number: record.pr, mergeCommit: record.mergeCommit },
-        { env, now: o.now, detail, say: (l) => say(`finish: ${l}`) },
+        { env, detail, say: (l) => say(`finish: ${l}`) },
       );
     else toMain(root);
     save({}, "finish", "on an up-to-date main");

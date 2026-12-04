@@ -45,7 +45,7 @@ export function nextStep(f: FlowFacts): string {
   if (state === "merged")
     return f.reusedBranch
       ? `PR #${f.pr.number} on this branch name already merged and the branch has new commits: recycle the branch, then open a new one`
-      : `PR #${f.pr.number} is merged${f.pr.mergeCommit ? ` at ${f.pr.mergeCommit.slice(0, 7)}` : ""}: run \`vibes-flow finish\` (pull main, delete the branch, done line)`;
+      : `PR #${f.pr.number} is merged${f.pr.mergeCommit ? ` at ${f.pr.mergeCommit.slice(0, 7)}` : ""}: run \`vibes-flow finish\` (pull main, delete the branch)`;
   if (state === "closed")
     return `PR #${f.pr.number} was closed without merging: reopen it or open a new one`;
   if (state === "none")

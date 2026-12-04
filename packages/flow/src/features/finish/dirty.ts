@@ -16,8 +16,9 @@ export interface DirtyGroup {
 const TICKETS = ".devnotes/tickets/open";
 
 /**
- * The day file holding only the `RELEASE CEREMONY done` line, on main: `finish` leaves it
- * uncommitted there (main takes PRs only) and the next `vibes-flow branch` carries it. Expected,
+ * The day file holding only the `RELEASE CEREMONY done` line, on main: vibes-flow before
+ * 2026-12-03 left it uncommitted there after a merge, for the next `vibes-flow branch` to carry.
+ * The done line now lands with its PR (`done-commit.ts`); this reads the older logs. Expected,
  * not dirt. Undefined when anything else is changed, or off main.
  */
 export function carriedDoneLine(root: string): string | undefined {
@@ -25,7 +26,9 @@ export function carriedDoneLine(root: string): string | undefined {
   const changes = changedFiles(root);
   if (changes.length !== 1) return undefined;
   const { path, status } = changes[0]!;
-  const day = new RegExp(`^${LOG_DIR}/(\\d{4}-\\d\\d-\\d\\d)\\.md$`).exec(path)?.[1];
+  const day = new RegExp(
+    `^${LOG_DIR}/(\\d{4}-\\d\\d-\\d\\d)(?:-[A-Za-z0-9][A-Za-z0-9-]*)?\\.md$`,
+  ).exec(path)?.[1];
   if (!day) return undefined;
   let added: string[];
   if (status === "??") {

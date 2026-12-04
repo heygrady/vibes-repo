@@ -8,6 +8,8 @@ export interface BranchResult {
   readonly branch: string;
   /** Modified tracked files that came along from main (opened only). */
   readonly carried: number;
+  /** The day log the BRANCH OPEN line went into (opened only). */
+  readonly logFile?: string;
 }
 
 /** Tracked files with changes; untracked files are not counted (they never block a switch). */
@@ -42,6 +44,6 @@ export function openBranch(
   const carried = modifiedTracked(root);
   git(root, ["switch", "-q", "-c", name, "--no-track", "origin/main"]);
   git(root, ["push", "-q", "-u", "origin", name]);
-  appendLine(root, branchOpenLine(name, what.trim(), clockOf(now)), now);
-  return { action: "opened", branch: name, carried };
+  const logFile = appendLine(root, branchOpenLine(name, what.trim(), clockOf(now)), now);
+  return { action: "opened", branch: name, carried, logFile };
 }

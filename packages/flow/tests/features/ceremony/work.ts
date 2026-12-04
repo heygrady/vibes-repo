@@ -77,7 +77,7 @@ export const checkpointed = templated(buildCheckpointed);
 export const merging = (bare: string) => stubGh(green, { merge: { branch: "feat/x", bare } });
 
 /**
- * feat/x merged and released, on main with the done line uncommitted and the record open at the
+ * feat/x merged and released, on a clean main (the done line came in with the PR), the record open at the
  * `next` step: what `ceremony --merge` leaves just before it cuts the `--next` branch.
  */
 function buildReleased() {

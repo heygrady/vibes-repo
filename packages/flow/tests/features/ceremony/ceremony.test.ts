@@ -56,7 +56,7 @@ describe("the version step", () => {
 });
 
 describe("ceremony", () => {
-  it("runs every step to a merged PR, a clean-up everywhere and an uncommitted done line", () => {
+  it("runs every step to a merged PR, a clean-up everywhere and a clean main holding the done line", () => {
     const { root, bare } = branchWork();
     const gh = stub(bare);
     const said: string[] = [];
@@ -85,12 +85,20 @@ describe("ceremony", () => {
     expect(sh(root, "ls-remote", "--heads", "origin", "feat/x")).toBe("");
     expect(readRecord(root)).toBeUndefined();
     expect(readFileSync(logFile(root), "utf8")).toContain("RELEASE CEREMONY: feat/x, 16:00");
-    expect(sh(root, "status", "--porcelain")).toContain(".devnotes/log/2026-11-08.md");
-    expect(said.join("\n")).toContain("the done line is uncommitted on main");
+    // The done line came in with the PR: main is clean and its committed log has the line.
+    expect(sh(root, "status", "--porcelain")).toBe("");
+    expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "main"));
+    expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md")).toContain(
+      "- RELEASE CEREMONY done: feat/x -> main (PR #21). No feature branch open.",
+    );
+    expect(sh(root, "log", "--format=%s", "main")).toContain(
+      "docs(devnotes): RELEASE CEREMONY done feat/x",
+    );
+    expect(said.join("\n")).toContain("main is clean");
     expect(gh.calls().join("\n")).not.toContain("--admin");
   });
 
-  it("with --next: cuts the next branch, makes the done line its first commit and pushes", () => {
+  it("with --next: cuts the next branch, makes its BRANCH OPEN the first commit and pushes", () => {
     // Merged and released, with --next given to the first run (kept in the record, not passed here).
     const { root, bare } = released();
     const r = ceremony(root, {
@@ -103,7 +111,7 @@ describe("ceremony", () => {
     expect(r).toMatchObject({ steps: ["next"], next: "feat/y" });
     expect(sh(root, "branch", "--show-current")).toBe("feat/y");
     expect(sh(root, "status", "--porcelain")).toBe("");
-    expect(sh(root, "log", "-1", "--format=%s")).toBe("docs(devnotes): close feat/x, open feat/y");
+    expect(sh(root, "log", "-1", "--format=%s")).toBe("docs(devnotes): open feat/y");
     expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "feat/y"));
     const log = readFileSync(logFile(root), "utf8");
     expect(log).toContain("RELEASE CEREMONY done: feat/x -> main");
