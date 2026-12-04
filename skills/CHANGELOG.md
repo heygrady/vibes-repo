@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.6 (2026-12-04)
+
+### Docs
+
+- docs(repo-create): say how to put a new repo on GitHub and push it (e0ed524)
+
 ## 0.11.5 (2026-12-04)
 
 ### Docs
