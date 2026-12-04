@@ -93,7 +93,7 @@ along; the owner can accept it in one line.
 
 Clean these as you finish, and when a warning names them:
 
-- **Your scratchpad** (`/private/tmp/claude-<uid>/<project>/<session>/scratchpad` in Claude Code):
+- **Your scratchpad** (`/private/tmp/claude-<uid>/<project>/<session>/scratchpad` in Claude Code; the rig-neutral idea is the session's own scratch folder, see [adapters](../delegate/references/adapters.md)):
   delete large files you made when the job ends. Other sessions' scratchpads are theirs: a row.
 - **`/private/tmp/claude-<uid>/<project>/`**: session folders pile up; the owner clears old ones.
 - **`$TMPDIR`** (`/var/folders/.../T/`): folders a finished tool left behind are scratch. Tests
