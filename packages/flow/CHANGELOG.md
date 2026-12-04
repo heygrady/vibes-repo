@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.17.0 (2026-12-04)
+
+### Features
+
+- feat(flow): commit flow's own log lines alone, marked by a Vibes-Flow trailer (14840fd)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.10.0, publish 0.13.0
+
 ## 0.16.1 (2026-12-04)
 
 ### Notes
