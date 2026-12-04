@@ -63,16 +63,37 @@ ids are pinned by hand, so they drift (terra on `gpt-6.1-terra` while sol moved 
    tier aliases per provider (`codex:low` and so on) that resolve to the newest family release;
    terra moves to 6.2 when `codex debug models` lists it; gemini 3.8 and argon entries go (or alias
    to hydrogen and neon); neon added; a pin carries its reason. A check that the table matches the
-   vendors' lists, so drift shows up as a warning rather than a surprise. Also doc-rework's
-   `rig.py`, which launches workers by hard-coded name.
+   vendors' lists, so drift shows up as a warning rather than a surprise. Code names its adapter
+   per rig (rig-core's `providers/` already splits by vendor). Also doc-rework's `rig.py`, which
+   launches workers by hard-coded name.
 4. **Integration example: stock-vibes** after the release: pin the skills, then an
    agents-doctor pass so its AGENTS.md says "commits to a low-tier agent" instead of Haiku and
    Sonnet. Then the other customers at their next pin (the log notes the behavior change).
 
-## Open questions for the owner
+## Adapters
 
-- A non-Claude driver has no relay folder: does a Codex- or agy-driven session start the other
-  vendors' workers through their CLIs directly (the launcher), or do we not support cross-vendor
-  workers outside Claude Code yet?
+Owner, 2026-12-03: "Code should be clear about the adapter in use and we can bias towards how
+claude does it for describing the generic feature ... If relay is just what claude calls it, be
+clear what you mean by it and the harness performing the skill can decide for itself what it is
+capable of." Also: "agy calls it 'swarms' which is just how claude does sub agents", and "codex
+also can do sub agents ... We can presume that capability."
+
+- Skills describe a feature once in Claude's words; a forked concept links one map,
+  [skills/delegate/references/adapters.md](../../../skills/delegate/references/adapters.md)
+  (subagent, agent definition, worker, relay; folders, formats, effort, continuing, headless
+  calls), each row marked used, local or docs.
+- Code names its adapter: a module, function or config per rig, never a Claude path presented as
+  the only way. The relay template is now `relay-agent.claude.md`.
+- Relays exist only for Claude Code so far. Codex and agy have agent definitions
+  (`.codex/agents/*.toml`, `.agents/agents/*.md`), so a relay there is the same instructions in
+  their format; build it when a session is first driven from one (phase 5).
+
+## Phase 5: relays for Codex and agy
+
+Write the relay as a Codex and an agy agent definition, probe each once (a turn, a continue), and
+mark the adapters rows used. Open: continuing a finished subagent is not documented for either.
+
+## Open question for the owner
+
 - Where does an unlisted rig's tier line live: the repo's `AGENTS.md` (proposed), or `vibes.json`
   so tools can read it?

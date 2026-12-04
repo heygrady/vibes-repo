@@ -20,7 +20,7 @@ universal, **C** legitimately vendor-specific or historical (leave).
 | cross-repo/SKILL.md:110 | "the usual Haiku brief" | low-tier brief |
 | agents-doctor/SKILL.md:30-31, 54, 126 | "Haiku commits, Sonnet board upkeep" | tiers |
 | agents-doctor/references/template.md:27-30, 51-52 | Haiku, Sonnet, "Sonnet or Explore" | tiers; Explore is B |
-| agent-workers/SKILL.md:9, 12, 35, 63; templates/relay-agent.md:3 | Haiku relay, "like a Sonnet agent" | low-tier relay, mid-tier agent |
+| agent-workers/SKILL.md:9, 12, 35, 63; templates/relay-agent.claude.md:3 | Haiku relay, "like a Sonnet agent" | low-tier relay, mid-tier agent |
 | doc-rework/SKILL.md:25-27, 189 | Manager "Claude (Sonnet)", "Claude share" | mid tier, the driver's share |
 | delegate/templates/trust.md:14-15 | rows keyed haiku, sonnet | tier and family |
 | docs/principles.md:50, 54-55 | "a light agent (Haiku)", Haiku/Sonnet | tiers (quotes keep words) |
@@ -34,7 +34,7 @@ universal, **C** legitimately vendor-specific or historical (leave).
 ## B: Claude-only mechanics stated as universal
 
 - agent-workers: `Agent(subagent_type: ...)` (:31), relay in `.claude/agents/` with `model: haiku`
-  (:35, templates/relay-agent.md:4-5), nested subagents spawning relays (:39); AGENTS.md:33.
+  (:35, templates/relay-agent.claude.md:4-5), nested subagents spawning relays (:39); AGENTS.md:33.
 - agent-workers/references/launcher.md:33: the 3-minute shell backgrounding.
 - agent-workers/references/sandbox.md:61, 97-98: "falls back to a Claude agent".
 - agents-doctor/references/template.md: the Explore agent type.

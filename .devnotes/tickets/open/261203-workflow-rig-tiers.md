@@ -19,10 +19,16 @@ phases: [projects/06-rig-tiers](../../projects/06-rig-tiers/README.md).
 - [ ] vibes-model's `REVIEWERS` floats to the newest release by tier, with a drift check (phase 3,
       its own ticket there).
 - [ ] stock-vibes pinned and its AGENTS.md in tiers, as the integration example (phase 4).
-- [ ] The owner's two open questions answered (project README).
+- [x] The adapters map (`skills/delegate/references/adapters.md`); relays labelled as the Claude
+      adapter; the owner answered the workers question (relay is Claude's word; the rig decides).
+- [ ] Relays for Codex and agy (phase 5).
+- [ ] Where an unlisted rig names its tiers (project README).
 
 ## Log
 
 - 2026-12-03: filed. Phase 1 on `docs/rig-tiers` (3c302fd, f55743e); the always-latest rule added
   to rigs.md after the owner's note on upgrades. Survey by a haiku (low) agent in the project's
   reports.
+- 2026-12-03: adapters map added (subagent, agent definition, worker, relay per rig; agy calls
+  subagents swarms, Codex subagents presumed). agent-workers speaks in tiers and a generic relay;
+  the template renamed `relay-agent.claude.md`.
