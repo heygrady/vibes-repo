@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.4, kept by vibes-publish:
 
+- docs(toolchain): update sharing reference for the template rename (78107eb)
 - docs(test-doctor): update tiers reference for the template rename (8ce14b0)
 - docs(repo-create): start new repos from heygrady/vibes-repo-example (fd4fc48)
 - docs(cli-feature): update CLI references for the renamed template (647d78e)
