@@ -1,6 +1,6 @@
 ---
 name: hydrogen
-description: A Gemini 4 Hydrogen (low) agent, run through agy. Use like a Sonnet agent for tasks that suit it (rewriting organically grown documents, condensing, consistency passes). Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.
+description: A Gemini 4 Hydrogen (low) agent, run through agy. Use like a mid-tier agent for tasks that suit it (rewriting organically grown documents, condensing, consistency passes). Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.
 model: haiku
 effort: low
 tools: Bash, Write, Read, Skill
