@@ -19,15 +19,18 @@ sandbox stays on; `--dangerously-skip-permissions` and its Codex twin are never 
 | ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- |
 | `.agents/agy-worker.settings.json` | agy    | Sandbox on, `proceed-in-sandbox`, and the mounts: `read_file(path)` read-only, `write_file(path)` read-write |
 | `.agents/codex-worker.config.toml` | Codex  | `sandbox_mode = "workspace-write"`, the writable folders outside the workspace, network                    |
+| `.agents/claude-worker.settings.json` | Claude | Claude Code settings passed as `--settings`: `.git`, `.env` and git commit or push denied, the sandbox on, the caches writable |
 
 - `~/` in either file is the home folder (the launcher expands it), so the files are portable.
 - agy's sandbox hides everything not mounted, so its file lists the toolchain (the Vite+ install,
   `~/.local/bin`, uv's Pythons and cache, yarn's folder and `~/.yarnrc.yml`, git config), the
   linked repos, the repos this one bridges to (their worktrees too: a worktree is its own path),
   and the archive. Codex can read everywhere and needs only the caches writable.
-- Closed under the files as shipped: writes to `.git` (no staging, no commits) and the network.
-  That is the declared files' doing, not the launcher's: a repo that opens either writes the
-  reason beside it.
+- Closed under the files as shipped: writes to `.git` (no staging, no commits). That is the
+  declared files' doing, not the launcher's: a repo that opens it writes the reason beside it.
+- Open: the network, as for any subagent (owner, 2026-12-03: "The network access is not such a
+  much deal for a sub agent to have. That's normal.").
+- Never open by default: another tool's own state. The one known case is below.
 - Enforced by the launcher, whatever the file says: API keys stripped, agy's paid credits off,
   Codex approvals never asked, and no start under the quota floor (`rig_core.quota`).
 
@@ -40,7 +43,7 @@ looks the same); when it is a missing mount, fix it in the repo's file, never wo
 brief.
 
 **A test that fails only inside the sandbox is a finding about the test, not a snag to get past.**
-The sandbox hides what a portable test never needs: the network, other processes, the archive,
+The sandbox hides much of what a portable test never needs: other processes, the archive,
 sibling repos, real models. A test that binds localhost (`listen EACCES`), lists real processes
 (`psutil` or `sysctl`: `operation not permitted`), reads live data, or loads a model is very
 likely off policy (`test-doctor`: tests mock externals and use tiny fixtures; live data or models
@@ -101,3 +104,18 @@ refuses it (Claude Code's auto mode denies the edit as self-modification).
 **The probe**, after any change to a declared file: run one worker turn that lists the new path,
 reads one file in it, and tries to create a file there (which must fail for a read mount and
 succeed for a write mount), reporting each exit code.
+
+## Codex driving agy workers
+
+A terra or sol worker that starts a hydrogen worker through a relay (cross-rig, Codex driving)
+fails inside the Codex sandbox: the launcher reports `worker failed: JSONDecodeError`, and agy
+itself says `open ~/.gemini/antigravity-cli/log/...: operation not permitted`. agy writes its logs
+and crash files under its own state folder, which the Codex sandbox keeps closed.
+
+The recovery, offered and not the default: add `"~/.gemini/antigravity-cli"` to `writable_roots`
+in `.agents/codex-worker.config.toml` (the commented line in the template), with the reason and the
+date beside it. It lets every Codex worker in the repo write agy's state, so open it only in a repo
+that runs this pairing (owner, 2026-12-03: "The ability to edit a different tools is not the
+default you want unless you are trying to unblock cross tool sub agents with codex driving.").
+Checked with `codex sandbox -c ... -- agy models`: with the folder writable and the network open,
+agy lists its models; without either, it fails.

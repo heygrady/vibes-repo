@@ -35,7 +35,7 @@ skills package is not published yet stay absolute, and a worker reaches them by 
 
 ## 2. Declare the sandboxes
 
-Copy both templates to `.agents/` and edit the paths.
+Copy the worker templates to `.agents/` and edit the paths.
 
 - `agy-worker.settings.json`: agy's sandbox hides everything that is not mounted. Keep the
   toolchain rules (`~/.local/share/vite-plus`, `~/.local/bin`, `~/.local/share/uv`,
@@ -43,19 +43,26 @@ Copy both templates to `.agents/` and edit the paths.
   each repo this one links to and for the real path behind `.archive` if it has one.
 - `codex-worker.config.toml`: reads are open, so it lists only the folders a command writes
   outside the repo (uv's and yarn's caches).
+- `claude-worker.settings.json` (only if Codex or agy sessions drive here): Claude Code settings;
+  reads are open, `.git` and `.env` closed, and `sandbox.filesystem.allowWrite` lists the caches.
 
-Leave `.git` writes and the network closed. A repo that opens either writes the reason in a
-comment beside the setting (JSON has no comments: put it in the repo's AGENTS.md line).
+Leave `.git` writes closed and the network open (as the templates ship). A repo that changes
+either writes the reason in a comment beside the setting (JSON has no comments: put it in the
+repo's AGENTS.md line). Another tool's state folder (agy's, for Codex driving agy workers) is an
+opt-in: [sandbox.md](sandbox.md#codex-driving-agy-workers).
 
 ## 3. The relays
 
-The relays are Claude Code agent definitions, the only adapter built so far (other rigs:
-[delegate/references/adapters.md](../../delegate/references/adapters.md)). Copy
+The relay steps live in Claude Code agent definitions; Codex points an agent definition at them
+and agy carries them in a swarm brief ([other-drivers.md](other-drivers.md)). Copy the Codex
+template too if Codex sessions drive here. Copy
 `templates/relay-agent.claude.md` to `.claude/agents/hydrogen.md`, `terra.md` and `sol.md`. In each,
 change every `hydrogen` (frontmatter name, the launcher command, the status line), the
 description (the rows in SKILL.md say what each is for), and the settings file it mentions
 (`codex-worker.config.toml` for terra and sol). A session started after the files exist has the
-agent types.
+agent types. For Codex drivers, copy `templates/relay-agent.codex.toml` to
+`.codex/agents/hydrogen.toml` (and a Claude worker's name if wanted); for Claude workers, copy
+`templates/claude-worker.settings.json` to `.agents/claude-worker.settings.json`.
 
 ## 4. Probe, once per vendor
 

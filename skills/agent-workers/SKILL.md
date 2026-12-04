@@ -42,11 +42,10 @@ and notifies you when done. A message to a finished relay resumes it and continu
 conversation; a manager that is itself a subagent spawns and continues relays the same way. It
 holds one background stream while running, on the worker vendor's quota rather than the driver's.
 
-Under Codex or agy, a relay is the same instructions as an agent definition in that rig's folder
-(`.codex/agents/`, `.agents/agents/`; [adapters](../delegate/references/adapters.md)), on its low
-tier. None is built yet: a session driven there either writes one from
-[templates/relay-agent.claude.md](templates/relay-agent.claude.md) or calls the launcher itself,
-and says which in its report. A worker of the driver's own vendor is just its own subagent: no relay needed.
+Under Codex the relay is an agent definition (`.codex/agents/<worker>.toml`); under agy it is a
+swarm agent carrying the relay steps in its brief (agy calls subagents swarms). Both, and Claude
+workers for those drivers: [references/other-drivers.md](references/other-drivers.md). A worker of
+the driver's own vendor is just its own subagent: no relay needed.
 
 One turn may run up to 8 hours (the default and ceiling). Never set a short `--minutes` and never
 tell a worker to stop by a minute mark. A turn that reaches its limit fails with its thread id, and
@@ -57,6 +56,7 @@ tell a worker to stop by a minute mark. A turn that reaches its limit fails with
 | `hydrogen` | agy low/mid, low             | Rewriting or condensing documents, consistency passes, an audit of one text against another          |
 | `terra`    | Codex mid, low               | Well-specified work: checks against the code, mechanical edits, a second read                        |
 | `sol`      | Codex high, low              | Detailed work with many decisions; `effort: medium` as a brief's first line is the rare exception (it spends the quota fast); never bulk |
+| `haiku`, `sonnet`, `opus` | Claude low, mid, high; low | For a Codex or agy driver: Claude as the other vendor ([other-drivers](references/other-drivers.md)) |
 
 Names and models come from one table (`rig_core.reviewers`), always the family's newest release
 ([rigs](../delegate/references/rigs.md)); a model moves there only.
@@ -90,8 +90,8 @@ result matters.
 
 ## Sandbox and snags
 
-The repo declares what a worker may do in `.agents/agy-worker.settings.json` (agy) and
-`.agents/codex-worker.config.toml` (Codex). The vendor's sandbox stays on;
+The repo declares what a worker may do in `.agents/agy-worker.settings.json` (agy),
+`.agents/codex-worker.config.toml` (Codex) and `.agents/claude-worker.settings.json` (Claude). The vendor's sandbox stays on;
 `--dangerously-skip-permissions` and its Codex twin are never used.
 
 Read [references/sandbox.md](references/sandbox.md) when a worker hits a permission error, a test
@@ -108,9 +108,9 @@ session's leftovers step, or measuring memory inside the sandbox.
 ## Setting a repo up
 
 Read [references/onboarding.md](references/onboarding.md) for the full procedure: prerequisites,
-skills that agy can load, the two declared files, the relays, the probe, and the `AGENTS.md` line.
+skills that agy can load, the declared files, the relays, the probe, and the `AGENTS.md` line.
 
-A worker cannot write the two declared files (Codex's sandbox keeps `.agents/` read-only), so the
+A worker cannot write the declared files (Codex's sandbox keeps `.agents/` read-only), so the
 lead writes them on the owner's yes. A worker can do the rest (relays, the `AGENTS.md` line, the
 checks). A repo with other toolchains mounts them too (Deno: `read_file(~/.deno)` and its cache
 writable).
