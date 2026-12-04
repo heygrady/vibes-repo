@@ -15,6 +15,7 @@ import { fixYarnrc } from "./links/yarnrc.ts";
 import { dropMembers, registerPython } from "./register.ts";
 import {
   checkAgeGate,
+  checkChangesets,
   checkCommitted,
   checkFolderNames,
   checkHooks,
@@ -41,7 +42,7 @@ export interface RepoCheckOptions {
 
 /**
  * The repo layer's findings for the repo at `root`: manifests and folder names, registration,
- * membership, links, skill links, repo-doctor as a root dependency, `vibes.json` and its declared brands, hooks, `.yarnrc.yml` (its scope
+ * membership, links, skill links, repo-doctor as a root dependency, `vibes.json` and its declared brands, hooks, the old changesets layout, `.yarnrc.yml` (its scope
  * and the age gate), what may be committed, the
  * dependency exceptions' shape, root dependency level and stale locks. pkg-doctor's check adds the package layer's.
  */
@@ -59,6 +60,7 @@ export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding
     ...checkVibesConfig(root),
     ...checkBrands(root),
     ...checkHooks(root),
+    ...checkChangesets(root),
     ...checkYarnrc(root),
     ...checkAgeGate(root),
     ...checkCommitted(root),

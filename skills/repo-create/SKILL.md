@@ -1,13 +1,13 @@
 ---
 name: repo-create
-description: Start a brand-new vibes-style repo from the vibes-repo-example template (heygrady/vibes-repo-example on GitHub) - one command (repo-doctor new-repo) clones it and copies it with git archive, renames the root and the @scope, keeps the example workspaces you choose, resets the devnotes, changesets and versions and runs git init; then the judgment steps - make the kept examples real, fill AGENTS.md, install, hooks, check, the first commit, the Customers row. Use when the owner wants a new repo, "bootstrap a fresh vibes-repo based repo", "start a repo from the template". An existing repo adopts the standard instead ([references/adopting.md](references/adopting.md), steps 1-4).
+description: Start a brand-new vibes-style repo from the vibes-repo-example template (heygrady/vibes-repo-example on GitHub) - one command (repo-doctor new-repo) clones it and copies it with git archive, renames the root and the @scope, keeps the example workspaces you choose, resets the devnotes, overrides and versions and runs git init; then the judgment steps - make the kept examples real, fill AGENTS.md, install, hooks, check, the first commit, the Customers row. Use when the owner wants a new repo, "bootstrap a fresh vibes-repo based repo", "start a repo from the template". An existing repo adopts the standard instead ([references/adopting.md](references/adopting.md), steps 1-4).
 ---
 
 # Create a repo
 
 New repos start from **vibes-repo-example** ([heygrady/vibes-repo-example](https://github.com/heygrady/vibes-repo-example),
 private), the template vibes-repo owns: skill links, `AGENTS.md`/`CLAUDE.md`, the shared packages linked, hooks,
-changesets, test tiers, devnotes, and six example workspaces, one of each kind. A repo that
+versioning from git history, test tiers, devnotes, and six example workspaces, one of each kind. A repo that
 already exists does not start over: it adopts the standard
 ([references/adopting.md](references/adopting.md), steps 1-4).
 
@@ -65,7 +65,7 @@ It copies the template's tracked files at HEAD (`git archive`, so links stay lin
 `vibes-repo-example` and the `@vibes-repo-example/` scope. It deletes the dropped examples along with their
 root registrations (uv members, dependencies and sources, root devDependencies, the scripts that
 ran them, their ownership-map and commands rows). It empties the devnotes history, resets the
-board and the repo track's Now, deletes changesets and CHANGELOGs, sets versions to `0.0.0`, and
+board and the repo track's Now, deletes pending overrides and CHANGELOGs, sets versions to `0.0.0`, and
 runs `git init`. It refuses a folder that is not empty and never writes to the template. It
 installs nothing.
 

@@ -1,13 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  applyVersions,
-  describePlan,
-  findPackages,
-  planVersions,
-  syncChangesets,
-} from "../src/index.ts";
+import { applyVersions, describePlan, planVersions } from "../src/index.ts";
 import { commit, read, sh, tempRepo, write } from "./fixtures.ts";
 
 const DATE = { date: "2026-11-06" };
@@ -28,6 +22,18 @@ describe("the version step", () => {
     ]);
   });
 
+  it("applies a hand-written override in the flat folder, whatever the language or its name", () => {
+    const root = tempRepo();
+    commit(root, "packages/web/a.ts", "a", "fix(web): a");
+    // Named as an old kept file would be, but hand-written: it is read (ADR 0003).
+    write(root, ".changeset/web.md", '---\n"@demo/web": major\n---\n\nWeb goes to 1.0.0.\n');
+    write(root, ".changeset/store-one.md", "---\nstore: minor\n---\n\nStore note.\n");
+    expect(planVersions(root).map(describePlan)).toEqual([
+      "store 0.0.0 -> 0.1.0 (minor) from 1 changeset file(s)",
+      "web 0.0.0 -> 1.0.0 (major) from 1 commit(s) since the start, 1 changeset file(s)",
+    ]);
+  });
+
   it("refuses a changeset for a package that does not exist", () => {
     const root = tempRepo();
     write(root, ".changeset/odd.md", '---\n"@demo/nope": patch\n---\n\nx\n');
@@ -37,9 +43,13 @@ describe("the version step", () => {
   it("bumps, writes the CHANGELOG, uses up the changesets, commits and tags each package", () => {
     const root = tempRepo();
     const a = commit(root, "packages/web/a.ts", "a", "feat(web): add a");
-    syncChangesets(root, findPackages(root));
-    sh(root, "add", "-A");
-    sh(root, "commit", "-q", "-m", "chore(web): update changeset");
+    // A kept changeset the old post-commit hook committed (a branch from before ADR 0003).
+    commit(
+      root,
+      ".changeset/web.md",
+      `---\n"@demo/web": minor\n---\n\nCommits to packages/web since the start, kept by vibes-publish:\n\n- feat(web): add a (${a.slice(0, 7)})\n`,
+      "chore(web): update changeset",
+    );
     commit(root, "packages/store/s.py", "s", "fix(store): s");
     const lines = applyVersions(root, planVersions(root), DATE);
     expect(lines.map((l) => l.replace(/^\w+ /, ""))).toEqual([

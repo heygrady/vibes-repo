@@ -9,7 +9,7 @@ making that optimal, full featured capabilities path the default and the glide p
 
 | Domain | The question | Where it lives |
 | --- | --- | --- |
-| **Versioning** | which version each workspace is at | conventional commits, the kept changesets, `vibes-publish version`; a `<folder>@<version>` tag for every workspace, apps included (bump policy: `packages/publish/docs/policy.md`) |
+| **Versioning** | which version each workspace is at | conventional commits since each tag (no kept files; [ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)), `vibes-publish version`; a `<folder>@<version>` tag for every workspace, apps included (bump policy: `packages/publish/docs/policy.md`) |
 | **Library distribution** | how another repo or machine gets a package without checking this repo out | TS: GitHub Packages, `release:destinations` (destination `github-packages`). Python: the pushed tag, pinned as a uv git source (destination `git-tag`); a package index later (`py-index`) |
 | **App deployment** | where a runnable app runs | `vibes.json` `apps`: `host` per `apps/<name>`; CI deploys (the web host stage). `host: "none"` is local only |
 | **Integration** | how a change reaches `main` | work-loop: the hot branch, or GitHub mode (PR, CI gate) |
@@ -88,8 +88,7 @@ upload). In GitHub mode `vibes-flow land` merges the version PR and watches the 
 red run hands back with its URL (step 1 above).
 
 **The version PR's own CI.** GitHub does not start workflows for a PR opened with the
-workflow's `GITHUB_TOKEN`, so the version PR (`vibes-publish ci`'s, or the changesets action's
-"version packages") shows no checks. That is fine: it only changes versions and changelogs, and
+workflow's `GITHUB_TOKEN`, so the version PR (`vibes-publish ci`'s "version packages") shows no checks. That is fine: it only changes versions and changelogs, and
 `main` already passed CI. The owner's `gh` merges it (`vibes-flow land`), which is why a repo
 with a version PR has **no required status checks** on `main` (gh-repo skill, Settings by
 mode). Never add a token or a bypass step to work around a required check: drop the check.

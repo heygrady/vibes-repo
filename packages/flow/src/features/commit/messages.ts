@@ -1,26 +1,24 @@
+import { messageProblems as conventionalProblems } from "@heygrady/publish";
 import { usage } from "../../errors.ts";
 import type { CommitPlan } from "./plan.ts";
 
-const TYPES = "feat|fix|refactor|perf|test|docs|style|build|chore|ci|revert";
-const SHAPE = new RegExp(String.raw`^(${TYPES})(\([^)\s]+\))?!?: \S`);
-const MAX = 72;
-
-/** What is wrong with the plan's messages, one line each; empty means it can be applied. */
+/**
+ * What is wrong with the plan's messages, one line each; empty means it can be applied. The
+ * Conventional Commits check is the one `vibes-publish` versions with and the commit-msg hook
+ * runs (ADR 0003); a commit pass writes its own headers, so git's `Merge`/`Revert` forms do not
+ * pass here.
+ */
 export function messageProblems(plan: CommitPlan): string[] {
   return plan.groups.flatMap((g) => {
     if (!g.message?.trim()) return [`${g.id}: no message`];
     const header = g.message.split("\n")[0]!;
-    if (!SHAPE.test(header))
-      return [`${g.id}: "${header}" is not a conventional header (<type>(<scope>): <what>)`];
+    const problems = conventionalProblems(g.message, { gitMade: false });
+    if (problems.length > 0) return problems.map((p) => `${g.id}: ${p}`);
     if (g.deletesOnly && /^feat\b|:\s*add\b/i.test(header))
       return [
         `${g.id}: "${header}" says add, but the group only deletes files; say what was removed (refactor or chore: remove ...)`,
       ];
-    return header.length > MAX
-      ? [
-          `${g.id}: "${header}" is ${header.length} characters; a conventional header is at most ${MAX}`,
-        ]
-      : [];
+    return [];
   });
 }
 

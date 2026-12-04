@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import manifest from "../package.json" with { type: "json" };
 import { main } from "../src/cli.ts";
-import { tempRepo } from "./fixtures.ts";
+import { commit, sh, tempRepo } from "./fixtures.ts";
 
 const BIN = join(import.meta.dirname, "../src/cli.ts");
 
@@ -49,5 +49,24 @@ describe("vibes-publish", () => {
     expect(outside.status).toBe(1);
     expect(outside.stderr).toMatch(/^vibes-publish: Command failed: git rev-parse/);
     expect(outside.stderr).not.toContain("    at ");
+  });
+
+  it("version --no-tag commits each version but makes no tag; the default tags", () => {
+    const root = tempRepo();
+    commit(root, "packages/web/a.ts", "a", "fix(web): a");
+    const run = spawnSync(process.execPath, [BIN, "version", "--no-tag"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("chore(version): web@0.1.0");
+    expect(run.stdout).not.toContain("tagged");
+    expect(sh(root, "tag", "--list")).toBe("");
+    expect(sh(root, "log", "-1", "--format=%s")).toBe("chore(version): web@0.1.0");
+
+    const other = tempRepo();
+    commit(other, "packages/web/a.ts", "a", "fix(web): a");
+    spawnSync(process.execPath, [BIN, "version"], { cwd: other, encoding: "utf8" });
+    expect(sh(other, "tag", "--list")).toContain("web@0.1.0");
   });
 });

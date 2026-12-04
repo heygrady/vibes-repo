@@ -1,26 +1,18 @@
 import { define } from "gunshi";
 import { repoRoot } from "../git.ts";
-import { findPackages } from "../packages.ts";
-import { syncChangesets } from "../pending.ts";
+import { statusReport } from "../status.ts";
 
+/** Kept changesets are gone (ADR 0003): the old command now shows the plan, like `status`. */
 export default define({
   args: {
-    check: {
-      type: "boolean",
-      description: "Exit 1 if .changeset/ was out of date (it is rewritten)",
-    },
+    check: { type: "boolean", description: "Accepted and ignored: nothing is kept to go stale" },
   },
-  run: ({ values }) => {
-    const root = repoRoot();
-    const changed = syncChangesets(root, findPackages(root));
-    if (values.check && changed.length > 0) {
-      console.log(`out of date: ${changed.join(", ")} (now rewritten)`);
-      process.exitCode = 1;
-    } else
-      console.log(
-        changed.length > 0
-          ? changed.map((p) => `updated ${p}`).join("\n")
-          : "changesets up to date",
-      );
+  run: () => {
+    console.error(
+      "vibes-publish changeset: kept changesets are gone (versions come from git history, ADR 0003); this is `vibes-publish status`",
+    );
+    const report = statusReport(repoRoot());
+    for (const line of report.warnings) console.error(`warning: ${line}`);
+    console.log(report.text);
   },
 });

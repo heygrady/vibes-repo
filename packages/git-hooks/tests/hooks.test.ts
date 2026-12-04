@@ -1,9 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { postCommit, preCommit } from "../src/index.ts";
+import { postCommit, preCommit, recordGates } from "../src/index.ts";
 import { runGate } from "../src/gates.ts";
 import { config, sh, stage, tempRepo } from "./fixtures.ts";
+import { tempDir } from "./temp.ts";
 
 describe("pre-commit and post-commit", () => {
   it("commits the formatting after the commit, as style(<scope>): format", async () => {
@@ -85,7 +86,7 @@ describe("pre-commit and post-commit", () => {
     expect(lines[0]).toMatch(/^✗ test: over the time budget/);
   });
 
-  it("runs the changeset pass after the format commits when the repo has .changeset/", async () => {
+  it("makes one commit for a feat commit, in a repo with the old .changeset/ opt-in too", async () => {
     const root = tempRepo();
     stage(root, ".changeset/config.json", "{}\n");
     sh(root, "commit", "-q", "-m", "chore: opt in to changesets");
@@ -94,12 +95,73 @@ describe("pre-commit and post-commit", () => {
     await preCommit(root, config());
     sh(root, "commit", "-q", "-m", "feat(web): add a");
     const { lines } = await postCommit(root);
-    expect(lines).toEqual([
-      expect.stringMatching(/style\(web\): format/),
-      expect.stringMatching(/chore\(web\): update changeset/),
-    ]);
-    expect(sh(root, "log", "--format=%s", "-3")).toBe(
-      "chore(web): update changeset\nstyle(web): format\nfeat(web): add a",
-    );
+    expect(lines).toEqual([expect.stringMatching(/style\(web\): format/)]);
+    expect(sh(root, "log", "--format=%s", "-2")).toBe("style(web): format\nfeat(web): add a");
+    stage(root, "packages/web/b.txt", "b\n");
+    await preCommit(root, config());
+    sh(root, "commit", "-q", "-m", "feat(web): add b");
+    expect((await postCommit(root)).lines).toEqual([]);
+    expect(sh(root, "log", "-1", "--format=%s")).toBe("feat(web): add b");
+    expect(sh(root, "status", "--short")).toBe("");
+  });
+
+  it("runs the gates once for a commit pass of many groups (vibes-flow commit --apply)", async () => {
+    const root = tempRepo();
+    stage(root, ".changeset/config.json", "{}\n");
+    stage(root, "packages/web/package.json", '{ "name": "web", "version": "0.0.0" }\n');
+    stage(root, "packages/api/package.json", '{ "name": "api", "version": "0.0.0" }\n');
+    sh(root, "commit", "-q", "-m", "chore: init packages");
+    const runs = join(tempDir("vibes-hooks-runs-"), "runs");
+    writeFileSync(runs, "");
+    const counting = config({
+      gates: [{ name: "check", command: `node -e "require('fs').appendFileSync('${runs}', 'x')"` }],
+    });
+    // The tree as the plan left it: every group's files changed at once.
+    const groups = [["packages/web/a.txt"], ["packages/api/b.txt"], ["notes.txt"]];
+    for (const [path] of groups) writeFileSync(join(root, path!), `${path}\n`);
+    for (const paths of groups) {
+      sh(root, "add", "--", ...paths);
+      await preCommit(root, counting);
+      sh(
+        root,
+        "commit",
+        "-q",
+        "-m",
+        `feat(${paths[0]!.split("/")[1] ?? "repo"}): add`,
+        "--",
+        ...paths,
+      );
+      await postCommit(root);
+    }
+    expect(readFileSync(runs, "utf8")).toBe("x");
+    expect(sh(root, "log", "--format=%s", "-3").split("\n")).toHaveLength(3);
+  });
+
+  it("reuses a gate result recorded for this tree (the commit plan's gates)", async () => {
+    const root = tempRepo();
+    writeFileSync(join(root, "g.txt"), "g\n");
+    const cfg = config();
+    expect(
+      recordGates(root, cfg, [
+        { command: cfg.gates[0]!.command, ok: true, output: "fine", seconds: 2 },
+        { command: cfg.gates[1]!.command, ok: true, output: "3 passed", seconds: 3 },
+      ]),
+    ).toBe(true);
+    sh(root, "add", "g.txt");
+    const { lines } = await preCommit(root, cfg);
+    expect(lines).toEqual(["(same tree as the last check)", "✓ check 2.0s", "✓ test 3.0s"]);
+  });
+
+  it("records nothing unless every configured gate ran, so pre-commit runs them itself", () => {
+    const root = tempRepo();
+    const cfg = config();
+    expect(
+      recordGates(root, cfg, [
+        { command: cfg.gates[0]!.command, ok: true, output: "", seconds: 1 },
+      ]),
+    ).toBe(false);
+    expect(recordGates(root, config({ gates: [] }), [])).toBe(false);
+    const ran = cfg.gates.map((g) => ({ command: g.command, ok: true, output: "", seconds: 11 }));
+    expect(recordGates(root, cfg, ran)).toBe(false); // over the 10 s budget: the hook decides
   });
 });

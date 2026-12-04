@@ -28,10 +28,10 @@ and leave it at that. ... use breaking as the major."
   act on.
 - **0.x, lerna's way.** Below 1.0.0, a breaking change bumps the minor (`0.3.1` -> `0.4.0`);
   feat and fix are unchanged. Going to 1.0.0 is a choice, never automatic: a hand-written
-  changeset with `major` (`changeset add`, or a file by hand) is how to ask for it.
+  override in `.changeset/` with `major` is how to ask for it ([history.md](history.md)).
 - **First version.** A package at `0.0.0` goes to at least `0.1.0` (a patch from 0.0.0 counts as
   a minor). Owner on starting at 0.1.0: "For now, maybe."
-- **Dependents bump too** (changesets' `updateInternalDependencies: patch`, `src/dependents.ts`).
+- **Dependents bump too** (`src/dependents.ts`; changesets called it `updateInternalDependencies: patch`).
   Yarn publishes a `workspace:` dependency as the exact version on disk, so a dependent that is
   not versioned again keeps installing the old one: `pkg-doctor@0.14.1` pinned
   `repo-doctor: 0.5.0` and ran 0.5.0's rules after 0.6.0 shipped (2026-11-09). So when a package
@@ -43,15 +43,19 @@ and leave it at that. ... use breaking as the major."
   member in its runtime requirements (`[project]` dependencies or extras) cascades the same way:
   a consumer pins such a set at the dependent's tag (repo-doctor `pinSet`), so without a new tag
   on the dependent the set keeps the old dependency.
-- Plain `x.y.z` only: prerelease versions are not handled (changesets' pre mode is the tool for
-  that, in GitHub mode).
-
-The 0.x and first-version rules are applied when the kept changeset is written, so the file
-says the bump that will happen and a plain `changeset version` agrees with ours.
+- Plain `x.y.z` only: prerelease versions are not handled (a `.changeset/pre.json` warns).
 
 ## Parsing
 
-The header is `type(scope)!: subject` (scope and `!` optional; type case-insensitive). A message
-whose header is not conventional (a merge commit, "WIP") counts for nothing. Which packages a
+One Conventional Commits 1.0 parser (`src/commits.ts`), shared by the version step, `vibes-flow
+commit` and the commit-msg hook (git-hooks, on by default), because a commit the hook passes must
+be one the version step counts ([ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)).
+New messages are checked strictly (`messageProblems`): `type(scope)!: subject` with a known
+lowercase type, one space after the colon, a header of at most 72 characters, a blank line
+before the body; git's own `Merge ...`, `Revert "..."` and `fixup!` messages pass the hook.
+History is read as it was always counted (`parseCommit`: any case, any spacing after the colon),
+so a commit made before the hook was on keeps its bump; `vibes-publish status` names such commits
+on stderr. A message whose header is not conventional at all (a merge commit, "WIP") counts for
+nothing. Which packages a
 commit counts for is decided by the paths it touched, not by its scope (lerna's rule): a
 `feat(block-store)` commit that also updated a caller in `corpus-units` counts for both.

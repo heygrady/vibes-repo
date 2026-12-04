@@ -16,7 +16,8 @@ On every commit, in a few seconds and a few lines:
   fast `test` scripts in parallel within a time budget, and prints one line per gate: warning
   counts when green, the error lines and the log path when red. Never blocks unless
   `vibes-hooks.json` says `"block": true`.
-- **post-commit:** commits what pre-commit formatted as `style(<scope>): format`, then, in repos
-  with `.changeset/`, keeps the changesets (`chore(<folder>): update changeset`, `packages/publish`).
+- **post-commit:** commits what pre-commit formatted as `style(<scope>): format`; nothing else
+  (versions come from git history, no changeset commits: ADR 0003).
+- **commit-msg:** on by default; blocks a header that is not strict Conventional Commits.
 
 `VIBES_HOOKS=off git commit ...` skips both.

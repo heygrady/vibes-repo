@@ -39,7 +39,7 @@ app's Playwright `webServer` builds and serves the app itself.
 which costs seconds. A repo drops the lines it has no tool for (no Python: no `uv sync`; no build:
 no `build`) and adds none. Extra checks a repo has (e.g. a `check:workspaces` over each workspace's
 own `check`) go inside its `check`, not as CI lines. The release workflow is not CI: it is the
-publish skill's changesets action, and `release:destinations` is the one root script outside this
+publish skill's `vibes-publish ci`, and `release:destinations` is the one root script outside this
 table that the contract allows (the registry step).
 
 ## Guarantees for root scripts in CI

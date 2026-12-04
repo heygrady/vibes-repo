@@ -14,6 +14,7 @@ export const REPO_RULES = [
   "dependency-level",
   "lock-stale",
   "hooks",
+  "changesets",
   "config",
   "vibes-config",
   "vibes-home",

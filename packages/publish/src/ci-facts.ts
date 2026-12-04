@@ -18,7 +18,7 @@ export interface CiInputs {
   readonly registry: Gate;
   /** `<folder>@<version>` for each version with no tag yet: a merged version PR left these. */
   readonly untagged: readonly string[];
-  /** One line per package the changesets on `main` would bump (`describePlan`). */
+  /** One line per package git history on `main` would bump (`describePlan`). */
   readonly pending: readonly string[];
   /** The open version PR's number, if there is one. */
   readonly versionPr?: number;
@@ -45,7 +45,7 @@ const no = (reason: string): Gate => ({ run: false, reason });
 /**
  * The decisions, pure. Untagged versions mean a version PR merged: tag them and publish (the tags
  * are pushed only after the registry step, so a failed publish is retried by a rerun). Pending
- * changesets open the version PR, or update the open one; with nothing pending an open one is
+ * bumps open the version PR, or update the open one; with nothing pending an open one is
  * closed. Both can happen in one run (a feature merged right behind the version PR).
  */
 export function decideCi(i: CiInputs): CiPlan {
@@ -66,7 +66,7 @@ export function decideCi(i: CiInputs): CiPlan {
         ? { action: "open" }
         : { action: "update", pr: i.versionPr }
       : i.versionPr === undefined
-        ? { action: "none", reason: "no changesets pending" }
+        ? { action: "none", reason: "nothing to version" }
         : { action: "close", pr: i.versionPr };
   return { tag, publish, versionPr };
 }
@@ -74,14 +74,14 @@ export function decideCi(i: CiInputs): CiPlan {
 /** The version PR's description: what it bumps, and what merging it does. */
 export function versionPrBody(pending: readonly string[]): string {
   return [
-    "Versions from the changesets on `main`, made by `vibes-publish ci` (the release workflow).",
+    "Versions from the commits on `main` (and any `.changeset/` override files), made by `vibes-publish ci`.",
     "Merging it releases: CI tags each `<folder>@<version>` on its version commit and publishes.",
     "",
     ...pending.map((line) => `- ${line}`),
     "",
     "The workflow's token opened this PR, so CI does not run on it; the bumps are deterministic.",
     "`vibes-flow land` merges it (or `gh pr merge --merge`). CI rewrites this branch on every push",
-    "to `main` while changesets are pending.",
+    "to `main` while bumps are pending.",
     "",
   ].join("\n");
 }

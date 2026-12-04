@@ -17,7 +17,7 @@ describe("the CI decisions", () => {
     expect(decideCi({ ...base, untagged: ["web@0.1.0"] })).toEqual({
       tag: run,
       publish: run,
-      versionPr: { action: "none", reason: "no changesets pending" },
+      versionPr: { action: "none", reason: "nothing to version" },
     });
   });
 
@@ -137,7 +137,7 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
       `tag: run (web@0.1.0 at ${versionCommit.slice(0, 7)})`,
       "publish: run (release:destinations)",
       "push tags: run (web@0.1.0 to origin)",
-      "version PR: no-op: no changesets pending",
+      "version PR: no-op: nothing to version",
     ]);
     expect(sh(bare, "rev-parse", "web@0.1.0^{commit}")).toBe(versionCommit);
     expect(gh.calls()).toContain("yarn release:destinations");
@@ -146,9 +146,7 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
   it("closes a version PR left open with nothing pending", () => {
     const { root } = githubRepo();
     const gh = stubGh({ prList: "7\n" });
-    expect(ci(root, quiet(gh.vars)).at(-1)).toBe(
-      "version PR: run (closed #7: no changesets pending)",
-    );
+    expect(ci(root, quiet(gh.vars)).at(-1)).toBe("version PR: run (closed #7: nothing to version)");
     expect(gh.calls().some((c) => c.startsWith("pr close 7 --delete-branch"))).toBe(true);
   });
 

@@ -46,7 +46,7 @@ Explicit no-op).
 
 Anything with a natural home: names, versions, scripts and workspaces (`package.json`,
 `pyproject.toml`), locks, tsconfig, Vite+ (`vite.config.ts`: fmt, lint, test), ruff, pytest and
-ty settings, loose-mode `off` entries (`code-rules.json`, `pkg-doctor.json`), changesets, the
+ty settings, loose-mode `off` entries (`code-rules.json`, `pkg-doctor.json`), version overrides in `.changeset/`, the
 Slurm config. `vibes.json` names them with a `docs` pointer when a job needs to find them;
 `pkg-doctor` says where a copied key lives (`vibes-home`). Rules and protocols stay in
 `AGENTS.md` and the repo's docs; `vibes.json` holds the facts they act on.

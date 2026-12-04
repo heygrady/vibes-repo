@@ -180,8 +180,11 @@ and carry on with the recommended path.
    package another repo pins): `publish` skill, after the commit pass; in GitHub mode with
    `vibes-flow`, `yarn vibes-flow ceremony` (it lands the PR; CI on `main` versions and publishes
    through a version PR). Outside GitHub mode most finishes skip this (`publish` skill, When).
-8. **Backup** (opt-in). `git push --follow-tags` only if the repo's `AGENTS.md` says it backs up
-   to a remote. Links to other repos may ride on a hot branch; a repo with collaborators or
+8. **Backup** (opt-in). Nothing to run where the commit pass pushes: `vibes-flow commit --apply`
+   already pushes HEAD with tags when the repo opts in (`vibes.json` `publish.push` or GitHub
+   mode), and never to `main`. A bare `git push --follow-tags` (never to `main`: the pre-push
+   hook refuses it) is for a repo whose `AGENTS.md` says it backs up to a remote and that has not
+   linked `vibes-flow`. Links to other repos may ride on a hot branch; a repo with collaborators or
    GitHub workflows keeps them off `main` (`cross-repo` skill).
 
 ## 7. Final report

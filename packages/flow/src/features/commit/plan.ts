@@ -1,5 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { loadConfig, type RanGate, recordGates } from "@heygrady/git-hooks";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
@@ -45,12 +46,16 @@ export interface PlanOptions {
 }
 
 const GATES: readonly (readonly string[])[] = [["fmt"], ["check"], ["test"]];
+/** Check and test run in the ci environment class, as the pre-commit hook runs them (git-hooks). */
+const CI = { VIBES_ENV: "ci" } as const;
 
 /**
  * Format (always safe), check and test, then the changed paths grouped for the commit agent.
- * Red is reported in `gates` and does not stop the plan: red work is committed as it is. Refused
- * while another process's ceremony holds the tree; `wait` blocks until it ends, then plans the
- * tree as it is then, on whatever branch that is.
+ * Red is reported in `gates` and does not stop the plan: red work is committed as it is. Check
+ * and test are recorded as pre-commit's result for this tree (`recordGates`), so `--apply`'s
+ * commits do not run them again while the tree is unchanged. Refused while another process's
+ * ceremony holds the tree; `wait` blocks until it ends, then plans the tree as it is then, on
+ * whatever branch that is.
  */
 export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
   refuseMidOperation(root);
@@ -58,17 +63,24 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
   const shell = o.shell ?? realShell(o.env);
   const gates: GateResult[] = [];
   let slow: string[] | undefined;
-  if (o.gates ?? true)
+  const ran: RanGate[] = [];
+  if (o.gates ?? true) {
     for (const args of GATES) {
+      const start = performance.now();
       const timed = args[0] === "test" ? timedTest(root, shell, o.env ?? process.env) : undefined;
-      const done = timed?.done ?? shell(root, "yarn", args);
+      const done = timed?.done ?? shell(root, "yarn", args, args[0] === "fmt" ? undefined : CI);
       if (timed) slow = timed.slow;
+      const command = `yarn ${args.join(" ")}`;
+      const seconds = (performance.now() - start) / 1000;
+      ran.push({ command, ok: done.status === 0, output: done.output, seconds });
       gates.push({
-        command: `yarn ${args.join(" ")}`,
+        command,
         ok: done.status === 0,
         ...(done.status === 0 ? {} : { output: tail(done.output) }),
       });
     }
+    seedHookCache(root, ran);
+  }
   const head = tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "";
   const groups = groupChanges(root, changedFiles(root));
   const branch = currentBranch(root);
@@ -82,12 +94,26 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
   };
 }
 
+/**
+ * The gate-cache decision (ticket 261204-publish-history-only-versioning, option b): the plan
+ * just ran the hook's gates on this tree, so pre-commit reuses them. Best effort: a repo whose
+ * hook runs other gates, or a run over its time budget, records nothing and pre-commit runs
+ * them as before.
+ */
+function seedHookCache(root: string, ran: readonly RanGate[]): void {
+  try {
+    recordGates(root, loadConfig(root), ran);
+  } catch {
+    // never fails a plan: pre-commit runs the gates itself
+  }
+}
+
 /** `yarn test`, asking pytest and vitest for their durations, and the tests over a second. */
 function timedTest(root: string, shell: Shell, env: NodeJS.ProcessEnv) {
   const dir = mkdtempSync(join(tmpdir(), "vibes-flow-durations-"));
   const report = join(dir, "vitest.json");
   try {
-    const done = shell(root, "yarn", ["test"], durationEnv(env, report));
+    const done = shell(root, "yarn", ["test"], { ...durationEnv(env, report), ...CI });
     let json: unknown = {};
     try {
       json = JSON.parse(readFileSync(report, "utf8"));

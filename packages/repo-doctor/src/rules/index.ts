@@ -1,4 +1,5 @@
 export { checkAgeGate } from "./age-gate.ts";
+export { checkChangesets } from "./changesets.ts";
 export { checkCommitted, DEFAULT_EXEMPT, DEVNOTES_LAYOUT } from "./committed.ts";
 export { checkHooks } from "./hooks.ts";
 export { checkLinks } from "./links.ts";

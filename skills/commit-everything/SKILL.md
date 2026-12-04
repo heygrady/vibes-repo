@@ -34,12 +34,19 @@ purpose, so the cheapest tier does it well; nothing here needs a bigger model.
 
 ## With `vibes-flow` (plan, write messages, apply)
 
+**Commit only through `vibes-flow commit --apply`. Never `git commit`, never `git push`.** Where
+the tool is linked, a plain `git commit` skips the grouping, the message check, the ceremony lock
+and the push-to-a-merged-branch guard, and a pass that ends without `--apply` pushed nothing
+(a commit agent did exactly that on 2026-12-04, and its commits sat unpushed). Every refusal
+below has a way through that is not plain git.
+
 In a repo with the `vibes-flow` tool linked (`yarn vibes-flow --help` works), the mechanical
 steps of the happy path below are one command each, and only the messages are yours:
 
 1. `yarn vibes-flow commit --plan > /tmp/plan.json` (any scratch path): runs `yarn fmt`,
-   `yarn check` and `yarn test`, then prints the changed paths grouped by package, `.devnotes`,
-   kept changesets, skills and the root, with a starting `type` and header `stub` for each. Red
+   `yarn check` and `yarn test` (in the ci env class, and records the result as pre-commit's for
+   that tree, so `--apply`'s commits do not run the gates again while the tree is unchanged),
+   then prints the changed paths grouped by package, `.devnotes`, skills and the root, with a starting `type` and header `stub` for each. Red
    gates are listed in `gates` and do not stop it (red work is committed as it is; name it in
    your report). `slow` lists fast tests over a second: name them in your report too, as a
    warning (test-doctor skill, Tiers). A merge, rebase or cherry-pick in progress is refused.
@@ -55,12 +62,17 @@ steps of the happy path below are one command each, and only the messages are yo
 3. `yarn vibes-flow commit --apply /tmp/plan.json <the same flags>`: one `git commit -- <paths>`
    per group (hooks run on each), then pushes HEAD with tags when the repo opts in (`vibes.json`
    `publish.push: true` or GitHub mode); `--no-push` holds it back when the brief says so.
-   Every message is checked before anything is committed. Paths that already got committed
+   Every message is checked before anything is committed, and one missing or bad message
+   refuses the whole plan (`<group>: no message`) with nothing committed: write that group's
+   message (from its `stub`, step 5) and run the same `--apply` again, or run it with `--check`
+   first to see every such line at once. Never commit the one group by hand to get round it.
+   Paths that already got committed
    meanwhile are dropped; paths the plan did not know are reported as left for the next pass.
 
 **A release ceremony is running** (`refused (ceremony): RELEASE CEREMONY <branch> since HH:MM;
 your changes are safe uncommitted`, from `--plan` or `--apply`): not red, and not a reason to
-commit by hand. Wait for it: `yarn vibes-flow commit --plan --wait > /tmp/plan.json` blocks until
+commit by hand. This is the one exception to step 7's "never wait": you wait on the ceremony
+that holds the tree, not on more changes to it. Wait for it: `yarn vibes-flow commit --plan --wait > /tmp/plan.json` blocks until
 the ceremony ends, then plans the tree on the branch it is on by then (run it in the background
 if the harness's foreground limit bites); write the messages again from the new plan and apply.
 `--apply` of a plan made before the ceremony is refused (`plan-invalid`, planned on another
@@ -98,9 +110,8 @@ or cut it short.
    commit or few, split by concern when the files fall that way naturally (a feature, a fix, a
    formatting pass; a package's new `docs/` and its new tests are two commits, `docs` and `test`). `.devnotes/` changes get their own commit(s); when the group is large (a board
    reorganization), a few commits by concern (parked, closed, tracks, board and plan), not one. Root config and repo tooling go
-   under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). Kept changesets
-   (`.changeset/<folder>.md`, `.changeset/python/<folder>.md`) are `chore(<folder>)`; the hook
-   usually commits them itself. Lockfiles go with the change that caused them. A file that mixes
+   under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). The hook no longer commits changesets (ADR 0003): a hand-written
+   override in `.changeset/` is `chore(<folder>)`. Lockfiles go with the change that caused them. A file that mixes
    two concerns goes whole into the commit for the bigger one. Small, well-organized files keep
    this rare.
 5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters. A group
@@ -127,7 +138,10 @@ or cut it short.
    (ticket it on the owning track, or stop and tell the operator when it is really broken).
 7. **Stop.** You make one pass over the tree as it is now. Never watch for, poll or wait on later
    changes: they may be a half-written batch someone has not gated yet, and the next pass gets them.
-   The only push is step 3's, when the repo opts in; never run `git push` yourself.
+   The one wait is `--plan --wait` while a release ceremony holds the tree (above), which waits for
+   the lock to clear, not for the tree to change; the plan it then makes is still one pass over
+   the tree as it is then. The only push is `--apply`'s, when the repo opts in; never run
+   `git push` yourself.
 8. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. In vibes-repo, other agents' diagnostic reports are files like any other: commit
    them.
@@ -149,8 +163,9 @@ or cut it short.
 - **Scripting the groups:** macOS runs bash 3.2, which has no `mapfile` or `readarray`; build a
   group's paths with `while IFS= read -r p; do ...; done` or name them by hand. Check a group is
   not empty before `git add`: `git add -A --` with no paths after it stages the whole tree.
-- **The commit-msg hook refuses the message** (a repo with commitlint, such as stock-vibes; its
-  lines start `✖`): **the commit did not happen**, though the pre-commit gates printed green
+- **The commit-msg hook refuses the message** (on by default: it blocks a header that is not
+  strict Conventional Commits, at most 72 characters, a blank line before any body; a repo may
+  run its own commitlint, whose lines start `✖`): **the commit did not happen**, though the pre-commit gates printed green
   first. Know it from `git commit`'s exit status or `git log --oneline -1`, never by grepping the
   output for a symbol. Read the `✖` lines, fix the message, and commit the same paths again. The
   usual ones: `subject-case` (the first word is capitalized), `scope-enum` (a scope the repo

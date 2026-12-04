@@ -12,11 +12,11 @@ const commands = {
   }),
   changeset: lazy(async () => (await import("./commands/changeset.ts")).default, {
     name: "changeset",
-    description: "Bring .changeset/ up to date with the commits",
+    description: "Old name of status (kept changesets are gone, ADR 0003)",
   }),
   version: lazy(async () => (await import("./commands/version.ts")).default, {
     name: "version",
-    description: "Apply the changesets: versions, CHANGELOGs, one commit and tag per package",
+    description: "Version from git history: versions, CHANGELOGs, one commit and tag per package",
   }),
   release: lazy(async () => (await import("./commands/release.ts")).default, {
     name: "release",

@@ -13,7 +13,7 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 | --------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
 | `status [--json]`                             | 2 (done) | Read only. Branch, open BRANCH OPEN / RELEASE CEREMONY lines, holds, unpushed, dirty paths by group with the open tickets that name them, a done line an older vibes-flow left uncommitted on `main` (`carried:`, expected, not dirt), PR state (`merged at <sha>`, a `failing: <url>` line per red check), links, the tree's lock (`lock:`, live or stale), the open ceremony's or landing's check boxes, next step |
 | `branch <type>/<slug> "<what>"`               | 3 (done) | Open or join. On a feature branch: says "joined" and stops (never switches). On `main`: cuts from `origin/main`, pushes `-u`, writes BRANCH OPEN. Refused (`ceremony`) while another process's ceremony holds the tree |
-| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check, fast tests, then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in. Both refused (`ceremony`) while another process's ceremony holds the tree; `--plan --wait` waits for it, then plans on the branch the tree is on then |
+| `commit --plan` / `commit --apply <plan>`     | 6 (done) | `--plan`: fmt, check and fast tests (the gates in the ci env class, recorded as pre-commit's result for that tree), then changed paths grouped by package as JSON. `--apply`: one `git commit -- <paths>` per group with the agent's messages (`--message <group>=<message>`, `--trailer`; `--check` only checks them), then push HEAD `--follow-tags` when the repo opts in. Both refused (`ceremony`) while another process's ceremony holds the tree; `--plan --wait` waits for it, then plans on the branch the tree is on then |
 | `land [--json]`                               | 7 (done) | GitHub mode's merge and release, in code (below). Waits for the PR's CI, merges it, watches the workflows on `main`, merges the version PR CI opened, watches publish, then finishes on an up-to-date `main`. Resumable from any step, from the branch or from `main`; check-box progress; hands back only on red CI, a conflict, a hold, a failed workflow or a timeout. On `main` with nothing open it lands a waiting version PR, or says there is nothing to land |
 | `finish [--json]`                             | 4 (done) | In GitHub mode, `land`. Otherwise the scripted tail of a ceremony: gate (`status`'s blockers: PR open-green, no hold, no hot link, clean and pushed tree), the `RELEASE CEREMONY done` line committed on the branch and pushed (reverted if the merge fails), `gh pr merge <n> --merge`, switch to `main` and `pull --ff-only`, `git branch -d`, `git push origin --delete`, verify with `git ls-remote --heads`, `git fetch --prune`; `main` is left clean. A PR already merged is only landed locally. The merge and clean-up come from publish's library (`mergePullRequest`, `deleteMergedBranch`). It merges, so the main session runs it; with a ceremony record open for the branch it refuses (`ceremony-state`) and names `ceremony --merge` (or, in GitHub mode, `ceremony`) |
 | `board [--stdout]`                            | 8 (done) | Writes `.devnotes/board.md` (gitignored in a repo that opts in) from each track's `## Now`, the open and parked tickets' front matter and their `Owner to decide:` log lines. Tracks in the order `.devnotes/README.md` links them, then the rest. Owner and Issue columns appear only when a ticket has them. From stock-vibes' `yarn board` |
@@ -146,10 +146,10 @@ hold (`hold`). A refused start leaves no announce commit and no record.
    host) is pinned at the depending package's tag, so both resolve to one version. Only within one host repo: a tag is never handed across repos.
    Release first: a link whose host folder changed since its tag refuses (`pin-failed`, "Release <repo> first"); manifest link lines (`[tool.uv.sources]` path or git entries, `portal:` resolutions, version ranges) are not code, so the upstream's own pins and relinks never trigger it.
 4. **gate:** `yarn check`, then `yarn test`; either failing is `gate-failed` with the output's tail.
-5. **version** (outside GitHub mode): on by default: `vibes-publish version` for every package whose changesets compute a bump, so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--skip-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --skip-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold. `--skip-version` makes no new versions; it does not hold back tags: the release still tags any manifest version that has no `<folder>@<version>` tag yet (publish `docs/release.md`), because a version without its tag is a release left undone, whatever set it (decided 2026-11-09).
+5. **version** (outside GitHub mode): on by default: `vibes-publish version` for every package whose commits since its tag compute a bump (or that has an override in `.changeset/`), so versions iterate at each ceremony (owner, 2026-11-08: "Not a problem"). `--skip-version` skips and prints one line naming the pending packages and their bumps (`version: skipped (pending: flow minor, publish minor; drop --skip-version to version them)`). Versioning runs after the gate, so a gate failure tags nothing and a resume's re-pin is what the tags hold. `--skip-version` makes no new versions; it does not hold back tags: the release still tags any manifest version that has no `<folder>@<version>` tag yet (publish `docs/release.md`), because a version without its tag is a release left undone, whatever set it (decided 2026-11-09).
 6. **pr:** push the branch with tags; reuse the open PR or open one. The body is
    `.github/pull_request_template.md` with Summary (the BRANCH OPEN text), Changes (the
-   commit subjects), Validation and Artifacts filled; the other sections keep the template's text.
+   commit subjects), Validation and Artifacts filled, and **Pending versions** (`vibes-publish status`, so the plan shows on the PR in place of kept changeset files; [ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)); the other sections keep the template's text.
 7. **land** (GitHub mode): `land`, below, for the PR the ceremony opened.
    **wait** (outside GitHub mode): poll the PR's checks (15 s, up to an hour). Red is `red-ci`
    naming each failing check's URL; a timeout is `ci-timeout`. A repo with workflows gets a few
@@ -170,7 +170,7 @@ hold (`hold`). A refused start leaves no announce commit and no record.
 **The done line goes in the PR.** Right before the merge (`land`'s merge step, `finish`), after
 the gate, the ceremony appends `- RELEASE CEREMONY done: <branch> -> main (PR #N). No feature
 branch open.` to the operator's day log (`<date>.md`, or `<date>-<login>.md` per person), commits
-it alone on the branch (`docs(devnotes): RELEASE CEREMONY done <branch>`), pushes (never forced)
+it alone on the branch (`docs(devnotes): mark the <branch> release ceremony done`), pushes (never forced)
 and merges. It names the PR, not the merge commit: that is not known yet, and the PR links it.
 `main` has no required status checks (repo-doctor `requiredChecksRow`), so the devnotes-only commit
 does not hold the merge. Right after the push GitHub may still answer for the old head, then
@@ -231,13 +231,17 @@ hand meanwhile). On `main` with no record, an open version PR is landed (steps 4
 ## `commit`
 
 `commit --plan` runs `yarn fmt`, `yarn check`, `yarn test` (red is reported in `gates`, not a
-stop), then prints JSON: `{ version, head, gates, slow, groups }`. `slow` names each fast-tier
+stop; check and test run in the ci env class, `VIBES_ENV=ci`, and are recorded as pre-commit's
+result for that tree through git-hooks `recordGates`, so `--apply`'s commits do not run the
+gates again while the tree is unchanged, and a multi-group `--apply` runs them at most once; only
+when the plan ran every gate the hook config names, matched by command, within its time budget),
+then prints JSON: `{ version, head, gates, slow, groups }`. `slow` names each fast-tier
 test that took a second or more, slowest first (`<test>: 1.4 s`), and stderr says how many: a
 warning, never red. The test gate asks the runners themselves: pytest through `PYTEST_ADDOPTS`
 (`--durations=0 --durations-min=1.0`, added to the caller's), and vitest through
 `VIBES_TEST_REPORT`, a temp path the root `vite.config.ts` hands to a `json` reporter beside the
 default one (vibes-repo's does; a repo whose config does not gets Python durations only). Groups are the workspace folders, then
-skills, kept changesets, `.devnotes` and the root (`repo`), each with a `scope`, a starting
+skills, `.devnotes` and the root (`repo`), each with a `scope`, a starting
 `type`, a header `stub` (`<type>(<scope>): `) and its `paths` (a rename lists both sides). A
 lockfile goes with the one workspace whose manifest changed beside it (else `repo`). A group whose
 paths are all deletions carries `deletesOnly: true` and starts as `refactor`; `--apply` refuses a

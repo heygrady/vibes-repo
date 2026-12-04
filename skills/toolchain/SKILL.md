@@ -119,10 +119,11 @@ says what the code does and how it is supposed to work, in the domain's words; t
 ## Git hooks and versions
 
 Every repo on this standard runs `vibes-hooks`: `yarn vibes-hooks install` once per clone. Hooks
-are fast, quiet, format staged files for you, keep the changesets and surface red rather than
-block; `VIBES_HOOKS=off git commit ...` skips them. Conventional commits decide versions and
-changesets holds them until the `publish` skill applies them. The policy, the bump table and the
-changeset files: [references/hooks-and-versions.md](references/hooks-and-versions.md).
+are fast, quiet, format staged files for you, surface red rather than block (the commit-msg check is the exception: it
+blocks a header that is not strict Conventional Commits); `VIBES_HOOKS=off git commit ...` skips
+them. Conventional commits decide versions, read from git when `vibes-publish` runs; nothing is
+kept between commits ([ADR 0003](../../docs/decisions/0003-versions-from-git-history.md)). The
+policy, the bump table and the override files: [references/hooks-and-versions.md](references/hooks-and-versions.md).
 
 ## Root commands
 

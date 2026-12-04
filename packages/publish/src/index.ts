@@ -5,8 +5,8 @@ export { decideCi, VERSION_BRANCH, VERSION_TITLE, versionPrBody } from "./ci-fac
 export type { CiInputs, CiPlan, VersionPrAction } from "./ci-facts.ts";
 export {
   CHANGESET_DIR,
-  CONFIG,
-  keptPath,
+  isKept,
+  LEGACY_PYTHON_DIR,
   parseChangeset,
   readChangesets,
   renderChangeset,
@@ -14,15 +14,21 @@ export {
 export type { Changeset } from "./changesets.ts";
 export { cascadeBumps, dependencyGraph, dependencyOrder } from "./dependents.ts";
 export type { Cascaded, DependencyNode } from "./dependents.ts";
-export { parseCommit } from "./commits.ts";
-export type { Commit } from "./commits.ts";
+export {
+  COMMIT_TYPES,
+  HEADER_MAX,
+  isGitMade,
+  lenientCommits,
+  messageProblems,
+  parseCommit,
+} from "./commits.ts";
+export type { CheckOptions, Commit } from "./commits.ts";
 export { COMMIT_GUARD } from "./git.ts";
 export { commitsSince, lastBump, tagName, versionCommit } from "./history.ts";
 export type { Base } from "./history.ts";
-export { changesetPass } from "./hook.ts";
 export { findPackages, versionIn, writeVersion } from "./packages.ts";
 export type { Versioned } from "./packages.ts";
-export { commitLine, keptChangeset, pendingFor, syncChangesets } from "./pending.ts";
+export { commitLine, pendingFor } from "./pending.ts";
 export type { Pending } from "./pending.ts";
 export {
   BUMP_BY_TYPE,
@@ -42,5 +48,9 @@ export { tagUntagged, untaggedVersions } from "./tags.ts";
 export type { Untagged } from "./tags.ts";
 export type { Gate, ReleaseFacts } from "./release-facts.ts";
 export type { ReleaseOptions } from "./release.ts";
+export { LEGACY_CONFIG, versioning } from "./opt-in.ts";
+export type { Versioning } from "./opt-in.ts";
+export { statusReport } from "./status.ts";
+export type { StatusReport } from "./status.ts";
 export { applyVersions, describePlan, describePlans, planVersions } from "./version.ts";
 export type { PlannedVersion, VersionOptions } from "./version.ts";

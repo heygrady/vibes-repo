@@ -13,7 +13,10 @@ gets formatted and checked, nobody waits minutes, and nobody reads a wall of tes
 2. **Skip the gates** when every staged file matches `skip` (by default `*.md` and `.devnotes/`).
 3. **Reuse the last result** when the working tree is the same tree the gates last ran on
    (`src/git.ts`, `treeKey`: the tree `git add -A` would write). A commit pass of eight commits
-   runs the gates once.
+   runs the gates once. `vibes-flow commit --plan` runs check and test itself (`VIBES_ENV=ci`) and
+   records them as this hook's result for that tree (`recordGates`), so a pass after a plan runs
+   them zero times while the tree is unchanged; only when the plan ran every gate the hook config
+   names (matched by command) within its time budget.
 4. **Run the gates** (`src/gates.ts`) in parallel, each in its own process group with colour off
    and `VIBES_ENV=ci` (the hooks are the `ci` environment class: vibes-config, explicit no-op),
    stopped at `timeoutSeconds` (60). Default gates: the root `check` and `test` scripts (`test` is
@@ -43,11 +46,9 @@ Committed-by: vibes-hooks (post-commit), format pass
 `VIBES_HOOKS_FORMAT_COMMIT` keeps that commit from triggering itself (and
 `VIBES_PUBLISH_COMMIT`, the publish package's own commits).
 
-Then, in a repo with `.changeset/config.json`, the **changeset pass** for the commit just made:
-`changesetPass` from `@heygrady/publish` (a dependency, imported only then), which follows a
-bumping commit with `chore(<folder>): update changeset`
-(`packages/publish/docs/hook.md`). Without the package it says it skipped, and nothing else
-changes.
+That is all post-commit does. There is no changeset pass any more: versions come from git history
+alone, so no `chore(<folder>): update changeset` commit follows a bumping commit
+([ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)).
 
 ## pre-push (`src/pre-push.ts`, `prePush`)
 
@@ -70,35 +71,37 @@ on the real failure only: no heuristics. Tests (`tests/pre-push.test.ts`), desig
 - protects `main` with no config; an explicit `[]` opts out and says so once.
 - as a program: git's stdin and `vibes-hooks.json` (or its absence) reach the command through the installed hook.
 
-## commit-msg (`src/commit-msg.ts`, `commitMsg`): an opt-in
+## commit-msg (`src/commit-msg.ts`, `commitMsg`): on by default
 
-Off unless `vibes-hooks.json` sets `commitMsg` (work-loop `references/choices.md`), for a repo
-where people commit by hand and versions come from the messages. `"commitMsg": true` is the
-built-in check: the header is conventional (`parseCommit` from publish), of a known type
-(`feat fix refactor perf test docs style build chore ci revert`) and at most 72 characters;
-comment lines are ignored and messages git writes itself (`Merge `, `Revert "`, `fixup!`,
-`squash!`, `amend!`) pass. `"commitMsg": { "command": "yarn commitlint --edit" }` runs the repo's
-own linter with the message file last, and its exit status is the hook's. Either one blocks a bad
-message (exit 1): an opt-in check that only warned would let the bad version through.
-`VIBES_HOOKS=off` skips it. Tests (`tests/commit-msg.test.ts`), design goals: the built-in passes
-what the standard writes and git's own messages, and names what is wrong otherwise; off by
-default with no hook file; when on, the installed hook blocks a bad commit; a named command is
-run instead.
+On unless `vibes-hooks.json` sets `"commitMsg": false` (work-loop `references/choices.md`):
+versions come from the messages, so a misparsed commit silently loses its bump (ADR 0003). The
+check is the one strict Conventional Commits 1.0 parser in `@heygrady/publish` (`messageProblems`,
+`parseCommit`), shared with `vibes-publish` and `vibes-flow commit`: a known lowercase type
+(`feat fix refactor perf test docs style build chore ci revert`), an optional scope with no
+spaces, an optional `!`, a colon and exactly one space, a header of at most 72 characters, and a
+blank line before any body. Comment lines are ignored and messages git writes itself (`Merge `,
+`Revert "`, `fixup!`, `squash!`, `amend!`) pass. `"commitMsg": { "command": "yarn commitlint --edit" }`
+still runs the repo's own linter with the message file last, and its exit status is the hook's,
+but repo-doctor warns: use `true`. It blocks a bad message (exit 1): a check that only warned
+would let the bad version through. `VIBES_HOOKS=off` skips it. Tests
+(`tests/commit-msg.test.ts`), design goals: it passes what the standard writes and git's own
+messages, and names what is wrong otherwise; on by default; the installed hook blocks a bad
+commit; `false` writes no hook; a named command is run instead.
 
 ## Config (`src/config.ts`)
 
 Defaults come from the repo's toolchain. `vibes-hooks.json` at the root overrides any of `format`
 (`[{ "pattern": "<regex>", "command": ["cmd", "args"] }]`), `gates`
 (`[{ "name", "command" }]`), `timeoutSeconds`, `block`, `skip`, `protectedBranches` and
-`commitMsg` (default `false`).
+`commitMsg` (default `true`).
 
 ## install (`src/install.ts`)
 
-Writes `.githooks/pre-commit`, `post-commit` and `pre-push`, and `commit-msg` when
-`vibes-hooks.json` opts in (small shell scripts that run `yarn vibes-hooks <hook>`; `commit-msg`
+Writes `.githooks/pre-commit`, `post-commit` and `pre-push`, and `commit-msg` unless
+`vibes-hooks.json` sets `"commitMsg": false` (small shell scripts that run `yarn vibes-hooks <hook>`; `commit-msg`
 passes git's message file), and sets `core.hooksPath` to `.githooks`. A hook file it did not
 write is left alone and reported, so a repo may keep its own (stock-vibes runs commitlint from
-`.vite-hooks/commit-msg`; `"commitMsg": { "command": "yarn commitlint --edit" }` replaces it). In a linked worktree it turns on `extensions.worktreeConfig` and sets
+`.vite-hooks/commit-msg`). In a linked worktree it turns on `extensions.worktreeConfig` and sets
 `core.hooksPath` with `--worktree`: worktrees share `.git/config`, and a plain setting would
 point the main checkout at this tree's hooks.
 

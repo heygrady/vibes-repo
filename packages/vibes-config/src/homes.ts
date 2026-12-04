@@ -34,7 +34,7 @@ export const NATURAL_HOMES: Readonly<Record<string, string>> = {
   slurm: "the worker's Slurm config (slurm.conf), named by environments.worker.docs",
   partitions: "the worker's Slurm config; vibes.json names only the queue",
   gres: "the worker's Slurm config",
-  changesets: ".changeset/config.json",
+  changesets: "git history (vibes-publish, ADR 0003; .changeset/ holds only override files)",
 };
 
 /** One place `vibes.json` copies a natural home, or points at a file that is not there. */

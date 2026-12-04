@@ -3,7 +3,7 @@ name = "vibes-store"
 version = "0.3.0"
 description = "The data store policy in code: dataset manifests (write, read, verify) for every vibes repo's store package"
 readme = "README.md"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.12" # a shared library: every repo's Python, 3.14 in stock-vibes
 dependencies = []
 
 [project.optional-dependencies]

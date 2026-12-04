@@ -1,8 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { HookConfig } from "./config.ts";
 import { formatStaged } from "./format.ts";
-import { runGate } from "./gates.ts";
+import { type GateResult, runGate } from "./gates.ts";
 import { changedSinceHead, commitOnly, git, gitPath, stagedFiles, treeKey } from "./git.ts";
 import { groupByScope } from "./scope.ts";
 import { summarize } from "./summary.ts";
@@ -37,10 +36,7 @@ export async function preCommit(root: string, config: HookConfig): Promise<HookO
   if (config.gates.length === 0 || staged.every((f) => skip.some((re) => re.test(f))))
     return { lines: out, exitCode: 0 };
   const key = treeKey(root);
-  const cachePath = gitPath(root, "vibes-hooks/last.json");
-  const cached = existsSync(cachePath)
-    ? (JSON.parse(readFileSync(cachePath, "utf8")) as Cached)
-    : undefined;
+  const cached = readCache(root);
   if (cached?.key === key)
     return {
       lines: [...out, "(same tree as the last check)", ...cached.lines],
@@ -49,10 +45,56 @@ export async function preCommit(root: string, config: HookConfig): Promise<HookO
   const results = await Promise.all(
     config.gates.map((g) => runGate(root, g, config.timeoutSeconds)),
   );
-  const lines = results.flatMap(summarize);
-  const ok = results.every((r) => r.ok);
-  writeFileSync(cachePath, JSON.stringify({ key, lines, ok } satisfies Cached));
+  const { lines, ok } = writeCache(root, key, results);
   return { lines: [...out, ...lines], exitCode: exit(config, ok) };
+}
+
+function readCache(root: string): Cached | undefined {
+  const path = gitPath(root, "vibes-hooks/last.json");
+  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as Cached) : undefined;
+}
+
+function writeCache(root: string, key: string, results: readonly GateResult[]): Cached {
+  const cached = { key, lines: results.flatMap(summarize), ok: results.every((r) => r.ok) };
+  writeFileSync(gitPath(root, "vibes-hooks/last.json"), JSON.stringify(cached));
+  return cached;
+}
+
+/** A gate someone else ran on the working tree as it is now (`vibes-flow commit --plan`). */
+export interface RanGate {
+  /** The shell command, as in `vibes-hooks.json` (`yarn check`). */
+  readonly command: string;
+  readonly ok: boolean;
+  readonly output: string;
+  readonly seconds: number;
+}
+
+/**
+ * Record gates run outside the hook as pre-commit's result for the working tree as it is now, so
+ * the commits that follow on this tree reuse it instead of running them again. Only when every
+ * configured gate ran (matched by command) within the hook's time budget, in the ci environment
+ * class as the hook runs them (`VIBES_ENV=ci`, the caller's promise): anything less records
+ * nothing and returns false, and pre-commit runs the gates itself.
+ */
+export function recordGates(root: string, config: HookConfig, ran: readonly RanGate[]): boolean {
+  if (config.gates.length === 0) return false;
+  const results: GateResult[] = [];
+  for (const gate of config.gates) {
+    const r = ran.find((g) => g.command === gate.command);
+    if (!r || r.seconds > config.timeoutSeconds) return false;
+    const log = gitPath(root, `vibes-hooks/${gate.name}.log`);
+    writeFileSync(log, r.output);
+    results.push({
+      name: gate.name,
+      ok: r.ok,
+      timedOut: false,
+      seconds: r.seconds,
+      output: r.output,
+      log,
+    });
+  }
+  writeCache(root, treeKey(root), results);
+  return true;
 }
 
 function exit(config: HookConfig, ok: boolean): number {
@@ -60,17 +102,14 @@ function exit(config: HookConfig, ok: boolean): number {
 }
 
 /**
- * Commit what pre-commit formatted, one `style(<scope>): format` commit per scope, then the
- * changeset pass for the commit just made (`@heygrady/publish`, in repos with `.changeset/`).
+ * Commit what pre-commit formatted, one `style(<scope>): format` commit per scope. Nothing else:
+ * versions come from git history (ADR 0003), so no changeset is kept per commit.
  */
 export async function postCommit(root: string): Promise<HookOutcome> {
   if (process.env.VIBES_HOOKS_FORMAT_COMMIT || process.env.VIBES_PUBLISH_COMMIT)
     return { lines: [], exitCode: 0 };
   const made = git(root, ["rev-parse", "HEAD"]);
-  const lines = formatCommits(root, made.slice(0, 7));
-  if (existsSync(join(root, ".changeset/config.json")))
-    lines.push(...(await changesets(root, made)));
-  return { lines, exitCode: 0 };
+  return { lines: formatCommits(root, made.slice(0, 7)), exitCode: 0 };
 }
 
 function formatCommits(root: string, after: string): string[] {
@@ -87,14 +126,4 @@ function formatCommits(root: string, after: string): string[] {
     );
   }
   return lines;
-}
-
-/** A repo opts in to changesets with `.changeset/config.json`; the pass reports when it is skipped. */
-async function changesets(root: string, sha: string): Promise<string[]> {
-  try {
-    const publish = await import("@heygrady/publish");
-    return publish.changesetPass(root, sha);
-  } catch (error) {
-    return [`changeset pass skipped: ${(error as Error).message}`];
-  }
 }

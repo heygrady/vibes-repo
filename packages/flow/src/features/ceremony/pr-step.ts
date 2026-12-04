@@ -1,3 +1,4 @@
+import { describePlan, planVersions } from "@heygrady/publish";
 import { git, tryGit } from "../../git.ts";
 import { createPr } from "../finish/create-pr.ts";
 import { readPr } from "../finish/pr.ts";
@@ -31,12 +32,37 @@ export function prStep(
     summary: what ?? branch,
     changes: subjects.slice(0, 40),
     validation: ["[x] `yarn check` and `yarn test` passed (run by `vibes-flow ceremony`)"],
-    artifacts: pinned.length
-      ? `Links pinned before the merge: ${pinned.map((p) => p.name).join(", ")}.`
-      : "None.",
+    artifacts:
+      [
+        pinned.length
+          ? `Links pinned before the merge: ${pinned.map((p) => p.name).join(", ")}.`
+          : "",
+        pendingVersions(root),
+      ]
+        .filter(Boolean)
+        .join("\n\n") || "None.",
   });
   const url = createPr(root, branch, what ?? subjects[0] ?? branch, body, env);
   say(`pr: opened ${url}`);
   const number = Number(/\/pull\/(\d+)\s*$/.exec(url)?.[1]);
   return Number.isFinite(number) ? number : (readPr(root, branch, env).number ?? 0);
+}
+
+/**
+ * The bumps this branch brings, as CI will version them once it merges (`vibes-publish status`):
+ * with no kept changesets in the diff (ADR 0003), the PR body is where a reviewer sees them.
+ */
+export function pendingVersions(root: string): string {
+  let lines: string[];
+  try {
+    lines = planVersions(root).map(describePlan);
+  } catch (error) {
+    return `Pending versions: unknown (${(error as Error).message}); run \`vibes-publish status\`.`;
+  }
+  if (lines.length === 0) return "";
+  return [
+    "Pending versions (`vibes-publish status`; CI versions them once this merges):",
+    "",
+    ...lines.map((l) => `- ${l}`),
+  ].join("\n");
 }

@@ -1,16 +1,17 @@
 # The version step (`src/version.ts`, `src/changelog.ts`, `src/packages.ts`)
 
-`vibes-publish version` updates every package's version from its changesets. Run it from the
+`vibes-publish version` updates every package's version from git history. Run it from the
 `publish` skill, as part of branch finishing; `vibes-publish status` (or `version --dry-run`)
 shows the plan and writes nothing.
 
 ## What it reads
 
-- Each package's kept changeset, **recomputed from git** (not read from the file), so a skipped
-  hook changes nothing.
-- Every hand-written changeset in `.changeset/` and `.changeset/python/`, applied as written (its
-  bump is not adjusted for 0.x: writing `major` is how a package goes to 1.0.0). A name no
-  workspace has is an error, as in changesets.
+- Each package's conventional commits since its last version, **from git**
+  ([history.md](history.md)): the only input besides the overrides. Nothing when the repo does
+  not version (`vibes.json` `publish.strategy` `none`).
+- Every hand-written override in `.changeset/` (and `.changeset/python/` during the migration),
+  applied as written (its bump is not adjusted for 0.x: writing `major` is how a package goes to
+  1.0.0). A name no workspace has is an error. Kept changesets an old hook committed are skipped.
 
 Per package the highest bump wins; next version by plain semver. Then dependents
 (`src/dependents.ts`, [policy.md](policy.md)): every published package that depends on a bumped
@@ -29,8 +30,8 @@ commit and tag come after its dependencies'.
    `Dependency bumps: <folder> <version>, ...` when workspace dependencies moved);
 3. `uv.lock` for a uv member (`uv lock --offline`, then online; if both fail it says so and the
    lock is left to the commit pass);
-4. removes the changeset files it used (a hand-written one naming several packages goes with the
-   last of them);
+4. removes the override files it used (one naming several packages goes with the last of them),
+   and any kept changeset the old hook left for the package;
 5. commits exactly those paths, `chore(version): <folder>@<version>`, and tags it
    `<folder>@<version>` (annotated, local).
 
@@ -39,9 +40,8 @@ package. Yarn's lockfile does not record workspace versions, so it does not chan
 
 ## Safe on the hot branch
 
-- It refuses to start when any file it would write (manifests, CHANGELOGs, hand-written changesets,
-  `uv.lock`) has uncommitted changes: run the commit pass first. Kept changesets are derived, so
-  they may be dirty.
+- It refuses to start when any file it would write (manifests, CHANGELOGs, override files,
+  `uv.lock`) has uncommitted changes: run the commit pass first.
 - It plans every tag, dependents' included, before it writes anything, and refuses (naming each) when a planned
   package's folder name is shared by another workspace (the folder is the tag's identity; also
   pkg-doctor's `folder-name` rule) or when any tag it would make already exists. Nothing is
@@ -53,8 +53,8 @@ package. Yarn's lockfile does not record workspace versions, so it does not chan
 - A concurrent commit simply lands in the next version: everything comes from commits.
 - It never pushes; `vibes-publish release --push` does, in repos that push.
 
-`--no-commit` writes the same files without committing or tagging: for CI, where the changesets
-action makes the commit (`docs/release.md`).
+`--no-commit` writes the same files without committing or tagging. `--no-tag` makes the commits and no tags, for a branch
+whose tags are made later, on `main` (what `vibes-publish ci` does for the version PR).
 
 ## Tests
 
@@ -62,3 +62,5 @@ action makes the commit (`docs/release.md`).
 out (this repo's graph, transitive, a higher own bump kept, private, 0.0.0, a cycle).
 `tests/version.test.ts` has the one wiring test: node dependencies, peer and dev ranges and a uv
 member read from manifests, planned, applied, the CHANGELOG note and the tag order.
+`tests/parity.test.ts` holds the release output to what the kept-changeset code made
+([history.md](history.md), the switch).

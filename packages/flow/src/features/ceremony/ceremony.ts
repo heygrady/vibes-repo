@@ -166,7 +166,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
 
   // Version after the gate: a gate failure and resume re-pins, and tags cut before it would keep
   // the old pins (football-scans embeddings@0.1.0 held rig-core@0.3.0 that way). In GitHub mode
-  // CI versions on main (the version PR), so the branch carries only its changesets.
+  // CI versions on main (the version PR) from the branch's commits; the PR body shows the plan.
   if (!github && todo("version")) {
     const plan = planVersions(root);
     if (plan.length === 0) say("version: nothing pending");

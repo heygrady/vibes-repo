@@ -1,28 +1,28 @@
 ---
 name: publish
-description: Publish packages in a vibes-style repo - version (apply the changesets kept from conventional commits: bumps, CHANGELOGs, a chore(version) commit and a <folder>@<version> tag per package) then release (three stages, one per environment - local, github with an upstream, web host by CI - each run or an explicit no-op) - as part of branch finishing; in GitHub mode CI on main versions into a version PR and publishes when it merges (vibes-publish ci). Use when the owner says something is ready to release ("the v9 corpus is ready", "release the vNext block-type model"), when asked to "publish", "version the packages", "cut a release" or "bump the versions", or to read what the next versions would be.
+description: Publish packages in a vibes-style repo - version (compute the bumps from conventional commits since each package's tag, then write bumps, CHANGELOGs, a chore(version) commit and a <folder>@<version> tag per package) then release (three stages, one per environment - local, github with an upstream, web host by CI - each run or an explicit no-op) - as part of branch finishing; in GitHub mode CI on main versions into a version PR and publishes when it merges (vibes-publish ci). Use when the owner says something is ready to release ("the v9 corpus is ready", "release the vNext block-type model"), when asked to "publish", "version the packages", "cut a release" or "bump the versions", or to read what the next versions would be.
 ---
 
 # Publish
 
 Three words, one meaning each (owner, 2026-11-06):
 
-- **version**: update every package's version from its changesets (bumps, CHANGELOGs, the
-  version commit, tags);
+- **version**: update every package's version from git history (bumps, CHANGELOGs, the
+  version commit, tags; [ADR 0003](../../docs/decisions/0003-versions-from-git-history.md));
 - **release**: make sure the packages and apps are at their destination (a registry, an app
   platform; locally, nothing beyond the version commit and tags);
 - **publish**: this skill, both in that order, as part of branch finishing.
 
 Nobody picks numbers. Conventional commits decide the bumps, and a bumped package's published
-dependents get a patch (the `toolchain` skill, Versions); the commit hooks keep `.changeset/` up
-to date as commits land. Publishing applies what is already there. The flow is the same with or without GitHub; the stages a repo lacks are no-ops (The stages).
+dependents get a patch (the `toolchain` skill, Versions). Nothing is kept between commits: the
+plan is read from git when you ask. Hand-written overrides in `.changeset/` are the exception. The flow is the same with or without GitHub; the stages a repo lacks are no-ops (The stages).
 
 ## When
 
 When there is something to hand to a consumer: a model, a corpus version, a package another
 repo pins. There is no schedule; the owner's word ("ready to release") is the moment. Not every
 finish publishes. Versions iterate only here and at a release ceremony, and a ceremony versions
-whatever its changesets compute, one package or six (owner, 2026-11-08: "Not a problem", about a
+whatever the commits compute, one package or six (owner, 2026-11-08: "Not a problem", about a
 ceremony versioning six packages). In GitHub mode the moment is the merge: CI versions whatever
 landed, and the version PR's merge releases it (GitHub mode, below).
 
@@ -33,11 +33,11 @@ landed, and the version PR's merge releases it (GitHub mode, below).
    A package with no tag yet counts every commit that ever touched its folder, bootstrap
    `feat(repo)` commits included: expected, and its first CHANGELOG shows them.
 2. **Commit everything first** (the commit pass): the version step refuses to write over
-   uncommitted manifests, CHANGELOGs or changesets.
+   uncommitted manifests, CHANGELOGs or overrides.
 3. **It is a repo job.** One line in today's log: `- REPO JOB: publish, HH:MM, about 1 min.`
    It touches every versioned package's manifest and CHANGELOG at once.
 4. **Version.** `yarn vibes-publish version`: per package the manifest version, a CHANGELOG
-   section, `uv.lock` for a uv member, the used changesets removed, then its own
+   section, `uv.lock` for a uv member, the applied overrides removed, then its own
    `chore(version): <folder>@<version>` commit and annotated tag `<folder>@<version>`: one commit
    and tag per package, not one for the run.
 5. **Release.** `yarn vibes-publish release`: the stages below, each printing `run` or
@@ -54,7 +54,7 @@ landed, and the version PR's merge releases it (GitHub mode, below).
    e2e gate (`test-doctor` skill, Tiers).
 
 One package only? There is no per-package flag: everything with changes is versioned together,
-which is what changesets does too. A package that should wait is not committed to yet.
+everything with commits since its tag. A package that should wait is not committed to yet.
 
 ## The stages
 
@@ -78,16 +78,16 @@ pkg-doctor `docs/brands.md`).
 So: **no upstream** is a local build, branch finishing and tags. **An upstream** adds push,
 wait for CI, resync and finish. **A web host** is deployed by CI. `publish.remote: "none"`
 opts a repo out of GitHub fully, even with a remote (by default repos use GitHub for backup and
-orchestration). In CI (the changesets action) the waits and the resync are no-ops: it does not
+orchestration). In CI (`vibes-publish ci`) the waits and the resync are no-ops: it does not
 wait on itself. A red CI run stops the release after the push, with `gh`'s message.
 
 **GitHub mode** (`publish.prs: true`; work-loop `references/github-mode.md`): nothing versions
-on a branch. The changesets ride the feature PR; **CI on `main` versions** (owner, 2026-11-09,
-the changesets pattern of the owner's other repos):
+on a branch. The PR body lists the pending versions (`vibes-flow ceremony` writes it from `vibes-publish
+status`); **CI on `main` versions** (owner, 2026-11-09; ADR 0003 dropped the kept files):
 
 1. `yarn vibes-flow land` (the ceremony ends with it) waits for the PR's CI and merges it with
    `gh` (a merge commit).
-2. The release workflow on `main` runs `vibes-publish ci`: changesets pending, it rewrites the
+2. The release workflow on `main` runs `vibes-publish ci`: versions pending, it rewrites the
    branch `chore/version-packages` with `vibes-publish version` (no tags) and opens or updates its
    one PR with the workflow's `GITHUB_TOKEN`.
 3. `land` merges the version PR with the owner's `gh` login. That PR's CI never runs (a
@@ -99,9 +99,7 @@ the changesets pattern of the owner's other repos):
 5. `land` watches it, then finishes: `main` pulled, the branch deleted locally and on origin.
 
 The workflow, its permissions (`contents`, `pull-requests` and `packages: write`; Actions allowed
-to create PRs) and the decisions: vibes-repo `packages/publish/docs/ci.md`. A repo running
-`changesets/action` around `vibes-publish` instead (its `release.md`) works the same way; `land`
-finds either version PR. Outside GitHub mode the ceremony versions on the branch and runs
+to create PRs) and the decisions: vibes-repo `packages/publish/docs/ci.md`. The changesets CLI and `changesets/action` are not used. Outside GitHub mode the ceremony versions on the branch and runs
 `release` after its `--merge` checkpoint (work-loop `references/github-mode.md`).
 
 ## Good to know
@@ -115,16 +113,24 @@ finds either version PR. Outside GitHub mode the ceremony versions on the branch
   `destinations` naming where releases go, and `push`, `remote` and `prs` for the github stage
   (the fields: toolchain `references/vibes-config.md`).
 
-- **Going to 1.0.0**, or any bump the commits did not earn: a hand-written changeset
-  (`.changeset/<any-name>.md`, `"<package name>": major`, a summary). It is applied as written
-  and its summary lands in the CHANGELOG's Notes.
-- **Kept changesets** (`.changeset/<folder>.md`, `.changeset/python/<folder>.md`) are rewritten
-  from git; editing them does nothing lasting. Out of date (a hook skipped)? `yarn vibes-publish
-  changeset`, or nothing at all: the version step recomputes from git.
-- **Every package is tagged, private ones included.** `.changeset/config.json` carries
-  `"privatePackages": { "version": true, "tag": true }`; copy it from vibes-repo (it is the
-  template) and never leave `tag` false. Version numbers come only from conventional commits
-  through changesets: never hand-set one in a manifest.
+- **Going to 1.0.0**, or any bump the commits did not earn: a hand-written override in the
+  changesets file format, in the one flat `.changeset/` folder for every language
+  (`.changeset/<any-name>.md`, frontmatter `"<package name>": major`, then a summary). Any file
+  there is an override whatever its name. It is applied as written, its summary lands in the
+  CHANGELOG's Notes, and the version step removes it. Files left by the old post-commit hook
+  (summary "Commits to <dir> since <base>, kept by vibes-publish:") are ignored, then removed by
+  the version commit; `.changeset/python/` is still read during the migration, with a warning.
+- **The opt-in is `vibes.json` `publish.strategy`** (`tags` or `registry` version; `none` never
+  versions, and `status` prints `versioning is off (...)`). `.changeset/config.json` is only a
+  fallback when there is no valid `vibes.json`, with a warning; a leftover one with `fixed`,
+  `linked` or `ignore`, or a `.changeset/pre.json`, warns and is never honoured.
+- **`vibes-publish changeset` is a deprecated alias** of `status` (a note on stderr).
+- **Commits are the input**, so one strict Conventional Commits parser (`messageProblems`,
+  `parseCommit` in `@heygrady/publish`) serves `vibes-publish`, `vibes-flow commit` and the
+  commit-msg hook. Old loose headers (`feat:x`, `Fix(y): z`) still count for their bump;
+  `status` warns about them on stderr.
+- **Every package is tagged, private ones included.** Version numbers come only from
+  conventional commits (or an override): never hand-set one in a manifest.
 - **A bad version** is fixed by a new one, never by moving a tag or rewriting a commit.
 - Tags are local until a push; `--follow-tags` pushes only annotated tags on the pushed branch.
 

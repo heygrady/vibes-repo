@@ -16,12 +16,12 @@ const commands = {
   }),
   "post-commit": lazy(async () => (await import("./commands/post-commit.ts")).default, {
     name: "post-commit",
-    description: "Commit the formatting as style(<scope>): format, then keep the changesets",
+    description: "Commit the formatting as style(<scope>): format",
   }),
   "commit-msg": lazy(async () => (await import("./commands/commit-msg.ts")).default, {
     name: "commit-msg",
     description:
-      "Check the commit message, when vibes-hooks.json opts in (commitMsg: true, or a command to run)",
+      "Check the commit message: Conventional Commits 1.0, the parser vibes-publish versions with (on by default; vibes-hooks.json commitMsg)",
   }),
   "pre-push": lazy(async () => (await import("./commands/pre-push.ts")).default, {
     name: "pre-push",
