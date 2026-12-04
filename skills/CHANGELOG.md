@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.12.0 (2026-12-04)
+
+### Features
+
+- feat(agent-workers): add relays for Codex, agy and Claude workers (b0ee7ca)
+
+### Docs
+
+- docs(delegate): add agy swarm and Codex rows to adapters (d8fe300)
+
 ## 0.11.13 (2026-12-04)
 
 ### Docs
