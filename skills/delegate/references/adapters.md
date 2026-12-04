@@ -27,18 +27,19 @@ codex-cli 0.174.0 and agy 1.5.23.
   repo ([agent-workers](../../agent-workers/SKILL.md)).
 - **Relay**: a subagent of the driving rig whose only job is to hand a brief to a worker, wait,
   and bring the reply back word for word. It is how a session uses a worker as if it were its own
-  subagent. Built so far as Claude agent definitions.
+  subagent. Built as Claude and Codex agent definitions and an agy swarm brief
+  ([agent-workers/references/other-drivers.md](../../agent-workers/references/other-drivers.md)).
 
 ## The map
 
 | Feature | claude | codex | agy |
 | --- | --- | --- | --- |
-| Subagent, its name for it | subagent (`Agent` tool) (used) | subagent (owner) | swarm (owner) |
-| Agent definition, in the repo | `.claude/agents/<name>.md` (used) | `.codex/agents/<name>.toml` (docs) | `.agents/agents/<name>.md` or `<name>/agent.md` (docs) |
+| Subagent, its name for it | subagent (`Agent` tool) (used) | subagent (used) | swarm agent: the `swarm` tool, `action: "add"`, a name and a brief (used); the older sub-agents tool is deprecated and sees only built-ins (used) |
+| Agent definition, in the repo | `.claude/agents/<name>.md` (used) | `.codex/agents/<name>.toml` (used) | `.agents/agents/<name>.md` (docs); `swarm add` does not load it (used): the definition goes in the brief |
 | Agent definition, per user | `~/.claude/agents/` (used) | `~/.codex/agents/` (docs) | `~/.gemini/config/agents/` (docs) |
 | Definition format | Markdown, frontmatter `name`, `description`, `model`, `effort`, `tools` (used) | TOML: `name`, `description`, `developer_instructions`; optional `model`, `model_reasoning_effort`, `sandbox_mode` (docs) | Markdown, frontmatter `name`, `description` required; `model`, `tools`, `skills`, `subagent`, `mainAgent`, `permissionMode` (docs) |
 | Effort for a subagent | `effort` in the definition or the call (used) | `model_reasoning_effort` (docs) | the model slug's suffix (`-low`, `-medium`) (local: `agy models`) |
-| Continue a finished subagent | `SendMessage` to it (used) | not found in docs | not found in docs |
+| Continue a finished subagent | `SendMessage` to it (used) | not found in docs; a relay continues its worker by thread id (used) | `post_message` with `@<name>` (used) |
 | Repo definitions need trust | no | project config applies to trusted projects only (docs) | folder trust may hide workspace agents (docs, a reported bug) |
 | Headless call (a worker turn) | `claude -p` (used) | `codex exec`, `codex app-server` (used) | `agy -p='<prompt>' --model <slug>` (used; `-p` takes the next word as the prompt) |
 | Host marker (set in the session's environment) | `CLAUDECODE=1` (local) | `CODEX_THREAD_ID` (local) | `ANTIGRAVITY_AGENT` (local) |

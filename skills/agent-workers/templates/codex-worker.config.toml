@@ -3,6 +3,11 @@
 sandbox_mode = "workspace-write"
 
 [sandbox_workspace_write]
+# Opt-in, off by default: a Codex-driven session whose terra or sol worker starts an agy worker
+# through a relay (agent-workers, references/sandbox.md, "Codex driving agy workers") also needs
+# agy's own state folder writable. Add it to writable_roots only for that, with the reason:
+#   "~/.gemini/antigravity-cli",
 # reads are open; these are the toolchain's caches outside the workspace
 writable_roots = ["~/.cache/uv", "~/.yarn/berry"]
-network_access = false
+# The network is open: normal for a subagent (owner, 2026-12-03).
+network_access = true

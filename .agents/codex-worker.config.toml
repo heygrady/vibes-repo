@@ -3,6 +3,10 @@
 sandbox_mode = "workspace-write"
 
 [sandbox_workspace_write]
+# Opt-in, off by default: a Codex-driven session whose terra or sol worker starts an agy worker
+# through a relay (agent-workers, references/sandbox.md, "Codex driving agy workers") also needs
+# agy's own state folder writable. Add it to writable_roots only for that, with the reason:
+#   "~/.gemini/antigravity-cli",
 # Reads are open. Writable outside the workspace: the toolchain's caches, and the connected repos
 # (agent-workers skill, "Connected repos"; owner, 2026-11-13: "Approved"): the other vibes repos.
 # `.git` stays closed everywhere, so a worker never stages or commits.
@@ -12,4 +16,5 @@ writable_roots = [
   "~/projects/vibes-model",
   "~/projects/vibes-package",
 ]
-network_access = false
+# The network is open: normal for a subagent (owner, 2026-12-03).
+network_access = true
