@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.7.5 (2026-12-04)
+
+### Fixes
+
+- fix(git-hooks): allow the bootstrap push of a new protected branch (272f083)
+
 ## 0.7.4 (2026-12-04)
 
 ### Notes
