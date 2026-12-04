@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.11.3 (2026-12-04)
+
+### Docs
+
+- docs(board-upkeep): per-person log file; a generated board is run, not edited (19291dc)
+- docs(work-loop): generated board, per-person logs, track Policies and Read first (a5a13f8)
+- docs(skills): allow intentional trimming of duplicates and bloat in doc-rework (af0a9db)
+
 ## 0.11.2 (2026-12-01)
 
 ### Fixes
