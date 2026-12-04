@@ -51,3 +51,4 @@ server-side gate.
 
 - 2026-12-04: filed from plan item 7; owner said yes, ready after the GitHub Releases ticket.
 - 2026-12-04: owner: unchanged; after local-only mode in the new order.
+- 2026-12-04: [261121-version-pr-ci-startup-failure](261121-version-pr-ci-startup-failure.md) folded into the burndown beside this one (same root cause, linked both ways; closes with it).

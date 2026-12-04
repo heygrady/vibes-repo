@@ -1,6 +1,12 @@
-# Version PR's CI run fails at startup ("workflow file issue")
+---
+title: "Version PR's CI run fails at startup (\"workflow file issue\")"
+status: open
+track: workflow
+created: 2026-11-21
+updated: 2026-12-04
+---
 
-Track: repo (GitHub mode). Filed 2026-11-21 by the football-scans lead.
+Track: workflow (GitHub mode; was "repo"). Filed 2026-11-21 by the football-scans lead.
 
 The CI run that `pull_request` triggers on the bot's version PR (`chore/version-packages`) fails in
 about 20 s with no jobs: "This run likely failed because of a workflow file issue". Seen on #71 and
@@ -13,3 +19,13 @@ either make CI skip the bot's branch (`if: github.head_ref != 'chore/version-pac
 the cause, and correct the ci.yml comment.
 
 Done when version PRs show no failed CI run.
+
+Parent: [261204-workflow-git-practices](261204-workflow-git-practices.md). Same root cause as
+[261204-gh-app-token-ci-gate](261204-gh-app-token-ci-gate.md): the version PR is opened with
+`GITHUB_TOKEN`, which never triggers a normal CI run. Fixed there with an App token; do the plan
+above (read the run annotations) first, and close this one when that ticket lands.
+
+## Log
+
+- 2026-11-21: filed by the football-scans lead.
+- 2026-12-04: folded into the git-practices burndown with the App token gate (owner, "Yes"); front matter added. Still open: `ci.yml` still says the version PR "never runs it" and `release.yml` still opens the PR with `GITHUB_TOKEN`.

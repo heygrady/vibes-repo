@@ -11,11 +11,12 @@ Plan item 4 of [08-git-practices](../../projects/08-git-practices/README.md)
 [261204-workflow-git-practices](261204-workflow-git-practices.md). Fourth in the new order (after the vibes upgrade), smaller. Goal 1:
 local git practices and release branches without GitHub or PRs.
 
-Relation to [261108-standards-local-repos-feature-branch](261108-standards-local-repos-feature-branch.md):
-that ticket decided the policy (a feature-branch hot branch in every repo, even local-only) and
-has a customer step, text-geometry cutting its first branch. This ticket makes `vibes-flow`
-branch and ceremony actually work with `publish.remote: "none"`; the old ticket's text-geometry
-step then uses it. That ticket stays open.
+Folded in: [261108-standards-local-repos-feature-branch](../closed/261108-standards-local-repos-feature-branch.md)
+(closed into this one, 2026-12-04, owner). It decided the policy (a feature-branch hot branch in
+every repo, even local-only; the pre-push guard enforces it). This ticket makes `vibes-flow`
+branch and ceremony actually work with `publish.remote: "none"`, so a local-only repo can follow
+that policy. Its text-geometry customer step is moot (text-geometry is now vibes-repo-example, on
+GitHub); the local-only repos in `docs/adopting.md` are vibes-package and sklearn-emeans.
 
 ## Why
 
@@ -48,6 +49,9 @@ left).
       `publish.remote: "none"`, running `branch`, a commit, then `ceremony --next`.
 - [ ] `finish` takes the ceremony lock and is refused while another process holds it (test).
 - [ ] No hardcoded `"origin"` is left in `packages/flow/src`.
+- [ ] A local-only customer (vibes-package or sklearn-emeans) cuts a `<type>/<slug>` branch with
+      `vibes-flow branch` and merges it back with `--no-ff`; its `.githooks/pre-push` is installed
+      (the pkg-doctor `hooks` rule is quiet); the Customers table's Mode column says so.
 - [ ] The docs (`flow/docs/run.md`, work-loop `hot-branch.md`) say what local-only does.
 
 ## Log
@@ -55,3 +59,4 @@ left).
 - 2026-12-04: filed from plan item 4. Related, kept open:
   [261108-standards-local-repos-feature-branch](261108-standards-local-repos-feature-branch.md).
 - 2026-12-04: kept but smaller (owner): remote none through `branch` and `ceremony`, plus the `finish` lock. Third in the new order.
+- 2026-12-04: folded in [261108-standards-local-repos-feature-branch](../closed/261108-standards-local-repos-feature-branch.md) (closed; owner "Yes"): its policy is the premise here, its customer step is now the box above.

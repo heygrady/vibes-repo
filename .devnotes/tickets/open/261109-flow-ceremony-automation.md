@@ -46,7 +46,7 @@ Out of flow's scope, noted:
 
 - [x] #1, #3, #4, #6, #7 landed, each test-first (flow tests use temp repos and a stub `gh`); `docs/run.md` updated.
 - [x] #2 and #5 (owner approved 2026-11-09).
-- [ ] #8 after the brand extension point exists.
+- [x] #8 moved to [261109-standards-brand-extension-point](261109-standards-brand-extension-point.md) (2026-12-04): the mechanism exists (publish `brand-release.ts` ends each stage with the brands' steps); what is left is a brand declaring real steps, which that ticket's box 3 owns.
 - [x] work-loop, publish and the adoption checklist say the main session runs the merge (#2): a skill change, so read the open reports that name those skills first.
 - [ ] One ceremony run delegated end to end, with only the merge in the main session, and its turns logged against this run's.
 
@@ -89,3 +89,4 @@ Out of flow's scope, noted:
   `land`'s output. The announce and `--next` commits now stage the file `appendLine` wrote, so
   per-person logs (`<date>-<login>.md`) work (the 2026-12-03 stock-vibes report). `carried:`
   stays for logs from older versions, now per-person names too.
+- 2026-12-04: checked for the git-practices fold (owner, "Yes"). Not only the brand item is left, so it stays open (not folded into the burndown): #8 moved to the brand ticket; still open here: the delegated-end-to-end ceremony measurement (last box), the ceremony's bounded wait for a still tree that names dirty files with mtimes (2026-12-03 entry; no `mtime` in `packages/flow/src`), and the commit hooks' over-budget line naming the slow test.

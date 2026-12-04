@@ -25,6 +25,9 @@ should use the same discovery.
 Also proposed: in a uv workspace, siblings of a git-pinned package resolve at that package's ref,
 so `pin` moves every package the consumer pins from the same host to one tag, or warns.
 
+Burndown: a prerequisite of [261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md), which
+leans on `pin --latest` (project [08-git-practices](../../projects/08-git-practices/README.md)).
+
 ## Done when
 
 - [ ] `link` and `pin` rewrite every workspace `links` finds, tested with a fixture whose sources
@@ -35,3 +38,4 @@ so `pin` moves every package the consumer pins from the same host to one tag, or
 ## Log
 
 - 2026-12-03: filed from the reports sweep (`261201-tecmo-repo-doctor-link-partial`).
+- 2026-12-04: folded into the git-practices burndown as a prerequisite of 261204-repo-vibes-upgrade (owner, "Yes"). Checked against the code: sibling pinning exists (`pinSet`, `pinMany` refuse a split set; ops tests cover it), so the third box is likely done; `pinLatest` reads the host checkout's local tags with no fetch (by design, documented). Not verified: the skipped declarer and a fixture with differing sources layouts (no such test in `tests/links`). Stays open.

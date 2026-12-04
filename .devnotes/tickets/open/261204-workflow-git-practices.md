@@ -20,9 +20,11 @@ One ticket per box, in the order of the 2026-12-04 re-file (one branch and PR ea
 - [x] [261204-publish-github-releases](../closed/261204-publish-github-releases.md)
 - [x] [261204-workers-commit-plumbing](../closed/261204-workers-commit-plumbing.md): live probe passed
 - [x] [261204-flow-shared-tree-holds](../closed/261204-flow-shared-tree-holds.md)
-- [ ] [261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md)
-- [ ] [261204-flow-local-only-mode](261204-flow-local-only-mode.md)
-- [ ] [261204-gh-app-token-ci-gate](261204-gh-app-token-ci-gate.md)
+- [ ] [261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md): prerequisite [261203-repo-doctor-link-pin-every-declarer](261203-repo-doctor-link-pin-every-declarer.md)
+- [ ] [261203-flow-commit-cross-package-moves](261203-flow-commit-cross-package-moves.md)
+- [ ] [261204-flow-done-commit-trailer](261204-flow-done-commit-trailer.md)
+- [ ] [261204-flow-local-only-mode](261204-flow-local-only-mode.md): folds in 261108-standards-local-repos-feature-branch (closed)
+- [ ] [261204-gh-app-token-ci-gate](261204-gh-app-token-ci-gate.md): folds in [261121-version-pr-ci-startup-failure](261121-version-pr-ci-startup-failure.md)
 - [ ] [261204-publish-language-adapters](261204-publish-language-adapters.md): node/uv cleanup only
 
 Postponed, in tecmo (not edited from here):
@@ -71,3 +73,4 @@ Postponed, in tecmo (not edited from here):
   New order: worker probe, shared-tree holds, vibes upgrade, local-only mode, App token gate,
   trimmed adapters.
 - 2026-12-04: the worker probe passed in stock-vibes (a terra turn, one scoped commit, an unrelated draft left alone); workers-commit-plumbing closed.
+- 2026-12-04: older git tickets folded in (owner, "Yes"): link-pin-every-declarer (prerequisite of vibes-upgrade), cross-package moves (own row), local-repos-feature-branch (closed into local-only mode: its template customer was renamed vibes-repo-example, on GitHub), version-pr-ci-startup-failure (with the App token gate; front matter fixed). New ticket 261204-flow-done-commit-trailer (stock-vibes PR #133; header limit 72 vs 100 awaits the owner). 261109-flow-ceremony-automation not folded: its brand-hook item moved to the brand extension point, but three items of its own remain.

@@ -24,6 +24,12 @@ delegate committed by hand. Diagnosis: partly a **design choice**, partly **unve
   the plan. Proposal: a plan warning for an untracked folder under a workspace that an ignore rule
   matches (`git check-ignore -v`).
 
+Burndown: in [08-git-practices](../../projects/08-git-practices/README.md), after
+[261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md); parent
+[261204-workflow-git-practices](261204-workflow-git-practices.md). Checked 2026-12-04: no
+whole-package-move test in `packages/flow/tests/features/commit` and no `check-ignore` in
+`packages/flow/src`, so both open boxes stand; the split is still deliberate (`groups.ts`).
+
 ## Done when
 
 - [x] Owner decides: a cross-package move stays split (today's behavior).
@@ -43,3 +49,4 @@ delegate committed by hand. Diagnosis: partly a **design choice**, partly **unve
   a staged `git mv` of a ticket (`open/` -> `parked/`), one package, sent the Haiku pass around
   `commit --apply`, since the plan/apply step does not keep a staged rename as one unit. Same
   root as the "rename sources" half above: a staged rename should be one group, both paths.
+- 2026-12-04: folded into the git-practices burndown as its own row (owner, "Yes"). Still open: the whole-package repro and the staged-rename-as-one-unit case, and the ignore-rule warning.
