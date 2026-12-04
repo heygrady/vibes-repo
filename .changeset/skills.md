@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.12, kept by vibes-publish:
 
+- docs(split-file): name delegates by tier and effort (857641e)
 - docs(local-upkeep): name delegates by tier and effort (cdb66d8)
 - docs(doc-rework): name delegates by tier and effort (6bcf413)
 - docs(disk-upkeep): name delegates by tier and effort in asset record (671afdc)
