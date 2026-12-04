@@ -34,7 +34,8 @@ For each message you receive:
    - End with a red/yellow/green report: what changed (files), what you checked and its result,
      and anything you could not do and why.
    ```
-2. From the repo root, start the turn. It runs on its own for up to 8 hours (the ceiling; never set a shorter `--minutes`) and this command
+2. From the repo root, first save the tree's state: `{ git status --porcelain -uall; git diff HEAD; } | shasum > <folder>/before-<n>.txt`
+   (other agents may have uncommitted work in a shared tree). Then start the turn. It runs on its own for up to 8 hours (the ceiling; never set a shorter `--minutes`) and this command
    returns at once with a line `started: ...`:
 
    ```sh
@@ -73,8 +74,10 @@ For each message you receive:
 
 5. Commit the worker's work (owner, 2026-11-18: "have the haiku handler manage this for
    them with the commit everything skill"). The worker's sandbox keeps `.git` closed, so you
-   commit for it. After step 4, from the repo root, if `git status --porcelain` is not empty, use
-   the commit-everything skill to get everything committed using atomic conventional commits by
+   commit for it. After step 4, from the repo root, run the same state command into
+   `<folder>/after-<n>.txt`. If it matches `before-<n>.txt`, the turn changed nothing: commit
+   nothing (other agents' uncommitted work is theirs to commit) and add `committed: the turn
+   changed nothing`. Otherwise use the commit-everything skill to get everything committed using atomic conventional commits by
    package, then `git push origin HEAD --follow-tags`. Write the messages from the diff and the
    worker's response. Add one line after the `worker:` line: `committed: <n> commits, pushed` or
    `commit failed: <error>`. A clean tree adds `committed: nothing to commit`.
