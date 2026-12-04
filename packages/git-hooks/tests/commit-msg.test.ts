@@ -23,27 +23,31 @@ describe("commitMsg (the built-in check)", () => {
 
   it("refuses a header that is not conventional, an unknown type, or one over 72 characters", () => {
     expect(commitMsg("Fixed stuff\n").lines[0]).toContain("not a conventional header");
+    expect(commitMsg("wip\n").exitCode).toBe(1);
+    expect(commitMsg("feat:no-space\n").lines[0]).toContain("one space after the colon");
+    expect(commitMsg("FEAT: shout\n").lines[0]).toContain("the type is lowercase");
     expect(commitMsg("feature(x): add\n").lines[0]).toContain('unknown type "feature"');
     const long = `feat(a): ${"x".repeat(70)}`;
     expect(commitMsg(`${long}\n`)).toEqual({
-      lines: [`refused: the header is 79 characters; at most 72 ("${long}")`],
+      lines: [`refused: "${long}" is 79 characters; a conventional header is at most 72`],
       exitCode: 1,
     });
     expect(commitMsg("\n# only comments\n").lines[0]).toContain("empty");
   });
 });
 
-describe("the opt-in", () => {
-  it("is off by default, and install writes no commit-msg hook", () => {
+describe("the hook", () => {
+  it('is on by default; "commitMsg": false installs none', () => {
     const root = tempRepo();
-    expect(loadConfig(root).commitMsg).toBe(false);
+    expect(loadConfig(root).commitMsg).toBe(true);
+    writeFileSync(join(root, "vibes-hooks.json"), JSON.stringify({ commitMsg: false }));
     install(root);
     expect(existsSync(join(root, ".githooks/commit-msg"))).toBe(false);
   });
 
-  it('installs the hook when vibes-hooks.json says "commitMsg": true, and it blocks a bad message', () => {
+  it("blocks a bad message through git, and passes git's own merge and revert", () => {
     const root = tempRepo();
-    writeFileSync(join(root, "vibes-hooks.json"), JSON.stringify({ commitMsg: true, gates: [] }));
+    writeFileSync(join(root, "vibes-hooks.json"), JSON.stringify({ gates: [] }));
     install(root, `node "${BIN}"`);
     expect(readFileSync(join(root, ".githooks/commit-msg"), "utf8")).toContain("commit-msg");
     writeFileSync(join(root, "a.txt"), "a");
@@ -53,7 +57,28 @@ describe("the opt-in", () => {
     const bad = commit("Added a");
     expect(bad.status).toBe(1);
     expect(bad.stderr).toContain("not a conventional header");
+    expect(commit("feat:no-space").status).toBe(1);
+    expect(commit("wip").status).toBe(1);
     expect(commit("feat: add a").status).toBe(0);
+    const added = sh(root, "rev-parse", "HEAD");
+    const revert = spawnSync("git", ["revert", "--no-edit", added], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(revert.status).toBe(0);
+    expect(sh(root, "log", "-1", "--format=%s")).toBe('Revert "feat: add a"');
+    sh(root, "branch", "side", "HEAD~1");
+    sh(root, "switch", "-q", "side");
+    writeFileSync(join(root, "b.txt"), "b");
+    sh(root, "add", "b.txt");
+    expect(commit("fix: add b").status).toBe(0);
+    sh(root, "switch", "-q", "main");
+    const merge = spawnSync("git", ["merge", "--no-ff", "--no-edit", "side"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(merge.status).toBe(0);
+    expect(sh(root, "log", "-1", "--format=%s")).toBe("Merge branch 'side'");
   });
 
   it("runs the repo's own command instead when commitMsg names one", () => {
