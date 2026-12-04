@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.13.0 (2026-12-04)
+
+### Features
+
+- feat(skills): vibes-store, managing data with a tool per job (276a8ed)
+
 ## 0.12.3 (2026-12-04)
 
 ### Fixes
