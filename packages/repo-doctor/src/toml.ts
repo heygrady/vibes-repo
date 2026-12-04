@@ -47,7 +47,7 @@ export function requirementName(requirement: string): string {
 /** Keys of a table such as `[tool.uv.sources]`. */
 export function tableKeys(toml: string, sectionName: string): string[] {
   const body = sectionText(toml, sectionName);
-  return [...body.matchAll(/^([A-Za-z0-9._-]+)\s*=/gm)].map((m) => m[1] ?? "");
+  return [...body.matchAll(/^"?([A-Za-z0-9._-]+)"?\s*=/gm)].map((m) => m[1] ?? "");
 }
 
 export function stringValue(toml: string, sectionName: string, key: string): string | undefined {
