@@ -10,6 +10,7 @@ schema is pkg-doctor's; this reads what commands need.
 - `declared_environments(config)`, `CLASSES`, `parse_env_name`: the six classes and instances.
 - `detect_env`, `decide`, `guard`: the same rules and messages as the TS helper.
 
-Docs: [docs/no-op.md](docs/no-op.md). Consumers link it with a uv editable path source
-(`repo-doctor link ~/projects/vibes-repo/packages/vibes-config-py`): vibes-repo has no remote,
-so there is no portable pin yet (cross-repo skill).
+Docs: [docs/no-op.md](docs/no-op.md). Consumers pin it as a git source at its
+`vibes-config-py@<version>` tag in [heygrady/vibes-repo](https://github.com/heygrady/vibes-repo)
+(`repo-doctor pin`), and link a local checkout only for active development (`repo-doctor link`;
+cross-repo skill).
