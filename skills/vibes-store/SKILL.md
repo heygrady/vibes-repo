@@ -16,19 +16,30 @@ vibes-repo `.devnotes/projects/07-store-policy/proposal.md`.
 scale. A rule that makes noise, does not scale, or asks a consumer to do something pointless is a
 bad rule: say so and change it, do not comply around it (owner, 2026-12-04).
 
-## The store package
+## Stores and sources
 
-Every repo that keeps data has **a store package** (`<domain>-store`: football-scans'
-block-store, stock-vibes' market-store), the repository pattern for data: it owns the repo's
-datasets (keys, schemas, writing, publishing, the catalog, reading, verifying, copying,
-retiring), and nothing else in the repo opens a data file or a catalog by path. A repo with two
-genuinely separate data domains may have two; each is a store package in full.
+A **store** is the repository pattern for data (`<domain>-store`: football-scans' block-store,
+stock-vibes' market-store; stock-vibes ADR 0021). It owns two contracts:
 
-- What every store shares comes from the **`vibes-store` library** (vibes-repo `packages/store`):
-  the manifest, writing a version, the catalog, names, pins, copies, errors.
-- What is the repo's own stays in its store: its keys, schemas, freshness rules, domain readers.
-- A repo without one makes it from the template (`pkg-doctor new py-store`, once it exists), and
-  the library's **conformance suite** runs in the store's tests, so being on policy is checked.
+- **With its customers**: the datasets it serves, their schemas, the as-of rule and the read API.
+  Nothing outside the store opens its files or catalog by path.
+- **With its sources**: what each hands over and how it is checked on the way in.
+
+A **source** owns what it acquires: the acquisition tooling (a vendor or source package when it
+needs one) and the declaration of its product, the dataset as we keep it (schema, version, key,
+sharing class). A product may carry more than the customer contract; the store keeps it and maps
+it to that contract. Its shape is the source's own ([datasets.md](references/datasets.md)).
+
+- **A store may serve a view of another store's data**: a derived dataset with pinned inputs,
+  rebuilt when they change, never a copy reshaped in place.
+- **The machinery is shared, not re-made**: versions, manifests, the catalog, names, pins, copies
+  and errors come from the **`vibes-store` library** (vibes-repo `packages/store`); a part with its
+  own lifecycle (a fetch log, a raw archive, a cache) is a sub-store, and may lean on another
+  library.
+- **How many stores**: one per data domain a repo's customers see as one (market data;
+  documents). A source is not a store.
+- A repo without one makes it from the template (`pkg-doctor new py-store`, once it is designed),
+  and the library's **conformance suite** runs in the store's tests.
 
 ## What every dataset gets
 
