@@ -119,7 +119,8 @@ or cut it short.
    Lowercase means the summary's first letter, even for a name: `log the dependabot secret`,
    not `Dependabot secret set` (commitlint's `subject-case` refuses it). Wrap a body at 72. Types:
    `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`. Scope is the
-   workspace folder name or one the repo lists. Write it from the diff. Then a blank line and the
+   workspace folder name, `skills/<name>`'s name, `repo`, `devnotes` or one the repo adds (`vibes-hooks.json`
+   `commitMsg.scopes.extra`); the hook refuses any other and names the nearest. Write it from the diff. Then a blank line and the
    trailer: `Committed-by: <your model> (<effort>), commit pass`, naming the real model, not
    its tier (`haiku (low)`, `luna (low)`, `hydrogen (low)`); the effort is the one you were
    started with, or `default effort` if you were not told or your rig cannot set one.
@@ -169,7 +170,7 @@ or cut it short.
   first. Know it from `git commit`'s exit status or `git log --oneline -1`, never by grepping the
   output for a symbol. Read the `✖` lines, fix the message, and commit the same paths again. The
   usual ones: `subject-case` (the first word is capitalized), `scope-enum` (a scope the repo
-  does not list: its `commitlint.config.ts` has them), `header-max-length` (over 100), and in
+  does not have: the hook's refusal lists them, or its `commitlint.config.ts` does), `header-max-length` (over 100), and in
   repos that keep it, `body-max-line-length` (a body line over 100).
 - **A hook reports red:** it found something real. Fix it if it is easy, commit the fix, and
   say what is still red in your report. The hooks do not block unless the repo opted in; if one
