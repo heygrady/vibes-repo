@@ -4,6 +4,7 @@
  * Git history is the only input to a version, so a commit the hook lets through must be one the
  * version step counts, and a commit already made keeps the bump it was counted for.
  */
+import { nearestScope } from "./scopes.ts";
 
 /** A conventional commit, as much of it as versioning needs. */
 export interface Commit {
@@ -71,6 +72,11 @@ export function isGitMade(header: string): boolean {
 export interface CheckOptions {
   /** Pass the messages git writes itself (the commit-msg hook does); default true. */
   readonly gitMade?: boolean;
+  /**
+   * The scopes a header may carry (like commitlint's `scope-enum`): each scope of `feat(a,b):` is
+   * checked, no scope passes. Unset, scopes are not checked (history is never checked).
+   */
+  readonly scopes?: readonly string[];
 }
 
 /**
@@ -95,6 +101,8 @@ export function messageProblems(text: string, o: CheckOptions = {}): string[] {
   if (!COMMIT_TYPES.includes(type))
     return [`unknown type "${type}" in "${header}" (${COMMIT_TYPES.join(", ")})`];
   const problems: string[] = [];
+  const scopeProblem = o.scopes ? badScopes(loose[2] ?? "", header, o.scopes) : undefined;
+  if (scopeProblem) problems.push(scopeProblem);
   if (header.length > HEADER_MAX)
     problems.push(
       `"${header}" is ${header.length} characters; a conventional header is at most ${HEADER_MAX}`,
@@ -102,6 +110,18 @@ export function messageProblems(text: string, o: CheckOptions = {}): string[] {
   if (second !== undefined && second.trim() !== "")
     problems.push(`a blank line goes between the header and the body ("${header}")`);
   return problems;
+}
+
+/** The refusal for the scopes of a header that are not allowed; undefined when all are. */
+function badScopes(scope: string, header: string, allowed: readonly string[]): string | undefined {
+  if (!scope) return undefined;
+  const bad = scope.split(",").filter((s) => !allowed.includes(s));
+  if (bad.length === 0) return undefined;
+  const names = bad.map((s) => `"${s}"`).join(", ");
+  const guesses = bad.flatMap((s) => nearestScope(s, allowed) ?? []);
+  const maybe =
+    guesses.length > 0 ? `; did you mean ${guesses.map((g) => `"${g}"`).join(", ")}` : "";
+  return `unknown scope ${names} in "${header}"${maybe} (allowed: ${allowed.join(", ")}; more in vibes-hooks.json commitMsg.scopes.extra)`;
 }
 
 function hint(header: string): string {
