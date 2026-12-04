@@ -12,6 +12,24 @@ The lifecycle of folders on disk (leases, designations, the archive) stays in `l
 and how it moves. The decisions behind it, with the owner's answers:
 vibes-repo `.devnotes/projects/07-store-policy/proposal.md`.
 
+**Practical first.** Every rule here follows common good practice and has to make sense at real
+scale. A rule that makes noise, does not scale, or asks a consumer to do something pointless is a
+bad rule: say so and change it, do not comply around it (owner, 2026-12-04).
+
+## The store package
+
+Every repo that keeps data has **a store package** (`<domain>-store`: football-scans'
+block-store, stock-vibes' market-store), the repository pattern for data: it owns the repo's
+datasets (keys, schemas, writing, publishing, the catalog, reading, verifying, copying,
+retiring), and nothing else in the repo opens a data file or a catalog by path. A repo with two
+genuinely separate data domains may have two; each is a store package in full.
+
+- What every store shares comes from the **`vibes-store` library** (vibes-repo `packages/store`):
+  the manifest, writing a version, the catalog, names, pins, copies, errors.
+- What is the repo's own stays in its store: its keys, schemas, freshness rules, domain readers.
+- A repo without one makes it from the template (`pkg-doctor new py-store`, once it exists), and
+  the library's **conformance suite** runs in the store's tests, so being on policy is checked.
+
 ## What every dataset gets
 
 A dataset is any table a second step, a second person or a later run reads. Each one has:

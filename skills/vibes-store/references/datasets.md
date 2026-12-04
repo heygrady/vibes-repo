@@ -70,7 +70,16 @@ defined once in that repo.
 
 ## The manifest
 
-One `manifest.json` beside each published version (football-scans' layer manifest is the base):
+One manifest per **version**, the unit a store publishes and a reader pins: a record, not
+necessarily a file. Where it lives follows the version's shape, as lakehouse formats keep
+metadata in a catalog rather than a sidecar per data file:
+
+- **A version of several files** (a layer package, a label dataset with splits): a
+  `manifest.json` beside them, its sha recorded in the store's catalog.
+- **A version that is one file** among thousands (stock-vibes' weekly blocks): the catalog row is
+  the manifest; the file's sha is its identity. No sidecar per file.
+
+Both give the same `Manifest` (the library's `Catalog.manifest`). The shape, as a file:
 
 ```json
 {

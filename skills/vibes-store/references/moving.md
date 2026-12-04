@@ -27,6 +27,18 @@
 - **File backups copy a changed file whole** (Time Machine): keep the working store small and
   exclude caches and checkouts by designation.
 
+## Where the catalog lives
+
+The catalog (registry) lives where its readers are:
+
+- **One machine's store**: a table in the store's SQLite working store, written in the same
+  transaction as the data it describes, and exported at every publish (Parquet or JSON beside the
+  published files), so the record never depends on the working file (football-scans' block-store).
+- **Shared across people or machines**: Postgres (Neon), written only by the store's code
+  (stock-vibes' market-store).
+
+Either way it sits behind the library's `Catalog` interface, so readers do not care which.
+
 ## Sharing classes
 
 Every dataset's source has one, written in the repo's source register (stock-vibes:
