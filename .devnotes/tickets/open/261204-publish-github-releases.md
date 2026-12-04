@@ -34,12 +34,19 @@ vibes-repo but not in vibes-model or vibes-package: harmless until they gain a T
 
 ## Done when
 
-- [ ] Merging a version PR in vibes-repo, vibes-model and vibes-package creates a GitHub Release
+- [~] Merging a version PR (code and tests done here; the creation happens on the first real merge, after the consumers pick up the release) in vibes-repo, vibes-model and vibes-package creates a GitHub Release
       for every newly tagged TS and Python package, with its CHANGELOG notes.
-- [ ] A manual `workflow_dispatch` rerun creates no duplicate (test in `ci.test.ts`).
-- [ ] `repo-doctor` flags a missing `build` step in `ci.yml` whenever root `package.json` defines
-      `build`; the three repos pass.
+- [x] A manual `workflow_dispatch` rerun creates no duplicate (test in `ci.test.ts`).
+- [x] `repo-doctor` flags a missing `build` step in `ci.yml` whenever root `package.json` defines
+      `build`; the three repos pass (vibes-model and vibes-package have no root `build`, so only the summary and fetch-depth findings apply to them).
 
 ## Log
 
 - 2026-12-04: filed from plan items 6 and 8.
+- 2026-12-04: built. `releases` step in `ci.ts` (after the tag push; `gh release view` first, notes
+  from the version's CHANGELOG section, a run by hand also fills in a missing release;
+  no-op outside GitHub mode or with strategy `none`); `ci-workflow` repo-doctor rule (build step,
+  pending-versions summary, `fetch-depth: 0`); vibes-repo's ci.yml gets the summary and full fetch;
+  work-loop line on `vibes-flow status` and the ceremony lock. release.yml's `contents: write`
+  covers releases. `VIBES_TEST_REPORT` is already wired in vibes-repo; the consumers' pass
+  (vibes-model, vibes-package) adds it. Consumer ci.yml changes wait for this to publish.
