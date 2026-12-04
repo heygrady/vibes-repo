@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.12, kept by vibes-publish:
 
+- docs(cross-repo): name delegates by tier and effort (01af6bd)
 - docs(commit-everything): hand the pass to a low-low agent (a3d1574)
 - docs(board-upkeep): name delegates by tier and effort (2116605)
 - docs(archive-upkeep): name delegates by tier and effort (b33cce3)
