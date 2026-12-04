@@ -75,3 +75,5 @@ What is left is compatibility with a tool nobody runs:
 - 2026-12-04: added the commit-msg hook (`commitMsg: true`, default and per repo) to step 5 with
   a done-when line; the --plan/--apply double gate moved to
   [261204-flow-git-doc-drift](261204-flow-git-doc-drift.md). Second in the burndown.
+- 2026-12-04: decision recorded as [ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md);
+  the docs and skills this ticket updates link it for the why.
