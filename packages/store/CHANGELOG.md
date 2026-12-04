@@ -1,5 +1,15 @@
 # vibes-store
 
+## 0.4.0 (2026-12-04)
+
+### Features
+
+- feat(store): the conformance suite takes a store's own sample manifests (e582f6c)
+
+### Fixes
+
+- fix(store): install on every repo's Python, 3.14 included (5304733)
+
 ## 0.3.0 (2026-12-04)
 
 ### Features

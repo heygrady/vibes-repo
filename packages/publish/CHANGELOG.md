@@ -1,5 +1,19 @@
 # @heygrady/publish
 
+## 0.10.0 (2026-12-04)
+
+### Breaking changes
+
+- feat(publish)!: version from git history alone, one commit parser (7e8ac68)
+
+### Features
+
+- feat(publish): add vibes-publish version --no-tag (a96cee9)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.15.0
+
 ## 0.9.6 (2026-12-04)
 
 ### Notes
