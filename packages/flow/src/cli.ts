@@ -43,6 +43,11 @@ const commands = {
     name: "unhold",
     description: "Clear an open hold",
   }),
+  board: lazy(async () => (await import("./commands/board.ts")).default, {
+    name: "board",
+    description:
+      "Write .devnotes/board.md from the tracks' Now and the tickets (--stdout prints it); for a repo that does not commit its board",
+  }),
   log: lazy(async () => (await import("./commands/log.ts")).default, {
     name: "log",
     description: "Log upkeep: `log close <branch>` writes the late done line",
