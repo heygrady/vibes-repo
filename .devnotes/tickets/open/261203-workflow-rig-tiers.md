@@ -21,7 +21,7 @@ phases: [projects/06-rig-tiers](../../projects/06-rig-tiers/README.md).
 - [x] stock-vibes pinned and its AGENTS.md in tiers, as the integration example (phase 4).
 - [x] The adapters map (`skills/delegate/references/adapters.md`); relays labelled as the Claude
       adapter; the owner answered the workers question (relay is Claude's word; the rig decides).
-- [x] Relays for Codex and agy (phase 5): Codex agent definition, agy swarm brief, Claude worker (vibes-model #72); network open for Codex workers. Open: vibes-repo cannot depend on rig-core (vibes-config cycle).
+- [x] Relays for Codex and agy (phase 5): Codex agent definition, agy swarm brief, Claude worker (vibes-model #72); network open for Codex workers. vibes-repo runs no workers by design: no rig-core dependency (it would be a cycle through vibes-config; owner, 2026-12-03).
 - [x] Where an unlisted rig names its tiers (project README).
 
 ## Log
