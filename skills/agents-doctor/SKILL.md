@@ -1,6 +1,6 @@
 ---
 name: agents-doctor
-description: Bring a repo's AGENTS.md files on policy and keep them there - the root AGENTS.md as the bootstrap a new agent reads first (what the repo is, tracks and tickets, the work loop and subagent policy, the skills, the toolchain and commands, packages, layout, rules), nested AGENTS.md files only where a folder needs them, CLAUDE.md as @AGENTS.md beside each, within a line budget, with every fact in one home. Usually handed to a Sonnet agent. Use when asked to "use the agents-doctor skill on <repo>", when adopting a repo, after a skill changes the command contract or the workflow, when an AGENTS.md is over budget or code-rules flags agents-md, or when an agent was sent wrong by an AGENTS.md.
+description: Bring a repo's AGENTS.md files on policy and keep them there - the root AGENTS.md as the bootstrap a new agent reads first (what the repo is, tracks and tickets, the work loop and subagent policy, the skills, the toolchain and commands, packages, layout, rules), nested AGENTS.md files only where a folder needs them, CLAUDE.md as @AGENTS.md beside each, within a line budget, with every fact in one home. Usually handed to a mid-tier agent. Use when asked to "use the agents-doctor skill on <repo>", when adopting a repo, after a skill changes the command contract or the workflow, when an AGENTS.md is over budget or code-rules flags agents-md, or when an agent was sent wrong by an AGENTS.md.
 ---
 
 # Agents doctor
@@ -13,7 +13,8 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
 
 **Where they live.**
 
-- `AGENTS.md` at the root: the bootstrap. `CLAUDE.md` beside it is one line, `@AGENTS.md`.
+- `AGENTS.md` at the root: the bootstrap. `CLAUDE.md` (Claude's entry file) beside it is one line,
+  `@AGENTS.md`; `AGENTS.md` is the rig-neutral file.
 - A **nested `AGENTS.md`** only for a folder with rules an agent working there must know and
   would not find in the package's `README.md` and `docs/`: a folder of tools sharing a hazard, a
   workspace with a protocol. It says only what differs from the root, and has its own
@@ -27,11 +28,13 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
 
 1. **What the repo is**, in two to four lines, and its backup (a remote to push, or none).
 2. **How work moves:** tracks and tickets in `.devnotes/` (the board, a track's Now, the log), the
-   `work-loop` skill for every task, the hot branch and repo jobs, the subagent policy (Haiku
-   commits, Sonnet board upkeep, delegated sweeps and doctors), and the opt-ins and opt-outs
-   the repo declares (`Diagnostics: on`, GitHub mode...; work-loop `references/choices.md`),
+   `work-loop` skill for every task, the hot branch and repo jobs, the subagent policy in tiers
+   (low-tier commits, mid-tier board upkeep, delegated sweeps and doctors; only for a rig outside
+   claude, codex and agy, one line naming its low, mid and high models, see
+   [rigs](../delegate/references/rigs.md)), and the opt-ins and opt-outs the repo declares (`Diagnostics: on`, GitHub mode...; work-loop `references/choices.md`),
    and, for the humans, the operator's primer by its GitHub URL (the template's line).
-3. **Skills:** a table of the linked skills, one line each saying what it is for, then the optional-skills line from the template
+3. **Skills:** a table of the linked skills, one line each saying what it is for, then the optional-skills line from the
+   template
    (uncommon tasks have optional skills in the skills package, not linked: `pkg-doctor skills
    --add <name>`; the catalog is the package's `README.md`).
 4. **Toolchain:** the hybrid monorepo in a few lines (Yarn 4 workspaces and Vite+ for TS; one uv
@@ -51,7 +54,7 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
 
 **What does not belong.**
 
-- **A skill's procedure.** Name the skill and stop: "commits go to a Haiku agent (the
+- **A skill's procedure.** Name the skill and stop: "commits go to a low-tier agent (the
   `commit-everything` skill)", not its steps. The skill is the one home; a restated copy drifts.
 - **History.** "It was X before 2026-11-07", "on trial since", "the trap that held up v7",
   "owner, 2026-10-22", "wired in on X, removed on Y": the log and the closed tickets keep that. A rule states what is true now.
@@ -123,5 +126,5 @@ land it in one pass, log it done.
 - **Past budget**, or when code-rules reports `agents-md`.
 - **After a wrong turn:** an agent misled by an `AGENTS.md` (a diagnostic report names it).
 
-Handing it off: "Use the agents-doctor skill on <repo path>" to a Sonnet agent, as a repo job
+Handing it off: "Use the agents-doctor skill on <repo path>" to a mid-tier agent, as a repo job
 logged in that repo's daily log. It reports back to its caller; the caller commits.
