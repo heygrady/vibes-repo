@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.15.1 (2026-12-04)
+
+### Docs
+
+- docs(store): a store may implement Catalog over its own registry; one-file versions pin by file sha (cde00a2)
+
 ## 0.15.0 (2026-12-04)
 
 ### Features
