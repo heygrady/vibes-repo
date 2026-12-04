@@ -34,7 +34,8 @@ What is left is compatibility with a tool nobody runs:
 1. Remove `changesetPass` from post-commit (`git-hooks/src/hooks.ts`, `publish/src/hook.ts`);
    `vibes-publish changeset` goes too, or becomes an alias of `status`. This replaces the
    interim item 1 fix (excluding `.changeset/` from `treeKey`): not needed once nothing commits
-   there per commit. The `--plan` then `--apply` double gate (item 1's other half) stays.
+   there per commit. The `--plan` then `--apply` double gate (item 1's other half) is
+   [261204-flow-git-doc-drift](261204-flow-git-doc-drift.md).
 2. Keep hand-written override files in the changesets format (frontmatter bump plus summary):
    going to 1.0.0, forcing a bump, release notes. One flat `.changeset/` folder for every
    language (the `python/` subfolder folds in; read it too for one release, for files in
@@ -46,7 +47,9 @@ What is left is compatibility with a tool nobody runs:
    (`vibes-publish status`) in the PR body or CI job summary, written by `vibes-flow` or CI.
    stock-vibes' PR template line "(changeset added?)" changes to match.
 5. One strict Conventional Commits parser shared by publish, flow and the commit-msg hook (plan
-   item 2): with history the only input, a misparsed commit silently loses its bump.
+   item 2): with history the only input, a misparsed commit silently loses its bump. Turn the
+   commit-msg hook on with it: `commitMsg: true` the default in `git-hooks/src/config.ts`, and
+   set in each repo's `vibes-hooks.json` (vibes-repo, vibes-model, vibes-package, stock-vibes).
 6. Migration in each repo: delete the kept files and `.changeset/python/`, move the opt-in; the
    skills (`publish`, `commit-everything`, `work-loop` github-mode) and publish `docs/hook.md`,
    `docs/version.md`, `docs/policy.md` updated.
@@ -60,6 +63,8 @@ What is left is compatibility with a tool nobody runs:
 - [ ] Hand-written overrides still apply, from the one flat folder.
 - [ ] The opt-in is in `vibes.json`; a leftover changesets config with unsupported fields warns.
 - [ ] The pending plan shows on the PR.
+- [ ] `git commit -m "wip"` and `"feat:no-space"` are refused by `.githooks/commit-msg` in every
+      repo; `Merge ...` and `Revert "..."` pass (unit tests for the edge cases).
 - [ ] vibes-repo, vibes-model, vibes-package and stock-vibes migrated; skills and docs updated.
 
 ## Log
@@ -67,3 +72,6 @@ What is left is compatibility with a tool nobody runs:
 - 2026-12-04: filed from a review of publish and repo-doctor links against the git plan; owner
   agreed to drop changesets compatibility. Follow-up:
   [261204-publish-language-adapters](261204-publish-language-adapters.md).
+- 2026-12-04: added the commit-msg hook (`commitMsg: true`, default and per repo) to step 5 with
+  a done-when line; the --plan/--apply double gate moved to
+  [261204-flow-git-doc-drift](261204-flow-git-doc-drift.md). Second in the burndown.

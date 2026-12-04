@@ -106,6 +106,11 @@ The unit is one package's writers of one family. A delegate gets this brief:
 7. Report red, yellow, green (`delegate` skill) with file:line for every writer and reader
    changed and every one left.
 
+From pilot 1: rename own keys that read as shared ones (`schema` to `columns`); keep the old shape
+in one function or branch per reader so the migration deletes it in one place; tests assert
+`differs`, not the exact message; split a module before a dual path pushes it past 300 lines;
+read one real old version (read-only) as the probe.
+
 Tiers: **terra** for families with one decided mapping and plain writers (annotation layers,
 weights); **sonnet** where a package has in-place appends, many readers or pins (region-model,
 continuation-model, documents). The overseer reads every red, a sample of yellow, and probes one
@@ -125,6 +130,40 @@ changed reader per package against a real old manifest (read-only).
 
 Each row is a ticket in football-scans, filed when the pilot is written up. Other repos (vibes-model
 users, stock-vibes, tecmo) follow by touch, through `rig_core`.
+
+## Pilot 1: rapid-coverage (2026-12-04, done, not yet landed)
+
+football-scans `packages/rapid-coverage`, pinned to `store@0.1.0` (vibes-repo `packages/store`).
+
+- **What changed.** `publish_layer` writes the vibes-store manifest for v2 on: `dataset`
+  (was `layer`), `schema_version: rapid-coverage-2` (new), `code` from git (new), `files` with
+  sha256, bytes and rows (were in a `MANIFEST.sha256` sidecar), `sort`, `created_at`; its own keys
+  as extras (`engine`, `columns`, counts, `sources`). Publishing into a published folder raises
+  `Published`. `verify_layer` moved to its own module (`verify.py`); it checks a v2 layer by the
+  manifest's file list and refuses an unknown schema version, and keeps the v1 path, isolated in
+  `_verify_v1_files`, until v1 is migrated. `LayerManifest.from_dict` reads both shapes, so the
+  reader and the CLI did not change.
+- **Proof.** 23 tests pass, three new (never rewritten, unknown schema refused, a v1-shaped
+  fixture still verifies and reads). The real v1 on the archive verifies read-only: 248 files,
+  no problems.
+
+What it taught the process (folded into "The process" below):
+
+1. **Rename keys that would read as shared ones.** v1's `schema` (column types) became `columns`,
+   so nobody confuses it with `schema_version`.
+2. **Isolate the old shape in one function** (`_verify_v1_files`, one branch in `from_dict`): the
+   migration deletes it in one place.
+3. **Tests that matched messages need loosening.** The library checks size before sha, so a
+   tampered file now reports `size differs`; tests assert `differs`.
+4. **Dual paths grow files.** `publish.py` passed 300 lines; verify became its own module. Plan
+   the split rather than meet the warning.
+5. **Every writer needs `code` from git.** rapid-coverage has a small `_code()`; block-store's
+   `builder` does the same. Two writers: it moves into the library (`Code.from_git`) with
+   library v1.
+6. **Without a catalog, nothing pins `manifest.json` itself** (v1's sidecar covered it). Fine for
+   rapid-coverage (no catalog, one reader); a store with a catalog records the manifest's sha
+   (block-store does). The store package proposal makes the catalog part of every store.
+7. **The pin** is a git source in the package's own `[tool.uv.sources]`, tag `store@<version>`.
 
 ## Decisions (heygrady, 2026-12-04)
 
