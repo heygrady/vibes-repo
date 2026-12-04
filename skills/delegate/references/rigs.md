@@ -3,7 +3,7 @@
 A **rig** is the CLI harness that drives a session: Claude Code, Codex, agy, or another. The
 operator picks the rig, and may switch between them from one session to the next. The skills name
 **tiers** (low, mid, high), never one vendor's models, so they read the same under any rig.
-"Handed to a low-tier agent" means the driving rig's low-tier model.
+"Handed to a low-low agent" means the driving rig's low-tier model at low effort.
 
 Owner, 2026-12-03: "We want to lean more generic while also admitting that we're formally
 supporting these three."
@@ -85,7 +85,12 @@ Owner, 2026-12-03: "terra-low is the same as codex-mid-low and distinct from mid
 be for whatever the host harness is, which is the preferred for most cases unless we're in
 model-specific docs or code."
 
-- **The session's rig is for delegation, not for tools.** A skill that says "a mid-tier agent"
+Skills and briefs name a delegate as tier-effort: "a mid-low agent" means the session rig's mid
+tier at low effort (sonnet on Claude, per the table above). Owner, 2026-12-03:
+"mid-low is more for the skills and for the sub-agents skills. Launch a sonnet low agent should be
+launch a mid-low agent."
+
+- **The session's rig is for delegation, not for tools.** A skill that says "a mid-low agent"
   means the rig running the session. A tool that calls a model (a label rig, a reviewer) names
   it, and does not switch with the rig. Owner, 2026-12-03: "label mining rigs are often very
   specific like terra-low and that's intentional. So we're not really pushing mid-low and
