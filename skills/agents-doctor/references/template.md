@@ -24,11 +24,15 @@ pushed.">
   `git commit` are all you need. Big changes (a split, a move, a rename
   across the repo) are repo jobs: log `- REPO JOB: <what>, HH:MM, about N min.`, land it in
   small green passes, log it done.
+- **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
+  release: claude haiku, sonnet, opus; codex luna, terra, sol; agy hydrogen, hydrogen, neon. Low
+  effort unless the task needs medium. Frontier models (fable, astra, carbon) are out. (Test tiers,
+  fast and slow, are a different thing.) Detail: the `delegate` skill, `references/rigs.md`.
 - **Delegate the ceremony** and stay on the work: commits to a low-tier agent at low effort ("Use
   the commit-everything skill to get everything committed using atomic conventional commits by
   package"), devnotes to a mid-tier agent (`board-upkeep`, a short brief), wide reads and doctor
   passes to mid-tier agents (Claude: Explore, read-only) with a narrow brief. <Only for a rig outside
-  claude, codex and agy, add: "Tiers here: low X, mid Y, high Z."> Tiers, not model names.
+  claude, codex and agy, add to the Model tiers line: "<rig>: low X, mid Y, high Z.">
 - **Commit hooks** (`yarn vibes-hooks install` once per clone) format what is staged and run
   check and the fast tests in seconds; read their lines and fix the easy things.
 - **Commit scopes:** workspace folder names, `repo` for root config and this file,

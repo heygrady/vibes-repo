@@ -28,8 +28,9 @@ the agent to guess. The policy below says what goes in it; the procedure brings 
 
 1. **What the repo is**, in two to four lines, and its backup (a remote to push, or none).
 2. **How work moves:** tracks and tickets in `.devnotes/` (the board, a track's Now, the log), the
-   `work-loop` skill for every task, the hot branch and repo jobs, the subagent policy in tiers
-   (low-tier commits, mid-tier board upkeep, delegated sweeps and doctors; only for a rig outside
+   `work-loop` skill for every task, the hot branch and repo jobs, the model tiers line (what low,
+   mid and high mean on each rig, so no agent guesses; the template's wording), the subagent policy
+   in tiers (low-tier commits, mid-tier board upkeep, delegated sweeps and doctors; only for a rig outside
    claude, codex and agy, one line naming its low, mid and high models, see
    [rigs](../delegate/references/rigs.md)), and the opt-ins and opt-outs the repo declares (`Diagnostics: on`, GitHub mode...; work-loop `references/choices.md`),
    and, for the humans, the operator's primer by its GitHub URL (the template's line).
