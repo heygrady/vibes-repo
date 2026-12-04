@@ -1,9 +1,9 @@
 ---
 title: "repo-doctor link and pin rewrite only some declaring workspaces; pin --latest misses new tags"
-status: open
+status: closed
 track: standards
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 From tecmo-super-bowl (report, 2026-12-01). A plain bug, seen three ways, all ending in
@@ -30,12 +30,13 @@ leans on `pin --latest` (project [08-git-practices](../../projects/08-git-practi
 
 ## Done when
 
-- [ ] `link` and `pin` rewrite every workspace `links` finds, tested with a fixture whose sources
+- [x] `link` and `pin` rewrite every workspace `links` finds, tested with a fixture whose sources
       tables differ in layout.
-- [ ] `pin --latest` sees a newly published host tag (test).
-- [ ] Sibling tags pinned together, or a warning.
+- [x] `pin --latest` sees a newly published host tag (test).
+- [x] Sibling tags pinned together, or a warning.
 
 ## Log
 
 - 2026-12-03: filed from the reports sweep (`261201-tecmo-repo-doctor-link-partial`).
 - 2026-12-04: folded into the git-practices burndown as a prerequisite of 261204-repo-vibes-upgrade (owner, "Yes"). Checked against the code: sibling pinning exists (`pinSet`, `pinMany` refuse a split set; ops tests cover it), so the third box is likely done; `pinLatest` reads the host checkout's local tags with no fetch (by design, documented). Not verified: the skipped declarer and a fixture with differing sources layouts (no such test in `tests/links`). Stays open.
+- 2026-12-04: verified with `tests/links/every-declarer.test.ts` (four workspaces, four layouts: inline source, quoted key with trailing comment, extras-only, dependency group, one on the root source). Root cause of the skipped declarer: `tableKeys` (behind `externalSources`) missed a quoted key (`"rig-core" = ...`), so `pin` and `link` never saw that workspace; fixed in `src/toml.ts`. `pin --latest` picks up a tag published after the first pin (test). Sibling pinning already held (`pinSet`, ops tests). Closed.
