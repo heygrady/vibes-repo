@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.8, kept by vibes-publish:
 
+- docs(cross-repo): use low-tier commit pass (37f351c)
 - docs(board-upkeep): describe the agent as mid tier (a265132)
 - docs(archive-upkeep): use tier names for tagging and doctor (6ced693)
 - docs(agy-jobs): name hydrogen instead of deprecated gemini-3.8 example (2392e45)
