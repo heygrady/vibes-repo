@@ -1,6 +1,6 @@
 # Plan: one manifest shape, football-scans first (pilot, process, burndown)
 
-Status: plan for heygrady's review (2026-12-04); three decisions open (end). Ticket:
+Status: decisions taken 2026-12-04 (below); the store-package interface is next, for review. Ticket:
 [261203-standards-store-policy](../../tickets/open/261203-standards-store-policy.md). The shape:
 `skills/vibes-store/references/datasets.md`, "The manifest". The inventory behind this plan:
 [manifest-inventory.md](manifest-inventory.md).
@@ -126,11 +126,20 @@ changed reader per package against a real old manifest (read-only).
 Each row is a ticket in football-scans, filed when the pilot is written up. Other repos (vibes-model
 users, stock-vibes, tecmo) follow by touch, through `rig_core`.
 
-## Decisions for heygrady
+## Decisions (heygrady, 2026-12-04)
 
-1. **The shared writer lives in `rig_core`** (vibes-model)? Alternative: block-store in
-   football-scans, which would leave vibes-model's own writers apart.
-2. **The two pilots: rapid-coverage and `rig_core.dataset.build`**? Alternative: block-store
-   first, since it is the base shape (more readers, a catalog).
-3. **No backfill of published manifests**: old versions keep their shape for as long as they are
-   read, and readers accept both?
+1. **A `vibes-store` Python package**, not `rig_core`: "Ok. Let's do that." It holds the manifest
+   writer and reader first; `rig_core` depends on it. It lives in vibes-repo beside the skill.
+2. **rapid-coverage is the first pilot.** "We need to plan out changes to block-store. Block-store
+   is a good example. Stock-vibes has a market-store. These repos both have a central store
+   concept. So, that's kind of what we're trying to formalize here." The second step is the
+   **store package**: what every repo's central store (block-store, market-store, a future
+   `foo-store`) provides, designed from those two, then block-store's changes planned against it.
+3. **Old shapes are migrated, not left behind** (replaces "no backfill"): "once we have a future
+   looking interface we approve of we should migrate off of the older rigs and not leave behind a
+   rats-nest of different ways of doing the same thing with all of these edge-cases left
+   lurking. The goal is if you're in a vibes repo you know how data storage should work and if
+   there's a missing package ... then it's clear what needs created and how it should work."
+   So rule 1 above holds only during the transition. The burndown ends with a backfill per
+   family (a backup, new manifests, every pin of the old bytes updated in the same change, the
+   old-shape readers deleted), and the store package is what makes that one operation per repo.
