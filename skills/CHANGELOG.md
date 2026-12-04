@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.15.0 (2026-12-04)
+
+### Features
+
+- feat(vibes-store): the store package, manifest and catalog homes (74a472a)
+
 ## 0.14.1 (2026-12-04)
 
 ### Docs
