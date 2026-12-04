@@ -1,13 +1,13 @@
 ---
 title: "flow: a ceremony lock that commit, branch and ceremony respect"
-status: open
+status: closed
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
 ---
 
 First in the burndown of [08-git-practices](../../projects/08-git-practices/README.md). Parent:
-[261204-workflow-git-practices](261204-workflow-git-practices.md).
+[261204-workflow-git-practices](../open/261204-workflow-git-practices.md).
 
 ## Why
 
@@ -72,3 +72,4 @@ ceremony and a commit pass in one session, and how `--wait` bounds its wait.
   plan: `--apply` refuses a plan made on another branch (a plan from before the ceremony) and, in
   GitHub mode, a push to `main`; `--wait` goes with `--plan` only (an old plan is stale after a
   ceremony anyway).
+- 2026-12-04: closed, completed: every done-when box ticked; landed with the burndown (flow 0.12).

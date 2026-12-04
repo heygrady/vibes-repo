@@ -1,0 +1,44 @@
+---
+title: "repo: one command for the consumer upgrade pass (vibes:upgrade), then try Dependabot"
+status: open
+track: workflow
+created: 2026-12-04
+updated: 2026-12-04
+---
+
+Burndown of [08-git-practices](../../projects/08-git-practices/README.md), after
+[261204-flow-shared-tree-holds](261204-flow-shared-tree-holds.md). Parent:
+[261204-workflow-git-practices](261204-workflow-git-practices.md).
+
+Owner (2026-12-04): the consumer pass is a ceremony, not a migration:
+`yarn up '@heygrady/*' && yarn repo-doctor pin --latest && yarn pkg-doctor skills`, then
+`yarn repo-doctor check && yarn check && yarn test` and fix what comes up. Ship it as one command
+(a `vibes:upgrade` script in the template and the repos, or a repo-doctor subcommand:
+implementer's call); the cross-repo skill's consumer bump says so. Follow-up step, same ticket:
+try Dependabot on one repo for grouped `@heygrady/*` PRs. Owner approved the direction.
+
+## Why
+
+Each consumer bump is rediscovered by hand, and repos fall behind (tecmo is postponed for exactly
+that). A fixed sequence is cheap to run and cheap to read.
+
+## Plan
+
+1. One command for the sequence above, in vibes-repo-example (the template) and each repo, or a
+   `repo-doctor` subcommand; it stops at the first red step and says which. The check, gate and
+   tests after it stay a human or agent's fix loop.
+2. The cross-repo skill's consumer bump section names the command.
+3. **Dependabot trial on one repo:** grouped `@heygrady/*` PRs. Questions to answer with a real
+   run: does it reach the private GitHub Packages registry, and the uv git-tag pins with
+   `subdirectory`? Record the result; adopt or drop.
+
+## Done when
+
+- [ ] The command exists and runs the sequence in at least vibes-repo-example and stock-vibes.
+- [ ] The cross-repo skill's consumer bump says to run it.
+- [ ] Dependabot tried on one repo; the answer to both registry questions recorded here, with a
+      decision to adopt or drop.
+
+## Log
+
+- 2026-12-04: filed from the owner's call above; third in the new order.

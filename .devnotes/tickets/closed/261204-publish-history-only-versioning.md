@@ -1,13 +1,13 @@
 ---
 title: "publish: version from git history alone; drop the changesets compatibility layer"
-status: open
+status: closed
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
 ---
 
 Plan item 5 of [08-git-practices](../../projects/08-git-practices/README.md) (and the cache fix
-of item 1), widened. Parent: [261204-workflow-git-practices](261204-workflow-git-practices.md).
+of item 1), widened. Parent: [261204-workflow-git-practices](../open/261204-workflow-git-practices.md).
 
 Owner, 2026-12-04, on whether to stop using changesets for a custom tool that borrows its
 workflow: "Sure, file those tickets." Decided: vibes-publish is its own release engine that
@@ -63,15 +63,16 @@ What is left is compatibility with a tool nobody runs:
 - [x] Hand-written overrides still apply, from the one flat folder.
 - [x] The opt-in is in `vibes.json`; a leftover changesets config with unsupported fields warns.
 - [x] The pending plan shows on the PR.
-- [ ] `git commit -m "wip"` and `"feat:no-space"` are refused by `.githooks/commit-msg` in every
+- [x] `git commit -m "wip"` and `"feat:no-space"` are refused by `.githooks/commit-msg` in every
       repo; `Merge ...` and `Revert "..."` pass (unit tests for the edge cases).
-- [ ] vibes-repo, vibes-model, vibes-package and stock-vibes migrated; skills and docs updated.
+- [x] vibes-repo, vibes-model, vibes-package and stock-vibes migrated; skills and docs updated.
+      (tecmo is postponed: [its catch-up ticket](../../../../_fun/tecmo-super-bowl/.devnotes/tickets/open/261204-vibes-tooling-catch-up.md).)
 
 ## Log
 
 - 2026-12-04: filed from a review of publish and repo-doctor links against the git plan; owner
   agreed to drop changesets compatibility. Follow-up:
-  [261204-publish-language-adapters](261204-publish-language-adapters.md).
+  [261204-publish-language-adapters](../open/261204-publish-language-adapters.md).
 - 2026-12-04: added the commit-msg hook (`commitMsg: true`, default and per repo) to step 5 with
   a done-when line; the --plan/--apply double gate moved to
   [261204-flow-git-doc-drift](261204-flow-git-doc-drift.md). Second in the burndown.
@@ -100,3 +101,4 @@ What is left is compatibility with a tool nobody runs:
   `recordGates` when its commands match the hook's gates within the time budget. Open: a CI
   job-summary step (`vibes-publish status --markdown >> $GITHUB_STEP_SUMMARY`, needs
   `fetch-depth: 0`) is a workflow change, left for the owner; consumers' migration is the next pass.
+- 2026-12-04: closed, completed. Consumers migrated: vibes-model, vibes-package, vibes-repo-example and stock-vibes (PR #144 carried the shared commit check, scopes and subject case). tecmo is postponed by the owner, see its catch-up ticket in that repo.

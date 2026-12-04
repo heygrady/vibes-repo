@@ -6,7 +6,7 @@ created: 2026-12-04
 updated: 2026-12-04
 ---
 
-Follows [261204-publish-history-only-versioning](261204-publish-history-only-versioning.md) (do
+Follows [261204-publish-history-only-versioning](../closed/261204-publish-history-only-versioning.md) (do
 that first: it deletes one of the language branches, `keptPath`). Parent:
 [261204-workflow-git-practices](261204-workflow-git-practices.md).
 
@@ -21,6 +21,12 @@ Both tools work for node and uv and are in use (stock-vibes has 87 `<folder>@<ve
 branch spread across files: in publish `packages.ts`, `history.ts`, `dependents.ts`,
 `changesets.ts` and `version.ts` (`uvLock`); in repo-doctor `src/links/` (`ts.ts`, `py.ts`,
 `py-set.ts`, ...). A third language today means editing all of them.
+
+## Owner decision, 2026-12-04
+
+Shrinks. History-only versioning left the per-language code in three files (`packages.ts`,
+`dependents.ts`, the `uvLock` step in `version.ts`): do the node/uv adapter cleanup only, and park
+the Cargo spike until a Rust repo exists (plan item 4, and its done-when box, wait for that).
 
 ## Plan
 
@@ -52,11 +58,12 @@ stays config-only).
       in the shared core; existing tests pass unchanged.
 - [ ] repo-doctor links the same, with its existing tests passing.
 - [ ] The dynamic-version and quoting fixes land, with tests.
-- [ ] A Cargo spike (a test fixture or a short note in `.devnotes/projects/08-git-practices/`)
-      shows the interface fits, or records what changed to make it fit.
+- [ ] Parked until a Rust repo exists: a Cargo spike (a test fixture or a short note) shows the
+      interface fits, or records what changed to make it fit.
 
 ## Log
 
 - 2026-12-04: filed from a review of publish and repo-doctor links.
 - 2026-12-04: the why is [ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)
   (languages are adapters, not a changesets fork).
+- 2026-12-04: trimmed (owner): node/uv cleanup in the three files only; Cargo parked until a Rust repo exists. Last in the new order.

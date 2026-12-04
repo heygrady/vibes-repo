@@ -1,6 +1,6 @@
 ---
 title: "flow and docs: reconcile stale git docs and CLI seams; --apply stops re-running the gate after --plan"
-status: open
+status: closed
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 Plan item 3, and the second half of item 1, of
 [08-git-practices](../../projects/08-git-practices/README.md) ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)).
-Parent: [261204-workflow-git-practices](261204-workflow-git-practices.md). Second in the burndown, after
+Parent: [261204-workflow-git-practices](../open/261204-workflow-git-practices.md). Second in the burndown, after
 [261204-flow-ceremony-lock](261204-flow-ceremony-lock.md).
 The first half of item 1 (the `treeKey` cache bust) is
 [261204-publish-history-only-versioning](261204-publish-history-only-versioning.md).
@@ -49,8 +49,9 @@ Each is one edit; seam numbers are from the inventory report.
 
 - [x] `yarn check` and `yarn test` pass in each repo touched.
 - [x] Each listed seam is closed: inventory seams 1-4 and 7-10 (item 8 is the gate-cache item below).
-- [ ] `vibes-flow commit --apply` right after `--plan` on the same tree runs `yarn check` and
-      `yarn test` zero times (a `git-hooks` test).
+- [x] `vibes-flow commit --apply` right after `--plan` on the same tree runs `yarn check` and
+      `yarn test` zero times (a `git-hooks` test). Built under
+      [261204-publish-history-only-versioning](261204-publish-history-only-versioning.md): `--plan` seeds the hook cache through `recordGates`.
 
 ## Log
 
@@ -76,3 +77,4 @@ Each is one edit; seam numbers are from the inventory report.
   off a run made without `VIBES_ENV=ci` as the hook's (`git-hooks/src/gates.ts` sets it), and
   flow does not depend on git-hooks; a decision (options in the report to the owner). The
   vibes-package AGENTS.md item is done in that repo (branch `docs/agents-md-on-spec`).
+- 2026-12-04: closed, completed: the gate-cache item was built in the history-only versioning ticket (option b), the rest here.

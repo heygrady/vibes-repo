@@ -2,7 +2,7 @@
 
 Track: [workflow](../../tracks/workflow.md). Ticket:
 [261204-workflow-git-practices](../../tickets/open/261204-workflow-git-practices.md). Status:
-burndown filed; ready to execute.
+burndown re-filed 2026-12-04; four tickets closed, the rest in the order below.
 
 ## Why
 
@@ -49,25 +49,30 @@ Detail, evidence and file references: [the plan](reports/261204-git-plan.md).
 
 ## Burndown
 
-One branch and PR per ticket, in this order. The vibes-repo ones run one at a time, because they
-share publish and flow.
+One branch and PR per ticket, in this order (re-filed 2026-12-04). The vibes-repo ones run one at a
+time, because they share publish and flow. Landed and closed: the
+[ceremony lock](../../tickets/closed/261204-flow-ceremony-lock.md),
+[doc drift](../../tickets/closed/261204-flow-git-doc-drift.md),
+[history-only versioning](../../tickets/closed/261204-publish-history-only-versioning.md) and
+[GitHub Releases](../../tickets/closed/261204-publish-github-releases.md).
 
-0. [261204-flow-ceremony-lock](../../tickets/open/261204-flow-ceremony-lock.md): a lock while a
-   release ceremony runs, respected by `commit`, `branch` and `ceremony` (owner, 2026-12-04: "the
-   missing piece" for hot branches).
-1. [261204-flow-git-doc-drift](../../tickets/open/261204-flow-git-doc-drift.md): plan item 3 and
-   the `--plan`/`--apply` double gate (item 1, second half).
-2. [261204-publish-history-only-versioning](../../tickets/open/261204-publish-history-only-versioning.md):
-   item 5 (widened), the shared parser and the commit-msg hook (item 2), the `treeKey` fix (item 1).
-3. [261204-publish-github-releases](../../tickets/open/261204-publish-github-releases.md): items 6
-   and 8.
-4. [261204-workers-commit-plumbing](../../tickets/open/261204-workers-commit-plumbing.md): items 9
-   and 10. May run alongside the others: mostly vibes-model.
-5. [261204-flow-local-only-mode](../../tickets/open/261204-flow-local-only-mode.md): item 4.
+1. [261204-workers-commit-plumbing](../../tickets/closed/261204-workers-commit-plumbing.md): landed
+   (rig-core 0.19, flow `--paths`, thin relays, pinned in stock-vibes); the live probe passed in
+   stock-vibes (one scoped commit, an unrelated draft left alone); closed.
+2. [261204-flow-shared-tree-holds](../../tickets/open/261204-flow-shared-tree-holds.md): the
+   shared-tree policy, an optional lease (`hold`), `finish` carrying others' dirty files, a scoped
+   `--plan` formatting only its paths.
+3. [261204-repo-vibes-upgrade](../../tickets/open/261204-repo-vibes-upgrade.md): the consumer
+   upgrade as one command, then a Dependabot trial on one repo.
+4. [261204-flow-local-only-mode](../../tickets/open/261204-flow-local-only-mode.md): smaller:
+   `publish.remote: "none"` through `branch` and `ceremony`, and `finish` takes the ceremony lock.
+5. [261204-gh-app-token-ci-gate](../../tickets/open/261204-gh-app-token-ci-gate.md): unchanged.
 6. [261204-publish-language-adapters](../../tickets/open/261204-publish-language-adapters.md):
-   node, uv, then Cargo.
-7. [261204-gh-app-token-ci-gate](../../tickets/open/261204-gh-app-token-ci-gate.md): item 7, after
-   the GitHub Releases ticket.
+   trimmed to the node/uv cleanup (`packages.ts`, `dependents.ts`, the `uvLock` step in
+   `version.ts`); Cargo parked until a Rust repo exists.
+
+Postponed: tecmo, see its
+[catch-up ticket](../../../../_fun/tecmo-super-bowl/.devnotes/tickets/open/261204-vibes-tooling-catch-up.md).
 
 ## Owner decisions, 2026-12-04
 
@@ -75,3 +80,23 @@ share publish and flow.
 - Item 7, required CI through an App token: "Ok. This is easy to set up if this is helpful and
   recommended." Ready, sequenced after GitHub Releases.
 - Item 10, scoped relay commits: yes, after item 9.
+- New ticket, now first: shared-tree holds. Owner: "Add some policy there that is very low waste
+  as far as token count or need to coordinate. The tickets and commit history say what's
+  happening. The fact that a file has other edits isn't so mysterious and then hints at the
+  protocol to follow from there. Use the system wide comms as a last resort but do it if you need
+  it to draw attention to the module/feature/package lock system that you all adopt to make it
+  clear who is actively working and how long the lease is so it's easy to share. But also that this
+  super formal file locking is just when it helps and usually not worth worrying about unless
+  there's a system message or something in the logs." Why: sessions hold work uncommitted on
+  purpose (stock-vibes-a3, market-store on a local link) and a ceremony's `finish` could not switch
+  the tree while another session's files were dirty (stock-vibes, 2026-12-04).
+- New ticket, second: vibes upgrade. The consumer pass is a ceremony, not a migration; ship it as
+  one command; then try Dependabot on one repo for grouped `@heygrady/*` PRs (private GitHub
+  Packages registry? uv git-tag pins with subdirectory?). Direction approved.
+- Local-only mode stays, smaller: `publish.remote: "none"` through `branch` and `ceremony`, and
+  `finish` takes the ceremony lock. Third.
+- App token CI gate unchanged. Fourth.
+- Language adapters shrink to the node/uv cleanup; the Cargo spike is parked until a Rust repo
+  exists. Fifth.
+- tecmo is postponed (owner: "there is a lot of overdue refactoring that needs done before it's
+  fully on spec anyway").
