@@ -1,7 +1,7 @@
 # 06: rig tiers, any driving rig and always the latest model
 
 Track: [workflow](../../tracks/workflow.md). Ticket:
-[261203-workflow-rig-tiers](../../tickets/open/261203-workflow-rig-tiers.md). Status: policy
+[261203-workflow-rig-tiers](../../tickets/closed/261203-workflow-rig-tiers.md). Status: policy
 written (phase 1), sweep next.
 
 ## Why
