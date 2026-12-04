@@ -34,6 +34,12 @@ purpose, so the cheapest tier does it well; nothing here needs a bigger model.
 
 ## With `vibes-flow` (plan, write messages, apply)
 
+**Commit only through `vibes-flow commit --apply`. Never `git commit`, never `git push`.** Where
+the tool is linked, a plain `git commit` skips the grouping, the message check, the ceremony lock
+and the push-to-a-merged-branch guard, and a pass that ends without `--apply` pushed nothing
+(a commit agent did exactly that on 2026-12-04, and its commits sat unpushed). Every refusal
+below has a way through that is not plain git.
+
 In a repo with the `vibes-flow` tool linked (`yarn vibes-flow --help` works), the mechanical
 steps of the happy path below are one command each, and only the messages are yours:
 
@@ -55,12 +61,17 @@ steps of the happy path below are one command each, and only the messages are yo
 3. `yarn vibes-flow commit --apply /tmp/plan.json <the same flags>`: one `git commit -- <paths>`
    per group (hooks run on each), then pushes HEAD with tags when the repo opts in (`vibes.json`
    `publish.push: true` or GitHub mode); `--no-push` holds it back when the brief says so.
-   Every message is checked before anything is committed. Paths that already got committed
+   Every message is checked before anything is committed, and one missing or bad message
+   refuses the whole plan (`<group>: no message`) with nothing committed: write that group's
+   message (from its `stub`, step 5) and run the same `--apply` again, or run it with `--check`
+   first to see every such line at once. Never commit the one group by hand to get round it.
+   Paths that already got committed
    meanwhile are dropped; paths the plan did not know are reported as left for the next pass.
 
 **A release ceremony is running** (`refused (ceremony): RELEASE CEREMONY <branch> since HH:MM;
 your changes are safe uncommitted`, from `--plan` or `--apply`): not red, and not a reason to
-commit by hand. Wait for it: `yarn vibes-flow commit --plan --wait > /tmp/plan.json` blocks until
+commit by hand. This is the one exception to step 7's "never wait": you wait on the ceremony
+that holds the tree, not on more changes to it. Wait for it: `yarn vibes-flow commit --plan --wait > /tmp/plan.json` blocks until
 the ceremony ends, then plans the tree on the branch it is on by then (run it in the background
 if the harness's foreground limit bites); write the messages again from the new plan and apply.
 `--apply` of a plan made before the ceremony is refused (`plan-invalid`, planned on another
@@ -127,7 +138,10 @@ or cut it short.
    (ticket it on the owning track, or stop and tell the operator when it is really broken).
 7. **Stop.** You make one pass over the tree as it is now. Never watch for, poll or wait on later
    changes: they may be a half-written batch someone has not gated yet, and the next pass gets them.
-   The only push is step 3's, when the repo opts in; never run `git push` yourself.
+   The one wait is `--plan --wait` while a release ceremony holds the tree (above), which waits for
+   the lock to clear, not for the tree to change; the plan it then makes is still one pass over
+   the tree as it is then. The only push is `--apply`'s, when the repo opts in; never run
+   `git push` yourself.
 8. **Report:** the commits (short hash and message), anything still red, anything added to
    `.gitignore`. In vibes-repo, other agents' diagnostic reports are files like any other: commit
    them.
