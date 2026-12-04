@@ -104,7 +104,7 @@ have their own script, folder, gate and step in CI.
   completes), not a second unit suite. Logic belongs in fast tests under `tests/`.
 - **Browsers:** `yarn workspace <app> exec playwright install chromium` once per machine and in
   CI. A run without them fails with Playwright's install hint: a setup step, not a red test.
-- text-geometry's `apps/example-app` is the worked example. pkg-doctor warns `e2e-script` for a
+- vibes-repo-example's `apps/example-app` is the worked example. pkg-doctor warns `e2e-script` for a
   workspace with `e2e/` and no `test:e2e`.
 
 ## Running a gate
