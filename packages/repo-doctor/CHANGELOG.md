@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.14.0 (2026-12-04)
+
+### Features
+
+- feat(repo-doctor): take --template as a path, URL or owner/repo (31aaf79)
+
 ## 0.13.0 (2026-11-22)
 
 ### Features
