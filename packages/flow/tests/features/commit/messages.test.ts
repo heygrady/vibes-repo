@@ -81,12 +81,12 @@ describe("messages without editing the plan", () => {
     ]);
   });
 
-  it("names the length of a header over 72 characters", () => {
+  it("names the length of a header over 100 characters", () => {
     const { root } = twoGroups();
-    const long = `feat(a): ${"x".repeat(70)}`;
+    const long = `feat(a): ${"x".repeat(98)}`;
     const plan = withMessages(makePlan(root, { gates: false }), [`packages/a=${long}`]);
     expect(messageProblems(plan)).toEqual([
-      `packages/a: "${long}" is 79 characters; a conventional header is at most 72`,
+      `packages/a: "${long}" is 107 characters; a conventional header is at most 100`,
       "devnotes: no message",
     ]);
   });

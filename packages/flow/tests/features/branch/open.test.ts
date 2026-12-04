@@ -41,16 +41,64 @@ describe("a bad slug at the command", () => {
 });
 
 describe("openBranch", () => {
-  it("on main: cuts from origin/main, pushes -u and writes BRANCH OPEN", () => {
+  it("on main: cuts from origin/main, commits BRANCH OPEN alone with its trailer, pushes -u", () => {
     const { root, bare } = tempRepo();
     const r = openBranch(root, "feat/thing", "do the thing", now);
-    expect(r).toEqual({ action: "opened", branch: "feat/thing", carried: 0, logFile: log(root) });
+    const head = sh(root, "rev-parse", "HEAD");
+    expect(r).toEqual({
+      action: "opened",
+      branch: "feat/thing",
+      carried: 0,
+      logFile: log(root),
+      commit: head,
+    });
     expect(sh(root, "branch", "--show-current")).toBe("feat/thing");
-    expect(sh(root, "rev-parse", "@{u}")).toBe(sh(root, "rev-parse", "HEAD"));
-    expect(sh(bare, "branch", "--list", "feat/thing")).toContain("feat/thing");
-    expect(readFileSync(log(root), "utf8")).toContain(
+    expect(sh(root, "rev-parse", "@{u}")).toBe(head);
+    expect(sh(bare, "rev-parse", "feat/thing")).toBe(head);
+    expect(sh(root, "status", "--porcelain")).toBe("");
+    expect(sh(root, "log", "-1", "--format=%s%n%(trailers:key=Vibes-Flow,valueonly)")).toBe(
+      "docs(devnotes): open feat/thing\nopen feat/thing",
+    );
+    expect(sh(root, "show", "--name-only", "--format=", "HEAD")).toBe(
+      ".devnotes/log/2026-11-08.md",
+    );
+    expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md")).toContain(
       "- BRANCH OPEN: feat/thing, do the thing, 14:30; agents commit here",
     );
+  });
+
+  it("commits only its own line when the day file carries other sessions' uncommitted lines", () => {
+    const { root } = tempRepo();
+    commit(root, ".devnotes/log/2026-11-08.md", "# 2026-11-08\n\n- morning: kept\n", "docs: log");
+    sh(root, "push", "-q", "origin", "main");
+    write(
+      root,
+      ".devnotes/log/2026-11-08.md",
+      "# 2026-11-08\n\n- morning: kept\n- other: theirs\n",
+    );
+    write(root, "package.json", `{ "name": "staged" }\n`);
+    sh(root, "add", "package.json");
+    openBranch(root, "feat/thing", "x", now);
+    expect(sh(root, "show", "--name-only", "--format=", "HEAD")).toBe(
+      ".devnotes/log/2026-11-08.md",
+    );
+    expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md")).toBe(
+      "# 2026-11-08\n\n- morning: kept\n- BRANCH OPEN: feat/thing, x, 14:30; agents commit here, release ceremony announced before merge.",
+    );
+    // Theirs stays theirs: still in the working copy, uncommitted; the staged file stays staged.
+    expect(readFileSync(log(root), "utf8")).toContain("- other: theirs\n- BRANCH OPEN: feat/thing");
+    expect(sh(root, "diff", "--", ".devnotes/log/2026-11-08.md")).toContain("+- other: theirs");
+    expect(sh(root, "diff", "--cached", "--name-only")).toBe("package.json");
+  });
+
+  it("commits only the heading and its line when the day file is new and untracked with others' lines", () => {
+    const { root } = tempRepo();
+    write(root, ".devnotes/log/2026-11-08.md", "# 2026-11-08\n\n- other: theirs\n");
+    openBranch(root, "feat/thing", "x", now);
+    expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md")).toBe(
+      "# 2026-11-08\n\n- BRANCH OPEN: feat/thing, x, 14:30; agents commit here, release ceremony announced before merge.",
+    );
+    expect(sh(root, "diff", "--", ".devnotes/log/2026-11-08.md")).toContain("+- other: theirs");
   });
 
   it("cuts from origin/main, not from a local main that is behind", () => {
@@ -59,7 +107,7 @@ describe("openBranch", () => {
     commit(other, "new.txt", "n", "feat: upstream work");
     sh(other, "push", "-q", "origin", "main");
     openBranch(root, "feat/thing", "x", now);
-    expect(sh(root, "log", "-1", "--format=%s")).toBe("feat: upstream work");
+    expect(sh(root, "log", "-1", "--format=%s", "HEAD~1")).toBe("feat: upstream work");
   });
 
   it("carries modified tracked files over and ignores untracked ones", () => {
@@ -69,6 +117,9 @@ describe("openBranch", () => {
     const r = openBranch(root, "feat/thing", "x", now);
     expect(r.carried).toBe(1);
     expect(sh(root, "status", "--porcelain")).toContain("M package.json");
+    expect(sh(root, "show", "--name-only", "--format=", "HEAD")).toBe(
+      ".devnotes/log/2026-11-08.md",
+    );
     expect(existsSync(join(root, "scratch.txt"))).toBe(true);
   });
 

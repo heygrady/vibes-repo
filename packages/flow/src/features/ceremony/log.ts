@@ -147,6 +147,16 @@ export function logLogin(): string | undefined {
   return /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(login) ? login : undefined;
 }
 
+/** The login the day file is named for: only in a repo that logs per person (`logsPerPerson`). */
+export const logLoginFor = (root: string): string | undefined =>
+  logsPerPerson(root) ? logLogin() : undefined;
+
+/** Today's log file for `login` (`<date>-<login>.md`), or `<date>.md` without one. */
+export function dayLogPath(root: string, now: Date, login: string | undefined): string {
+  const date = dayOf(now);
+  return join(root, LOG_DIR, login ? `${date}-${login}.md` : `${date}.md`);
+}
+
 /**
  * Append one line to today's log, creating the file with its heading when it is new. In a repo
  * that logs per person, that is `<date>-<login>.md`; without a login it falls back to `<date>.md`.
@@ -155,12 +165,11 @@ export function appendLine(
   root: string,
   line: string,
   now: Date = new Date(),
-  login: string | undefined = logsPerPerson(root) ? logLogin() : undefined,
+  login: string | undefined = logLoginFor(root),
 ): string {
-  const dir = join(root, LOG_DIR);
-  mkdirSync(dir, { recursive: true });
+  const file = dayLogPath(root, now, login);
+  mkdirSync(join(root, LOG_DIR), { recursive: true });
   const date = dayOf(now);
-  const file = join(dir, login ? `${date}-${login}.md` : `${date}.md`);
   if (!existsSync(file)) writeFileSync(file, login ? `# ${date} (${login})\n\n` : `# ${date}\n\n`);
   const body = readFileSync(file, "utf8");
   appendFileSync(file, `${body.endsWith("\n") ? "" : "\n"}${line}\n`);
