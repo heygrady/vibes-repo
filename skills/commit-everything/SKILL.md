@@ -55,7 +55,7 @@ steps of the happy path below are one command each, and only the messages are yo
    group has it), starting from the group's `stub` (`feat(flow): `) with the summary from the
    diff (step 5 of the happy path says how), and `--trailer "Committed-by: ..."` once for all of
    them. Check them first: `yarn vibes-flow commit --apply /tmp/plan.json --check <the same
-   flags>` names every group with no message, a header that is not conventional or one over 72
+   flags>` names every group with no message, a header that is not conventional or one over 100
    characters, and commits nothing. Splitting a group in two is the one reason to edit the plan
    file; do not add paths the plan lacks. An older `vibes-flow` whose `commit --help` has no
    `--message`: add a `message` to each group in the JSON instead.
@@ -83,6 +83,11 @@ in the report, don't chase it. Steps 2 and 3, the
 ceremony wait and the push are the same; "everything gets committed" and "`git status` ends
 clean" mean everything in the scope. A plan with no groups (stderr `scoped: nothing to commit`)
 is the whole pass: report `committed: nothing to commit`.
+
+**Flow's own lines are already committed.** `vibes-flow` commits each log line it writes
+(BRANCH OPEN, the ceremony's announce and done lines) at once, alone, with a
+`Vibes-Flow: <kind> <branch>` trailer; a pass never waits for or sweeps them. A dirty day log is
+other sessions' lines: commit it only when your scope names it.
 
 **A declared package** (stderr `working: left out <package>`, the plan's `working`): someone
 declared work in it (`vibes-flow working`, work-loop). A whole-tree plan leaves it out on
@@ -133,7 +138,7 @@ or cut it short.
    override in `.changeset/` is `chore(<folder>)`. Lockfiles go with the change that caused them. A file that mixes
    two concerns goes whole into the commit for the bigger one. Small, well-organized files keep
    this rare.
-5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 72 characters. A group
+5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 100 characters. A group
    the plan marks `deletesOnly` removes files: say what went (`refactor(x): remove ...`), never "add".
    Lowercase means the summary's first letter, even for a name: `log the dependabot secret`,
    not `Dependabot secret set` (commitlint's `subject-case` refuses it). Wrap a body at 72. Types:
@@ -184,7 +189,7 @@ or cut it short.
   group's paths with `while IFS= read -r p; do ...; done` or name them by hand. Check a group is
   not empty before `git add`: `git add -A --` with no paths after it stages the whole tree.
 - **The commit-msg hook refuses the message** (on by default: it blocks a header that is not
-  strict Conventional Commits, at most 72 characters, a blank line before any body; a repo may
+  strict Conventional Commits, at most 100 characters, a blank line before any body; a repo may
   run its own commitlint, whose lines start `✖`): **the commit did not happen**, though the pre-commit gates printed green
   first. Know it from `git commit`'s exit status or `git log --oneline -1`, never by grepping the
   output for a symbol. Read the `✖` lines, fix the message, and commit the same paths again. The
