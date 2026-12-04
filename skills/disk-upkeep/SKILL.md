@@ -54,7 +54,7 @@ heavy jobs and burn down.
    means measure `/private/var/folders/<..>/{T,X,C}` next (`find` and prefix counts for huge
    folders: [references/machine-leaks.md](references/machine-leaks.md)). Snapshots are never the
    explanation for a gap (step 4). Start from the latest machine survey in vibes-repo
-   `.devnotes/reports/` (`261111-machine-disk-survey.md`, with a re-runnable Commands section);
+   `.devnotes/notes/` (`261111-machine-disk-survey.md`, with a re-runnable Commands section);
    write a new dated one each time.
 2. **One burndown ticket** on the owning track (or the holding track), with a TSV of one row per
    item over policy: `path`, `unique GiB`, `designation` (or a suggested one), `action`,
