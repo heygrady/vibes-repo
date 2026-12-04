@@ -37,7 +37,9 @@ The catalog (registry) lives where its readers are:
 - **Shared across people or machines**: Postgres (Neon), written only by the store's code
   (stock-vibes' market-store).
 
-Either way it sits behind the library's `Catalog` interface, so readers do not care which.
+Either way it sits behind the library's `Catalog` interface, so readers do not care which. A
+store whose registry has domain columns its readers query (vendor, underlying, block) keeps that
+table and implements the interface over it; the library's own tables are for stores without one.
 
 ## Sharing classes
 
