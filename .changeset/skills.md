@@ -4,6 +4,7 @@
 
 Commits to skills since skills@0.11.8, kept by vibes-publish:
 
+- docs(agents-doctor): add model tiers line to template and skill (f164f29)
 - docs(work-loop): use tier names in the delegation table (cb84f8e)
 - docs(test-doctor): describe agent as mid tier (98f111b)
 - docs(split-file): describe agent as mid tier (0f7e8ad)
