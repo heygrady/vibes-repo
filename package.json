@@ -24,6 +24,7 @@
     "test:ts": "vp test run",
     "test:py": "uv run pytest",
     "build": "yarn workspaces foreach -Apt --exclude . run build",
+    "vibes:upgrade": "yarn up '@heygrady/*' && yarn repo-doctor pin --latest && yarn pkg-doctor skills && echo 'Moved as listed above. Now run, and fix what comes up: yarn repo-doctor check && yarn check && yarn test'",
     "release:destinations": "yarn workspaces foreach -A --no-private npm publish --tolerate-republish"
   },
   "devDependencies": {
