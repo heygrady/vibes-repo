@@ -1,6 +1,6 @@
 ---
 name: commit-everything
-description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first - under a relaxed, good-enough contract. The finish of the work loop, handed to a low-tier agent at low effort (haiku, luna or hydrogen, whichever rig drives the session). Use when asked to "use the commit-everything skill", "get everything committed", "commit everything" or "commit it all".
+description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first - under a relaxed, good-enough contract. The finish of the work loop, handed to a low-low agent (haiku, luna or hydrogen, whichever rig drives the session). Use when asked to "use the commit-everything skill", "get everything committed", "commit everything" or "commit it all".
 ---
 
 # Commit everything
@@ -16,7 +16,7 @@ You need only the code in front of you. The intent behind the work is already wr
 `.devnotes/` (tickets, tracks, today's log) by the other ceremonies, and those notes land in the
 history through your commits too. A fresh agent or one reused from last time works equally well.
 
-You are the driving rig's low-tier model at low effort: haiku under Claude Code, luna under Codex,
+You are a low-low agent, the driving rig's low tier at low effort: haiku under Claude Code, luna under Codex,
 hydrogen under agy, or whatever a repo names for another rig
 ([delegate/references/rigs.md](../delegate/references/rigs.md)). The pass is mechanical on
 purpose, so the cheapest tier does it well; nothing here needs a bigger model.
