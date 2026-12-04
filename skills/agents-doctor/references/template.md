@@ -26,8 +26,8 @@ pushed.">
   small green passes, log it done.
 - **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
   release: claude haiku, sonnet, opus; codex luna, terra, sol; agy hydrogen, hydrogen, neon. Low
-  effort unless the task needs medium. Frontier models (fable, astra, carbon) are out. (Test tiers,
-  fast and slow, are a different thing.) Detail: the `delegate` skill, `references/rigs.md`.
+  effort unless the task needs medium. Frontier and deprecated models only with a written
+  reason. (Test tiers, fast and slow, are a different thing.) Detail: the `delegate` skill, `references/rigs.md`.
 - **Delegate the ceremony** and stay on the work: commits to a low-tier agent at low effort ("Use
   the commit-everything skill to get everything committed using atomic conventional commits by
   package"), devnotes to a mid-tier agent (`board-upkeep`, a short brief), wide reads and doctor
