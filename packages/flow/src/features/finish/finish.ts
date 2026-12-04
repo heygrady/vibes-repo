@@ -57,6 +57,7 @@ export function finish(root: string, options: FinishOptions = {}): FinishResult 
       now: options.now,
       say,
       merged: () => readPr(root, String(pr), options.env).state === "merged",
+      mergeable: () => readPr(root, String(pr), options.env).mergeable,
     },
   );
   // A merge GitHub took though `gh` failed: main is not pulled yet.

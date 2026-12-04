@@ -50,6 +50,23 @@ export interface MergeWithDoneOptions {
   readonly say?: (line: string) => void;
   /** Did the PR merge after all? Asked when `merge` throws (a timeout after GitHub merged). */
   readonly merged?: () => boolean;
+  /** GitHub's `mergeable` for the PR: read after the push until it is no longer `UNKNOWN`. */
+  readonly mergeable?: () => string | undefined;
+  /** How long to wait for GitHub to recompute mergeability after the push (default 60 s). */
+  readonly settleSeconds?: number;
+}
+
+const sleep = (seconds: number) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+
+/**
+ * Wait while GitHub reports the PR's mergeability `UNKNOWN`: it recomputes it after every push,
+ * and a merge asked for in that window fails "Pull Request is not mergeable" (seen 2026-12-03,
+ * PR #99). Bounded; on giving up the merge runs anyway and reports GitHub's own refusal.
+ */
+export function waitMergeable(read: () => string | undefined, settleSeconds = 60): void {
+  const until = Date.now() + settleSeconds * 1000;
+  while (read() === "UNKNOWN" && Date.now() < until) sleep(2);
 }
 
 /**
@@ -69,6 +86,7 @@ export function mergeWithDoneLine(
   const say = o.say ?? (() => {});
   const done = commitDoneLine(root, branch, pr, o.now);
   say(`log: RELEASE CEREMONY done committed on ${branch} and pushed; it lands with PR #${pr}`);
+  if (o.mergeable) waitMergeable(o.mergeable, o.settleSeconds);
   try {
     merge();
   } catch (error) {

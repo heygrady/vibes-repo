@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
+import { waitMergeable } from "../../../src/features/finish/done-commit.ts";
 import { landPr } from "../../../src/features/land/land-pr.ts";
 import { readLandRecord, writeLandRecord } from "../../../src/features/land/record.ts";
 import { commit, sh, stubGh } from "../../fixtures.ts";
@@ -86,5 +87,20 @@ describe("the done line in the PR", () => {
     const mine = sh(root, "show", "HEAD:.devnotes/log/2026-11-08-alice.md");
     expect(mine).toContain("- RELEASE CEREMONY: feat/x, 16:00");
     expect(mine).toContain("- RELEASE CEREMONY done: feat/x -> main (PR #21).");
+  });
+});
+
+describe("waitMergeable", () => {
+  it("waits out GitHub's UNKNOWN after the push, and stops once it answers", () => {
+    const seen = ["UNKNOWN", "UNKNOWN", "MERGEABLE"];
+    let reads = 0;
+    waitMergeable(() => seen[Math.min(reads++, seen.length - 1)], 30);
+    expect(reads).toBe(3);
+  });
+
+  it("gives up at its bound, leaving the refusal to the merge", () => {
+    let reads = 0;
+    waitMergeable(() => (reads++, "UNKNOWN"), 0);
+    expect(reads).toBe(1);
   });
 });

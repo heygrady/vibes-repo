@@ -166,7 +166,12 @@ export function landPr(root: string, o: LandOptions = {}): LandResult {
         if (facts.state !== "merged")
           throw new Error(`gh merged PR #${n}, but GitHub shows it ${facts.state}`);
       },
-      { now: o.now, say, merged: () => read().state === "merged" },
+      {
+        now: o.now,
+        say,
+        merged: () => read().state === "merged",
+        mergeable: () => prByNumber(root, n, env).mergeable,
+      },
     );
     const mergeCommit = got.facts?.mergeCommit;
     save({ mergeCommit }, "merge", `PR #${n} merged at ${mergeCommit?.slice(0, 7) ?? "?"}`);
