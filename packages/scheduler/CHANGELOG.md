@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.4.2 (2026-12-04)
+
+### Fixes
+
+- fix(scheduler): pull top-level files in name order (3a4e653)
+
 ## 0.4.1 (2026-11-30)
 
 ### Fixes

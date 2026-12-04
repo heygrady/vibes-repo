@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.15.6 (2026-12-04)
+
+### Docs
+
+- docs(skills): stores own contracts; sources own their products (2047699)
+
 ## 0.15.5 (2026-12-04)
 
 ### Docs

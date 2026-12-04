@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/vibes-repo-skills",
-  "version": "0.15.5",
+  "version": "0.15.6",
   "description": "vibes-repo's agent skills, one package: linked into .agents/skills by pkg-doctor skills (core by default, optional on request)",
   "license": "UNLICENSED",
   "repository": {
