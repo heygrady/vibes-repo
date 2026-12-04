@@ -61,3 +61,16 @@ def test_code_from_git(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     (tmp_path / "f").write_text("x")
     assert Code.from_git("p", tmp_path).dirty
+
+
+def test_file_extra_annotates_each_file(tmp_path: Path) -> None:
+    built, _ = write_version(
+        tmp_path / "v1",
+        lambda f: (f / "a.bin").write_bytes(b"a"),
+        dataset="d",
+        version="v1",
+        schema_version="1",
+        code=code(),
+        file_extra=lambda f: {"table": f.path.split(".")[0]},
+    )
+    assert built.files[0].extra == {"table": "a"}
