@@ -80,20 +80,35 @@ check is the one strict Conventional Commits 1.0 parser in `@heygrady/publish` (
 (`feat fix refactor perf test docs style build chore ci revert`), an optional scope with no
 spaces, an optional `!`, a colon and exactly one space, a header of at most 72 characters, and a
 blank line before any body. Comment lines are ignored and messages git writes itself (`Merge `,
-`Revert "`, `fixup!`, `squash!`, `amend!`) pass. `"commitMsg": { "command": "yarn commitlint --edit" }`
+`Revert "`, `fixup!`, `squash!`, `amend!`) pass.
+
+The scope is checked like commitlint's `scope-enum` (`commitScopes` in `@heygrady/publish`,
+`src/scopes.ts`). Allowed, derived from the repo: every workspace folder name (TS and Python, as
+repo-doctor finds them), each folder under `skills/`, each kept changeset (`.changeset/<name>.md`,
+the scope a `--plan` group uses), and the repo-wide `repo devnotes docs deps ci release templates
+version`: so `style(<scope>): format`, `chore(version): <tag>`, the done and pin commits and every
+`vibes-flow commit --plan` group pass. No scope (`feat: x`) passes; `feat(a,b): x` checks each.
+A refusal names the bad scope, the nearest match and the allowed list. Config, in the same
+`commitMsg` key: `{ "scopes": { "extra": ["brand"] } }` adds scopes, `{ "scopes": false }` turns
+the scope check off (the rest of the check stays). `false` and `{ "command": ... }` leave scopes
+to the repo's own linter, and `vibes-flow commit` skips them too. History is never scope-checked.
+
+`"commitMsg": { "command": "yarn commitlint --edit" }`
 still runs the repo's own linter with the message file last, and its exit status is the hook's,
 but repo-doctor warns: use `true`. It blocks a bad message (exit 1): a check that only warned
 would let the bad version through. `VIBES_HOOKS=off` skips it. Tests
 (`tests/commit-msg.test.ts`), design goals: it passes what the standard writes and git's own
 messages, and names what is wrong otherwise; on by default; the installed hook blocks a bad
-commit; `false` writes no hook; a named command is run instead.
+commit; `false` writes no hook; a named command is run instead; the scope is checked against the
+repo's derived set plus `scopes.extra`, and `scopes: false` turns that check off.
 
 ## Config (`src/config.ts`)
 
 Defaults come from the repo's toolchain. `vibes-hooks.json` at the root overrides any of `format`
 (`[{ "pattern": "<regex>", "command": ["cmd", "args"] }]`), `gates`
 (`[{ "name", "command" }]`), `timeoutSeconds`, `block`, `skip`, `protectedBranches` and
-`commitMsg` (default `true`).
+`commitMsg` (default `true`; `{ "scopes": { "extra": [...] } }` or `{ "scopes": false }` shape the
+scope check).
 
 ## install (`src/install.ts`)
 

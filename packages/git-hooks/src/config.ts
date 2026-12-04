@@ -31,9 +31,15 @@ export interface HookConfig {
    * The commit-msg hook: `true` (the default) is the built-in Conventional Commits check
    * (blocking; the one parser `@heygrady/publish` versions with, ADR 0003),
    * `{ "command": "yarn commitlint --edit" }` runs the repo's own linter on the message file,
-   * `false` installs no commit-msg hook.
+   * `false` installs no commit-msg hook. The built-in check also allows only the repo's scopes
+   * (workspace folders, skills, changesets and the repo-wide ones); `{ "scopes": { "extra":
+   * ["brand"] } }` adds some and `{ "scopes": false }` turns the scope check off.
    */
-  readonly commitMsg: false | true | { readonly command: string };
+  readonly commitMsg:
+    | false
+    | true
+    | { readonly command: string }
+    | { readonly scopes?: false | { readonly extra?: readonly string[] } };
 }
 
 /** The default branch is protected in every repo, `prs` or not (feature-branch ceremony is the baseline). */
