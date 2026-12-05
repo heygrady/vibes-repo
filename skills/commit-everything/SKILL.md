@@ -76,7 +76,9 @@ is used; a JSON list; or one path per line); a folder means everything under it.
 changes are planned and committed; every other dirty file stays as it is, so this is the pass for
 any agent committing in a busy tree: a relay committing its worker's paths
 ([agent-workers](../agent-workers/SKILL.md)), or a session whose neighbours hold work
-uncommitted on purpose (never trim a whole-tree plan by hand for that). A scoped plan formats
+uncommitted on purpose (never trim a whole-tree plan by hand for that). In a shared tree, leave
+your changes unstaged until the pass (delete with `rm`, not `git rm`): the index is shared, and
+another session's plain `git commit` takes whatever sits staged. A scoped plan formats
 only its own paths, and a red gate there names its files `inside` and `outside` the scope: red
 only outside (stderr `red only outside the scope`) is another session's, so commit and name it
 in the report, don't chase it. Steps 2 and 3, the
