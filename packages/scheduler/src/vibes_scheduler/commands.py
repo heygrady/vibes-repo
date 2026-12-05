@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from . import spec
-from .health import health_tick
+from .health import ghost_message, ghost_scan, health_tick
 from .host import Ctx, check_requires, preflight, probe, submit
 from .log import die, say
 from .pull import (
@@ -292,7 +292,7 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
         f"export PATH={':'.join(conf.path)}:$PATH; nvidia-smi --query-gpu=name,utilization.gpu,"
         f"memory.used,memory.total --format=csv,noheader; free -g | sed -n 2p; "
         f"mkdir -p {root}/runs && df -h --output=avail {root} | tail -1; echo '-- queue'; "
-        f"squeue -o '%.8i %.24j %.10T %.10M %R'; echo '-- runs'; "
+        f"squeue -o '%.8i %.24j %.10T %.10M %R'; {ghost_scan()}; echo '-- runs'; "
         f'for d in {root}/runs/*/; do [ -d "$d" ] || continue; n=$(basename $d); '
         f'if test -f $d/DONE; then c=$(cat $d/DONE); s="exit $c"; '
         f'[ "$c" = 0 ] || s="FAILED exit $c"; '
@@ -300,7 +300,13 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
         f'echo "$n: $s"; done',
         30,
     )
-    return out if rc == 0 else f"host {conf.name} does not answer (ssh {rc})"
+    if rc != 0:
+        return f"host {conf.name} does not answer (ssh {rc})"
+    lines = [
+        ghost_message(w[1], w[2]) if len(w := line.split()) >= 3 and w[0] == "ghost" else line
+        for line in out.splitlines()
+    ]
+    return "\n".join(lines)
 
 
 def stop(c: Ctx) -> int:

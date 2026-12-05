@@ -15,6 +15,28 @@ STALL_MINUTES = 30  # run.log silent this long: warn (job field `stall_minutes`)
 GIB = 1 << 30
 
 
+GHOST_ADVICE = (
+    "the host booted after the job started, so no process of it can be alive; it only looks "
+    "running. Nothing is cancelled: `stop` it, then `run --resume` (docs/spec.md)"
+)
+
+
+def ghost_scan(squeue_filter: str = "") -> str:
+    """A shell fragment printing `ghost <jobid> <name>` for each Slurm job that squeue lists as
+    RUNNING though it started before the host's last boot (`btime` of /proc/stat): a reboot kills
+    every process, but Slurm may keep the record RUNNING for an hour (2026-11-27: 50+ min, 0% GPU,
+    no job process). Reads only; `squeue_filter` narrows it (`-j $j`)."""
+    return (
+        "boot=$(awk '/^btime/{print $2}' /proc/stat 2>/dev/null); "
+        f"SLURM_TIME_FORMAT=%s squeue -h -t R {squeue_filter} -o '%i %j %S' 2>/dev/null | "
+        'while read i n s; do [ "$s" -lt "$boot" ] 2>/dev/null && echo "ghost $i $n"; done; true'
+    )
+
+
+def ghost_message(job_id: str, name: str) -> str:
+    return f"GHOST: Slurm job {job_id} ({name}) is listed RUNNING but {GHOST_ADVICE}"
+
+
 def health_line(h: dict[str, int], stall_minutes: float) -> tuple[str, bool]:
     """One line on a running job's health, and whether it needs a look now: memory at 90% of
     its limit, swap in use, or run.log silent for `stall_minutes`. A warning never stops the job:
@@ -38,13 +60,26 @@ def health_line(h: dict[str, int], stall_minutes: float) -> tuple[str, bool]:
     return text, bool(issues)
 
 
+def warn_ghost(c: Ctx) -> None:
+    """Say it (once per run) when the followed job is a ghost; the follower keeps following."""
+    run_id = f"{c.sess.get('slurm_job')}@{c.sess.get('launched_at')}"
+    if c.sess.get("ghost_said") == run_id:
+        return
+    ghost = c.ghost()
+    if ghost:
+        say(f"{ghost}; keeps following")
+        c.sess["ghost_said"] = run_id
+
+
 def health_tick(c: Ctx, due: float | None, now: float) -> float:
     """Say the health line when it is due; returns when the next one is due. The first call (the
     job just seen running) only schedules the first line."""
     if due is None:
+        warn_ghost(c)
         return now + HEALTH_FIRST_S
     if now < due:
         return due
+    warn_ghost(c)
     h = c.health()
     if h is not None:
         say(health_line(h, c.job.get("stall_minutes", STALL_MINUTES))[0])

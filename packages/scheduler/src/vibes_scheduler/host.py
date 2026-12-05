@@ -16,6 +16,7 @@ from typing import Any
 from . import spec
 from .driver import driver, localize_script, render_job_env, request, rewrite, sbatch_args
 from .environment import build_environment, wants_private_git
+from .health import ghost_message, ghost_scan
 from .log import die, say
 from .pull import write_asset_record
 from .repo import Host, Repo
@@ -99,6 +100,17 @@ class Ctx:
         if not state:
             return None
         return state not in ACTIVE_STATES
+
+    def ghost(self) -> str | None:
+        """The warning when this run's Slurm job is listed RUNNING but started before the host's
+        last boot (a ghost: nothing of it can be alive); None when it is not, or unreadable."""
+        rc, out = self.sh(
+            f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || exit 3; {ghost_scan('-j $j')}", 30
+        )
+        words = out.split()
+        if rc != 0 or len(words) < 3 or words[0] != "ghost":
+            return None
+        return ghost_message(words[1], words[2])
 
     def health(self) -> dict[str, int] | None:
         """The running job's cgroup memory in bytes (``mem``, ``peak``, ``max``: 0 when

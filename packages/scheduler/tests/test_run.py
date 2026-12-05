@@ -208,3 +208,22 @@ def test_a_page_folder_never_pulled_is_said_and_is_not_success(world, capsys, mo
     assert commands.run(world.ctx(job)) == 1
     out = capsys.readouterr().out
     assert "never pulled" in out and "layer" in out
+
+
+def test_resume_of_a_self_resuming_job_clears_done_and_keeps_its_outputs(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    job = world.job(checkpoint=None, self_resumes="the run script skips shards that hold DONE")
+    assert commands.run(world.ctx(job)) == 0
+    (world.host_root / "runs" / "t1" / "DONE").write_text("1\n")  # the time limit hit
+    assert commands.run(world.ctx(job), do_resume=True) == 0
+    out = capsys.readouterr().out
+    assert "resuming over its finished parts" in out
+    assert "set aside" not in out and "pull record is cleared" not in out
+    assert not list((world.host_root).rglob("*.before-*"))
+    assert (world.repo_root / ".local/work/gpu-host/t1/part-1/r.txt").exists()
+
+
+def test_resume_without_self_resume_or_parts_is_still_refused(world) -> None:  # type: ignore[no-untyped-def]
+    job = world.job(checkpoint="end-only: nothing saved until the end, ticket x")
+    commands.run(world.ctx(job))
+    with pytest.raises(SystemExit):
+        commands.run(world.ctx(job), do_resume=True)

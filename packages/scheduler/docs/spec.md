@@ -73,9 +73,17 @@ is a warning; `${VAR}` paths are skipped.
   the expected time and never under 2 h. Courtesy to other users of the host is shape: a job
   with natural phases saves each one so the queue can interleave; a long job with no natural
   breaks just runs.
-  Anything else is refused, naming the three. `--resume` continues a killed job over its finished
-  parts and is refused for a job that writes none; the host may requeue a running job after a
+  `"self_resumes": true` (or a reason) says the job writes its own finished shards and its run
+  script skips them on a rerun: it counts as saving as it goes. Anything else is refused, naming
+  these. `--resume` continues a killed job over its finished parts (`page_marker`, `short:` or
+  `self_resumes`): it clears `DONE`, leaves `outputs_dir` and the pull record where they are, and
+  is refused for a job that writes none; the host may requeue a running job after a
   reboot, so the run script must skip finished parts.
+- **Ghost jobs are flagged, never cancelled.** A job Slurm lists RUNNING that started before the
+  host's last boot (`btime` in `/proc/stat`) cannot have a live process (2026-11-27: Slurm kept
+  one RUNNING 50+ min after a WSL restart). `status` prints `GHOST: Slurm job N (name) ...` and
+  `follow` says it once per run, both naming `stop` then `run --resume`; the owner or agent
+  decides, the launcher only reads.
 - **Resource plan before any job.** The plan's fields are `host.mem_gb`, `host.cpus`, `host.gpus`,
   `max_hours`, `plan.memory_gib` with `plan.memory_driver` (the memory peak and what drives it)
   and `plan.disk_gib`. The machine is the host. Missing fields are a warning on every run; a repo
