@@ -23,7 +23,7 @@ yarn vibes-flow status --json
   merge it, watch the release workflow, merge the version PR CI opens, watch publish, finish on an
   up-to-date `main`. Resumable, with check-box progress.
 - `ceremony`: the resumable release ceremony; in GitHub mode it ends by landing the PR, outside it
-  it stops ready to merge for `--merge` (the main session); `commit --plan` / `--apply`: the
+  it versions, waits for CI and merges (`--checkpoint` or `publish.checkpoint` stops ready to merge for `--merge`); `commit --plan` / `--apply`: the
   commit flow. All are in [docs/run.md](docs/run.md).
 
 How it works: [docs/run.md](docs/run.md).

@@ -23,7 +23,7 @@ const commands = {
   ceremony: lazy(async () => (await import("./commands/ceremony.ts")).default, {
     name: "ceremony",
     description:
-      "The release ceremony, resumable: pin, check, PR, then land it (GitHub mode) and open --next; outside GitHub mode it versions, waits for CI and stops ready to merge (--merge goes on)",
+      "The release ceremony, resumable: pin, check, PR, then land it (GitHub mode) and open --next; outside GitHub mode it versions, waits for CI and merges (--checkpoint, or publish.checkpoint, stops ready to merge; --merge goes on)",
   }),
   land: lazy(async () => (await import("./commands/land.ts")).default, {
     name: "land",

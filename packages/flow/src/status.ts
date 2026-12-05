@@ -5,7 +5,7 @@ import { lockLabel, type LockState, readLock } from "./features/ceremony/lock.ts
 import { readEvents, type LogEvent } from "./features/ceremony/log.ts";
 import { progressLines } from "./features/ceremony/progress.ts";
 import { readRecord } from "./features/ceremony/resume.ts";
-import { githubMode } from "./features/land/mode.ts";
+import { defaultMode, githubMode } from "./features/land/mode.ts";
 import { type LandRecord, readLandRecord } from "./features/land/record.ts";
 import { landProgress } from "./features/land/steps.ts";
 import { blockers, type FlowFacts, nextStep } from "./features/finish/next-step.ts";
@@ -57,6 +57,8 @@ export interface StatusReport {
   readonly landing: LandRecord | null;
   /** GitHub mode (`vibes.json` `publish.prs`): the ceremony lands with `vibes-flow land`. */
   readonly github: boolean;
+  /** Outside GitHub mode: where the ceremony goes by default (`publish.checkpoint`). */
+  readonly ceremonyMode: "through" | "checkpoint";
   /** Local-only (no remote, `publish.remote: "none"`): no PR, no push; the merge is local. */
   readonly local: boolean;
   /** What a merge would be refused for right now; empty means it could go. */
@@ -121,6 +123,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     lock,
     landing,
     github: githubMode(root),
+    ceremonyMode: defaultMode(root),
     local,
     blockers: blockers(facts),
     next:
@@ -181,7 +184,7 @@ export function formatStatus(r: StatusReport, now = new Date()): string[] {
   if (r.ceremony)
     lines.push(
       `ceremony: ${r.ceremony.branch}`,
-      ...progressLines(r.ceremony.done, "checkpoint", r.github, r.landing?.done),
+      ...progressLines(r.ceremony.done, r.ceremonyMode, r.github, r.landing?.done),
     );
   else if (r.landing)
     lines.push(

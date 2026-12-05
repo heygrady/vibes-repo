@@ -84,9 +84,16 @@ describe("ceremony in a local-only repo", () => {
     expect(sh(root, "remote")).toBe("");
   });
 
-  it("stops at the checkpoint by default; --merge goes on from there", () => {
+  it("goes through by default, with no checkpoint", () => {
     const root = onBranch();
-    const first = ceremony(root, { shell: passing, now });
+    const r = ceremony(root, { shell: passing, now });
+    expect(r).toMatchObject({ checkpoint: false, merged: true });
+    expect(sh(root, "branch", "--show-current")).toBe("main");
+  });
+
+  it("stops at the checkpoint when asked; --merge goes on from there", () => {
+    const root = onBranch();
+    const first = ceremony(root, { shell: passing, now, mode: "checkpoint" });
     expect(first).toMatchObject({ checkpoint: true, merged: false });
     expect(first.steps).toEqual(ALL.slice(0, 7));
     expect(sh(root, "branch", "--show-current")).toBe("feat/x");
