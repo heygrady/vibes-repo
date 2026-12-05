@@ -1,5 +1,5 @@
 import { deleteMergedBranch } from "@heygrady/publish";
-import { git } from "../../git.ts";
+import { configuredRemote, git } from "../../git.ts";
 import { toMain } from "./to-main.ts";
 import { readEvents } from "../ceremony/log.ts";
 import { openState } from "../ceremony/state.ts";
@@ -20,7 +20,7 @@ export interface LandOptions {
 
 /**
  * The local half of a merged PR (the finish of `vibes-flow land`, and of `finish` on a PR merged
- * elsewhere): switch to `main` and pull it fast-forward (a linked worktree goes to a detached `origin/main`), delete the branch locally (and on origin
+ * elsewhere): switch to `main` and pull it fast-forward (a linked worktree goes to a detached `<remote>/main`), delete the branch locally (and on the remote
  * if GitHub left it), verify, prune. Nothing here merges, and nothing is written: the done line
  * came in with the PR (`done-commit.ts`). A PR merged elsewhere has none; `log close` writes it.
  */
@@ -36,8 +36,9 @@ export function land(
   say(
     `pull: PR #${pr.number} merged at ${mergeCommit.slice(0, 7)}${o.detail ? ` (${o.detail})` : ""}; main pulled`,
   );
-  deleteMergedBranch(root, branch, { vars: o.env });
-  say(`clean-up: ${branch} deleted locally and on origin (verified), remotes pruned`);
+  const remote = configuredRemote(root);
+  deleteMergedBranch(root, branch, { vars: o.env, remote });
+  say(`clean-up: ${branch} deleted locally and on ${remote} (verified), remotes pruned`);
   const open = openState(readEvents(root));
   say(
     [...open.branches, ...open.ceremonies].some((e) => e.text === branch)

@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 
 /** Run git in `root`; undefined when it exits non-zero (read-only questions, no throws). */
 export function tryGit(root: string, args: readonly string[]): string | undefined {
@@ -47,8 +48,9 @@ export function dirtyCount(root: string): number {
   return out ? out.split("\n").filter(Boolean).length : 0;
 }
 
-/** Commits on HEAD that no remote-tracking branch has: what a push would send. */
+/** Commits on HEAD that no remote-tracking branch has: what a push would send (0 when local-only). */
 export function unpushedCount(root: string): number {
+  if (flowRemote(root) === undefined) return 0;
   return Number(tryGit(root, ["rev-list", "--count", "HEAD", "--not", "--remotes"]) ?? 0);
 }
 
@@ -57,9 +59,9 @@ export function hasUpstream(root: string): boolean {
   return tryGit(root, ["rev-parse", "--abbrev-ref", "@{u}"]) !== undefined;
 }
 
-/** Commits on HEAD that `origin/main` lacks; undefined when there is no `origin/main`. */
+/** Commits on HEAD that `main` (`mainRef`) lacks; undefined when there is no such ref. */
 export function aheadOfMain(root: string): number | undefined {
-  const n = tryGit(root, ["rev-list", "--count", "origin/main..HEAD"]);
+  const n = tryGit(root, ["rev-list", "--count", `${mainRef(root)}..HEAD`]);
   return n === undefined ? undefined : Number(n);
 }
 
@@ -80,7 +82,29 @@ export function localTags(root: string): string[] {
   return out ? out.split("\n").filter(Boolean) : [];
 }
 
-/** Is HEAD already in `origin/main` (so a detached HEAD there holds no work)? */
-export function headInOriginMain(root: string): boolean {
-  return tryGit(root, ["merge-base", "--is-ancestor", "HEAD", "origin/main"]) !== undefined;
+/** Is HEAD already in `main` (`mainRef`), so a detached HEAD there holds no work? */
+export function headInMain(root: string): boolean {
+  return tryGit(root, ["merge-base", "--is-ancestor", "HEAD", mainRef(root)]) !== undefined;
+}
+
+/** The remote `vibes.json` names (`publish.remote`, default `origin`); may be `none`. */
+export function configuredRemote(root: string): string {
+  return vibesConfigOrUndefined(root)?.publish.remote ?? "origin";
+}
+
+/**
+ * The remote flow fetches from and pushes to, or undefined in a **local-only** repo:
+ * `publish.remote` is `none`, or git has no remote by that name (as publish's release reads it,
+ * `release-facts.ts`). Local-only, `main` is the local branch and every merge is a local one.
+ */
+export function flowRemote(root: string): string | undefined {
+  const name = configuredRemote(root);
+  if (name === "none") return undefined;
+  return tryGit(root, ["remote", "get-url", name]) === undefined ? undefined : name;
+}
+
+/** Where `main` is read from: `<remote>/main`, or the local `main` in a local-only repo. */
+export function mainRef(root: string): string {
+  const remote = flowRemote(root);
+  return remote ? `${remote}/main` : "main";
 }

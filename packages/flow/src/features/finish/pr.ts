@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { rawGit } from "../../git.ts";
+import { configuredRemote, rawGit } from "../../git.ts";
 
 /** Where a branch's PR stands. `merged` and `closed` are final; the open states are the gate. */
 export type PrState = "none" | "open-pending" | "open-red" | "open-green" | "merged" | "closed";
@@ -15,7 +15,7 @@ export interface PrFacts {
   /** The URLs of the checks that failed, for a red PR. */
   readonly failing?: readonly string[];
   /**
-   * True when the PR's head is not yet the commit last pushed to `origin/<branch>`: GitHub has
+   * True when the PR's head is not yet the commit last pushed to `<remote>/<branch>`: GitHub has
    * not caught up with the push, so any checks it reports belong to an older commit. The state
    * is then `open-pending`, whatever those older checks say.
    */
@@ -126,7 +126,12 @@ export function readPr(
   try {
     const raw = JSON.parse(done.stdout) as GhPr;
     const facts = prFromGh(raw);
-    const pushed = rawGit(root, ["rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}`]);
+    const pushed = rawGit(root, [
+      "rev-parse",
+      "--verify",
+      "-q",
+      `refs/remotes/${configuredRemote(root)}/${branch}`,
+    ]);
     if (
       raw.headRefOid &&
       pushed?.trim() &&

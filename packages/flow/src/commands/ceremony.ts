@@ -91,7 +91,11 @@ export function outcome(r: CeremonyResult): string {
   const next = r.next ? `; now on ${r.next}` : "; on an up-to-date main";
   if (r.landed)
     return `done: ${r.branch} landed as PR #${r.pr}${r.landed.versionPr ? `, version PR #${r.landed.versionPr} merged and published` : ", nothing to version"}${next}`;
-  if (r.merged)
-    return `done: ${r.branch} merged as PR #${r.pr}${r.next ? `; now on ${r.next}` : ""}`;
-  return `ready to merge: PR #${r.pr} is green. Next, in the session that holds the owner's approval: yarn vibes-flow ceremony --merge`;
+  const as = r.pr === undefined ? "into main locally (--no-ff)" : `as PR #${r.pr}`;
+  if (r.merged) return `done: ${r.branch} merged ${as}${r.next ? `; now on ${r.next}` : ""}`;
+  const ready =
+    r.pr === undefined
+      ? `${r.branch} passed its gates (local-only, no PR)`
+      : `PR #${r.pr} is green`;
+  return `ready to merge: ${ready}. Next, in the session that holds the owner's approval: yarn vibes-flow ceremony --merge`;
 }

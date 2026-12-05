@@ -1,5 +1,5 @@
 import { RefusalError, usage } from "../../errors.ts";
-import { currentBranch, git, headInOriginMain, inLinkedWorktree, tryGit } from "../../git.ts";
+import { currentBranch, flowRemote, git, headInMain, inLinkedWorktree, tryGit } from "../../git.ts";
 import { respectLock } from "../ceremony/lock.ts";
 import { branchOpenLine, clockOf } from "../ceremony/log.ts";
 import { commitOwnLine } from "../ceremony/own-commit.ts";
@@ -12,7 +12,7 @@ export interface BranchResult {
   readonly carried: number;
   /** The day log the BRANCH OPEN line went into (opened only). */
   readonly logFile?: string;
-  /** The commit holding that line alone, pushed with the branch (opened only). */
+  /** The commit holding that line alone, pushed with the branch when there is a remote (opened only). */
   readonly commit?: string;
 }
 
@@ -23,10 +23,11 @@ function modifiedTracked(root: string): number {
 }
 
 /**
- * Open or join (work-loop, GitHub mode). On a feature branch: join it and change nothing, never
- * switching. On `main`: fetch, cut the branch from `origin/main`, commit the BRANCH OPEN line alone
+ * Open or join (work-loop). On a feature branch: join it and change nothing, never switching. On
+ * `main`: fetch, cut the branch from `<remote>/main`, commit the BRANCH OPEN line alone
  * (`commitOwnLine`: `docs(devnotes): open <branch>`, trailer `Vibes-Flow: open <branch>`; other
- * sessions' uncommitted lines in the day file stay theirs), then push `-u`.
+ * sessions' uncommitted lines in the day file stay theirs), then push `-u`. Local-only (no remote,
+ * `git.ts` `flowRemote`): cut from the local `main`, no fetch, no push.
  * Refused while another process's ceremony holds the tree (`ceremony/lock.ts`).
  */
 export function openBranch(
@@ -43,16 +44,17 @@ export function openBranch(
     fix: "wait for it to end, then rerun: the tree may be on another branch by then",
   });
   const here = currentBranch(root);
-  // A linked worktree finishes a landing on a detached origin/main (finish/to-main.ts): that is
-  // the start of the next branch, so long as HEAD holds nothing origin/main lacks.
-  const fresh = here === undefined && inLinkedWorktree(root) && headInOriginMain(root);
+  // A linked worktree finishes a landing on a detached main (finish/to-main.ts): that is the
+  // start of the next branch, so long as HEAD holds nothing main lacks.
+  const fresh = here === undefined && inLinkedWorktree(root) && headInMain(root);
   if (here === undefined && !fresh) throw new RefusalError(["on-main"], "HEAD is detached");
   if (here !== undefined && here !== "main") return { action: "joined", branch: here, carried: 0 };
   if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/heads/${name}`]))
     throw new RefusalError(["branch-exists"], name);
-  git(root, ["fetch", "-q", "origin"]);
+  const remote = flowRemote(root);
+  if (remote) git(root, ["fetch", "-q", remote]);
   const carried = modifiedTracked(root);
-  git(root, ["switch", "-q", "-c", name, "--no-track", "origin/main"]);
+  git(root, ["switch", "-q", "-c", name, "--no-track", remote ? `${remote}/main` : "main"]);
   const own = commitOwnLine(
     root,
     branchOpenLine(name, what.trim(), clockOf(now)),
@@ -61,6 +63,6 @@ export function openBranch(
     name,
     now,
   );
-  git(root, ["push", "-q", "-u", "origin", name]);
+  if (remote) git(root, ["push", "-q", "-u", remote, name]);
   return { action: "opened", branch: name, carried, logFile: own.logFile, commit: own.sha };
 }

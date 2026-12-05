@@ -61,6 +61,36 @@ export function buildRepo(): { root: string; bare: string } {
 /** A repo on `main` with one commit and a bare `origin` it has pushed to (a copy of a template). */
 export const tempRepo = templated(buildRepo);
 
+/**
+ * A local-only repo on `main`: no remote at all, `vibes.json` `publish.remote: "none"`, two
+ * workspaces (`@d/a`, `@d/b` at 0.1.0) and a tracked `notes.txt` (built fresh).
+ */
+export function buildLocalRepo(): string {
+  const root = tempDir("vibes-flow-local-");
+  sh(root, "init", "-q", "-b", "main");
+  sh(root, "config", "user.email", "test@example.com");
+  sh(root, "config", "user.name", "Test");
+  write(
+    root,
+    "package.json",
+    `{ "name": "demo", "private": true, "workspaces": ["packages/*"] }\n`,
+  );
+  const vibes = {
+    kind: "library",
+    visibility: "private",
+    publish: { strategy: "tags", remote: "none", push: false, prs: false },
+    environments: { local: {}, ci: {} },
+  };
+  write(root, "vibes.json", `${JSON.stringify(vibes, null, 2)}\n`);
+  write(root, ".changeset/config.json", "{}\n");
+  write(root, "packages/a/package.json", `{ "name": "@d/a", "version": "0.1.0" }\n`);
+  write(root, "packages/b/package.json", `{ "name": "@d/b", "version": "0.1.0" }\n`);
+  write(root, "notes.txt", "notes\n");
+  sh(root, "add", ".");
+  sh(root, "commit", "-q", "-m", "chore: init");
+  return root;
+}
+
 export function commit(root: string, path: string, text: string, message: string): void {
   write(root, path, text);
   sh(root, "add", path);

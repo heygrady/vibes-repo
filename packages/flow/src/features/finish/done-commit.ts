@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { HEADER_MAX } from "@heygrady/publish";
-import { git } from "../../git.ts";
+import { flowRemote, git } from "../../git.ts";
 import { ceremonyDoneLine } from "../ceremony/log.ts";
 import { commitOwnLine, flowMarks, ownMark, ownMessageArgs } from "../ceremony/own-commit.ts";
 
@@ -48,12 +48,13 @@ export interface DoneCommit {
  * commit that line alone (`commitOwnLine`, trailer `Vibes-Flow: done <branch>`) and push (never
  * forced). It names the PR, not the merge commit: that is not known yet, and the PR links it. A
  * HEAD that already is this commit (a run stopped between the push and the merge) is pushed
- * again, not written twice.
+ * again, not written twice. Local-only (`pr` undefined, no remote): the line says `local merge`
+ * and nothing is pushed; it lands with the local merge.
  */
 export function commitDoneLine(
   root: string,
   branch: string,
-  pr: number,
+  pr: number | undefined,
   now: Date = new Date(),
 ): DoneCommit {
   let logFile: string;
@@ -62,17 +63,23 @@ export function commitDoneLine(
   else
     logFile = commitOwnLine(
       root,
-      ceremonyDoneLine(branch, `PR #${pr}`),
+      ceremonyDoneLine(branch, pr === undefined ? "local merge" : `PR #${pr}`),
       doneCommitMessage(branch),
       "done",
       branch,
       now,
     ).logFile;
-  git(root, ["push", "-q", "origin", branch]);
+  push(root, branch);
   return { sha: git(root, ["rev-parse", "HEAD"]), logFile };
 }
 
-/** Undo the done commit on the branch (a new commit, pushed): the log claims no merge that failed. */
+/** Push the branch to the remote; local-only, nothing to push to. */
+function push(root: string, branch: string): void {
+  const remote = flowRemote(root);
+  if (remote) git(root, ["push", "-q", remote, branch]);
+}
+
+/** Undo the done commit on the branch (a new commit, pushed when there is a remote): the log claims no merge that failed. */
 export function revertDoneLine(root: string, branch: string, done: DoneCommit): void {
   git(root, ["revert", "--no-commit", done.sha]);
   git(root, [
@@ -87,7 +94,7 @@ export function revertDoneLine(root: string, branch: string, done: DoneCommit): 
       branch,
     ),
   ]);
-  git(root, ["push", "-q", "origin", branch]);
+  push(root, branch);
 }
 
 export interface MergeWithDoneOptions {
@@ -154,13 +161,17 @@ export function mergeRetrying(merge: () => void, settleSeconds = 60, pauseSecond
 export function mergeWithDoneLine(
   root: string,
   branch: string,
-  pr: number,
+  pr: number | undefined,
   merge: () => void,
   o: MergeWithDoneOptions = {},
 ): string {
   const say = o.say ?? (() => {});
   const done = commitDoneLine(root, branch, pr, o.now);
-  say(`log: RELEASE CEREMONY done committed on ${branch} and pushed; it lands with PR #${pr}`);
+  say(
+    pr === undefined
+      ? `log: RELEASE CEREMONY done committed on ${branch}; it lands with the local merge`
+      : `log: RELEASE CEREMONY done committed on ${branch} and pushed; it lands with PR #${pr}`,
+  );
   if (o.pr) waitSettled(o.pr, done.sha, o.settleSeconds);
   try {
     mergeRetrying(merge, o.pr ? o.settleSeconds : 0);
@@ -180,7 +191,7 @@ export function mergeWithDoneLine(
         `${why(error)}\nand the done commit ${done.sha.slice(0, 7)} on ${branch} could not be reverted (${why(undo)}): revert it by hand before a rerun`,
       );
     }
-    say(`log: the merge failed; the done commit is reverted on ${branch} and pushed`);
+    say(`log: the merge failed; the done commit is reverted on ${branch}`);
     throw error;
   }
   return done.logFile;

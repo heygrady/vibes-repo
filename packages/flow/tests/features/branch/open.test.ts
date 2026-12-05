@@ -147,10 +147,13 @@ describe("openBranch", () => {
     expect(() => openBranch(root, "feat/ok", "x", now)).toThrow(/on-main/);
   });
 
-  it("fails clearly when there is no remote", () => {
+  it("with no such remote, works local-only: cuts from local main, fetches and pushes nothing", () => {
     const { root } = tempRepo();
     sh(root, "remote", "remove", "origin");
-    expect(() => openBranch(root, "feat/ok", "x", now)).toThrow(/git fetch/);
+    const main = sh(root, "rev-parse", "main");
+    expect(openBranch(root, "feat/ok", "x", now)).toMatchObject({ action: "opened" });
+    expect(sh(root, "rev-parse", "HEAD~1")).toBe(main);
+    expect(sh(root, "for-each-ref", "refs/remotes")).toBe("");
   });
 });
 
