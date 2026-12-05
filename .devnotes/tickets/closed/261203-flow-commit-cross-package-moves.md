@@ -25,7 +25,7 @@ delegate committed by hand. Diagnosis: partly a **design choice**, partly **unve
   matches (`git check-ignore -v`).
 
 Burndown: in [08-git-practices](../../projects/08-git-practices/README.md), after
-[261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md); parent
+[261204-repo-vibes-upgrade](../parked/261204-repo-vibes-upgrade.md); parent
 [261204-workflow-git-practices](../closed/261204-workflow-git-practices.md). Checked 2026-12-04: no
 whole-package-move test in `packages/flow/tests/features/commit` and no `check-ignore` in
 `packages/flow/src`, so both open boxes stand; the split is still deliberate (`groups.ts`).

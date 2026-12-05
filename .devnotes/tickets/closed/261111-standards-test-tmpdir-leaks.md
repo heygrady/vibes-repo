@@ -6,7 +6,7 @@ created: 2026-11-11
 updated: 2026-12-04
 ---
 
-Producer fix for [261111-standards-machine-disk-burndown](../open/261111-standards-machine-disk-burndown.md)
+Producer fix for [261111-standards-machine-disk-burndown](261111-standards-machine-disk-burndown.md)
 (report: [261111-machine-disk-survey](../../notes/261111-machine-disk-survey.md)). `$TMPDIR` held
 19.4 GB in 318,898 entries; the prefixes (`vibes-flow*`, `vibes-publish*`, `vibes-hooks*`,
 `repo-doctor*`, `code-rules*`, `pkg-doctor*`, `new-repo*`, `storage*`, `secrets-bin*`) match these

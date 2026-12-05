@@ -1,10 +1,12 @@
 ---
 title: "flow: branch and ceremony work in a repo with no remote (publish.remote \"none\")"
-status: open
+status: parked
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
 ---
+
+Reopen: a repo with no remote exists to take the customer run (vibes-package is on GitHub now; sklearn-emeans is the candidate).
 
 Plan item 4 of [08-git-practices](../../projects/08-git-practices/README.md)
 ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)). Parent:
@@ -75,3 +77,4 @@ left).
   is `publish.remote: "none"`, or not GitHub mode and no such remote (`git.ts` `localOnly`); a
   GitHub-mode repo without its remote refuses `no-remote`, naming the fix. Tests in `open.test.ts`.
 - 2026-12-04: only the customer box is left, parked: it waits for a repo with no remote (vibes-package is on GitHub now). Ticket stays open as a follow-up; the git-practices parent is closed.
+- 2026-12-04: parked (triage 2): every box left is parked on a condition, no work is waiting. Reopen: a repo with no remote exists to take the customer run (vibes-package is on GitHub now; sklearn-emeans is the candidate).

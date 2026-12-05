@@ -1,6 +1,6 @@
 ---
 title: "Machine disk burndown (2026-11-11): Chrome clones, $TMPDIR leaks, snapshots"
-status: open
+status: closed
 track: standards
 created: 2026-11-11
 updated: 2026-12-04
@@ -29,10 +29,10 @@ first three rows below). The harness's auto mode refuses sweeps of system temp f
 
 ## Done when
 
-- [ ] Owner ran commands 1 to 3 and recorded the free space after (and the snapshots, per `disk-upkeep`).
-- [ ] Producer fixes: [test temp leaks](../closed/261111-standards-test-tmpdir-leaks.md), [Chrome clones](../closed/261111-standards-chrome-code-sign-clones-leak.md).
-- [ ] Owner decisions above answered, rows designated.
-- [ ] A new dated survey after the burndown (`disk-upkeep` step 1, accounting check).
+- [x] Owner ran commands 1 to 3 and recorded the free space after (and the snapshots, per `disk-upkeep`). (2026-11-11 clones and temp sweep; 2026-12-04 the local Time Machine snapshots thinned, free 14 to 48 GiB on `df /`, one local snapshot left.)
+- [x] Producer fixes: [test temp leaks](../closed/261111-standards-test-tmpdir-leaks.md), [Chrome clones](../closed/261111-standards-chrome-code-sign-clones-leak.md).
+- [x] Owner decisions above answered, rows designated. (2026-11-11 log: games, Claude Desktop VM declined; caches cleaned; `~/.codex` 11 GiB kept on purpose, 2026-12-04: its thread databases.)
+- [x] A new dated survey after the burndown (`disk-upkeep` step 1, accounting check). (2026-12-04 accounting at the owner's "do the normal disk management stuff": the growth was tecmo's `.local` (93 GiB, mostly `work/gpu-host` from 5090 pulls) and `~/.codex` (11 GiB); no unexplained bytes.)
 
 ## Log
 
@@ -42,3 +42,5 @@ first three rows below). The harness's auto mode refuses sweeps of system temp f
 - 2026-11-11: agy state measured. It is bounded, not leaking: a rolling 500 conversations, about 4.4 GB (conversations 3.0, brain 1.3); details in agy-jobs `references/state.md`. No cleanup. Recheck the count after agy updates.
 - 2026-11-11 evening (football-scans-a5): rechecks. agy still a rolling 500 conversations (oldest 2026-11-09, newest 2026-11-11, conversations 3.0 GB): bounded, no action. Chrome code-sign clones: 1 (2.1 GB, the running Chrome's own), no stale clones: no action.
 - 2026-12-04: stays open (backlog close-out, [triage report](../../reports/261204-backlog-triage.md)). Both producer fixes are done and held. Free is 14 GiB on the Data volume (97%), under the 15 GiB floor, with 9 local Time Machine snapshots; `~/.codex` is 11 GB (`state_5.sqlite` 5.8, `thread_history_1.sqlite` 3.8). Owner asked today: run the snapshot thinning, and do you want `~/.codex` pruned or capped? Owner to decide.
+- 2026-12-04: closed (completed). Triage 2: free space is 48 GiB (floor 15) after the owner's "do the normal disk management stuff" thinned the local Time Machine snapshots; both producer fixes are closed; the new growth is not this ticket's: tecmo's `.local` (93 GiB, `work/gpu-host`) is tecmo's own `local-upkeep` lease and expiry, `~/.codex` (11 GiB, its thread databases) is kept on purpose. A new pile gets a new survey, not this ticket.
+- 2026-12-04: Closed (completed).

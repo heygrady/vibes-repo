@@ -20,7 +20,7 @@ track's Now or a ticket, then run it again). It is not committed.
   commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
   ([261106-workflow-diagnostics-triage](tickets/closed/261106-workflow-diagnostics-triage.md)).
 - stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](tickets/closed/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
-- Git practices closed 2026-12-04: the whole burndown landed (ceremony lock, history-only versioning, GitHub Releases, worker plumbing, shared-tree holds, `vibes:upgrade`, local-only mode, App token gate with `main` rulesets, flow 0.20.1 merge-after-CI fix, publish adapters). Follow-ups stay open with parked boxes: [Dependabot trial](tickets/open/261204-repo-vibes-upgrade.md), [local-only customer run](tickets/open/261204-flow-local-only-mode.md), [Cargo and links adapters](tickets/open/261204-publish-language-adapters.md); tecmo postponed ([261204-workflow-git-practices](tickets/closed/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
+- Git practices closed 2026-12-04: the whole burndown landed (ceremony lock, history-only versioning, GitHub Releases, worker plumbing, shared-tree holds, `vibes:upgrade`, local-only mode, App token gate with `main` rulesets, flow 0.20.1 merge-after-CI fix, publish adapters). Follow-ups parked (triage 2): [Dependabot trial](tickets/parked/261204-repo-vibes-upgrade.md), [local-only customer run](tickets/parked/261204-flow-local-only-mode.md), [Cargo and links adapters](tickets/parked/261204-publish-language-adapters.md); tecmo postponed ([261204-workflow-git-practices](tickets/closed/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
 
 **standards**
 
@@ -88,23 +88,17 @@ track's Now or a ticket, then run it again). It is not committed.
 | Ticket | Title |
 | --- | --- |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
-| [261204-flow-local-only-mode](tickets/open/261204-flow-local-only-mode.md) | flow: branch and ceremony work in a repo with no remote (publish.remote \"none\") |
-| [261204-publish-language-adapters](tickets/open/261204-publish-language-adapters.md) | publish and repo-doctor links: one adapter per language (node, uv, then Cargo) |
-| [261204-repo-vibes-upgrade](tickets/open/261204-repo-vibes-upgrade.md) | repo: one command for the consumer upgrade pass (vibes:upgrade), then try Dependabot |
 
 ## standards
 
 | Ticket | Title |
 | --- | --- |
-| [261107-standards-libraries-publish](tickets/open/261107-standards-libraries-publish.md) | Every workspace outside apps/ publishes; pkg-doctor checks it |
 | [261108-standards-repo-doctor-split](tickets/open/261108-standards-repo-doctor-split.md) | Demux pkg-doctor in place: repo half to repo-doctor, core package rules stay (repo job, small green passes) |
 | [261109-standards-agy-jobs-to-vibes-model](tickets/open/261109-standards-agy-jobs-to-vibes-model.md) | Move agy-jobs to vibes-model as a labeller-runtime skill: agy, codex, claude |
 | [261109-standards-brand-extension-point](tickets/open/261109-standards-brand-extension-point.md) | Brand extension point and vibes.json "brands" |
 | [261109-standards-code-organization-demux](tickets/open/261109-standards-code-organization-demux.md) | Demux code-organization: repo half stays, package half joins split-file |
 | [261111-standards-archive-drive-policy](tickets/open/261111-standards-archive-drive-policy.md) | Archive drive policy: every top-level folder owned, and backup scope from designations |
-| [261111-standards-machine-disk-burndown](tickets/open/261111-standards-machine-disk-burndown.md) | Machine disk burndown (2026-11-11): Chrome clones, $TMPDIR leaks, snapshots |
 | [261203-standards-store-policy](tickets/open/261203-standards-store-policy.md) | vibes-store: one policy for managing data, a tool per job (Parquet, DuckDB, Arrow, SQLite, Neon) |
-| [261204-standards-python-version](tickets/open/261204-standards-python-version.md) | Python version policy for vibes repos (most pin 3.12, now security-only) |
 
 ## adoption
 
@@ -118,12 +112,6 @@ track's Now or a ticket, then run it again). It is not committed.
 | --- | --- |
 | [261118-documents-domain-hierarchy-and-length](tickets/open/261118-documents-domain-hierarchy-and-length.md) | Documents as domains: hierarchy, length policy, routing; the doc-rework rig |
 
-## scheduler
-
-| Ticket | Title |
-| --- | --- |
-| [261130-scheduler-workspace-uploads](tickets/open/261130-scheduler-workspace-uploads.md) | scheduler: native `workspace` uploads (the uv workspace closure) in job specs |
-
 ## Parked
 
 Deferred; reopening one (moving it to `open/`) makes it work.
@@ -132,3 +120,6 @@ Deferred; reopening one (moving it to `open/`) makes it work.
 | --- | --- | --- |
 | [261107-standards-merge-tool-config-into-vibes-json](tickets/parked/261107-standards-merge-tool-config-into-vibes-json.md) | standards | Merge pkg-doctor and code-rules config into vibes.json sections (parked) |
 | [261111-standards-time-machine-backup-quota](tickets/parked/261111-standards-time-machine-backup-quota.md) | standards | Cap the Time Machine Backup volume so it cannot crowd out the Archive volume |
+| [261204-flow-local-only-mode](tickets/parked/261204-flow-local-only-mode.md) | workflow | flow: branch and ceremony work in a repo with no remote (publish.remote \"none\") |
+| [261204-publish-language-adapters](tickets/parked/261204-publish-language-adapters.md) | workflow | publish and repo-doctor links: one adapter per language (node, uv, then Cargo) |
+| [261204-repo-vibes-upgrade](tickets/parked/261204-repo-vibes-upgrade.md) | workflow | repo: one command for the consumer upgrade pass (vibes:upgrade), then try Dependabot |

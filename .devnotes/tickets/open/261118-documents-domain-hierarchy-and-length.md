@@ -3,7 +3,7 @@ title: "Documents as domains: hierarchy, length policy, routing; the doc-rework 
 status: open
 track: documents
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-04
 ---
 
 Owner, 2026-11-18 (from a football-scans block-type session):
@@ -269,3 +269,4 @@ Kinks fixed in `skills/doc-rework/SKILL.md`: auditor one job per turn and the le
 the rewrite; the scripted rig (`scripts/rig.py`); the `--minutes` pin trap; the inbound-link list
 from the script, not the writer; do not install a longer candidate; never rule from an auditor's
 "contradiction" without reading the original; reader tests optional.
+- 2026-12-04: triage 2, size L if restarted, no boxes left. The `doc-rework` skill exists (`skills/doc-rework/`) and the ten-skill rework above landed; nothing is waiting but a decision. Owner to decide: restart the document-domain work once worker permissions allow, or park it with `Reopen: worker permissions allow a hydrogen writer`? (Asked earlier today, no answer yet.)

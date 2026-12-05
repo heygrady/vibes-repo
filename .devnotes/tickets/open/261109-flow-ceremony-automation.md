@@ -3,7 +3,7 @@ title: "Flow: take sub-steps out of the agent's view, hand back at checkpoints a
 status: open
 track: workflow
 created: 2026-11-09
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 Owner, 2026-11-09: "take unneccessary sub-steps out of the llm's perview; but surface check-box
@@ -48,7 +48,7 @@ Out of flow's scope, noted:
 - [x] #2 and #5 (owner approved 2026-11-09).
 - [x] #8 moved to [261109-standards-brand-extension-point](261109-standards-brand-extension-point.md) (2026-12-04): the mechanism exists (publish `brand-release.ts` ends each stage with the brands' steps); what is left is a brand declaring real steps, which that ticket's box 3 owns.
 - [x] work-loop, publish and the adoption checklist say the main session runs the merge (#2): a skill change, so read the open reports that name those skills first.
-- [ ] One ceremony run delegated end to end, with only the merge in the main session, and its turns logged against this run's.
+- [x] One ceremony run delegated end to end, with only the merge in the main session, and its turns logged against this run's. (Moot, 2026-12-04: the default checkpoint was removed (PR #188), so the ceremony goes through in one command and the merge waits for the required check (PR #174); there is no split half to measure.)
 
 ## Log
 
@@ -90,3 +90,4 @@ Out of flow's scope, noted:
   per-person logs (`<date>-<login>.md`) work (the 2026-12-03 stock-vibes report). `carried:`
   stays for logs from older versions, now per-person names too.
 - 2026-12-04: checked for the git-practices fold (owner, "Yes"). Not only the brand item is left, so it stays open (not folded into the burndown): #8 moved to the brand ticket; still open here: the delegated-end-to-end ceremony measurement (last box), the ceremony's bounded wait for a still tree that names dirty files with mtimes (2026-12-03 entry; no `mtime` in `packages/flow/src`), and the commit hooks' over-budget line naming the slow test.
+- 2026-12-04: triage 2. The last box is moot (above). Of the 2026-12-03 leftovers: the bounded wait for a still tree is overtaken by shared-tree holds and the ceremony lock (PR #157, #135: the write hold is enforced, not asked for); flow now commits its own log lines (PR #164). One item stays, size S: the commit hooks' over-budget line should name the slow test and its package (`packages/git-hooks/src/summary.ts` line 39 still only says "speed up the slow tests"; `commit --plan` already lists slow tests). Next step: have `summary.ts` print the slowest test and package from the log it already writes; then close this ticket.
