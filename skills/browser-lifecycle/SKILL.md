@@ -8,7 +8,7 @@ description: Keep browsers from leaking disk and breaking scrapers - which brows
 Branded Google Chrome on macOS copies its ~2.2 GB bundle to
 `/private/var/folders/<..>/X/com.google.Chrome.code_sign_clone/code_sign_clone.*` at every launch
 and removes the copy only on a clean quit. A SIGKILL leaks it: 86 GB had piled up by 2026-11-11
-([the ticket](../../.devnotes/tickets/open/261111-standards-chrome-code-sign-clones-leak.md)).
+([the ticket](../../.devnotes/tickets/closed/261111-standards-chrome-code-sign-clones-leak.md)).
 Chrome for Testing (Playwright's `chromium-1243`), killed with `kill -9`, made no clone (one
 test). So the policy is two moves: use a browser that does not clone wherever a human-looking one
 is not needed, and quit the branded one gracefully where it is.
