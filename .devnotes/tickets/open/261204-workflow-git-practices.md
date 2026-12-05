@@ -24,7 +24,7 @@ One ticket per box, in the order of the 2026-12-04 re-file (one branch and PR ea
 - [x] [261203-flow-commit-cross-package-moves](../closed/261203-flow-commit-cross-package-moves.md)
 - [x] [261204-flow-done-commit-trailer](../closed/261204-flow-done-commit-trailer.md)
 - [ ] [261204-flow-local-only-mode](261204-flow-local-only-mode.md): folds in 261108-standards-local-repos-feature-branch (closed)
-- [ ] [261204-gh-app-token-ci-gate](261204-gh-app-token-ci-gate.md): folds in [261121-version-pr-ci-startup-failure](261121-version-pr-ci-startup-failure.md)
+- [x] [261204-gh-app-token-ci-gate](../closed/261204-gh-app-token-ci-gate.md): folds in [261121-version-pr-ci-startup-failure](../closed/261121-version-pr-ci-startup-failure.md)
 - [ ] [261204-publish-language-adapters](261204-publish-language-adapters.md): node/uv cleanup only
 
 Postponed, in tecmo (not edited from here):
