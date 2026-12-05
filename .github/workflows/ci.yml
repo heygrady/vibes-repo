@@ -1,8 +1,9 @@
 name: CI
 
-# yarn check and the fast tests, on PRs and on main (the work loop's CI contract). It is not a
-# required status check: the version PR the release workflow opens never runs it (gh-repo skill);
-# `yarn vibes-flow land` waits for it on the feature PR before merging.
+# yarn check and the fast tests, on PRs and on main (the work loop's CI contract). `check-test` is
+# the status check main's ruleset requires (`repo-doctor gh protect`): the release workflow opens
+# the version PR with its GitHub App's token, so this runs there too (gh-repo skill).
+# `yarn vibes-flow land` waits for it on the feature PR and on the version PR before merging each.
 on:
   pull_request:
   push:
