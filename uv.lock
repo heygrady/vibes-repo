@@ -277,7 +277,7 @@ source = { editable = "packages/scheduler" }
 
 [[package]]
 name = "vibes-store"
-version = "0.5.0"
+version = "0.5.1"
 source = { editable = "packages/store" }
 
 [package.optional-dependencies]
