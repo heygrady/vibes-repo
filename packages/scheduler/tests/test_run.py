@@ -247,3 +247,27 @@ def test_a_verified_pull_leaves_a_marker_clean_trusts_after_records_expire(world
     (world.host_root / "runs/t2/out/part-1/r.txt").write_text("changed after the pull")
     with pytest.raises(SystemExit):
         commands.clean(world.ctx(world.job("t2")))
+
+
+def test_the_run_folder_declares_where_its_outputs_live(world) -> None:  # type: ignore[no-untyped-def]
+    c = world.ctx(world.job())
+    assert commands.run(c) == 0
+    declared = (world.host_root / "runs" / "t1" / "OUTPUTS").read_text()
+    assert declared == f"dir {c.job['outputs_dir']}\n"
+
+
+def test_a_job_with_outputs_elsewhere_and_no_outputs_dir_runs_and_pulls_only_logs(  # type: ignore[no-untyped-def]
+    world, capsys
+) -> None:
+    path = world.job(outputs_elsewhere="shared queue, own puller")
+    body = json.loads(path.read_text())
+    del body["outputs_dir"]
+    path.write_text(json.dumps(body))
+    c = world.ctx(path)
+    assert commands.run(c) == 0
+    assert commands.pull(c) == 0
+    assert "Traceback" not in capsys.readouterr().out
+    declared = (world.host_root / "runs" / "t1" / "OUTPUTS").read_text()
+    assert declared.startswith("elsewhere: shared queue")
+    assert (world.repo_root / ".local/work/gpu-host/t1/_logs").is_dir()
+    assert commands.clean(c) == 0

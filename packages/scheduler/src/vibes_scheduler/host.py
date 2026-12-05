@@ -237,6 +237,7 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     for local, name in ((c.job["setup_script"], "setup.sh"), (c.job["run_script"], "run.sh")):
         body = rewrite((c.repo.root / local).read_text(), c.root, c.name)
         send(f"cat > {c.remote}/{name}", body.encode())
+    send(f"cat > {c.remote}/{spec.OUTPUTS_FILE}", spec.outputs_declaration(c.job).encode())
     if req["build"]:
         send(f"cat > {c.remote}/Containerfile", (c.repo.root / req["build"]).read_bytes())
     text = driver(

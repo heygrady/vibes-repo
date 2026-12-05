@@ -144,9 +144,10 @@ def host_pages(sess: Session, job: dict[str, Any]) -> set[str] | None:
     """The finished pages on the host (`page_depth` levels under `outputs_dir`, holding the
     job's `page_marker`); empty for a job with no marker, None when the host could not answer."""
     marker = job.get("page_marker")
-    if not marker:
+    out = job.get("outputs_dir")
+    if not marker or not out:
         return set()
-    out, depth = job["outputs_dir"], int(job.get("page_depth", 2)) + 1
+    depth = int(job.get("page_depth", 2)) + 1
     rc, listing = sess.run(
         f"cd {shlex.quote(out)} 2>/dev/null && "
         f"find . -mindepth {depth} -maxdepth {depth} -name {shlex.quote(marker)} "
@@ -174,7 +175,9 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
     ready = host_pages(sess, job)
     if not marker or ready is None:
         return 0
-    out = job["outputs_dir"]
+    out = job.get("outputs_dir")
+    if not out:
+        return 0
     have = set(sess.get("pulled_pages", []))
     # A saved name cannot stand in for a checkpoint removed locally.
     have -= {page for page in ready & have if not (local_root / page / marker).is_file()}
@@ -228,7 +231,9 @@ def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bo
     cost finished work (2026-10-18: 723 pages were lost to a marker bug). The job's `outputs`
     (folder names under `outputs_dir`) are declared: a final pass pulls each, sha-verified, and a
     declared folder the host does not hold is a failure, said out loud."""
-    out = job["outputs_dir"]
+    out = job.get("outputs_dir")
+    if not out:
+        return 0  # outputs live elsewhere: nothing to pull here
     marker = job.get("done_marker", "DONE")
     test = "true" if final else f'test -f "${{d}}{marker}"'
     rc, listing = sess.run(
@@ -261,7 +266,9 @@ def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list
     `job.json`), which the folder and page pullers never visit: each is read over ssh, checked
     against the sha256 the host computed, and written atomically. Returns the names pulled,
     sorted; a file already held with the same digest is skipped."""
-    out = job["outputs_dir"]
+    out = job.get("outputs_dir")
+    if not out:
+        return []
     rc, listing = sess.run(
         f"cd {shlex.quote(out)} 2>/dev/null && find . -maxdepth 1 -type f -print0 | "
         "xargs -0 -r sha256sum"

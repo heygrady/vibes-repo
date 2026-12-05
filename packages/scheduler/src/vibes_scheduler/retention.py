@@ -2,8 +2,13 @@
 
 A run is deleted only when it is finished (a DONE file), older than the age, not queued or
 running in Slurm, and proven pulled: its run folder holds the PULLED marker a verified pull
-wrote, or the local session record lists outputs as synced. Every other run is listed with the
-reason and left alone. Local copies are not read here (they need a job file; `clean JOB.json`
+wrote, or every output folder of the run is proven: its own PULLED marker matches its current
+manifest, or the local session record covers it (its name, or all its page folders, synced).
+Output folders come from the run's `OUTPUTS` file (`dir <path>` lines, written at launch) and
+default to `<run>/out/*/`. A run whose `OUTPUTS` says `elsewhere: <why>` (its job declares no
+outputs of its own, such as a queue chunk writing into a shared folder with its own puller) has
+nothing to lose and is removable after the age. Every other run is listed with the reason and
+left alone. Local copies are not read here (they need a job file; `clean JOB.json`
 checks them).
 """
 
@@ -15,8 +20,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .log import die, say
-from .pull import PULLED
+from .pull import PULLED, pulled_on_host
 from .repo import Repo
+from .spec import OUTPUTS_FILE
 from .ssh import Remote, Session
 
 UNITS = {"h": 60, "d": 1440, "w": 10080}
@@ -87,10 +93,14 @@ def clean_old(
             unproven.append((row.name, "no DONE file (unfinished); left alone"))
         elif row.state == "young":
             kept += 1
-        elif row.marker or recorded(repo, conf.name, row.name):
+        elif row.marker:
             removable.append(row.name)
         else:
-            unproven.append((row.name, "old and finished but no PULLED marker or local record"))
+            why = unproven_reason(repo, conf.name, probe, f"{conf.root}/runs/{row.name}", row.name)
+            if why is None:
+                removable.append(row.name)
+            else:
+                unproven.append((row.name, why))
     for name, why in unproven:
         say(f"not deleted: {name}: {why}")
     for name in removable:
@@ -104,7 +114,71 @@ def clean_old(
     return 0
 
 
-def recorded(repo: Repo, host: str, name: str) -> bool:
-    """True when the local session record for this run lists pulled outputs."""
-    sess = Session(repo.state, f"host-{host}-{name}", Remote("unused"))
-    return bool(sess.get("synced") or sess.get("pulled_pages"))
+SAFE_PATH = re.compile(r"^[A-Za-z0-9._/-]+$")
+
+
+def output_folders(sess: Session, run_dir: str) -> dict[str, list[str]] | str | None:
+    """The run's output folders on the host, each with its sub-folder names: read from its
+    `OUTPUTS` file (default `<run>/out`). The string `elsewhere: <why>` when the run declares
+    its outputs live elsewhere; None when the host could not answer."""
+    q = shlex.quote(run_dir)
+    script = (
+        f"cd {q} || exit 3; "
+        f"w=$(sed -n 's/^elsewhere: *//p' {OUTPUTS_FILE} 2>/dev/null | head -1); "
+        '[ -n "$w" ] && { echo "elsewhere $w"; exit 0; }; '
+        f'o=$(sed -n \'s/^dir //p\' {OUTPUTS_FILE} 2>/dev/null); [ -n "$o" ] || o="$PWD/out"; '
+        'for o in $o; do [ -d "$o" ] || continue; for d in "$o"/*/; do [ -d "$d" ] || continue; '
+        'echo "dir ${d%/}"; for s in "$d"*/; do [ -d "$s" ] && echo "sub ${s%/}"; done; '
+        "done; done; true"
+    )
+    rc, out = sess.run(script, 60)
+    if rc != 0:
+        return None
+    folders: dict[str, list[str]] = {}
+    last = ""
+    for line in out.splitlines():
+        kind, _, rest = line.partition(" ")
+        if kind == "elsewhere":
+            return f"elsewhere: {rest}"
+        if kind == "dir":
+            last = rest
+            folders[last] = []
+        elif kind == "sub" and last:
+            folders[last].append(rest.rsplit("/", 1)[1])
+    return folders
+
+
+def unproven_reason(repo: Repo, host: str, sess: Session, run_dir: str, name: str) -> str | None:
+    """None when every output folder of an old finished run is proven pulled (or the run keeps
+    none), else why it is not."""
+    found = output_folders(sess, run_dir)
+    if found is None:
+        return "cannot list its output folders on the host; left alone"
+    if isinstance(found, str):
+        return None  # outputs live elsewhere: nothing here to lose
+    if not found:
+        return "old and finished but no PULLED marker and no output folder to prove"
+    record = Session(repo.state, f"host-{host}-{name}", Remote("unused"))
+    missing = []
+    for path, subs in found.items():
+        folder = path.rsplit("/", 1)[1]
+        if not SAFE_PATH.match(path):
+            missing.append(f"{folder} (unusual name)")
+        elif not (pulled_on_host(sess, path) or covered(record, folder, subs)):
+            missing.append(folder)
+    if missing:
+        return (
+            "output folder(s) not proven pulled (no matching PULLED marker or record): "
+            + ", ".join(missing)
+        )
+    return None
+
+
+def covered(record: Session, folder: str, subs: list[str]) -> bool:
+    """True when the local session record covers the whole folder: its name is synced, or it
+    holds page folders and every one is synced or pulled (`<folder>/<page>`)."""
+    synced = set(record.get("synced") or [])
+    pages = set(record.get("pulled_pages") or [])
+    if folder in synced:
+        return True
+    return bool(subs) and all(s in synced or f"{folder}/{s}" in pages for s in subs)

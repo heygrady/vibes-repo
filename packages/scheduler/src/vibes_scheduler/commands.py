@@ -78,7 +78,11 @@ def pull_all(c: Ctx, code: int) -> int:
         say(f"{len(missing)} finished page folder(s) on the host were never pulled into "
             f"{c.local_root}: {', '.join(missing[:5])}; rerun `pull` to retry")  # fmt: skip
         code = code or 1
-    if code == 0 and not (c.sess.get("synced") or c.sess.get("pulled_pages")):
+    if (
+        code == 0
+        and c.job.get("outputs_dir")
+        and not (c.sess.get("synced") or c.sess.get("pulled_pages"))
+    ):
         say(f"the job succeeded but no {c.job['outputs_dir']}/*/ folder held a done marker")
         code = 1
     if not code:
@@ -163,8 +167,10 @@ def follow(c: Ctx) -> int:
 def set_aside(c: Ctx) -> None:
     """--rerun: earlier outputs move aside on both ends, so the new run writes and pulls fresh."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    out = shlex.quote(c.job["outputs_dir"])
-    c.sh(f"test -d {out} && mv {out} {out}.before-{stamp}; rm -f {c.remote}/DONE; true", 60)
+    if c.job.get("outputs_dir"):
+        out = shlex.quote(c.job["outputs_dir"])
+        c.sh(f"test -d {out} && mv {out} {out}.before-{stamp}; true", 60)
+    c.sh(f"rm -f {c.remote}/DONE; true", 60)
     for name in c.sess.get("synced", []):
         if (c.local_root / name).exists():
             (c.local_root / name).rename(c.local_root / f"{name}.before-{stamp}")
@@ -335,9 +341,12 @@ def clean(c: Ctx, force: bool = False) -> int:
         die(f"cannot read the Slurm queue on {c.host}; nothing deleted")
     if state:
         die(f"{c.name} is queued or running; `stop` it first")
-    _, listing = c.sh(
-        f"cd {shlex.quote(c.job['outputs_dir'])} 2>/dev/null && for d in */; do echo ${{d%/}}; done"
-    )
+    listing = ""
+    if c.job.get("outputs_dir"):
+        _, listing = c.sh(
+            f"cd {shlex.quote(c.job['outputs_dir'])} 2>/dev/null && "
+            "for d in */; do echo ${d%/}; done"
+        )
     unpulled = []
     for name in listing.split():
         if name in c.sess.get("synced", []):
