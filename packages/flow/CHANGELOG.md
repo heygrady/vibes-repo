@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.19.0 (2026-12-05)
+
+### Features
+
+- feat(flow): local-only mode for branch, ceremony and finish (publish.remote none) (b8fcee3)
+
+### Fixes
+
+- fix(flow): a GitHub-mode repo with no remote refuses, never merges main locally (e9fea0e)
+
 ## 0.18.0 (2026-12-05)
 
 ### Features

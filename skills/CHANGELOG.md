@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.6 (2026-12-05)
+
+### Docs
+
+- docs(work-loop): a GitHub-mode repo is never local-only (302e28f)
+- docs(work-loop): the hot-branch loop in a local-only repo (d0e3790)
+
 ## 0.16.5 (2026-12-05)
 
 ### Docs
