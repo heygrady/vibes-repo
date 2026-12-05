@@ -29,7 +29,8 @@
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
-    "build": "vp pack"
+    "build": "vp pack",
+    "test:slow": "SLOW_TESTS=1 vp test run --root ../.. packages/pkg-doctor/"
   },
   "dependencies": {
     "@heygrady/code-rules": "workspace:*",

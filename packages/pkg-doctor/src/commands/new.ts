@@ -46,5 +46,6 @@ export default define({
     console.log(
       `created ${dir} (${name}). Next: ${install}, add its ownership-map row, yarn check.`,
     );
+    for (const line of plan.notes) console.log(line);
   },
 });

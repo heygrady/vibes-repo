@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { PROJECTS } from "@heygrady/repo-doctor";
 import { namePrefix } from "./names.ts";
@@ -16,6 +16,7 @@ import {
 import { knownKinds } from "./kinds/brands.ts";
 import { BASE_KINDS, type KindSpec, makeableKinds } from "./kinds/registry.ts";
 import type { PlannedFile, TemplateContext } from "./templates/context.ts";
+import { STORE_GIT } from "./templates/py-store.ts";
 
 /** The kinds `new` can make, for `pkg-doctor new --list`: the registry's kinds with a template. */
 export const TEMPLATES: Readonly<Record<string, string>> = makeableKinds(BASE_KINDS);
@@ -40,20 +41,32 @@ function write(root: string, path: string, text: string): void {
   writeFileSync(join(root, path), text);
 }
 
-/** The newest published rig-core tag (`rig-core@0.13.0`), read from the vibes-model checkout;
- * the last known tag when there is no checkout or it has none. */
-export const RIG_CORE_FALLBACK_TAG = "rig-core@0.13.0";
-function latestRigCoreTag(): string {
+/** The newest published tag `<prefix>@x.y.z` of a project checkout; `fallback` when there is no
+ * checkout or it has none. */
+function latestTag(project: string, prefix: string, fallback: string): string {
   try {
     const out = execFileSync(
       "git",
-      ["-C", join(PROJECTS, "vibes-model"), "tag", "--list", "rig-core@*", "--sort=-v:refname"],
+      ["-C", join(PROJECTS, project), "tag", "--list", `${prefix}@*`, "--sort=-v:refname"],
       { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
     );
-    return out.split("\n").find((t) => /^rig-core@\d+\.\d+\.\d+$/.test(t)) ?? RIG_CORE_FALLBACK_TAG;
+    return (
+      out.split("\n").find((t) => new RegExp(`^${prefix}@\\d+\\.\\d+\\.\\d+$`).test(t)) ?? fallback
+    );
   } catch {
-    return RIG_CORE_FALLBACK_TAG;
+    return fallback;
   }
+}
+
+/** The last known tags, when there is no checkout of the project that publishes them. */
+export const RIG_CORE_FALLBACK_TAG = "rig-core@0.13.0";
+export const STORE_FALLBACK_TAG = "store@0.4.0";
+
+/** How a new store reaches vibes-store: a workspace member in vibes-repo itself, else a git tag. */
+function vibesStoreSource(siblings: readonly { name?: string }[]): string {
+  if (siblings.some((s) => s.name === "vibes-store")) return "{ workspace = true }";
+  const tag = latestTag("vibes-repo", "store", STORE_FALLBACK_TAG);
+  return `{ git = "${STORE_GIT}", tag = "${tag}", subdirectory = "packages/store" }`;
 }
 
 /** The build backend the repo's other Python members use, so a new one matches them. A model
@@ -79,6 +92,8 @@ export interface WorkspacePlan {
   registersWithUv: boolean;
   /** A node CLI tool: the root gets it as a `workspace:*` devDependency, for `yarn <bin>`. */
   registersBin: boolean;
+  /** What `new` prints after writing, for the owner to do by hand (a kind's next steps). */
+  notes: string[];
 }
 
 /** Work out a new workspace on policy, named and built like its siblings, without writing it. */
@@ -116,7 +131,11 @@ export function planWorkspace(
     buildSystem: python ? buildSystem(root, module, kind) : "",
     requiresPython:
       stringValue(readText(root, "pyproject.toml"), "project", "requires-python") ?? ">=3.12",
-    rigCoreTag: kind === "py-model-package" ? latestRigCoreTag() : undefined,
+    rigCoreTag:
+      kind === "py-model-package"
+        ? latestTag("vibes-model", "rig-core", RIG_CORE_FALLBACK_TAG)
+        : undefined,
+    vibesStoreSource: kind === "py-store" ? vibesStoreSource(siblings) : undefined,
   };
   const files = stamp(make(ctx), dir, kind, spec);
   const manifest = files.find((f) => f.path === `${dir}/package.json`)?.text;
@@ -127,6 +146,7 @@ export function planWorkspace(
     registersWithUv: python,
     registersBin: manifest !== undefined && "bin" in (JSON.parse(manifest) as object),
     files,
+    notes: spec.after?.(ctx) ?? [],
   };
 }
 
