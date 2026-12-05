@@ -1,5 +1,11 @@
 # @heygrady/vibes-config
 
+## 0.7.0 (2026-12-05)
+
+### Features
+
+- feat(vibes-config): publish.checkpoint, the opt-in ready-to-merge stop (d272537)
+
 ## 0.6.1 (2026-11-13)
 
 ### Fixes
