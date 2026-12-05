@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Commit } from "./commits.ts";
-import type { Versioned } from "./packages.ts";
+import type { Versioned } from "./ecosystems/types.ts";
 import { commitLine } from "./pending.ts";
 
 const GROUPS: readonly [string, (c: Commit) => boolean][] = [

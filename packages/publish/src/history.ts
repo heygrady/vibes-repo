@@ -1,6 +1,8 @@
 import { parseCommit, type Commit } from "./commits.ts";
 import { git, tryGit } from "./git.ts";
-import { versionIn, type Versioned } from "./packages.ts";
+import { ecosystemOf } from "./ecosystems/registry.ts";
+import type { Versioned } from "./ecosystems/types.ts";
+import { versionIn } from "./packages.ts";
 
 /** Where a package's current version was set: what its next version counts commits from. */
 export interface Base {
@@ -33,7 +35,7 @@ export function versionCommit(root: string, pkg: Versioned): string | undefined 
 }
 
 function versionSet(root: string, pkg: Versioned): { sha: string; created: boolean } | undefined {
-  const pattern = pkg.kind === "node" ? '"version"' : "^version";
+  const pattern = ecosystemOf(pkg).versionLine;
   // -G also finds commits that only moved the line (a key sort), so compare the values.
   const candidates = git(root, ["log", "--format=%H", `-G${pattern}`, "--", pkg.manifest])
     .split("\n")

@@ -7,7 +7,8 @@ import {
   type ReleaseStep,
 } from "@heygrady/repo-doctor";
 import { tagName } from "./history.ts";
-import { findPackages, type Versioned } from "./packages.ts";
+import type { Versioned } from "./ecosystems/types.ts";
+import { findPackages } from "./packages.ts";
 
 /** Ask every brand for its steps in one stage and print each as run or no-op. */
 export type BrandSteps = (stage: ReleaseStage, say: (line: string) => void) => void;

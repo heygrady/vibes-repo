@@ -15,7 +15,8 @@ export {
 } from "./changesets.ts";
 export type { Changeset } from "./changesets.ts";
 export { cascadeBumps, dependencyGraph, dependencyOrder } from "./dependents.ts";
-export type { Cascaded, DependencyNode } from "./dependents.ts";
+export type { Cascaded } from "./dependents.ts";
+export type { DependencyNode } from "./ecosystems/types.ts";
 export {
   COMMIT_TYPES,
   HEADER_MAX,
@@ -30,7 +31,7 @@ export { COMMIT_GUARD } from "./git.ts";
 export { commitsSince, lastBump, tagName, versionCommit } from "./history.ts";
 export type { Base } from "./history.ts";
 export { findPackages, versionIn, writeVersion } from "./packages.ts";
-export type { Versioned } from "./packages.ts";
+export type { Versioned } from "./ecosystems/types.ts";
 export { commitLine, pendingFor } from "./pending.ts";
 export type { Pending } from "./pending.ts";
 export {

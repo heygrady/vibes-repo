@@ -1,7 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { normalize, pyDeclared } from "@heygrady/repo-doctor";
-import type { Versioned } from "./packages.ts";
+import { ecosystemOf } from "./ecosystems/registry.ts";
+import type { DependencyNode, Versioned } from "./ecosystems/types.ts";
 import { effectiveBump, nextVersion, type Bump } from "./policy.ts";
 
 /**
@@ -10,16 +8,6 @@ import { effectiveBump, nextVersion, type Bump } from "./policy.ts";
  * versioned again keeps installing the old one. Every published dependent of a bumped package
  * gets at least a patch, transitively.
  */
-
-/** A workspace in the dependency graph: what it is called and which workspaces it depends on. */
-export interface DependencyNode {
-  readonly name: string;
-  readonly version: string;
-  /** Never installed by version (npm's `"private": true`), so nothing cascades into it. */
-  readonly private: boolean;
-  /** The names of the workspaces its published dependencies name. */
-  readonly deps: readonly string[];
-}
 
 /** One package's bump once dependents are counted: its bump, next version and the deps that moved. */
 export interface Cascaded {
@@ -80,43 +68,10 @@ export function dependencyOrder(nodes: readonly DependencyNode[]): string[] {
   return order;
 }
 
-/** The fields Yarn publishes, with `workspace:` replaced by a version; devDependencies are not. */
-const PUBLISHED = ["dependencies", "optionalDependencies", "peerDependencies"] as const;
-
 /**
- * The repo's workspaces as a graph. A node package depends on another through a `workspace:`
- * range in a published field. A uv member depends on another member by naming it in its runtime
- * requirements (`[project]` dependencies and extras; dependency groups are dev): a consumer pins
- * such a set at the dependent's tag (repo-doctor `pinSet`), so the dependent needs a new tag to
- * carry the new dependency, the same as a node package.
+ * The repo's workspaces as a graph, each node built by its ecosystem (ecosystems/): node through
+ * `workspace:` ranges in published fields, uv through runtime requirements that name a member.
  */
 export function dependencyGraph(root: string, packages: readonly Versioned[]): DependencyNode[] {
-  const names = new Set(packages.map((p) => p.name));
-  const python = new Map(
-    packages.filter((p) => p.kind === "python").map((p) => [normalize(p.name), p.name]),
-  );
-  return packages.map((p) => {
-    const text = existsSync(join(root, p.manifest))
-      ? readFileSync(join(root, p.manifest), "utf8")
-      : "";
-    if (p.kind === "python") {
-      const deps = [...pyDeclared(text).runtime].flatMap((d) => {
-        const name = python.get(d);
-        return name && name !== p.name ? [name] : [];
-      });
-      return { name: p.name, version: p.version, private: false, deps };
-    }
-    const json = JSON.parse(text) as Record<string, unknown>;
-    const deps = PUBLISHED.flatMap((field) =>
-      Object.entries((json[field] ?? {}) as Record<string, unknown>)
-        .filter(([name, range]) => names.has(name) && String(range).startsWith("workspace:"))
-        .map(([name]) => name),
-    );
-    return {
-      name: p.name,
-      version: p.version,
-      private: json.private === true,
-      deps: [...new Set(deps)],
-    };
-  });
+  return packages.map((p) => ecosystemOf(p).dependencies(root, p, packages));
 }

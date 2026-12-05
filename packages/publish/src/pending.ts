@@ -1,6 +1,6 @@
 import type { Commit } from "./commits.ts";
 import { commitsSince, lastBump, type Base } from "./history.ts";
-import type { Versioned } from "./packages.ts";
+import type { Versioned } from "./ecosystems/types.ts";
 import { bumpOf, effectiveBump, highest, type Bump } from "./policy.ts";
 
 /** What a package's commits since its last bump ask for. */
