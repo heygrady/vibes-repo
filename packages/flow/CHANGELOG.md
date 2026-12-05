@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.20.0 (2026-12-05)
+
+### Features
+
+- feat(flow): land waits for the version PR's checks before merging it (2367112)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.10.1, publish 0.14.0, repo-doctor 0.17.0
+
 ## 0.19.0 (2026-12-05)
 
 ### Features

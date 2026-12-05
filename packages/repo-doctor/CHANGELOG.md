@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.17.0 (2026-12-05)
+
+### Features
+
+- feat(repo-doctor): gh protect requires check-test once the release App token is in place (0b85f90)
+
 ## 0.16.1 (2026-12-04)
 
 ### Fixes

@@ -1,5 +1,15 @@
 # @heygrady/publish
 
+## 0.14.0 (2026-12-05)
+
+### Features
+
+- feat(publish): open the version PR with the release App token (2efbbff)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.17.0
+
 ## 0.13.0 (2026-12-04)
 
 ### Features

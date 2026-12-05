@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.7 (2026-12-05)
+
+### Docs
+
+- docs(work-loop): main requires check-test once the release App opens the version PR (099f21b)
+- docs(publish): the version PR is opened with the release App token (66a8ab9)
+- docs(gh-repo): release App; version PR runs CI and main requires check-test (4ba4027)
+
 ## 0.16.6 (2026-12-05)
 
 ### Docs
