@@ -88,7 +88,9 @@ upload). In GitHub mode `vibes-flow land` merges the version PR and watches the 
 red run hands back with its URL (step 1 above).
 
 **The version PR's own CI.** GitHub does not start workflows for a PR opened with the
-workflow's `GITHUB_TOKEN`, so the version PR (`vibes-publish ci`'s "version packages") shows no checks. That is fine: it only changes versions and changelogs, and
-`main` already passed CI. The owner's `gh` merges it (`vibes-flow land`), which is why a repo
-with a version PR has **no required status checks** on `main` (gh-repo skill, Settings by
-mode). Never add a token or a bypass step to work around a required check: drop the check.
+workflow's `GITHUB_TOKEN`, so `release.yml` opens the version PR (`vibes-publish ci`'s "version
+packages") with the release GitHub App's token instead (owner, 2026-12-04; gh-repo skill, The
+release App). CI runs on it, `main` requires `check-test`, and `vibes-flow land` waits for its
+checks before merging it. A repo that still opens it with `GITHUB_TOKEN` gets no checks there and
+so has **no required status check** on `main`. Never a bypass step or `--admin` to get past a
+required check.

@@ -99,8 +99,8 @@ function watched(w: Watched, sha: string): string {
 
 /**
  * Land a PR in GitHub mode (docs/run.md, `land`): wait for its CI, merge it with a merge commit,
- * watch the release workflow's run on the merge commit (it opens the version PR), merge the version
- * PR, watch the release workflow on that merge (it tags and publishes), then finish: `main` pulled, the
+ * watch the release workflow's run on the merge commit (it opens the version PR), wait for the
+ * version PR's CI and merge it, watch the release workflow on that merge (it tags and publishes), then finish: `main` pulled, the
  * branch deleted locally and on origin, pruned. The done line is committed into the PR right
  * before its merge (`finish/done-commit.ts`, reverted if the merge fails); nothing is written on `main`. Each step is recorded in
  * `.git/vibes-flow-land.json` as it succeeds; a refusal (red CI, a conflict, a failed workflow, a
@@ -203,8 +203,14 @@ function runLand(root: string, o: LandOptions): LandResult {
     } else {
       save({ versionPr: found.number });
       let facts = prByNumber(root, found.number, env);
+      let checked = "";
       if (facts.state.startsWith("open")) {
         if (facts.draft) refuseDraft(found.number);
+        // Its CI runs (the release App opens it): pending is waited on, red refuses, as for the
+        // feature PR. Read by number, so the wait never compares against a stale local ref.
+        const waited = waitForChecks(root, String(found.number), { env, ...o.wait });
+        checked = waited.checks ? ", checks green" : "";
+        facts = prByNumber(root, found.number, env);
         if (facts.mergeable === "CONFLICTING")
           throw new RefusalError(
             ["not-mergeable"],
@@ -216,7 +222,11 @@ function runLand(root: string, o: LandOptions): LandResult {
       if (facts.state !== "merged")
         throw new Error(`version PR #${found.number} is ${facts.state}, not open or merged`);
       const at = facts.mergeCommit?.slice(0, 7) ?? "?";
-      save({ versionMerge: facts.mergeCommit }, "version-pr", `#${found.number} merged at ${at}`);
+      save(
+        { versionMerge: facts.mergeCommit },
+        "version-pr",
+        `#${found.number} merged at ${at}${checked}`,
+      );
     }
   }
 

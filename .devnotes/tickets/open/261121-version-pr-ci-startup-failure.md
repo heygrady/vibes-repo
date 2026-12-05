@@ -29,3 +29,7 @@ above (read the run annotations) first, and close this one when that ticket land
 
 - 2026-11-21: filed by the football-scans lead.
 - 2026-12-04: folded into the git-practices burndown with the App token gate (owner, "Yes"); front matter added. Still open: `ci.yml` still says the version PR "never runs it" and `release.yml` still opens the PR with `GITHUB_TOKEN`.
+- 2026-12-04: annotations read: none (run 47455914083 and the four before it on
+  `chore/version-packages`: actor github-actions[bot], 0 jobs, an empty check suite). Fix is the
+  App token in `release.yml` (261204-gh-app-token-ci-gate, branch `ci/release-app-token`); the
+  `ci.yml` comment is corrected there. Close when the first App-opened version PR shows a green CI run.

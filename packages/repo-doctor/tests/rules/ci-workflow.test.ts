@@ -62,3 +62,63 @@ describe("checkCiWorkflow", () => {
     ).toEqual([]);
   });
 });
+
+describe("checkCiWorkflow: release.yml's App token", () => {
+  const RELEASE = `name: Release
+jobs:
+  release:
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: \${{ vars.RELEASE_APP_ID }}
+          private-key: \${{ secrets.RELEASE_APP_KEY }}
+      - uses: actions/checkout@v6
+        with:
+          token: \${{ steps.app-token.outputs.token }}
+      - run: yarn vibes-publish ci
+        env:
+          GH_TOKEN: \${{ steps.app-token.outputs.token }}
+`;
+  const found = (release: string) =>
+    checkCiWorkflow(repo({ "package.json": NO_BUILD, ".github/workflows/release.yml": release }));
+
+  it("is quiet for a release.yml that mints the token and uses it for the pushes and gh", () => {
+    expect(found(RELEASE)).toEqual([]);
+  });
+
+  it("flags a release.yml that opens the version PR with GITHUB_TOKEN", () => {
+    const plain = `name: Release
+env:
+  GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+jobs:
+  release:
+    steps:
+      # actions/create-github-app-token@v3 is only named here
+      - uses: actions/checkout@v6
+      - run: yarn vibes-publish ci
+`;
+    const [f, ...rest] = found(plain);
+    expect(rest).toEqual([]);
+    expect(f).toMatchObject({
+      rule: "ci-workflow",
+      severity: "warning",
+      key: "app-token",
+      path: ".github/workflows/release.yml",
+    });
+    expect(f?.message).toContain("GITHUB_TOKEN");
+    expect(f?.message).toContain("RELEASE_APP_ID");
+    expect(f?.message).toContain("RELEASE_APP_KEY");
+  });
+
+  it("flags a token that is minted but not handed to checkout or gh", () => {
+    const noGh = RELEASE.replace(/GH_TOKEN: .*/, "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}");
+    expect(found(noGh)[0]?.message).toMatch(/but GH_TOKEN is not it/);
+    const neither = noGh.replace(/ {10}token: .*\n/, "");
+    expect(found(neither)[0]?.message).toMatch(/but checkout's token and GH_TOKEN are not it/);
+  });
+
+  it("asks nothing of a release.yml that does not run vibes-publish ci", () => {
+    expect(found("name: Release\njobs:\n  r:\n    steps:\n      - run: npm publish\n")).toEqual([]);
+  });
+});

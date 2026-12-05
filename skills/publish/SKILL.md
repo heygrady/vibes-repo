@@ -89,15 +89,15 @@ status`); **CI on `main` versions** (owner, 2026-11-09; ADR 0003 dropped the kep
    `gh` (a merge commit).
 2. The release workflow on `main` runs `vibes-publish ci`: versions pending, it rewrites the
    branch `chore/version-packages` with `vibes-publish version` (no tags) and opens or updates its
-   one PR with the workflow's `GITHUB_TOKEN`.
-3. `land` merges the version PR with the owner's `gh` login. That PR's CI never runs (a
-   `GITHUB_TOKEN` PR starts no workflow; the bumps are deterministic), which is why `main`
-   requires no status check (gh-repo skill, Settings by mode).
+   one PR with the release GitHub App's token (gh-repo skill, The release App), so CI runs on it.
+3. `land` waits for the version PR's CI and merges it with the owner's `gh` login; `main`
+   requires `check-test` (gh-repo skill, Settings by mode). A repo still opening it with
+   `GITHUB_TOKEN` gets no CI there (a `GITHUB_TOKEN` PR starts no workflow) and requires no check.
 4. That merge is a user push, so the release workflow runs again: it tags each
    `<folder>@<version>` on its version commit, publishes (`release:destinations`), then pushes the
    tags, then makes a GitHub Release per pushed tag with that version's CHANGELOG section as the
    notes (skipped when one exists, so a rerun is safe; none outside GitHub mode or with strategy
-   `none`). Publishing happens in that job because tags pushed by `GITHUB_TOKEN` start no workflow.
+   `none`). Publishing happens in that job because no workflow runs on a tag push.
 5. `land` watches it, then finishes: `main` pulled, the branch deleted locally and on origin.
 
 The workflow, its permissions (`contents`, `pull-requests` and `packages: write`; Actions allowed

@@ -145,6 +145,41 @@ describe("vibes-flow land, through the stub gh", () => {
     expect(merges(draft.calls())).toEqual([]);
   });
 
+  it("waits for the version PR's checks: merges on green, refuses red or pending unmerged", () => {
+    const view = (rollup: object[]) => ({
+      22: { state: "OPEN", number: 22, mergeable: "MERGEABLE", statusCheckRollup: rollup },
+    });
+    const { root, bare } = githubWork();
+    const red = landing(bare, {
+      views: view([{ status: "COMPLETED", conclusion: "FAILURE", detailsUrl: "https://ci/22" }]),
+    });
+    expect(() => landPr(root, { env: red.env, now, wait: fast, watch })).toThrow(
+      /refused \(red-ci\)[\s\S]*https:\/\/ci\/22/,
+    );
+    expect(merges(red.calls())).toEqual(["pr merge 21 --merge"]);
+    expect(readLandRecord(root)).toMatchObject({ done: ["ci", "merge", "release"], versionPr: 22 });
+    // Read by number: the wait never looks at a local ref for the version branch.
+    expect(red.calls()).toContain(
+      "pr view 22 --json state,mergeable,statusCheckRollup,number,url,headRefOid,mergeCommit,isDraft",
+    );
+
+    const pending = landing(bare, { views: view([{ status: "IN_PROGRESS" }]) });
+    expect(() => landPr(root, { env: pending.env, now, wait: fast, watch })).toThrow(
+      /refused \(ci-timeout\)/,
+    );
+    expect(merges(pending.calls())).toEqual([]);
+
+    const ok22 = { status: "COMPLETED", conclusion: "SUCCESS", name: "check-test" };
+    const greenNow = landing(bare, { views: view([ok22]) });
+    const said: string[] = [];
+    const r = landPr(root, { env: greenNow.env, now, wait: fast, watch, say: (l) => said.push(l) });
+    expect(r.steps).toEqual(["version-pr", "publish", "finish"]);
+    expect(merges(greenNow.calls())).toEqual(["pr merge 22 --merge"]);
+    expect(said.find((l) => l.startsWith("[x] version PR"))).toMatch(
+      /#22 merged at \w{7}, checks green/,
+    );
+  });
+
   it("from main with no landing open, lands an open version PR; with none, does nothing", () => {
     const { root, bare } = githubWork();
     sh(root, "switch", "-q", "main");

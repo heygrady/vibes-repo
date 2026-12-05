@@ -31,7 +31,7 @@ pure), then acts, each step printing `run (...)` or `no-op: <reason>`:
    a tag with a release is skipped. A run by hand also covers every package's current tag, so a
    release a failed run left out is made and none is made twice. A no-op outside GitHub mode and
    when `publish.strategy` is `none`. Python and TS packages alike (each reads its own
-   `CHANGELOG.md`). The workflow's `GITHUB_TOKEN` with `contents: write` is enough.
+   `CHANGELOG.md`). `GH_TOKEN` (the release App's token, below) with `contents: write`.
 6. **version PR:** with bumps pending: `git switch -C chore/version-packages` from `main`,
    `applyVersions(..., { tag: false })` (one `chore(version): <folder>@<version>` commit per
    package, the dependents cascade, uv.lock, no tags), `git push -f`, then `gh pr create` (title
@@ -47,20 +47,25 @@ what merged, then open the next version PR from the rest.
   version branch from `main` on every push (force-push), so a tag on one of its commits could
   point at a commit that never merges. With merge commits (never squash or rebase) the version
   commits keep their hashes on `main`, so the tags land where the old local flow put them.
-- **Publish in the same job.** Tags pushed with the workflow's `GITHUB_TOKEN` start no workflow,
-  and GitHub starts none for a push of more than three tags at once anyway; the old tag-push
-  trigger is gone.
-- **No required status check on `main`.** The workflow's token opens the version PR, so its CI
-  never runs; a required check would block it for good (gh-repo skill). The bumps are
-  deterministic; the owner's `gh` merges the PR, and that merge (a user push) runs this step
-  again, which tags and publishes.
+- **Publish in the same job.** No workflow runs on a tag push, and GitHub starts none for a push
+  of more than three tags at once anyway; the old tag-push trigger is gone.
+- **The version PR runs CI, and `main` requires it.** The workflow pushes the version branch and
+  opens the PR with a GitHub App's installation token (`actions/create-github-app-token`), not
+  `GITHUB_TOKEN`: an event `GITHUB_TOKEN` causes never starts a workflow, so with it the version
+  PR's CI never ran and no check could be required (gh-repo skill, the release App). With the App
+  token `ci.yml` runs on the version PR, `repo-doctor gh protect` requires `check-test` on `main`,
+  and `vibes-flow land` waits for the version PR's checks before it merges it; that merge (a user
+  push) runs this step again, which tags and publishes.
 - **One run at a time.** `concurrency` on the workflow and ref, `cancel-in-progress: false`: a
   queued run replaced by a newer one is fine, since each run reads the repo's state, not the event.
 
-The workflow needs `contents: write`, `pull-requests: write` and `packages: write`, `GH_TOKEN` and
-`YARN_NPM_AUTH_TOKEN` set to `GITHUB_TOKEN`, a bot identity for the commits and tags (the
-`GIT_AUTHOR_*`/`GIT_COMMITTER_*` variables), `fetch-depth: 0`, and uv for the Python members'
-`uv lock`. The repo allows Actions to create PRs (`repo-doctor gh`, the `actions PRs` row).
+The workflow needs the App token first (`actions/create-github-app-token` with
+`app-id: ${{ vars.RELEASE_APP_ID }}`, `private-key: ${{ secrets.RELEASE_APP_KEY }}`,
+`permission-contents: write`, `permission-pull-requests: write`), passed to `actions/checkout` as
+`token` (the git pushes) and to this step as `GH_TOKEN` (the `gh` calls); `GITHUB_TOKEN` with
+`contents: read` and `packages: write` as `YARN_NPM_AUTH_TOKEN` (publishing); a bot identity for
+the commits and tags (the `GIT_AUTHOR_*`/`GIT_COMMITTER_*` variables), `fetch-depth: 0`, and uv
+for the Python members' `uv lock`. The `ci-workflow` rule flags a `release.yml` without the token.
 
 ## Tests (`tests/ci.test.ts`)
 

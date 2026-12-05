@@ -44,11 +44,31 @@ server-side gate.
 - [ ] `chore/version-packages` triggers `ci.yml` and shows no startup failure.
 - [ ] The `main` ruleset requires `check-test` in all three repos.
 - [ ] `vibes-flow land` merges both the feature PR and the version PR cleanly.
-- [ ] [261121-version-pr-ci-startup-failure](261121-version-pr-ci-startup-failure.md) closed or
-      folded in.
+- [x] [261121-version-pr-ci-startup-failure](261121-version-pr-ci-startup-failure.md) closed or
+      folded in (folded in 2026-12-04; close it with this one).
 
 ## Log
 
 - 2026-12-04: filed from plan item 7; owner said yes, ready after the GitHub Releases ticket.
 - 2026-12-04: owner: unchanged; after local-only mode in the new order.
 - 2026-12-04: [261121-version-pr-ci-startup-failure](261121-version-pr-ci-startup-failure.md) folded into the burndown beside this one (same root cause, linked both ways; closes with it).
+- 2026-12-04: owner did plan step 1: App `heygrady-vibes-release` (contents, pull requests r/w)
+  installed on vibes-repo, vibes-model, vibes-package, stock-vibes; each has variable
+  `RELEASE_APP_ID` and secret `RELEASE_APP_KEY`.
+- 2026-12-04: vibes-repo pass on `ci/release-app-token` (proven locally, not yet on GitHub):
+  `release.yml` mints the token (`actions/create-github-app-token@v3`, `app-id`/`private-key`,
+  contents and pull-requests write) for checkout's `token` (the version-branch and tag pushes) and
+  `vibes-publish ci`'s `GH_TOKEN` (pr list/create/edit/close, releases); `GITHUB_TOKEN` keeps
+  `YARN_NPM_AUTH_TOKEN` with only `contents: read`, `packages: write`. `repo-doctor gh protect`
+  requires `check-test` (not strict) when the working folder's workflows earn it
+  (`src/gh/checks.ts` `wantedChecks`: a `check-test` job on PRs, and an App token step where a
+  version PR comes), else none with the reason; the `required checks` doctor row follows it.
+  `vibes-flow land` now waits for the version PR's checks (read by number) before merging it:
+  red is `red-ci`, pending times out `ci-timeout`, nothing merged. The `ci-workflow` rule gains
+  key `app-token` for a `release.yml` running `vibes-publish ci` without the token (flags the old
+  file, quiet on the new). gh-repo skill: The release App section; publish, work-loop and
+  repo-doctor docs and `ci.yml`'s comment corrected. Gates: fmt, check, test green.
+  261121's run annotations: none readable (run 47455914083, actor github-actions[bot], 0 jobs,
+  check suite with no check runs), consistent with a `GITHUB_TOKEN`-caused run refused at start.
+  Left for the first real release: the version PR runs `ci.yml` green; then `gh protect --apply`
+  in each repo; consumer pass for vibes-model, vibes-package, stock-vibes.

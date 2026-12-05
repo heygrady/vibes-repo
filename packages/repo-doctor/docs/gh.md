@@ -32,7 +32,7 @@ approve. Secrets are listed by name; no token or value is read or printed. The t
 | `repo settings` | visibility matches `vibes.json`; merge commits only | the merge rules in GitHub mode |
 | `delete on merge` | `delete_branch_on_merge` on; fix `gh api -X PATCH repos/<r> -F delete_branch_on_merge=true` | GitHub mode |
 | `main ruleset` | active rulesets on `main` forbid deletion and force push (the PR rule comes from `gh protect`) | both |
-| `required checks` | none on `main` where a version PR comes (GitHub mode, or a workflow runs `changesets/action`): CI opens that PR with the workflow's `GITHUB_TOKEN`, so its checks never run and a required one would block it for good. Present is the warning, naming the checks; fix `yarn repo-doctor gh protect --apply` (it removes the rule from "main by PR only") or remove it at `github.com/<r>/rules`. Backup mode: listed, not judged | both |
+| `required checks` | `check-test` on `main` when a workflow runs that job on PRs and, where a version PR comes (GitHub mode, or a workflow runs `changesets/action`), a workflow mints a GitHub App token for it (`src/gh/checks.ts`, `wantedChecks`); missing is the warning, fix `yarn repo-doctor gh protect --apply`. Where a version PR comes without that token, CI opens it with `GITHUB_TOKEN`, its checks never run, and a required one would block it for good: present is the warning, naming the checks; fix `gh protect --apply` (it removes the rule) or remove it at `github.com/<r>/rules`. Otherwise other checks are listed, not judged | both |
 | `classic protection` | none (rulesets replace it) | both |
 | `actions` | default token `read` | repos with workflows |
 | `actions PRs` | "Allow GitHub Actions to create and approve pull requests" on (`can_approve_pull_request_reviews`), since CI opens the version PR; fix `gh api -X PUT repos/<r>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true` | GitHub mode, or `changesets/action` |
@@ -77,10 +77,14 @@ appears in no captured stdout or stderr and in no `gh` argv.
 Standard for every GitHub repo (owner, 2026-11-08: feature-branch ceremony is the baseline). The
 ruleset "main by PR only": target `branch`, include `~DEFAULT_BRANCH`, rules `deletion`,
 `non_fast_forward` and `pull_request` (0 approvals), **no bypass actors**, active. Never bypass it,
-never merge with `--admin`. **No required status check** (decided 2026-11-09, again): the version
-PR that CI opens never runs its checks, so a required one would block it; the release command
-(`vibes-flow land`) waits for the feature PR's CI itself. A `required_status_checks` rule on the
-same-named ruleset is a difference, and `--apply` removes it.
+never merge with `--admin`. **`check-test` required** (owner, 2026-12-04, ticket
+261204-gh-app-token-ci-gate), not strict, when the working folder's workflows earn it
+(`wantedChecks`, `src/gh/checks.ts`): a workflow runs a `check-test` job on pull requests and,
+where a version PR comes, a workflow mints a GitHub App token (`actions/create-github-app-token`),
+so the version PR runs CI (gh-repo skill, The release App). Otherwise it requires none, prints
+why, and a `required_status_checks` rule on the same-named ruleset is a difference `--apply`
+removes: a version PR opened with `GITHUB_TOKEN` never runs its checks, so a required one would
+block it (the 2026-11-09 rule). Run it from the repo's clone.
 
 - **Dry run (default):** reads `repos/<r>/rulesets` and says `in place`, `missing`, or `differs`
   with what differs (bypass actors, rules, enforcement, coverage). Exit 1 when not
@@ -91,6 +95,9 @@ same-named ruleset is a difference, and `--apply` removes it.
 
 Design goals (`tests/gh/protect.test.ts`, a stub `gh` on PATH): a dry run writes nothing; apply
 creates once with the exact body; a second apply is a no-op; a differing ruleset is updated, never
-duplicated; an unreadable API is a reported failure; a required check found on the ruleset is
-removed, in GitHub mode too. `tests/gh/required-checks.test.ts`: the row is ok with none in GitHub
-mode, warns on one there naming it and the fix, and only lists one in backup mode.
+duplicated; an unreadable API is a reported failure; with the App token in `release.yml` it
+requires `check-test` (created with it, added to a ruleset without it, left alone once there);
+without the token a required check found on the ruleset is removed, in GitHub mode too.
+`tests/gh/required-checks.test.ts`: with the App token the row wants `check-test` and warns while
+it is missing; without it the row is ok with none in GitHub mode and warns on one there naming it
+and the fix; in backup mode it wants `check-test` from `ci.yml` and lists what is required.
