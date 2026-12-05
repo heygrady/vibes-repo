@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.20.0 (2026-12-05)
+
+### Breaking changes
+
+- feat(pkg-doctor)!: remove the alias routes for the commands that moved to repo-doctor (8970606)
+
 ## 0.19.1 (2026-12-05)
 
 ### Notes
