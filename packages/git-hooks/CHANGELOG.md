@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.11.0 (2026-12-05)
+
+### Features
+
+- feat(git-hooks): the over-budget test gate names the slowest tests (b155f0b)
+
 ## 0.10.3 (2026-12-05)
 
 ### Notes

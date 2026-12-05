@@ -1,5 +1,16 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.12 (2026-12-05)
+
+### Docs
+
+- docs(toolchain): drop the pkg-doctor storage alias note (12d0b13)
+- docs(repo-create): drop the pkg-doctor alias notes (f2251f7)
+- docs(local-upkeep): drop the pkg-doctor storage alias note (da9bc00)
+- docs(gh-repo): drop the pkg-doctor gh alias note (a9f7a46)
+- docs(disk-upkeep): drop the pkg-doctor storage alias note (72666ce)
+- docs(archive-upkeep): drop the pkg-doctor storage alias note (a96ede6)
+
 ## 0.16.11 (2026-12-05)
 
 ### Docs
