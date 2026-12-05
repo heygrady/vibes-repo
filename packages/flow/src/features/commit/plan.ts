@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { findWorkspaceDirs } from "@heygrady/repo-doctor";
-import { loadConfig, type RanGate, recordGates } from "@heygrady/git-hooks";
+import { loadConfig, type RanGate, recordGates, recordSlowTests } from "@heygrady/git-hooks";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
@@ -98,7 +98,10 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
       const start = performance.now();
       const timed = args[0] === "test" ? timedTest(root, shell, o.env ?? process.env) : undefined;
       const done = timed?.done ?? shell(root, "yarn", args, args[0] === "fmt" ? undefined : CI);
-      if (timed) slow = timed.slow;
+      if (timed) {
+        slow = timed.slow;
+        recordSlowTests(root, timed.slow);
+      }
       const command = `yarn ${args.join(" ")}`;
       const seconds = (performance.now() - start) / 1000;
       ran.push({ command, ok: done.status === 0, output: done.output, seconds });
