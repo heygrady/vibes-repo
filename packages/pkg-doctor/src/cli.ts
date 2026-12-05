@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import { COMMANDS as MOVED, main as repoDoctor } from "@heygrady/repo-doctor";
-import { cli, type CommandContext, define, lazy } from "gunshi";
+import { cli, type CommandContext, lazy } from "gunshi";
 import manifest from "../package.json" with { type: "json" };
 
 const NAME = "pkg-doctor";
@@ -8,9 +7,6 @@ const NAME = "pkg-doctor";
 // A loader each: lazy() keeps its name and description on the loader it is given.
 const check = () => async () => (await import("./commands/check.ts")).default;
 const CHECK = "Findings for the repo, or only these folders; exit 1 on errors";
-
-/** The one line an alias prints: the command now lives in repo-doctor (aliases go one release after R4). */
-const moved = (name: string): string => `moved: yarn repo-doctor ${name}`;
 
 /** The routes: one module per command, loaded only when it runs (cli-feature skill). */
 const commands = {
@@ -32,10 +28,6 @@ const commands = {
     description:
       "Link the skills package's core skills (and --add optional ones) into .agents/skills, relatively; repairs absolute and checkout links",
   }),
-  // repo-doctor's commands, listed in --help; main() hands them over before parsing.
-  ...Object.fromEntries(
-    MOVED.map((name) => [name, define({ name, description: moved(name), run: () => {} })]),
-  ),
 };
 
 /** No command, or folders in its place, means check: `pkg-doctor`, `pkg-doctor tools/x`. */
@@ -53,12 +45,6 @@ function noExtraPositionals(ctx: Readonly<CommandContext>): void {
 
 /** Run the CLI and return its exit code: 0 ok, 1 failure, 2 usage (cli-feature skill). */
 export async function main(argv: readonly string[]): Promise<number> {
-  const [command] = argv;
-  if (command !== undefined && MOVED.includes(command)) {
-    // An alias: repo-doctor runs it in-process (a customer may not have its bin yet).
-    console.error(moved(command));
-    return repoDoctor(argv);
-  }
   const outer = process.exitCode;
   process.exitCode = undefined;
   try {

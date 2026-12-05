@@ -64,20 +64,13 @@ describe("pkg-doctor", () => {
     }
   });
 
-  it("hands a moved command to repo-doctor with one moved: line, keeping its exit code", async () => {
-    const help = await run("gh", "--help");
-    expect(help).toMatchObject({ code: 0, err: "moved: yarn repo-doctor gh" });
-    expect(help.out).toContain("--apply");
-    for (const name of ["new-repo", "link", "pin", "unlink", "links", "rename", "storage"])
-      expect((await run("--help")).out).toContain(`moved: yarn repo-doctor ${name}`);
-    const usage = await run("pin");
-    expect(usage.code).toBe(2);
-    expect(usage.err.split("\n")[0]).toBe("moved: yarn repo-doctor pin");
-    expect(usage.err).toContain("repo-doctor: a package name is required");
-    const root = repo({ "package.json": "{}" });
-    const refused = program(root, "link", join(root, "no-such-package"));
-    expect(refused.code).toBe(1);
-    expect(refused.out).toMatch(/^moved: yarn repo-doctor link\nrepo-doctor: /);
+  it("no longer routes the commands that moved to repo-doctor", async () => {
+    const out = await run("--help");
+    for (const name of ["gh", "new-repo", "link", "pin", "unlink", "links", "rename", "storage"])
+      expect(out.out).not.toContain(`  ${name} `);
+    const gone = await run("pin", "x");
+    expect(gone.code).toBe(2);
+    expect(gone.err).not.toContain("moved:");
   });
 
   it("checks the repo it runs in, with no command or with folders in its place", () => {

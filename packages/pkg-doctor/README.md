@@ -23,7 +23,7 @@ pkg-doctor skills --add agy-jobs # .agents/skills links into the skills package:
 Skills packages: [docs/skills.md](docs/skills.md). Brands (kinds, rules and release steps from
 another repo, declared in `vibes.json` `"brands"`): [docs/brands.md](docs/brands.md).
 `gh`, `new-repo`, `link`, `pin`, `unlink`, `links`, `rename` and `storage` moved to repo-doctor
-(`yarn repo-doctor <command>`; its README); `pkg-doctor <command>` is an alias for one release.
+(`yarn repo-doctor <command>`; its README); pkg-doctor no longer routes them.
 
 `check`, `fix` and `baseline` are the umbrella over both layers: the rules tagged `repo` below run
 in repo-doctor (`checkRepo`, `fixRepo`; `repo-doctor check` runs them alone), the `package` ones
@@ -125,4 +125,4 @@ guessing: `new` writes it, `fix --rule kind` infers it ([docs/kinds.md](docs/kin
 - `src/cli.ts` and `src/commands/`: the command line (gunshi; [docs/run.md](docs/run.md)).
 - Finding workspace folders, just enough TOML, registration, the repo rules, the `Finding` shape
   and its format, links to other repos and skill links come from `@heygrady/repo-doctor` (the
-  repo layer this package builds on); `src/cli.ts` hands the moved commands to it.
+  repo layer this package builds on).
