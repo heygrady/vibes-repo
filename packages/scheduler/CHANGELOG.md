@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.5.0 (2026-12-05)
+
+### Features
+
+- feat(scheduler): workspace uploads: the uv closure a job needs, and a doctor for hand lists (1fa1ca5)
+
 ## 0.4.3 (2026-12-05)
 
 ### Fixes
