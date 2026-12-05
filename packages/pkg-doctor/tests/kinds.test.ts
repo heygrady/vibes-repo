@@ -66,6 +66,14 @@ describe("inferring the kind", () => {
       { manifest: "pyproject.toml" as const, has: (p: string) => p.endsWith("registry.py") },
       "py-model-package",
     ],
+    [
+      {
+        manifest: "pyproject.toml" as const,
+        scripts: true,
+        has: (p: string) => /^src\/x\/(products|datasets)\.py$/.test(p),
+      },
+      "py-store",
+    ],
   ])("%o is %s", (over, kind) => {
     expect(inferKind(evidence(over), BASE_KINDS)).toEqual({ inferred: kind, candidates: [kind] });
   });

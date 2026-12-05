@@ -3,7 +3,7 @@ title: "Flow commit plan: a cross-package move is split in two; ignore rules hid
 status: open
 track: workflow
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 From tecmo-super-bowl (report, 2026-11-30): a move of 11 files from `tools/scouting-report-mining`
@@ -32,9 +32,9 @@ whole-package-move test in `packages/flow/tests/features/commit` and no `check-i
 
 ## Done when
 
-- [x] Owner decides: a cross-package move stays split (today's behavior).
-- [ ] The whole-package move case reproduced in a test; fixed if paths go missing.
-- [ ] The ignore-rule warning, or a decision not to.
+- [x] Owner decides: a cross-package move stays split (today's behavior). Superseded 2026-12-04: one group (below).
+- [x] The whole-package move case reproduced in a test; fixed if paths go missing.
+- [x] The ignore-rule warning, or a decision not to.
 
 ## Log
 
@@ -50,3 +50,4 @@ whole-package-move test in `packages/flow/tests/features/commit` and no `check-i
   `commit --apply`, since the plan/apply step does not keep a staged rename as one unit. Same
   root as the "rename sources" half above: a staged rename should be one group, both paths.
 - 2026-12-04: folded into the git-practices burndown as its own row (owner, "Yes"). Still open: the whole-package repro and the staged-rename-as-one-unit case, and the ignore-rule warning.
+- 2026-12-04: fixed on feat/cross-package-moves. (1) Both sides of a rename go in the destination's group (one commit, scope of the destination, type `refactor`, both paths): git keeps the rename and each commit builds; supersedes the 2026-12-03 split (a plain deletion still stays with the folder it left). The whole-package repro (`git mv tools/old packages/moved`) lost no paths: the sources were listed, in the old folder's group or `repo`; only the split showed. (2) The ignore case: porcelain never lists ignored files, so git itself would not commit them, and the plan was already "what git commits"; what was missing was a word. The plan now has `ignored` (`{ path, rule }` from `ls-files -o -i --exclude-standard --directory` and `check-ignore -v`; build output and caches skipped) and a stderr line. Tests: `tests/features/commit/moves.test.ts`.

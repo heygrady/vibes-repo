@@ -55,9 +55,10 @@ export function groupChanges(root: string, changes: readonly Change[]): Group[] 
 }
 
 /**
- * The pure grouping. Each path is listed once, in the group that owns it: a rename's new path in
- * the destination's group and its old path in the group it was deleted from, so a rename across
- * packages is split between the two (a deletion belongs to the folder it left).
+ * The pure grouping. Each path is listed once, in the group that owns it. Both sides of a rename
+ * go in the destination's group, so a move across packages is one commit (git keeps the rename,
+ * and neither half is left unbuildable); it starts as `refactor`. A plain deletion belongs to the
+ * folder it left.
  */
 export function groupPaths(
   changes: readonly Change[],
@@ -66,7 +67,14 @@ export function groupPaths(
 ): Group[] {
   const byId = new Map<
     string,
-    { scope: string; paths: string[]; docsOnly: boolean; changeset: boolean; deletes: boolean }
+    {
+      scope: string;
+      paths: string[];
+      docsOnly: boolean;
+      changeset: boolean;
+      deletes: boolean;
+      moved?: boolean;
+    }
   >();
   const claimed = new Set<string>();
   // Lockfiles ride with the change that caused them (commit-everything step 4): the one workspace
@@ -83,10 +91,10 @@ export function groupPaths(
     const id = [...owners][0]!;
     return id.startsWith("changeset:") || id === "devnotes" ? undefined : scopeOf(`${id}/x`, dirs);
   };
-  const add = (path: string, docsOnly: boolean, deleted: boolean) => {
+  const add = (path: string, docsOnly: boolean, deleted: boolean, homeOf = path) => {
     if (claimed.has(path)) return;
     claimed.add(path);
-    const { id, scope } = lockHome(path) ?? scopeOf(path, dirs);
+    const { id, scope } = lockHome(homeOf) ?? scopeOf(homeOf, dirs);
     const group = byId.get(id) ?? {
       scope,
       paths: [],
@@ -97,13 +105,16 @@ export function groupPaths(
     group.paths.push(path);
     group.docsOnly &&= docsOnly;
     group.deletes &&= deleted;
+    if (homeOf !== path && scopeOf(path, dirs).id !== id) group.moved = true;
     byId.set(id, group);
   };
   for (const c of changes) {
     const from =
       c.from && ignoreCase && c.from.toLowerCase() === c.path.toLowerCase() ? undefined : c.from;
     add(c.path, isDoc(c.path), c.status.includes("D"));
-    if (from) add(from, isDoc(from), true);
+    // The old side of a rename stays with its new side, even in another package: one commit keeps
+    // git's rename and each commit buildable.
+    if (from) add(from, isDoc(from), true, c.path);
   }
   const rank = (id: string) =>
     id === "repo"
@@ -122,7 +133,7 @@ export function groupPaths(
         ? "chore"
         : g.docsOnly
           ? "docs"
-          : g.deletes
+          : g.deletes || g.moved
             ? "refactor"
             : LOCKFILES.has(g.paths[0] ?? "")
               ? "chore"

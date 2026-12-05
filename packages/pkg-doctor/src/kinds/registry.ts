@@ -2,9 +2,15 @@ import type { KindManifest } from "@heygrady/repo-doctor";
 import type { PlannedFile, TemplateContext } from "../templates/context.ts";
 import { pyCli } from "../templates/py-cli.ts";
 import { pyModelPackage } from "../templates/py-model-package.ts";
+import { pyStore, storeNotes } from "../templates/py-store.ts";
 import { pyLibrary } from "../templates/py.ts";
 import { tsCli } from "../templates/ts-cli.ts";
 import { tsLibrary } from "../templates/ts.ts";
+
+/** A store keeps its two contracts in `datasets.py` and `products.py`: that is its kind. */
+function isStore(e: Evidence): boolean {
+  return e.scripts && e.has(`src/${e.module}/products.py`) && e.has(`src/${e.module}/datasets.py`);
+}
 
 /** What `fix` sees of an existing workspace when it infers a kind (`infer.ts`). */
 export interface Evidence {
@@ -36,6 +42,8 @@ export interface KindSpec {
   readonly describe: string;
   /** The files `new` writes. A kind without it is recorded and checked, but not made by `new`. */
   readonly make?: (ctx: TemplateContext) => PlannedFile[];
+  /** Lines `new` prints after writing: what the owner does by hand (never written for them). */
+  readonly after?: (ctx: TemplateContext) => string[];
   /** The evidence that an existing workspace is this kind. Without it, `fix` never infers it. */
   readonly evidence?: (e: Evidence) => boolean;
   /**
@@ -80,7 +88,15 @@ export const BASE_KINDS: KindRegistry = {
     describe:
       "uv CLI tool (cyclopts): a [project.scripts] entry, src/<module>/cli.py with the routes, commands/hello.py, a domain module, tests that drive the app, README, docs/run.md; registered in the root pyproject",
     make: pyCli,
-    evidence: (e) => e.scripts,
+    evidence: (e) => e.scripts && !isStore(e),
+  },
+  "py-store": {
+    manifest: "pyproject.toml",
+    describe:
+      "uv data store (the vibes-store skill): a py-cli plus the contracts (datasets.py, products.py), a reader (scan with columns and filters), a SQLite catalog, Store, status/verify/publish commands, a toy dataset, tests (conformance, boundary, reader, CLI), docs (overview, datasets, reader, run); depends on vibes-store",
+    make: pyStore,
+    after: storeNotes,
+    evidence: isStore,
   },
   "py-model-package": {
     manifest: "pyproject.toml",

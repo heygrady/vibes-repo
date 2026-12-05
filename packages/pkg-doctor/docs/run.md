@@ -10,7 +10,7 @@ version (cli-feature skill).
 | `pkg-doctor fix [<dir>...] [--rule <rule>...] [--all] [--dry-run] [--no-sync]` | apply what the shown errors need (`--rule`: those rules; `--all`: the fixable warnings too), run `uv lock` after a uv registration, then list what is left by hand |
 | `pkg-doctor baseline [--init [--ticket <id>] [--force]]` | tighten the legacy baseline, or record it ([loose-mode.md](loose-mode.md)) |
 | `pkg-doctor new <kind> <dir> -d "..." [--dry-run]` | a new workspace on policy (`create.ts`, `templates/`) |
-| `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`, `py-model-package` |
+| `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`, `py-model-package`, `py-store` |
 | `pkg-doctor skills [--add <name>] [--drop <name>] [--package <name>] [--dry-run]` | link a skills package's core skills (and `--add` optional ones) into `.agents/skills` relatively; repairs absolute and checkout links; also runs after repo-doctor's `pin`, `link` and `pin --latest` of a skills package; `links` says when it has work ([skills.md](skills.md)) |
 
 **Moved to repo-doctor** (aliases for one release): `gh`, `new-repo`, `link`, `pin`, `unlink`,

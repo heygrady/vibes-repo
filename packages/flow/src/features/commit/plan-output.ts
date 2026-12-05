@@ -15,6 +15,10 @@ export function planStreams(plan: CommitPlan): { stdout: string; stderr: string[
     stderr.push(
       `working: left out ${plan.working.join(", ")} (declared with vibes-flow working; status says who)`,
     );
+  if (plan.ignored?.length)
+    stderr.push(
+      `ignored: an ignore rule hides ${plan.ignored.map((i) => `${i.path} (${i.rule})`).join(", ")}; git will not commit it (plan "ignored")`,
+    );
   for (const g of plan.gates.filter((x) => !x.ok && x.outside && !x.inside))
     stderr.push(
       `${g.command}: red only outside the scope (${g.outside!.join(", ")}): another session's, not this pass's`,

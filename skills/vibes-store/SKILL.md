@@ -38,7 +38,7 @@ it to that contract. Its shape is the source's own ([datasets.md](references/dat
   library.
 - **How many stores**: one per data domain a repo's customers see as one (market data;
   documents). A source is not a store.
-- A repo without one makes it from the template (`pkg-doctor new py-store`, once it is designed),
+- A repo without one makes it from the template (`pkg-doctor new py-store`),
   and the library's **conformance suite** runs in the store's tests.
 
 ## What every dataset gets

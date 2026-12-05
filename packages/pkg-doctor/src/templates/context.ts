@@ -23,6 +23,8 @@ export interface TemplateContext {
   readonly requiresPython: string;
   /** The rig-core release tag to pin (`rig-core@0.13.0`); model packages only. */
   readonly rigCoreTag?: string;
+  /** The `[tool.uv.sources]` value for vibes-store (a workspace member or a git tag pin); stores only. */
+  readonly vibesStoreSource?: string;
 }
 
 export function fileIn(ctx: TemplateContext, path: string, text: string): PlannedFile {

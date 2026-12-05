@@ -273,7 +273,11 @@ warning, never red. The test gate asks the runners themselves: pytest through `P
 `VIBES_TEST_REPORT`, a temp path the root `vite.config.ts` hands to a `json` reporter beside the
 default one (vibes-repo's does; a repo whose config does not gets Python durations only). Groups are the workspace folders, then
 skills, `.devnotes` and the root (`repo`), each with a `scope`, a starting
-`type`, a header `stub` (`<type>(<scope>): `) and its `paths` (a rename lists both sides). A
+`type`, a header `stub` (`<type>(<scope>): `) and its `paths` (a rename lists both sides, and a rename across packages is one group, the
+destination's, typed `refactor`, so git keeps the rename; a plain deletion stays with the folder it
+left). New files under a workspace that an ignore rule hides (git's `ls-files -o -i --exclude-standard`
+and `check-ignore -v`; build output and caches left out) are in `ignored` (`{ path, rule }`) and a
+stderr line: git will not commit them. A
 lockfile goes with the one workspace whose manifest changed beside it (else `repo`). A group whose
 paths are all deletions carries `deletesOnly: true` and starts as `refactor`; `--apply` refuses a
 `feat` or "add" header on it. The
@@ -419,6 +423,7 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
   blocks its own worktree only; a stale lock is reported by `status` and cleared; the push
   backstop refuses a merged PR's branch, a deleted remote branch and `main` in GitHub mode before
   committing.
+- `tests/features/commit/moves.test.ts`: a move across packages and a whole-package move are one group with both sides; ignore rules: the plan lists what git would commit and warns of a hidden folder.
 - `tests/features/commit/commit.test.ts`: groups and scopes; apply commits only a group's paths; the old tools' git edge cases (renames, case-only renames, delete and re-add, symlinks, mode changes, mid-merge).
 - `tests/features/working/working.test.ts`: a declaration writes its line and `status` shows it
   beside the package's files, not counted as dirty; a whole-tree plan leaves the package and its
