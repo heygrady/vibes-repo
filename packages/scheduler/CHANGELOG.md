@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.7.0 (2026-12-05)
+
+### Features
+
+- feat(scheduler): prove pulls on the host and clean old runs in bulk (58391a5)
+
 ## 0.6.1 (2026-12-05)
 
 ### Fixes
