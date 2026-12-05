@@ -1,6 +1,6 @@
 ---
 title: "Scheduler: --resume for jobs that checkpoint themselves; flag ghost RUNNING jobs after a host reboot"
-status: open
+status: closed
 track: scheduler
 created: 2026-12-03
 updated: 2026-12-03
