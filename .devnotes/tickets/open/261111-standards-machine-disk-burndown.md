@@ -3,7 +3,7 @@ title: "Machine disk burndown (2026-11-11): Chrome clones, $TMPDIR leaks, snapsh
 status: open
 track: standards
 created: 2026-11-11
-updated: 2026-11-11
+updated: 2026-12-04
 ---
 
 The internal drive is at about 14 GB free, under the 15 GiB machine floor (`disk-upkeep`). The
@@ -30,7 +30,7 @@ first three rows below). The harness's auto mode refuses sweeps of system temp f
 ## Done when
 
 - [ ] Owner ran commands 1 to 3 and recorded the free space after (and the snapshots, per `disk-upkeep`).
-- [ ] Producer fixes: [test temp leaks](261111-standards-test-tmpdir-leaks.md), [Chrome clones](261111-standards-chrome-code-sign-clones-leak.md).
+- [ ] Producer fixes: [test temp leaks](../closed/261111-standards-test-tmpdir-leaks.md), [Chrome clones](../closed/261111-standards-chrome-code-sign-clones-leak.md).
 - [ ] Owner decisions above answered, rows designated.
 - [ ] A new dated survey after the burndown (`disk-upkeep` step 1, accounting check).
 
@@ -41,3 +41,4 @@ first three rows below). The harness's auto mode refuses sweeps of system temp f
 - 2026-11-11: agent-CLI transcripts. vibes-model rig-core fixed the Claude half (`--no-session-persistence`, or the transcript project removed on release; 261111-rig-core-agent-cli-session-state). The 75 existing `rig-reviewer` projects (535 MB) age out under `cleanupPeriodDays` 14 or the owner removes them. Codex is ephemeral. agy (`~/.gemini/antigravity-cli`, 4.3 GB) has no ephemeral flag or delete command: a documented gap.
 - 2026-11-11: agy state measured. It is bounded, not leaking: a rolling 500 conversations, about 4.4 GB (conversations 3.0, brain 1.3); details in agy-jobs `references/state.md`. No cleanup. Recheck the count after agy updates.
 - 2026-11-11 evening (football-scans-a5): rechecks. agy still a rolling 500 conversations (oldest 2026-11-09, newest 2026-11-11, conversations 3.0 GB): bounded, no action. Chrome code-sign clones: 1 (2.1 GB, the running Chrome's own), no stale clones: no action.
+- 2026-12-04: stays open (backlog close-out, [triage report](../../reports/261204-backlog-triage.md)). Both producer fixes are done and held. Free is 14 GiB on the Data volume (97%), under the 15 GiB floor, with 9 local Time Machine snapshots; `~/.codex` is 11 GB (`state_5.sqlite` 5.8, `thread_history_1.sqlite` 3.8). Owner asked today: run the snapshot thinning, and do you want `~/.codex` pruned or capped? Owner to decide.

@@ -19,15 +19,15 @@ track's Now or a ticket, then run it again). It is not committed.
   and text-geometry. Narrowed 2026-11-06: reports only when a skill got in the way, none from
   commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
   ([261106-workflow-diagnostics-triage](tickets/closed/261106-workflow-diagnostics-triage.md)).
-- stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
+- stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](tickets/closed/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
 - Git practices closed 2026-12-04: the whole burndown landed (ceremony lock, history-only versioning, GitHub Releases, worker plumbing, shared-tree holds, `vibes:upgrade`, local-only mode, App token gate with `main` rulesets, flow 0.20.1 merge-after-CI fix, publish adapters). Follow-ups stay open with parked boxes: [Dependabot trial](tickets/open/261204-repo-vibes-upgrade.md), [local-only customer run](tickets/open/261204-flow-local-only-mode.md), [Cargo and links adapters](tickets/open/261204-publish-language-adapters.md); tecmo postponed ([261204-workflow-git-practices](tickets/closed/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
 
 **standards**
 
-- 2026-11-09: open tickets reviewed against the domain rubric ([261109-standards-ticket-review-rubric](tickets/open/261109-standards-ticket-review-rubric.md)): the pkg-doctor demux merged into [261108-standards-repo-doctor-split](tickets/open/261108-standards-repo-doctor-split.md); closed: publish-tools, tecmo-disk-burndown, domain-split-watch, hot-pr-branch, keychain-secrets-bin; skills pinning is the open research question ([261107-standards-github-mode-for-vibes-repos](tickets/closed/261107-standards-github-mode-for-vibes-repos.md)).
+- 2026-11-09: open tickets reviewed against the domain rubric ([261109-standards-ticket-review-rubric](tickets/closed/261109-standards-ticket-review-rubric.md)): the pkg-doctor demux merged into [261108-standards-repo-doctor-split](tickets/open/261108-standards-repo-doctor-split.md); closed: publish-tools, tecmo-disk-burndown, domain-split-watch, hot-pr-branch, keychain-secrets-bin; skills pinning is the open research question ([261107-standards-github-mode-for-vibes-repos](tickets/closed/261107-standards-github-mode-for-vibes-repos.md)).
 - 2026-11-09: test-tiers narrows the slow tier to contract and wiring tests ([261109-test-tiers-slow-needs](tickets/closed/261109-test-tiers-slow-needs.md)); the reports triage filed [pkg-doctor snags](tickets/closed/261109-standards-pkg-doctor-report-snags.md), [flow and hooks snags](tickets/closed/261109-standards-flow-hooks-report-snags.md) and [skill gaps](tickets/closed/261109-standards-skill-gaps-from-reports.md).
-- 2026-11-08: vibes-scheduler plan drafted (project 05, draft, waiting on the owner's read; no code): [261108-standards-vibes-scheduler](tickets/open/261108-standards-vibes-scheduler.md).
-- 2026-11-08: package policy and tools are moving to `~/projects/vibes-package` (new repo): [261108-standards-package-policy-handover](tickets/open/261108-standards-package-policy-handover.md), [261108-standards-domain-doctrine](tickets/closed/261108-standards-domain-doctrine.md). Nothing moved yet.
+- 2026-11-08: vibes-scheduler plan drafted (project 05, draft, waiting on the owner's read; no code): [261108-standards-vibes-scheduler](tickets/closed/261108-standards-vibes-scheduler.md).
+- 2026-11-08: package policy and tools are moving to `~/projects/vibes-package` (new repo): [261108-standards-package-policy-handover](tickets/closed/261108-standards-package-policy-handover.md), [261108-standards-domain-doctrine](tickets/closed/261108-standards-domain-doctrine.md). Nothing moved yet.
 - 2026-11-07: stock-vibes adoption surfaced two tickets: [261107-standards-publish-tools](tickets/closed/261107-standards-publish-tools.md) (owner go-ahead and names) and [261107-standards-code-rules-file-bytes](tickets/closed/261107-standards-code-rules-file-bytes.md). Parked ADRs, blocking hooks and publish-branches tickets closed (reopen conditions met by stock-vibes).
 - 2026-11-07: GitHub mode for vibes-repo and vibes-model: [261107-standards-github-mode-for-vibes-repos](tickets/closed/261107-standards-github-mode-for-vibes-repos.md); disk-upkeep's first-use revision is its trial PR (branch `docs/disk-upkeep-first-use`).
 - 2026-11-07: disk-upkeep skill and tecmo's disk burndown: [261107-standards-tecmo-disk-burndown](tickets/closed/261107-standards-tecmo-disk-burndown.md).
@@ -54,14 +54,14 @@ track's Now or a ticket, then run it again). It is not committed.
   - Done today: football-scans and
     [text-geometry](tickets/closed/261106-adoption-text-geometry-template.md) (the repo template;
     first practice publish 0.2.0 there).
-  - Next: [stock-vibes](tickets/open/261106-adoption-stock-vibes.md), keeping its GitHub mode.
+  - Next: [stock-vibes](tickets/closed/261106-adoption-stock-vibes.md), keeping its GitHub mode.
   - Future: blog, then tecmo-super-bowl (a heavy lift: plan the legacy clean-up first).
 - football-scans adopted 2026-11-06
   ([261106-adoption-football-scans](tickets/closed/261106-adoption-football-scans.md)).
 - Skill links confirmed in Claude Code; other agents out of scope, AGENTS.md "Not Claude?" note
   ([261106-adoption-skill-links-load](tickets/closed/261106-adoption-skill-links-load.md)).
 - Focus is football-scans. stock-vibes rebase parked ("Eventually"; inspiration only):
-  [261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md).
+  [261106-adoption-stock-vibes](tickets/closed/261106-adoption-stock-vibes.md).
 - Survey closed; the owner's decisions are in `.devnotes/projects/01-repo-survey/README.md` ("Owner decisions"). text-geometry is done (closed). Next: stock-vibes.
 - Adopt later, only as re-activated: neat-js, hexagonoids, blog (the owner publishes and maintains only these). tecmo-super-bowl likely next but needs planning for legacy violations; not now.
 
@@ -81,9 +81,7 @@ track's Now or a ticket, then run it again). It is not committed.
   See the ticket's sandbox snag. Resume the two policy docs, queue item 1, then the survey once
   worker runtime permissions are available; do not fix the dependency in this pass.
 
-**Waiting on the owner:**
-
-- [261108-standards-vibes-scheduler](tickets/open/261108-standards-vibes-scheduler.md): the seven decisions in the README (prefer-5090 threshold; where the block store is built; shared host asset root; second copy of the record; the Marker background queue's home; scheduler home; local budget numbers).
+**Waiting on the owner:** nothing open.
 
 ## workflow
 
@@ -99,21 +97,12 @@ track's Now or a ticket, then run it again). It is not committed.
 | Ticket | Title |
 | --- | --- |
 | [261107-standards-libraries-publish](tickets/open/261107-standards-libraries-publish.md) | Every workspace outside apps/ publishes; pkg-doctor checks it |
-| [261108-standards-package-policy-handover](tickets/open/261108-standards-package-policy-handover.md) | Hand package policy and package tools over to vibes-package |
 | [261108-standards-repo-doctor-split](tickets/open/261108-standards-repo-doctor-split.md) | Demux pkg-doctor in place: repo half to repo-doctor, core package rules stay (repo job, small green passes) |
-| [261108-standards-vibes-scheduler](tickets/open/261108-standards-vibes-scheduler.md) | vibes-scheduler: portable jobs and asset sync across local, the 5090, RunPod and CI (decisions settled 2026-11-09; two domains) |
-| [261109-standards-agy-jobs-budget-table](tickets/open/261109-standards-agy-jobs-budget-table.md) | agy-jobs: the budget table is wrong for medium effort, and nothing enforces it |
 | [261109-standards-agy-jobs-to-vibes-model](tickets/open/261109-standards-agy-jobs-to-vibes-model.md) | Move agy-jobs to vibes-model as a labeller-runtime skill: agy, codex, claude |
 | [261109-standards-brand-extension-point](tickets/open/261109-standards-brand-extension-point.md) | Brand extension point and vibes.json "brands" |
 | [261109-standards-code-organization-demux](tickets/open/261109-standards-code-organization-demux.md) | Demux code-organization: repo half stays, package half joins split-file |
-| [261109-standards-py-model-package-to-vibes-model](tickets/open/261109-standards-py-model-package-to-vibes-model.md) | pkg-doctor's py-model-package kind moves to vibes-model; vibes-model owns an hf skill |
-| [261109-standards-ticket-review-rubric](tickets/open/261109-standards-ticket-review-rubric.md) | Review open tickets against the domain rubric before doing them; put the rubric where tickets are filed |
 | [261111-standards-archive-drive-policy](tickets/open/261111-standards-archive-drive-policy.md) | Archive drive policy: every top-level folder owned, and backup scope from designations |
-| [261111-standards-chrome-code-sign-clones-leak](tickets/open/261111-standards-chrome-code-sign-clones-leak.md) | Agent-launched Google Chrome leaks code_sign_clone folders (88.8 GB) |
-| [261111-standards-chrome-policy](tickets/open/261111-standards-chrome-policy.md) | Ephemeral Chrome policy for tests, tools and agents (repo and machine level) |
 | [261111-standards-machine-disk-burndown](tickets/open/261111-standards-machine-disk-burndown.md) | Machine disk burndown (2026-11-11): Chrome clones, $TMPDIR leaks, snapshots |
-| [261111-standards-test-tmpdir-leaks](tickets/open/261111-standards-test-tmpdir-leaks.md) | vibes-repo tool tests leak mkdtemp folders into $TMPDIR (19 GB, 319k entries) |
-| [261203-repo-doctor-link-pin-every-declarer](tickets/open/261203-repo-doctor-link-pin-every-declarer.md) | repo-doctor link and pin rewrite only some declaring workspaces; pin --latest misses new tags |
 | [261203-standards-store-policy](tickets/open/261203-standards-store-policy.md) | vibes-store: one policy for managing data, a tool per job (Parquet, DuckDB, Arrow, SQLite, Neon) |
 | [261204-standards-python-version](tickets/open/261204-standards-python-version.md) | Python version policy for vibes repos (most pin 3.12, now security-only) |
 
@@ -121,7 +110,6 @@ track's Now or a ticket, then run it again). It is not committed.
 
 | Ticket | Title |
 | --- | --- |
-| [261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md) | Rebase stock-vibes on the standard, keeping its GitHub mode |
 | [261106-adoption-tecmo](tickets/open/261106-adoption-tecmo.md) | Pointer: tecmo-super-bowl's adoption of the standard (tecmo's tickets hold the work) |
 
 ## documents

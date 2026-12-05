@@ -8,7 +8,7 @@ description: Keep tests and tools from leaking temp folders into $TMPDIR - every
 A fixture that makes a folder and never removes it is invisible in one run and enormous in a
 month. On 2026-11-11, `$TMPDIR` held 17 GB in 220k entries made in two days, about 100k folders a
 day, because the commit hooks run the fast tier on every commit and every run left its folders
-behind ([the ticket](../../.devnotes/tickets/open/261111-standards-test-tmpdir-leaks.md)).
+behind ([the ticket](../../.devnotes/tickets/closed/261111-standards-test-tmpdir-leaks.md)).
 
 Browsers have their own leak, the Chrome code-sign clone: see [browser-lifecycle](../browser-lifecycle/SKILL.md).
 

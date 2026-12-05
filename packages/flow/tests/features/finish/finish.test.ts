@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { hold, unhold, closeBranch } from "../../../src/features/ceremony/hold.ts";
 import { finish } from "../../../src/features/finish/finish.ts";
 import { commit, sh, stubGh, templated, tempRepo, write } from "../../fixtures.ts";
+import { tempDir } from "../../temp.ts";
 
 const ok = { status: "COMPLETED", conclusion: "SUCCESS" };
 const green = {
@@ -96,7 +96,7 @@ describe("finish", () => {
   it("from a linked worktree lands its own branch and leaves main to the main tree", () => {
     const { root, bare } = ready();
     sh(root, "switch", "-q", "main");
-    const wt = join(mkdtempSync(join(tmpdir(), "vibes-flow-finish-wt-")), "wt");
+    const wt = join(tempDir("vibes-flow-finish-wt-"), "wt");
     sh(root, "worktree", "add", "-q", wt, "feat/x");
     const gh = stubGh(green, { merge: { branch: "feat/x", bare } });
     const r = finish(wt, { settleSeconds: 0, env: gh.env, now });

@@ -1,7 +1,7 @@
 # 05: vibes-scheduler, portable jobs across machines
 
 Track: [standards](../../tracks/standards.md). Ticket:
-[261108-standards-vibes-scheduler](../../tickets/open/261108-standards-vibes-scheduler.md).
+[261108-standards-vibes-scheduler](../../tickets/closed/261108-standards-vibes-scheduler.md).
 Status: **phase 1 started 2026-11-08 on the owner's word; the seven decisions are provisional.**
 Owner, 2026-11-08: "This makes sense. I think we start on it. I have not reviewed the seven
 decisions and we should proceed provisionally and check if things seem fishy or short-sighted.

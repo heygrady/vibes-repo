@@ -84,8 +84,8 @@ decision).
 
 ## Producers (ticketed, not fixed)
 
-- Test temp leaks: [261111-standards-test-tmpdir-leaks](../tickets/open/261111-standards-test-tmpdir-leaks.md).
-- Chrome clones: [261111-standards-chrome-code-sign-clones-leak](../tickets/open/261111-standards-chrome-code-sign-clones-leak.md).
+- Test temp leaks: [261111-standards-test-tmpdir-leaks](../tickets/closed/261111-standards-test-tmpdir-leaks.md).
+- Chrome clones: [261111-standards-chrome-code-sign-clones-leak](../tickets/closed/261111-standards-chrome-code-sign-clones-leak.md).
 
 ## Commands (re-runnable, read-only)
 

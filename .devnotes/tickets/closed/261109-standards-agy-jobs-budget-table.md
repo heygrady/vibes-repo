@@ -1,9 +1,9 @@
 ---
 title: "agy-jobs: the budget table is wrong for medium effort, and nothing enforces it"
-status: open
+status: closed
 track: standards
 created: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 ---
 
 Filed from football-scans' agy primer (section 5). The skill is moving to vibes-model
@@ -37,3 +37,4 @@ by eye at the smoke batch. No enforcement code: the tool audit already catches a
 ## Log
 
 - 2026-11-09: filed (football-scans session).
+- 2026-12-04: closed (superseded): merged into [261109-standards-agy-jobs-to-vibes-model](../open/261109-standards-agy-jobs-to-vibes-model.md). Its boxes and measurements are carried there. Backlog close-out ([triage report](../../reports/261204-backlog-triage.md)).

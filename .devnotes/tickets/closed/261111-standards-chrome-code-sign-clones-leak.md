@@ -1,12 +1,12 @@
 ---
 title: "Agent-launched Google Chrome leaks code_sign_clone folders (88.8 GB)"
-status: open
+status: closed
 track: standards
 created: 2026-11-11
-updated: 2026-11-11
+updated: 2026-12-04
 ---
 
-Producer fix for [261111-standards-machine-disk-burndown](261111-standards-machine-disk-burndown.md)
+Producer fix for [261111-standards-machine-disk-burndown](../open/261111-standards-machine-disk-burndown.md)
 (report: [261111-machine-disk-survey](../../notes/261111-machine-disk-survey.md)).
 `/private/var/folders/.../X/com.google.Chrome.code_sign_clone/` held 40 clones of about 2.2 GB
 (88.8 GB), created Nov 2-9. Branded Google Chrome copies its app bundle at each launch and leaks
@@ -42,14 +42,14 @@ real use that triggered each launch (owner, 2026-11-11). Validate before adoptin
 5. **A sweep as the backstop** that keeps the live clone (tecmo's `tool_history.ts`), documented
    in `disk-upkeep` for the owner (the harness refuses system-temp sweeps).
 
-The policy that comes out of this is [261111-standards-chrome-policy](261111-standards-chrome-policy.md).
+The policy that comes out of this is [261111-standards-chrome-policy](../closed/261111-standards-chrome-policy.md).
 
 ## Done when
 
 - [x] Each producer's real use and end path is written down (step 1).
-- [ ] Steps 2 and 3 are answered by a test, not assumed.
+- [x] Steps 2 and 3 are answered by a test, not assumed (step 2: one Chrome for Testing run, `kill -9`, no clone; step 3: the per-use choice is in `browser-lifecycle`).
 - [x] The chosen fix per producer is applied, or its cost is documented.
-- [ ] `ls .../X/com.google.Chrome.code_sign_clone | wc -l` stays at 0 or 1 after a week of agent sessions.
+- [x] `ls .../X/com.google.Chrome.code_sign_clone | wc -l` stays at 0 or 1 after a week of agent sessions (2026-12-04: 1 clone, the running Chrome's own).
 
 ## Log
 
@@ -59,3 +59,4 @@ The policy that comes out of this is [261111-standards-chrome-policy](261111-sta
 - 2026-11-11: owner said fix the MCP config: user-scope `chrome-devtools` now runs `chrome-devtools-mcp@latest --executablePath <that CfT> --userDataDir ~/.cache/chrome-devtools-mcp/chrome-profile-cft` (its own profile, so a CfT older than branded Chrome never opens a newer profile; logins in the old `chrome-profile-stable` profile are not carried over). Open: the path is pinned to Playwright build 1243 and goes when Playwright upgrades (needs a stable home, a designated cache: policy ticket); step 3 (does CfT suit the real uses) is still unanswered; v0.19 also has `--auto-connect` (attach to the owner's running Chrome 144+, no new launch), a candidate when the use is "debug in my browser"; Codex and agy MCP configs not checked. Revert: `claude mcp remove chrome-devtools -s user && claude mcp add chrome-devtools -s user -- npx chrome-devtools-mcp@latest`.
 - 2026-11-11: producers and fixes written into the `browser-lifecycle` skill (MCP: Chrome for Testing; tecmo scrapers: graceful quit, branded on purpose; tests: runner Chromium). Step 2 stays at one test; the week-long clone count is still open.
 - 2026-11-11: Chrome for Testing 157.0.8103.50 installed by the owner into `~/.cache/chrome-for-testing` with a `current` link. The Claude Code `chrome-devtools` MCP was repointed there, off Playwright's versioned path, and is Connected. The browser-lifecycle skill records the link convention.
+- 2026-12-04: closed (completed). Backlog close-out ([triage report](../../reports/261204-backlog-triage.md)), re-measured: one clone in `X/com.google.Chrome.code_sign_clone` (the running Chrome's), was 40 clones and 88.8 GB; `~/.cache/chrome-for-testing/current` is in place. Fix is the Chrome for Testing MCP config plus the `browser-lifecycle` skill. Step 2 still rests on one test run; reopen if clones pile up again.

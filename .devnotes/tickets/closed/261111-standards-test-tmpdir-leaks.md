@@ -1,12 +1,12 @@
 ---
 title: "vibes-repo tool tests leak mkdtemp folders into $TMPDIR (19 GB, 319k entries)"
-status: open
+status: closed
 track: standards
 created: 2026-11-11
-updated: 2026-11-11
+updated: 2026-12-04
 ---
 
-Producer fix for [261111-standards-machine-disk-burndown](261111-standards-machine-disk-burndown.md)
+Producer fix for [261111-standards-machine-disk-burndown](../open/261111-standards-machine-disk-burndown.md)
 (report: [261111-machine-disk-survey](../../notes/261111-machine-disk-survey.md)). `$TMPDIR` held
 19.4 GB in 318,898 entries; the prefixes (`vibes-flow*`, `vibes-publish*`, `vibes-hooks*`,
 `repo-doctor*`, `code-rules*`, `pkg-doctor*`, `new-repo*`, `storage*`, `secrets-bin*`) match these
@@ -71,3 +71,4 @@ count where it was) is optional.
 - Optional guard (a code-rules finding for bare `mkdtemp` in tests): not added; a convention the
   skill states and the verify recipe measures, per "no oversensitive alarms". File it if leaks recur.
 - 2026-11-11: vibes-model rig-core `rig-reviewer-*` leak fixed and merged (heygrady/vibes-model#21): `packet_folder` removes the folder when a call raises, the runner releases in a `finally`, an atexit/SIGTERM sweep backs it up; its tests add 0 folders to `$TMPDIR` (marker recipe). Old-code runs still in flight keep adding a few until they restart.
+- 2026-12-04: closed (completed). Backlog close-out ([triage report](../../reports/261204-backlog-triage.md)): `$TMPDIR` is 287 MB and 1,002 entries (was 19.4 GB, 318,898). One regression found by the same read: `packages/flow/tests/features/finish/finish.test.ts` used raw `mkdtempSync` for `vibes-flow-finish-wt-*` (91 folders left in a day); now uses the package's `tempDir` (no other raw `mkdtemp` or `tmpdir()` left in `packages/*/tests`), the folders removed, flow tests green.

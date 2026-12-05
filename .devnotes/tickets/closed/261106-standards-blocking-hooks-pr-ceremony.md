@@ -6,7 +6,7 @@ created: 2026-11-06
 updated: 2026-11-07
 ---
 
-Survey contradictions (commit gating hooks, branching). Related: [261106-adoption-stock-vibes](../open/261106-adoption-stock-vibes.md).
+Survey contradictions (commit gating hooks, branching). Related: [261106-adoption-stock-vibes](261106-adoption-stock-vibes.md).
 
 Reopen: a repo gains a collaborator or a GitHub PR workflow (stock-vibes first).
 
