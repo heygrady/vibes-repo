@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { changelogSection, prependChangelog } from "./changelog.ts";
@@ -6,7 +5,8 @@ import { isKept, readChangesets, type Changeset } from "./changesets.ts";
 import { commitOnly, dirty, git, tracked, tryGit } from "./git.ts";
 import { tagName } from "./history.ts";
 import { cascadeBumps, dependencyGraph } from "./dependents.ts";
-import { denoManifest, findPackages, writeVersion, type Versioned } from "./packages.ts";
+import type { Versioned } from "./ecosystems/types.ts";
+import { extraManifests, findPackages, lockfileOf, writeVersion } from "./packages.ts";
 import { pendingFor, type Pending } from "./pending.ts";
 import { versioning } from "./opt-in.ts";
 import { highest, type Bump } from "./policy.ts";
@@ -100,7 +100,7 @@ export interface VersionOptions {
 }
 
 /**
- * Apply the plan: per package the manifest version, CHANGELOG.md, uv.lock for a uv member, the
+ * Apply the plan: per package the manifest version, CHANGELOG.md, the lockfile of its ecosystem, the
  * override files used up and any kept changeset left by the old hook, then one
  * `chore(version): <folder>@<version>` commit and its tag.
  */
@@ -111,9 +111,9 @@ export function applyVersions(
 ): string[] {
   const commit = options.commit ?? true;
   const date = options.date ?? localDate(new Date());
-  const lock = plan.some((v) => v.pkg.kind === "python") && existsSync(join(root, "uv.lock"));
+  const locks = [...new Set(plan.flatMap((v) => lockfileOf(root, v.pkg)?.path ?? []))];
   refuseSharedFolders(root, plan);
-  if (commit) refuseUnsafe(root, plan, lock);
+  if (commit) refuseUnsafe(root, plan, locks);
   const uses = new Map<string, number>();
   for (const v of plan) for (const c of v.changesets) uses.set(c.path, (uses.get(c.path) ?? 0) + 1);
   const lines: string[] = [];
@@ -122,11 +122,18 @@ export function applyVersions(
     const notes = v.changesets.map((c) => c.summary).filter(Boolean);
     if (v.dependencies.length > 0) notes.push(`Dependency bumps: ${v.dependencies.join(", ")}`);
     const section = changelogSection(v.to, date, v.pending?.commits ?? [], notes);
-    const deno = denoManifest(root, v.pkg);
-    const paths = [v.pkg.manifest, ...(deno ? [deno] : []), prependChangelog(root, v.pkg, section)];
-    if (v.pkg.kind === "python" && lock) {
-      if (uvLock(root)) paths.push("uv.lock");
-      else lines.push("uv.lock not updated (uv lock failed): run `uv lock` and commit it");
+    const paths = [
+      v.pkg.manifest,
+      ...extraManifests(root, v.pkg),
+      prependChangelog(root, v.pkg, section),
+    ];
+    const lock = lockfileOf(root, v.pkg);
+    if (lock) {
+      if (lock.refresh(root)) paths.push(lock.path);
+      else
+        lines.push(
+          `${lock.path} not updated (${lock.retry} failed): run \`${lock.retry}\` and commit it`,
+        );
     }
     const used = [...v.kept];
     for (const c of v.changesets) {
@@ -166,14 +173,18 @@ function message(v: PlannedVersion, tag: string): string {
 }
 
 /** Stop before writing anything another agent has uncommitted, or any tag that already exists. */
-function refuseUnsafe(root: string, plan: readonly PlannedVersion[], lock: boolean): void {
+function refuseUnsafe(
+  root: string,
+  plan: readonly PlannedVersion[],
+  locks: readonly string[],
+): void {
   const paths = plan.flatMap((v) => [
     v.pkg.manifest,
-    ...(denoManifest(root, v.pkg) ? [`${v.pkg.dir}/deno.json`] : []),
+    ...extraManifests(root, v.pkg),
     `${v.pkg.dir}/CHANGELOG.md`,
     ...v.changesets.map((c) => c.path),
   ]);
-  const busy = dirty(root, lock ? [...paths, "uv.lock"] : paths);
+  const busy = dirty(root, [...paths, ...locks]);
   if (busy.length > 0)
     throw new Error(`uncommitted changes in ${busy.join(", ")}: run the commit pass first`);
   const taken = plan
@@ -200,11 +211,4 @@ function refuseSharedFolders(root: string, plan: readonly PlannedVersion[]): voi
     throw new Error(
       `${shared.map((s) => `folder name ${s.folder} is shared by ${s.dirs.toSorted().join(", ")}`).join("; ")}: tags would collide; rename the folders first (pkg-doctor folder-name), nothing was written`,
     );
-}
-
-function uvLock(root: string): boolean {
-  for (const args of [["lock", "--offline"], ["lock"]]) {
-    if (spawnSync("uv", args, { cwd: root, stdio: "ignore" }).status === 0) return true;
-  }
-  return false;
 }

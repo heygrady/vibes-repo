@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tagName } from "./history.ts";
-import type { Versioned } from "./packages.ts";
+import type { Versioned } from "./ecosystems/types.ts";
 
 /** The `## <version> (<date>)` section of a CHANGELOG (`changelogSection`'s output), if it has one. */
 export function releaseNotes(changelog: string, version: string): string | undefined {

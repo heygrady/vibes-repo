@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { git, tryGit } from "./git.ts";
 import { tagName, versionCommit } from "./history.ts";
-import { findPackages, type Versioned } from "./packages.ts";
+import type { Versioned } from "./ecosystems/types.ts";
+import { findPackages } from "./packages.ts";
 
 /** A version with no `<folder>@<version>` tag yet, and the commit that set it. */
 export interface Untagged {
