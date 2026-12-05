@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.22.0 (2026-12-05)
+
+### Features
+
+- feat(flow): the commit plan records its slow tests for the hooks (33b638d)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.11.0
+
 ## 0.21.0 (2026-12-05)
 
 ### Features
