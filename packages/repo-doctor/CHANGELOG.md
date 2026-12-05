@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.17.1 (2026-12-05)
+
+### Fixes
+
+- fix(repo-doctor): add up for external scope deps; exempt file-set secrets from gh secrets (c539fdc)
+
 ## 0.17.0 (2026-12-05)
 
 ### Features
