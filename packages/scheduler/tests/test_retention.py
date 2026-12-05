@@ -9,8 +9,10 @@ import time
 from pathlib import Path
 
 import pytest
-from vibes_scheduler import LocalShell
+from vibes_scheduler import LocalShell, spec
+from vibes_scheduler.pull import PULLED, host_manifest, manifest_sha
 from vibes_scheduler.retention import clean_old, parse_age
+from vibes_scheduler.ssh import Session
 
 
 def make_run(root: Path, name: str, *, done: bool = True, marker: bool = False, days: float = 10,
@@ -38,6 +40,7 @@ def test_only_old_finished_proven_runs_go(world, capsys) -> None:  # type: ignor
     h = world.host_root
     gone = make_run(h, "proven", marker=True)
     recorded = make_run(h, "recorded")
+    (recorded / "out" / "part-1").mkdir(parents=True)
     (world.repo_root / ".local" / "state").mkdir(parents=True, exist_ok=True)
     (world.repo_root / ".local/state/host-box-recorded.json").write_text(
         json.dumps({"synced": ["part-1"]})
@@ -74,3 +77,82 @@ def test_dry_run_deletes_nothing(world) -> None:  # type: ignore[no-untyped-def]
     run = make_run(world.host_root, "proven", marker=True)
     clean_old(world.repo(), "7d", remote=LocalShell(), dry_run=True)
     assert run.exists()
+
+
+def output(run: Path, name: str, *, marker: bool = False, subs: tuple[str, ...] = ()) -> Path:
+    folder = run / "out" / name
+    folder.mkdir(parents=True)
+    (folder / "r.txt").write_text("result\n")
+    for sub in subs:
+        (folder / sub).mkdir()
+        (folder / sub / "p.txt").write_text(sub)
+    if marker:
+        manifest = host_manifest(
+            Session(Path("/nonexistent-state"), "x", LocalShell()), str(folder)
+        )
+        (folder / PULLED).write_text(manifest_sha(manifest or "") + "\n")
+    return folder
+
+
+def record(world, name: str, **data: object) -> None:  # type: ignore[no-untyped-def]
+    state = world.repo_root / ".local" / "state"
+    state.mkdir(parents=True, exist_ok=True)
+    (state / f"host-box-{name}.json").write_text(json.dumps(data))
+
+
+def test_nested_output_markers_prove_the_run(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    ok = make_run(world.host_root, "nested")
+    output(ok, "a", marker=True)
+    output(ok, "b", marker=True)
+    partial = make_run(world.host_root, "partial")
+    output(partial, "a", marker=True)
+    output(partial, "b")
+    changed = make_run(world.host_root, "changed")
+    folder = output(changed, "a", marker=True)
+    (folder / "late.txt").write_text("new file after the pull\n")
+    clean_old(world.repo(), "7d", remote=LocalShell())
+    out = capsys.readouterr().out
+    assert not ok.exists() and partial.exists() and changed.exists()
+    assert "not deleted: partial" in out and "b" in out.split("not deleted: partial")[1]
+
+
+def test_a_record_must_cover_every_output_folder(world) -> None:  # type: ignore[no-untyped-def]
+    mismatch = make_run(world.host_root, "mismatch")
+    output(mismatch, "marker22")
+    record(world, "mismatch", synced=["balanced"])
+    some = make_run(world.host_root, "some")
+    output(some, "a")
+    output(some, "b")
+    record(world, "some", synced=["a"])
+    full = make_run(world.host_root, "full")
+    output(full, "a")
+    output(full, "b")
+    record(world, "full", synced=["a", "b"])
+    pages = make_run(world.host_root, "pages")
+    output(pages, "src", subs=("p1", "p2"))
+    record(world, "pages", pulled_pages=["src/p1", "src/p2"])
+    halfpages = make_run(world.host_root, "halfpages")
+    output(halfpages, "src", subs=("p1", "p2"))
+    record(world, "halfpages", pulled_pages=["src/p1"])
+    clean_old(world.repo(), "7d", remote=LocalShell())
+    assert mismatch.exists() and some.exists() and halfpages.exists()
+    assert not full.exists() and not pages.exists()
+
+
+def test_a_run_whose_outputs_live_elsewhere_is_removable(world) -> None:  # type: ignore[no-untyped-def]
+    chunk = make_run(world.host_root, "bg-chunk")
+    (chunk / "OUTPUTS").write_text(spec.outputs_declaration({"outputs_elsewhere": "queue"}))
+    young = make_run(world.host_root, "bg-young", days=1)
+    (young / "OUTPUTS").write_text(spec.outputs_declaration({"outputs_elsewhere": "queue"}))
+    named_only = make_run(world.host_root, "bg-no-file")  # a name prefix proves nothing
+    clean_old(world.repo(), "7d", remote=LocalShell())
+    assert not chunk.exists() and young.exists() and named_only.exists()
+
+
+def test_outputs_declaration() -> None:
+    assert spec.outputs_declaration({"outputs_dir": "/h/out"}) == "dir /h/out\n"
+    assert spec.outputs_declaration({"outputs_dir": ""}).startswith("elsewhere:")
+    assert spec.outputs_declaration({}).startswith("elsewhere:")
+    assert spec.outputs_declaration(
+        {"outputs_dir": "/q", "outputs_elsewhere": "shared\nqueue"}
+    ) == ("elsewhere: shared queue\n")

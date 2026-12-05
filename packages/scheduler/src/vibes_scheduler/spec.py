@@ -41,6 +41,22 @@ HOST_FIELDS = ("mem_gb", "cpus", "gpus")
 PLAN_FIELDS = ("memory_gib", "memory_driver", "disk_gib")
 
 
+OUTPUTS_FILE = "OUTPUTS"  # in the run folder: where the job's outputs live (retention reads it)
+
+
+def outputs_declaration(job: dict[str, Any]) -> str:
+    """The run's `OUTPUTS` file text, staged with the run so `clean --older-than` needs no job
+    file. `elsewhere: <why>` when the job keeps nothing in its run folder: no `outputs_dir`, an
+    empty one, or an `outputs_elsewhere` reason (a queue chunk writing into a shared folder with
+    its own puller); such a finished run has nothing to lose. Otherwise `dir <outputs_dir>`."""
+    why = job.get("outputs_elsewhere")
+    if why:
+        return f"elsewhere: {' '.join(str(why).split())}\n"
+    if not str(job.get("outputs_dir") or "").strip():
+        return "elsewhere: the job declares no outputs_dir\n"
+    return f"dir {job['outputs_dir']}\n"
+
+
 def self_resumes(job: dict[str, Any]) -> bool:
     """`"self_resumes": true` (or a reason string): the run script skips shards it already wrote."""
     value = job.get("self_resumes")

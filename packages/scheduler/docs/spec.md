@@ -26,6 +26,7 @@ headroom check still reads it.
 | `environment` | `{"private_git": true, "max_minutes": 60}`: build setup with the forwarded agent ([environment.md](environment.md)) |
 | `checkpoint` | `short: <why>` or `end-only: <why, ticket>` when there is no `page_marker` |
 | `outputs` | folder names under `outputs_dir` that are declared results: a finished job's `pull` fetches each, sha-verified, marker or not, and a missing one is a loud failure |
+| `outputs_elsewhere` | a reason (where the outputs go and who pulls them, e.g. a queue chunk writing to a shared folder): the run folder holds only logs, so a finished run is removable after the age; an empty or absent `outputs_dir` says the same. Staged as the run's `OUTPUTS` file |
 | `requires` | host paths checked after the uploads and before the submit (`$ASSET_<NAME>` expands); every missing one is named at once |
 | `plan` | `{memory_gib, memory_driver, disk_gib, tight?}`: the resource plan fields below |
 
