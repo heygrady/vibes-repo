@@ -10,6 +10,12 @@
 - **Verify a copy before its source goes** (sha, or count and size on a slow drive).
 - Raw responses are kept as received, compressed, on the archive, and never re-derived in place.
 
+- **A store uses `vibes_store.remote`** (`publish`, `fetch`; package `docs/remote.md`) when its
+  versions are whole datasets or files that readers on other machines fetch by name: it uploads,
+  checks each object against the manifest, registers last, and fetches into a temp folder before
+  it is visible. A store whose objects are keyed by its own domain (market-store's blocks by
+  digest) keeps its keys and may still use `Blobs` and `S3Blobs`.
+
 ## Backups and transfers
 
 - **Copy immutable things once.** A published version is copied to the archive and a worker once,
