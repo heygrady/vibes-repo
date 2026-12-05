@@ -3,7 +3,7 @@ title: "Brand extension point and vibes.json "brands""
 status: open
 track: standards
 created: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 ---
 
 From [261109-standards-layer-model](../closed/261109-standards-layer-model.md) (Brand extension point section): a brand is a TS package in its own repo exporting
@@ -20,6 +20,9 @@ the base kinds use the same interface. Needs
 - [ ] py-model-package moves to vibes-model as the first brand; vibes-package's optional rules plug in as the second.
 - [ ] Then: does vibes-package stand on its own? Owner call; re-absorb if not.
 - [ ] A brand declares a real release step (vibes-model's HF upload, box 3 step 1), run by the ceremony's release step. Moved from [261109-flow-ceremony-automation](261109-flow-ceremony-automation.md) #8 (2026-12-04); the mechanism (`brand-release.ts`) is done.
+- [ ] vibes-model gets a pointer ticket for the py-model-package template and an hf skill (Hugging Face CLI: auth, private repos, upload and download of models and datasets); the brand's `skills` then lists `hf`. Merged from [261109-standards-py-model-package-to-vibes-model](../closed/261109-standards-py-model-package-to-vibes-model.md) (owner, 2026-11-09: py-model-package "your call. vibes-model makes sense"; hf: "we should own hf, possibly we want that to live in vibes-model").
+- [ ] archive-upkeep's `hf` CLI wording links the vibes-model skill once it exists (same source).
+- [ ] vibes-package's own migration tickets (`~/projects/vibes-package/.devnotes/tickets/open/261108-migration-order.md`) are revised to the layer-model decision (core package rules stay here; only optional rules and the skills half move), theirs to do; and `skills/README.md` and `docs/adopting.md` describe the three standards repos. Merged from [261108-standards-package-policy-handover](../closed/261108-standards-package-policy-handover.md), the umbrella over [repo-doctor-split](261108-standards-repo-doctor-split.md), this ticket, [code-organization demux](261109-standards-code-organization-demux.md) and [test-tiers re-absorb](../closed/261109-standards-test-tiers-reabsorb.md); close this ticket's side when those are done or closed.
 
 ## Box 3 plan (cross-repo; for a handoff)
 
@@ -67,3 +70,4 @@ of each step holds the work, vibes-repo holds only this ticket and the drop.
   no-op). Contract: pkg-doctor `docs/brands.md`. Fixture brand `tests/brand-fixture`. Box-3
   plan above; stays open for it.
 - 2026-12-04: took #8 (domain ceremony steps through the brand hook) from 261109-flow-ceremony-automation; see the box above.
+- 2026-12-04: folded in two tickets (backlog close-out, [triage report](../../reports/261204-backlog-triage.md)). [261109-standards-py-model-package-to-vibes-model](../closed/261109-standards-py-model-package-to-vibes-model.md): its box 2 (pkg-doctor drops the `py-model-package` kind) is step 2 of Box 3 above; its pointer-ticket and archive-upkeep boxes are carried above. [261108-standards-package-policy-handover](../closed/261108-standards-package-policy-handover.md) (a mixed-domain umbrella settled by the layer model, owner 2026-11-09: "Repo defines the workspace management contract and the core thing a workspace repo manages is packages."): its three boxes are carried above.

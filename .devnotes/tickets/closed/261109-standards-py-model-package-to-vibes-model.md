@@ -1,9 +1,9 @@
 ---
 title: "pkg-doctor's py-model-package kind moves to vibes-model; vibes-model owns an hf skill"
-status: open
+status: closed
 track: standards
 created: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 ---
 
 Owner, 2026-11-09: py-model-package "your call. vibes-model makes sense"; hf: "we should own
@@ -22,3 +22,4 @@ vibes-model (General here, declared there).
 ## Log
 
 - 2026-11-09: filed from the owner's calls.
+- 2026-12-04: closed (superseded): merged into [261109-standards-brand-extension-point](../open/261109-standards-brand-extension-point.md). Same work as brand box 3; its unfinished boxes are carried there. Backlog close-out ([triage report](../../reports/261204-backlog-triage.md)).

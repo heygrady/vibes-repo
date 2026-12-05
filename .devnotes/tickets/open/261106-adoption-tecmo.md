@@ -3,7 +3,7 @@ title: "Pointer: tecmo-super-bowl's adoption of the standard (tecmo's tickets ho
 status: open
 track: adoption
 created: 2026-11-06
-updated: 2026-11-09
+updated: 2026-12-04
 ---
 
 **Diagnosis:** not ours (customer work). Intent kept: tecmo-super-bowl runs on the standard in loose mode, the legacy canary. Steps 1-5 landed from here; steps 6-8 (boundary tickets, the command-contract rename, the week of loose-mode work) are tecmo's own work and live in tecmo's tickets (`261107-root-task-burndown`, the Deno-exit passes, `261107-slow-test-audit`). We do not track or do them from vibes-repo (cross-repo skill, our reach into a consumer repo).
@@ -50,3 +50,4 @@ Plan, kept as history: [03-legacy-mode](../../projects/03-legacy-mode/README.md)
 - 2026-11-07: tecmo Deno exit pass 2 done (`261107-deno-exit-2-vp-fmt-lint`, closed): TS format and lint on Vite+ (`fmt:ts` = `vp check --fix`, `fmt:check` = `vp fmt --check` + ruff, `lint:ts` = `vp lint`, scoped to apps/packages/tools; `check:ts` = `deno check` + `vp check` until pass 5). One reformat commit (1,394 files, +105,537/-86,164, in `.git-blame-ignore-revs`); vp fmt set to deno fmt's defaults, data JSON and fixtures left alone. Lint: oxlint correctness + deno's recommended rules; safe fixes applied, 108 rule-file pairs baselined as `vp-lint.baseline.json` overrides (tecmo `261107-vp-lint-baseline-burndown`). code-rules rebaselined 2,065 -> 2,085, pkg-doctor 319 -> 320. Pass 3 (`261107-deno-exit-3-node-apis`) reopened. Report `261107-tecmo-toolchain-deno-exit-vp-fmt-lint`.
 - 2026-11-07: tecmo Deno exit pass 3 (`261107-deno-exit-3-node-apis`, open) in progress, 7 repo jobs landed green (`deno task test` the same 18 failures each time). Codemod `tools/code-quality/src/deno-exit/` (count/apply/verify, typed fixups via TS 5.9's JS API, 16 tests) and helper packages `packages/file-system` (`remove`, `readBytes`, `/errors` predicates) and `packages/subprocess` (`output`, `spawn` with Deno's defaults). Every workspace except the Astro app is codemodded; `Deno.` refs 14,271 -> 5,707 (3,483 of them tests; other 10,815 -> 2,224). Left: Astro app, the by-hand flags (`open`/FsFile, spawned Command, execPath), held-out files, the Python callers. Two incidents where checks ran tools that wrote derived outputs (logged in the tecmo ticket). Report `261107-tecmo-commit-everything-and-shell-deno-exit-3`.
 - 2026-11-09: reworked per the rubric review: customer-only steps cut back to a pointer; tecmo's tickets hold steps 6-8.
+- 2026-12-04: stays open (backlog close-out, [triage report](../../reports/261204-backlog-triage.md)). Owner asked today: are the plan's open questions moot after the Deno exit, so we add the Customers row in `docs/adopting.md` and close? Owner to decide.

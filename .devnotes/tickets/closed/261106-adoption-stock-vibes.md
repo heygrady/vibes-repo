@@ -1,9 +1,9 @@
 ---
 title: Rebase stock-vibes on the standard, keeping its GitHub mode
-status: open
+status: closed
 track: adoption
 created: 2026-11-06
-updated: 2026-11-07
+updated: 2026-12-04
 ---
 
 stock-vibes seeded the standard (code organization, toolchain, quality tiers) but leans PR-centric:
@@ -23,7 +23,7 @@ Also carries the code-rules switch: stock-vibes moves to the shared `packages/co
 - [x] Its ADR process and the "decided when written" model reconciled (two humans).
 - [x] stock-vibes switches to the shared code-rules copy (moved from the code-rules ticket). On its branch `chore/vibes-adoption`, not merged.
 - [x] Its local-agent path (trunk or worktree, commit-everything) works alongside PRs: worktree plus per-worktree hooks.
-- [ ] The stock-vibes branch `chore/vibes-adoption` merges. Blocked on publishing vibes-repo's tools ([261107-standards-publish-tools](../closed/261107-standards-publish-tools.md)) and the access steps in `~/projects/stock-vibes.vibes-adoption/.devnotes/tickets/open/261107-repo-collaborator-access.md`.
+- [x] The stock-vibes branch `chore/vibes-adoption` merges (2026-12-04: stock-vibes `9698375`, Merge PR #77). Blocked on publishing vibes-repo's tools ([261107-standards-publish-tools](../closed/261107-standards-publish-tools.md)) and the access steps in `~/projects/stock-vibes.vibes-adoption/.devnotes/tickets/open/261107-repo-collaborator-access.md`.
 
 ## Log
 
@@ -36,3 +36,4 @@ Also carries the code-rules switch: stock-vibes moves to the shared `packages/co
 - 2026-11-07: stays open until the stock-vibes branch merges (last done-when line).
 - 2026-11-09: pointer for stock-vibes: the general operator primer now exists (vibes-repo `docs/operating.md`, linked by URL from the agents-doctor template), so stock-vibes' `docs/operating.md` can shrink to its specifics (collaborators, `docs/accounts.md`, R2/Neon data, its GitHub mode) plus that link ([261109-standards-operator-primer](../closed/261109-standards-operator-primer.md)).
 - 2026-11-09: owner: "keep stock vibes on a branch as it is. I'm handling that." The merge and caomania's access steps are the owner's; this ticket closes when the branch merges.
+- 2026-12-04: closed (completed). Backlog close-out ([triage report](../../reports/261204-backlog-triage.md)): last box landed, stock-vibes `9698375` Merge pull request #77 from `chore/vibes-adoption`; its AGENTS.md runs the shared skills.

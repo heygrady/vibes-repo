@@ -15,7 +15,7 @@ feedback. The customer list is in [docs/adopting.md](../../docs/adopting.md).
   - Done today: football-scans and
     [text-geometry](../tickets/closed/261106-adoption-text-geometry-template.md) (the repo template;
     first practice publish 0.2.0 there).
-  - Next: [stock-vibes](../tickets/open/261106-adoption-stock-vibes.md), keeping its GitHub mode.
+  - Next: [stock-vibes](../tickets/closed/261106-adoption-stock-vibes.md), keeping its GitHub mode.
   - Future: blog, then tecmo-super-bowl (a heavy lift: plan the legacy clean-up first).
 - football-scans adopted 2026-11-06
   ([261106-adoption-football-scans](../tickets/closed/261106-adoption-football-scans.md)).
@@ -23,7 +23,7 @@ feedback. The customer list is in [docs/adopting.md](../../docs/adopting.md).
 - Skill links confirmed in Claude Code; other agents out of scope, AGENTS.md "Not Claude?" note
   ([261106-adoption-skill-links-load](../tickets/closed/261106-adoption-skill-links-load.md)).
 - Focus is football-scans. stock-vibes rebase parked ("Eventually"; inspiration only):
-  [261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md).
+  [261106-adoption-stock-vibes](../tickets/closed/261106-adoption-stock-vibes.md).
 - Survey closed; the owner's decisions are in `.devnotes/projects/01-repo-survey/README.md` ("Owner decisions"). text-geometry is done (closed). Next: stock-vibes.
 - Adopt later, only as re-activated: neat-js, hexagonoids, blog (the owner publishes and maintains only these). tecmo-super-bowl likely next but needs planning for legacy violations; not now.
 
@@ -33,5 +33,5 @@ None yet.
 
 ## Backlog
 
-- [261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md): rebase stock-vibes
+- [261106-adoption-stock-vibes](../tickets/closed/261106-adoption-stock-vibes.md): rebase stock-vibes
   on the standard, keeping its GitHub mode.
