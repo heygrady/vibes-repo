@@ -63,8 +63,8 @@ const gate = (name: string, g: { run: boolean; reason?: string }, what: string) 
  * `decideCi`: tag the versions a merged version PR brought (on the commits that set them),
  * publish (`yarn build`, `release:destinations`), push the tags, the brands' github steps; then
  * open, update or close the one version PR. Every step says `run (...)` or `no-op: <reason>`.
- * The tags are pushed by the workflow's token, which starts no workflow, so publishing happens
- * here, in the same job.
+ * No workflow runs on a tag push, so publishing happens here, in the same job. The git pushes and
+ * `gh` use the release App's token (`release.yml`), so the version PR runs CI.
  */
 export function ci(root: string, o: CiOptions = {}): string[] {
   const lines: string[] = [];
@@ -129,8 +129,8 @@ export function ci(root: string, o: CiOptions = {}): string[] {
  * A GitHub Release per newly pushed tag, notes from that version's CHANGELOG section, made after
  * the tag push. Idempotent: a tag whose release exists (`gh release view`) is skipped, so a rerun
  * by hand makes none twice, and (by hand only) also makes one a failed run left out, for every
- * package's current tag. Only in GitHub mode with a strategy that versions. The workflow's
- * GITHUB_TOKEN with `contents: write` is enough.
+ * package's current tag. Only in GitHub mode with a strategy that versions. `GH_TOKEN` with
+ * `contents: write` is enough.
  */
 function releases(
   root: string,
