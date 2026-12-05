@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.4.3 (2026-12-05)
+
+### Fixes
+
+- fix(scheduler): a fresh submit clears the pull record; say page folders never pulled (c096931)
+
 ## 0.4.2 (2026-12-04)
 
 ### Fixes
