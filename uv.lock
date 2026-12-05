@@ -232,7 +232,7 @@ wheels = [
 
 [[package]]
 name = "vibes-config"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "packages/vibes-config-py" }
 
 [[package]]
@@ -272,12 +272,12 @@ dev = [
 
 [[package]]
 name = "vibes-scheduler"
-version = "0.6.0"
+version = "0.6.1"
 source = { editable = "packages/scheduler" }
 
 [[package]]
 name = "vibes-store"
-version = "0.5.0"
+version = "0.5.1"
 source = { editable = "packages/store" }
 
 [package.optional-dependencies]

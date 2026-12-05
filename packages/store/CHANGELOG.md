@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.5.1 (2026-12-05)
+
+### Fixes
+
+- fix(store): requires-python >=3.13 (80731ce)
+
 ## 0.5.0 (2026-12-05)
 
 ### Features

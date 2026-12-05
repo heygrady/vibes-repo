@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.6.1 (2026-12-05)
+
+### Fixes
+
+- fix(scheduler): drop the python upper cap, requires-python >=3.13 (caf08c6)
+
 ## 0.6.0 (2026-12-05)
 
 ### Features
