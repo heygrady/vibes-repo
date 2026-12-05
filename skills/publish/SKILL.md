@@ -102,7 +102,7 @@ status`); **CI on `main` versions** (owner, 2026-11-09; ADR 0003 dropped the kep
 
 The workflow, its permissions (`contents`, `pull-requests` and `packages: write`; Actions allowed
 to create PRs) and the decisions: vibes-repo `packages/publish/docs/ci.md`. The changesets CLI and `changesets/action` are not used. Outside GitHub mode the ceremony versions on the branch and runs
-`release` after its `--merge` checkpoint (work-loop `references/github-mode.md`).
+`release` after the merge (work-loop `references/github-mode.md`).
 
 ## Good to know
 
