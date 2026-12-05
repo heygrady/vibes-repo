@@ -137,7 +137,10 @@ or cut it short.
    under `repo`, and so do skill links (`.agents/skills/*`, `chore(repo)`). The hook no longer commits changesets (ADR 0003): a hand-written
    override in `.changeset/` is `chore(<folder>)`. Lockfiles go with the change that caused them. A file that mixes
    two concerns goes whole into the commit for the bigger one. Small, well-organized files keep
-   this rare.
+   this rare. A file moved from one package to another is one commit, scoped by the destination
+   and typed `refactor`, naming both paths (the plan does this; git keeps the rename). New files
+   under a workspace that an ignore rule hides are in the plan's `ignored` list: git will not
+   commit them, so say so in your report or fix the rule.
 5. **Message.** `<type>(<scope>): <summary>`, lowercase, imperative, up to 100 characters. A group
    the plan marks `deletesOnly` removes files: say what went (`refactor(x): remove ...`), never "add".
    Lowercase means the summary's first letter, even for a name: `log the dependabot secret`,
