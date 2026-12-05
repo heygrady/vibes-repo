@@ -15,7 +15,8 @@ A repo keeps its job files, scripts, asset registry and hosts file. It adds one 
   "yield": { "prefix": "background-", "shared": "shared/background/out" },
   "requirePlan": false,
   "relativeDownloads": false,
-  "downloadResolver": "tools.paths:download_root"
+  "downloadResolver": "tools.paths:download_root",
+  "workspaceData": "tools/rented-gpu/package-data.json"
 }
 ```
 
@@ -23,7 +24,8 @@ All paths are relative to the repo root; only `hosts` is required. `name` prefix
 image tags (`localhost/<name>-<containerfile>:<sha12>`). `state` holds the per-job JSON state
 (mode 600; default `.local/scheduler`). `downloadResolver` (`module:function`, importable from the
 repo root) maps `(repo, job)` to the local output folder, for a repo whose archive link needs its
-own helper.
+own helper. `workspaceData` is optional: runtime folders per uv package for `workspace` uploads
+([spec.md](spec.md#uploading-the-uv-workspace-workspace)).
 
 ## 2. `hosts.json`
 

@@ -5,6 +5,7 @@
     vibes-scheduler [--repo DIR] pull|stop JOB.json [--set K=V ...] [--host H]
     vibes-scheduler [--repo DIR] clean JOB.json [--set K=V ...] [--force]
     vibes-scheduler [--repo DIR] status [--host H]
+    vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
     vibes-scheduler [--repo DIR] assets manifest NAME [--version V]
     vibes-scheduler [--repo DIR] assets push NAME --version V [--host H] [--from-version OLD]
     vibes-scheduler [--repo DIR] assets status [--host H]
@@ -53,6 +54,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--no-follow", action="store_true", help="submit and return; `pull` later")
     sub.add_parser("pull", parents=[job], help="pull a job's finished pages")
     sub.add_parser("status", parents=[common], help="GPU, memory, disk, queue and runs")
+    d = sub.add_parser("doctor", help="uploads: hand lists that miss workspace closure paths")
+    d.add_argument("jobs", nargs="+", help="job files (read raw: ${VAR} paths are skipped)")
     sub.add_parser("stop", parents=[job], help="cancel a queued or running job")
     cl = sub.add_parser("clean", parents=[job], help="delete a finished job's run folder")
     cl.add_argument("--force", action="store_true", help="delete although outputs were not pulled")
@@ -81,6 +84,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(assets.status(repo, a.host))
         return 0
+    if a.command == "doctor":
+        return commands.doctor(repo, [Path(j) for j in a.jobs])
     if a.command == "status":
         print(commands.status(repo, a.host))
         return 0
