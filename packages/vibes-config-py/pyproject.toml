@@ -1,6 +1,6 @@
 [project]
 name = "vibes-config"
-version = "0.2.0"
+version = "0.2.1"
 description = "The vibes.json reader and the explicit no-op helper for Python commands (twin of @heygrady/vibes-config)"
 readme = "README.md"
 requires-python = ">=3.13"

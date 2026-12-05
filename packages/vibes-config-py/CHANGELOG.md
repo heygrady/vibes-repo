@@ -1,5 +1,11 @@
 # vibes-config
 
+## 0.2.1 (2026-12-05)
+
+### Fixes
+
+- fix(vibes-config-py): drop the python upper cap, requires-python >=3.13 (264bfde)
+
 ## 0.2.0 (2026-11-09)
 
 ### Features
