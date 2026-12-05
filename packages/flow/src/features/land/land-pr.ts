@@ -4,7 +4,7 @@ import { crossRepoLinks } from "../../links.ts";
 import { withLock } from "../ceremony/lock.ts";
 import { readEvents } from "../ceremony/log.ts";
 import { openState } from "../ceremony/state.ts";
-import { mergeWithDoneLine } from "../finish/done-commit.ts";
+import { mergeWithDoneLine, withDoneLine } from "../finish/done-commit.ts";
 import { land } from "../finish/land.ts";
 import { toMain } from "../finish/to-main.ts";
 import { blockers } from "../finish/next-step.ts";
@@ -149,7 +149,19 @@ function runLand(root: string, o: LandOptions): LandResult {
   }
 
   if (todo("ci")) {
-    const pr = waitForChecks(root, record.branch!, { env, ...o.wait });
+    const branch = record.branch!;
+    const wait = () => waitForChecks(root, branch, { env, ...o.wait });
+    // The done line is pushed before the wait, so the run waited on is the final head's: one CI
+    // run per landing even under a required check (the push cancels the older run). Red reverts it.
+    let pr: PrFacts;
+    if (currentBranch(root) === branch) {
+      gate(root, branch, prByNumber(root, record.pr!, env));
+      pr = withDoneLine(root, branch, record.pr, wait, {
+        now: o.now,
+        say,
+        stopped: "CI did not pass",
+      }).value!;
+    } else pr = wait();
     save({}, "ci", `checks green on PR #${pr.number}`);
   }
 
@@ -180,6 +192,8 @@ function runLand(root: string, o: LandOptions): LandResult {
         say,
         merged: () => read().state === "merged",
         pr: () => prByNumber(root, n, env),
+        // Green already when the ci step waited on the done commit; a rerun's new one is waited for.
+        checks: () => void waitForChecks(root, branch, { env, ...o.wait }),
         settleSeconds: o.wait?.settleSeconds,
       },
     );

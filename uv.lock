@@ -265,10 +265,14 @@ parquet = [
 postgres = [
     { name = "psycopg", extra = ["binary"] },
 ]
+s3 = [
+    { name = "pyarrow" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.3" },
     { name = "pyarrow", marker = "extra == 'parquet'", specifier = ">=21" },
+    { name = "pyarrow", marker = "extra == 's3'", specifier = ">=21" },
 ]
-provides-extras = ["postgres", "parquet"]
+provides-extras = ["postgres", "parquet", "s3"]

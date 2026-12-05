@@ -44,6 +44,44 @@ describe("vibes-flow land, through the stub gh", () => {
     expect(readLandRecord(root)).toBeUndefined();
   });
 
+  it("under a required check, pushes the done line before the CI wait: one run, one merge", () => {
+    const { root, bare } = githubWork();
+    const gh = landing(bare, { required: { reads: 2 } });
+    const r = landPr(root, { env: gh.env, now, wait: fast, watch });
+    expect(r.steps).toContain("merge");
+    // The ruleset never refused: the one merge attempt came after the run on the done commit.
+    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge", "pr merge 22 --merge"]);
+    // Seen: the PR's head as pushed (its run superseded) and the done commit, which merged.
+    expect(gh.runs()).toHaveLength(2);
+    expect(sh(root, "rev-parse", "HEAD^{/Merge pull request #21}^2")).toBe(gh.runs()[1]);
+    expect(sh(root, "log", "--format=%s", "HEAD^{/Merge pull request #21}^2", "-3")).not.toMatch(
+      /revert/,
+    );
+  });
+
+  it("under a required check, a rerun after a refused merge waits for the new head's run", () => {
+    const { root, bare } = githubWork();
+    // PR #174's state: CI waited on before, the merge refused and reverted, the record at ci.
+    writeLandRecord(root, { branch: "feat/x", pr: 21, done: ["ci"] });
+    const gh = landing(bare, { required: { reads: 2 } });
+    const said: string[] = [];
+    landPr(root, { env: gh.env, now, wait: fast, watch, say: (l) => said.push(l) });
+    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge", "pr merge 22 --merge"]);
+    expect(said.join("\n")).not.toMatch(/reverted/);
+    expect(gh.runs()).toHaveLength(2);
+  });
+
+  it("under a required check, red CI on the done commit reverts it and merges nothing", () => {
+    const { root, bare } = githubWork();
+    const gh = landing(bare, { required: { reads: 99 } });
+    expect(() => landPr(root, { env: gh.env, now, wait: fast, watch })).toThrow(/ci-timeout/);
+    expect(merges(gh.calls())).toEqual([]);
+    expect(sh(root, "log", "-1", "--format=%s")).toMatch(
+      /revert the feat\/x release ceremony done/,
+    );
+    expect(sh(bare, "rev-parse", "feat/x")).toBe(sh(root, "rev-parse", "HEAD"));
+  });
+
   it("hands back on red CI with the failing URL, nothing merged", () => {
     const { root, bare } = githubWork();
     const red = {

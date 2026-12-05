@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tempDir } from "./temp.ts";
 
@@ -114,6 +114,12 @@ export interface GhStub {
   readonly views?: Readonly<Record<number, object>>;
   /** `gh pr merge <n>` merges this branch instead of `merge.branch` (a version PR). */
   readonly branches?: Readonly<Record<number, string>>;
+  /**
+   * A required check on `main` (needs `merge`): the branch's `pr view` is `pr` at the bare
+   * remote's head, its one check pending for the first `reads` looks at each new head, then green;
+   * `pr merge` is refused while it is pending. `runs()` lists the heads CI ran on.
+   */
+  readonly required?: { readonly reads: number };
 }
 
 /** The one stub `gh` script (tests/bin/gh); each call of `stubGh` gives it its own answers. */
@@ -133,6 +139,7 @@ export function stubGh(
   calls: () => string[];
   body: () => string;
   set: (what: "runs" | "main-runs" | "open", value: readonly object[]) => void;
+  runs: () => string[];
 } {
   const dir = tempDir("vibes-flow-gh-");
   writeFileSync(join(dir, "gh.log"), "");
@@ -151,6 +158,14 @@ export function stubGh(
     writeFileSync(join(dir, `view-${n}.json`), JSON.stringify(view));
   for (const [n, branch] of Object.entries(more.branches ?? {}))
     writeFileSync(join(dir, `merge-branch-${n}`), branch);
+  if (more.required && pr !== undefined) {
+    const check = { name: "check-test", status: "__STATUS__", conclusion: "SUCCESS" };
+    writeFileSync(
+      join(dir, "required.json"),
+      JSON.stringify({ ...pr, headRefOid: "__HEAD__", statusCheckRollup: [check] }),
+    );
+    writeFileSync(join(dir, "required-reads"), String(more.required.reads));
+  }
   if (more.created) {
     writeFileSync(join(dir, "created.json"), JSON.stringify(more.created));
     writeFileSync(
@@ -168,5 +183,9 @@ export function stubGh(
     calls: () => readFileSync(join(dir, "gh.log"), "utf8").trim().split("\n").filter(Boolean),
     body: () => readFileSync(join(dir, "body.md"), "utf8"),
     set,
+    runs: () =>
+      existsSync(join(dir, "runs-seen"))
+        ? readFileSync(join(dir, "runs-seen"), "utf8").trim().split("\n")
+        : [],
   };
 }

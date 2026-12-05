@@ -12,6 +12,8 @@ shares.
 - `Catalog`, `Entry`, `SQLiteCatalog`, `PostgresCatalog` (`postgres` extra): one row per
   version, the manifest kept in it:
   [docs](docs/catalog.md)
+- `remote.publish`, `remote.fetch`, `Blobs`, `DirBlobs`, `S3Blobs` (`s3` extra): a version to an
+  S3-compatible bucket and back, checked against its manifest: [docs](docs/remote.md)
 - `SQLiteNames`, `Move`, `Pin`: names that move with a reason; what a run read:
   [docs](docs/names.md)
 - `StoreError` and `ManifestError`, `Published`, `Damaged`, `PinMissing`, `SchemaUnknown`

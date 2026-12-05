@@ -1,6 +1,6 @@
 ---
 title: "CI: a GitHub App token for the version PR, so main requires the check server-side"
-status: open
+status: closed
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
@@ -41,9 +41,9 @@ server-side gate.
 
 ## Done when
 
-- [ ] `chore/version-packages` triggers `ci.yml` and shows no startup failure.
-- [ ] The `main` ruleset requires `check-test` in all three repos.
-- [ ] `vibes-flow land` merges both the feature PR and the version PR cleanly.
+- [x] `chore/version-packages` triggers `ci.yml` and shows no startup failure.
+- [x] The `main` ruleset requires `check-test` in all three repos.
+- [x] `vibes-flow land` merges both the feature PR and the version PR cleanly.
 - [x] [261121-version-pr-ci-startup-failure](261121-version-pr-ci-startup-failure.md) closed or
       folded in (folded in 2026-12-04; close it with this one).
 
@@ -72,3 +72,5 @@ server-side gate.
   check suite with no check runs), consistent with a `GITHUB_TOKEN`-caused run refused at start.
   Left for the first real release: the version PR runs `ci.yml` green; then `gh protect --apply`
   in each repo; consumer pass for vibes-model, vibes-package, stock-vibes.
+- 2026-12-04: proven: vibes-repo version PR #173 opened by app/heygrady-vibes-release, `check-test` SUCCESS, and `land` merged it after "checks green" (PR #172). Owner applied `repo-doctor gh protect --apply` in vibes-repo, vibes-model, vibes-package and stock-vibes: each "requiring check-test". The three consumers took the token step (vibes-model #87, vibes-package #11, stock-vibes #144, its job renamed `check-test`); their first version PR is still to come. Closed.
+- 2026-12-04: follow-up: `repo-doctor gh secrets` reported `RELEASE_APP_KEY` as not in the Keychain (exit 1); a multi-line PEM is set with `gh secret set < key.pem` by design. `FILE_SECRETS` in `src/gh/keychain.ts` now exempts it (reports "set from a file", with the repo-has-it answer; never read or applied), with a test. The `RELEASE_APP_ID` variable check was not added: the doctor has no variable-listing path yet, so it is more than a few lines.

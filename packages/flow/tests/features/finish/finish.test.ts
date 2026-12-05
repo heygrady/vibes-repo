@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -54,6 +55,17 @@ describe("finish", () => {
     expect(sh(root, "rev-parse", "HEAD^2")).toBe(
       sh(root, "rev-parse", "HEAD^{/mark the feat.x release ceremony done}"),
     );
+  });
+
+  it("under a required check, waits for the done commit's run before the merge", () => {
+    const { root, bare } = ready();
+    const gh = stubGh(green, { merge: { branch: "feat/x", bare }, required: { reads: 2 } });
+    const wait = { pollSeconds: 0, polls: 5, emptyPolls: 0 };
+    // The PR's run went green before finish (the ceremony's wait step): two looks at its head.
+    for (let i = 0; i < 2; i++) execFileSync("gh", ["pr", "view", "feat/x"], { env: gh.env });
+    finish(root, { settleSeconds: 0, wait, env: gh.env, now });
+    expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual(["pr merge 12 --merge"]);
+    expect(sh(root, "rev-parse", "HEAD^2")).toBe(gh.runs().at(-1));
   });
 
   it("reverts the done commit (pushed) when the merge fails, and a rerun lands it once", () => {

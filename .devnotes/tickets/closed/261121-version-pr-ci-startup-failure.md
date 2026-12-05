@@ -1,6 +1,6 @@
 ---
 title: "Version PR's CI run fails at startup (\"workflow file issue\")"
-status: open
+status: closed
 track: workflow
 created: 2026-11-21
 updated: 2026-12-04
@@ -33,3 +33,4 @@ above (read the run annotations) first, and close this one when that ticket land
   `chore/version-packages`: actor github-actions[bot], 0 jobs, an empty check suite). Fix is the
   App token in `release.yml` (261204-gh-app-token-ci-gate, branch `ci/release-app-token`); the
   `ci.yml` comment is corrected there. Close when the first App-opened version PR shows a green CI run.
+- 2026-12-04: fixed by [261204-gh-app-token-ci-gate](261204-gh-app-token-ci-gate.md): the version PR is opened with the release App token, so CI runs on it (vibes-repo #173, check-test SUCCESS). Closed.

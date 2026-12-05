@@ -75,8 +75,8 @@ time, because they share publish and flow. Landed and closed: the
 6. [261204-flow-local-only-mode](../../tickets/open/261204-flow-local-only-mode.md): smaller:
    `publish.remote: "none"` through `branch` and `ceremony`, and `finish` takes the ceremony lock.
    Folds in the closed [261108-standards-local-repos-feature-branch](../../tickets/closed/261108-standards-local-repos-feature-branch.md).
-7. [261204-gh-app-token-ci-gate](../../tickets/open/261204-gh-app-token-ci-gate.md): unchanged;
-   folds in [261121-version-pr-ci-startup-failure](../../tickets/open/261121-version-pr-ci-startup-failure.md)
+7. [261204-gh-app-token-ci-gate](../../tickets/closed/261204-gh-app-token-ci-gate.md): unchanged;
+   folds in [261121-version-pr-ci-startup-failure](../../tickets/closed/261121-version-pr-ci-startup-failure.md)
    (same root cause).
 8. [261204-publish-language-adapters](../../tickets/open/261204-publish-language-adapters.md):
    trimmed to the node/uv cleanup (`packages.ts`, `dependents.ts`, the `uvLock` step in
