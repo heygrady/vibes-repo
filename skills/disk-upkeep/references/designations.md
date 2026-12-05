@@ -47,8 +47,7 @@ Every large folder or file (over about 500 MB, or any folder that grows with eac
 
 An **asset record** (`asset.json` in the folder) or a row of the repo's tracked `docs/storage.md`
 (families, fixed spots, folders that code reads whole, symlinks). The format, the lease, and the
-tiers are in [asset-record.md](asset-record.md); `yarn repo-doctor storage` checks them
-(`yarn pkg-doctor storage` until the repo adds `@heygrady/repo-doctor`). The old first-line
+tiers are in [asset-record.md](asset-record.md); `yarn repo-doctor storage` checks them. The old first-line
 README designation is superseded: write `asset.json` instead.
 
 The owner's storage policy (2026-11-08) sits on top of `disk-upkeep`: read

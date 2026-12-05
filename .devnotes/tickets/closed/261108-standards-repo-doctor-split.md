@@ -1,6 +1,6 @@
 ---
 title: "Demux pkg-doctor in place: repo half to repo-doctor, core package rules stay (repo job, small green passes)"
-status: open
+status: closed
 track: standards
 created: 2026-11-08
 updated: 2026-12-04
@@ -103,11 +103,10 @@ Earlier step list, kept for its record: pass 1 of it (the new-repo AGENTS.md def
 
 - [x] new-repo AGENTS.md defect fixed first, with a test.
 - [x] `packages/repo-doctor` owns `new-repo`, `gh` and the `vibes.json` rule; pkg-doctor has none of them and its tests stay green. (Checked 2026-12-04: only the alias routes in `pkg-doctor/src/cli.ts` remain, the next box.)
-- [ ] `pkg-doctor new-repo` / `gh` aliases for one release, then removed.
+- [x] Pass 10: the pkg-doctor alias routes (`MOVED`, the `moved:` line) are removed; an old name now exits 2 ("no such folder"). Released as a breaking bump of pkg-doctor.
 - [x] Every pkg-doctor rule and command has a layer tag, and the repo half runs from repo-doctor; `storage` has its own home (the ops skills' tool). (`pkg-doctor/src/layers.ts`, `repo-doctor check`, `repo-doctor storage`.)
 - [x] Customers' `check` scripts run both tools (a pointer ticket each, not work in their trees); `yarn check` and `yarn test` are green here. (`check:packages` runs `pkg-doctor`, which runs `checkRepo` first; every customer with a root `package.json` declares `@heygrady/repo-doctor`, 2026-12-04.)
-- [ ] The repo half (above) is in repo-doctor and the core package rules are still in vibes-repo;
-      vibes-package's move 3 is revised to carry only optional rules, as a brand.
+- [x] The repo half (above) is in repo-doctor and the core package rules are still in vibes-repo. (The last part, vibes-package's move 3 revised to carry only optional rules as a brand, moved to [261109-standards-brand-extension-point](261109-standards-brand-extension-point.md), its last box.)
 
 ## Log
 
@@ -124,3 +123,4 @@ Earlier step list, kept for its record: pass 1 of it (the new-repo AGENTS.md def
 - 2026-11-09: pass 9 pointers filed (customers add `@heygrady/repo-doctor` as a root devDependency before the aliases go; skills now say `yarn repo-doctor`): vibes-model (also reached as data-labelling-skill) `.devnotes/tickets/open/261109-skills-add-repo-doctor.md`; stock-vibes.vibes-adoption `261109-repo-add-repo-doctor.md`; vibes-package `261109-policy-add-repo-doctor.md`; tecmo-super-bowl `261109-standard-add-repo-doctor.md`; football-scans extended `261107-repo-cross-repo-policy.md`; text-geometry extended `261109-repo-link-repo-doctor.md`. sklearn-emeans already declares repo-doctor (no pointer). Log line in each repo's 2026-11-09 log; nothing committed there.
 - 2026-11-09: pass 9 warning on `feat/repo-doctor-customers`, gates green (`yarn check`, `yarn test`: 580 TS tests). `repo-doctor-missing` (`repo-doctor/src/rules/repo-doctor-dep.ts`, in `REPO_RULES`, `checkRepo`/`fixRepo`, the pkg-doctor README table): a warning when the root declares `@heygrady/pkg-doctor` but not `@heygrady/repo-doctor`; the host (a workspace named repo-doctor) is exempt. Fixable when the fix matches pkg-doctor's declaration: a range gets the version the installed pkg-doctor's published manifest depends on, with pkg-doctor's prefix; a `portal:` pkg-doctor gets `"*"` and a portal to the repo-doctor checkout beside it. Otherwise warn only (today's customers: their installed pkg-doctor predates repo-doctor). Printed hints repointed to `repo-doctor <command>`: `cross-repo-link` (pin, link-set), `links` (link-set `warn:`, `behind: (repo-doctor pin --latest)`), the skills link lines, py link refusal, rename's consumer note, new-repo's `gh secrets`/`gh protect` and its log line; also flow's finish refusal and next-step and publish's links guard and release refusal. The `moved:` alias line stays (pass 10).
 - 2026-12-04: triage 2, checked against the code. Boxes 1, 3, 4 ticked. Left, size S: pass 10, remove the `pkg-doctor` alias routes (`MOVED` in `cli.ts`, the `moved:` line) now that vibes-repo-example, stock-vibes, vibes-model, vibes-package, tecmo and football-scans all declare repo-doctor; and the last box, vibes-package's move 3 revision, which the brand ticket carries ([261109-standards-brand-extension-point](261109-standards-brand-extension-point.md), its last box). Release the removal as a breaking bump of pkg-doctor.
+- 2026-12-04: pass 10 done on `chore/burndown-smalls`: `MOVED`, the `moved:` line and the in-process hand-over are out of `pkg-doctor/src/cli.ts`; `pkg-doctor gh` (and the rest) now exit 2 ("no such folder"). Tests, run.md and README updated; skills and docs that said "until the repo adds repo-doctor" lose the alias note. Outside callers still using `pkg-doctor <moved>` (not edited, other repos): football-scans `package.json` script `check:storage` (`pkg-doctor storage`), its AGENTS.md, `docs/storage.md`, `docs/ci.md`, PR template, `.agents/trust.md`, track storage; tecmo `.github/workflows/ci.yml` comment (`pkg-doctor gh secrets`); stock-vibes ADR 0016 (history). Closed; the brand ticket carries the one remaining item.

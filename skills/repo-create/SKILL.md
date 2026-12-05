@@ -13,8 +13,7 @@ already exists does not start over: it adopts the standard
 
 ## The command
 
-From any repo on the standard (each has `@heygrady/repo-doctor` from GitHub Packages; in one that
-has only pkg-doctor, `yarn pkg-doctor new-repo` runs the same command until it adds repo-doctor).
+From any repo on the standard (each has `@heygrady/repo-doctor` from GitHub Packages).
 No checkout of vibes-repo or the template is needed:
 
 ```sh

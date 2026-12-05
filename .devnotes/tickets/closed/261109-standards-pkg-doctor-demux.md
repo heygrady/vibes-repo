@@ -7,7 +7,7 @@ updated: 2026-11-09
 ---
 
 From [261109-standards-layer-model](261109-standards-layer-model.md) (owner "approved"): pkg-doctor is a mixed domain. Split it in place, in vibes-repo, as
-small green repo jobs ([261108-standards-repo-doctor-split](../open/261108-standards-repo-doctor-split.md) has the passes and the map).
+small green repo jobs ([261108-standards-repo-doctor-split](./261108-standards-repo-doctor-split.md) has the passes and the map).
 The repo half (registration and manifest rules, `vibes.json`, hooks, yarnrc, cross-repo links,
 new-repo, gh, baseline) goes to `packages/repo-doctor`. The core package rules (shape, declared
 deps, tests-layout, `new` with the base kinds) stay in pkg-doctor. `storage` goes to the ops
@@ -22,4 +22,4 @@ skills' tool. Each rule is tagged with its layer.
 ## Log
 
 - 2026-11-09: filed from the layer-model decision.
-- 2026-11-09: Closed (superseded by [261108-standards-repo-doctor-split](../open/261108-standards-repo-doctor-split.md)): same work; the layer-tag and customer-check boxes moved there.
+- 2026-11-09: Closed (superseded by [261108-standards-repo-doctor-split](./261108-standards-repo-doctor-split.md)): same work; the layer-tag and customer-check boxes moved there.

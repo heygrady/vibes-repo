@@ -2,7 +2,7 @@
 
 Status: decided 2026-12-04; written up as the `vibes-store` skill (`skills/vibes-store/`). Track:
 [standards](../../tracks/standards.md). Ticket:
-[261203-standards-store-policy](../../tickets/open/261203-standards-store-policy.md).
+[261203-standards-store-policy](../../tickets/closed/261203-standards-store-policy.md).
 
 ## Decisions (heygrady, 2026-12-04)
 

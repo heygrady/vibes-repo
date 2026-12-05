@@ -82,7 +82,7 @@ export function checkRepoDoctorDep(root: string, dirs: readonly WorkspaceDir[]):
       ? `Add "${REPO}": "${p.spec}" to ${p.field} (the version pkg-doctor depends on), then \`yarn\`.`
       : `Add ${REPO} to ${p.field} at the version the installed pkg-doctor depends on (node_modules/${PKG}/package.json), then \`yarn\`.`;
   else
-    fix = `pkg-doctor is linked: \`repo-doctor link ${p.dir ?? "<checkout>/packages/repo-doctor"}\` (as \`yarn pkg-doctor link\` until it is installed) links it beside it.`;
+    fix = `pkg-doctor is linked: \`repo-doctor link ${p.dir ?? "<checkout>/packages/repo-doctor"}\` links it beside it.`;
   const fixable = p.how === "range" ? p.spec !== undefined : p.dir !== undefined;
   return [
     {

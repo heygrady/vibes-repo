@@ -13,10 +13,8 @@ version (cli-feature skill).
 | `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`, `py-model-package`, `py-store` |
 | `pkg-doctor skills [--add <name>] [--drop <name>] [--package <name>] [--dry-run]` | link a skills package's core skills (and `--add` optional ones) into `.agents/skills` relatively; repairs absolute and checkout links; also runs after repo-doctor's `pin`, `link` and `pin --latest` of a skills package; `links` says when it has work ([skills.md](skills.md)) |
 
-**Moved to repo-doctor** (aliases for one release): `gh`, `new-repo`, `link`, `pin`, `unlink`,
-`links`, `rename` and `storage` run as `repo-doctor <command>` (its `docs/run.md`). `pkg-doctor <command>`
-still works: it prints `moved: yarn repo-doctor <command>` on stderr, runs the command in-process
-(a repo may not have the repo-doctor bin yet) and exits with its code.
+**Moved to repo-doctor:** `gh`, `new-repo`, `link`, `pin`, `unlink`, `links`, `rename` and `storage`
+run as `repo-doctor <command>` (its `docs/run.md`); pkg-doctor has no route for them.
 
 `--config <file>` on `check`, `fix` and `baseline` reads `pkg-doctor.json` from there, with the
 baseline beside it, so a repo can be measured without writing into it.
@@ -54,5 +52,5 @@ is not set").
 Tests: `tests/golden.test.ts` holds the umbrella to its output while the repo half moves:
 `check` on one repo that trips most rules of both layers gives the same findings, message for
 message (sorted, so the merge order is not part of it; `tests/golden/check.txt`).
-`tests/cli.test.ts` (in-process for help, version, usage and the aliases' line and exit
-code; spawned in a temp repo for the commands that work on the current directory).
+`tests/cli.test.ts` (in-process for help, version, usage and the moved commands' exit 2;
+spawned in a temp repo for the commands that work on the current directory).

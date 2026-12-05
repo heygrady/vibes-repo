@@ -1,7 +1,7 @@
 # Plan: one manifest shape, football-scans first (pilot, process, burndown)
 
 Status: decisions taken 2026-12-04 (below); the store-package interface is next, for review. Ticket:
-[261203-standards-store-policy](../../tickets/open/261203-standards-store-policy.md). The shape:
+[261203-standards-store-policy](../../tickets/closed/261203-standards-store-policy.md). The shape:
 `skills/vibes-store/references/datasets.md`, "The manifest". The inventory behind this plan:
 [manifest-inventory.md](manifest-inventory.md).
 
