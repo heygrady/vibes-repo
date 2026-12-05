@@ -50,7 +50,11 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
    an unreadable queue rather than read it as empty.
 5. **Pull** (`pull`): every file is checked against the sha256 the host computed; a folder is
    placed by rename; plain files at the top of `outputs_dir` come too; the pull folder is tagged
-   with an `asset.json` lease when the repo declares a `pullRecord`.
+   with an `asset.json` lease when the repo declares a `pullRecord`. The state file
+   (`host-<host>-<name>.json`) is keyed by job name, so a fresh submit (not `--resume`, which keeps
+   its outputs) clears its `pulled_pages` and `synced` first: a smoke run of the same name, or a
+   host folder cleared by hand, never hides the new run's pages. A finished page folder on the
+   host with no copy under `download_to` at the end is said out loud and the run is not a success.
 
 Details that matter, each with a test:
 

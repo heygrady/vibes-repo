@@ -5,6 +5,7 @@ anything is submitted. The fake host is conftest.py's."""
 from __future__ import annotations
 
 import json
+import shutil
 
 import pytest
 from vibes_scheduler import commands
@@ -176,3 +177,34 @@ def test_missing_inputs_are_named_before_anything_is_submitted(world, capsys) ->
     err = capsys.readouterr().err
     assert "school_merges.json" in err and "main.py" not in err
     assert not (world.host_root / "runs" / "t2" / "driver.sh").exists()
+
+
+def page_job(world, body: str):  # type: ignore[no-untyped-def]
+    (world.repo_root / "jobs" / "run.sh").write_text(
+        f"mkdir -p /workspace/job/out/layer && echo {body} > /workspace/job/out/layer/x.bin "
+        "&& echo '{}' > /workspace/job/out/layer/manifest.json\n"
+    )
+    return world.job(page_marker="manifest.json", page_depth=1)
+
+
+def test_a_fresh_submit_after_a_hand_cleared_host_folder_pulls_the_new_pages(world) -> None:  # type: ignore[no-untyped-def]
+    """2026-11-18: a smoke run's `pulled_pages` record kept the full run's `layer` from coming
+    home, and the job reported success."""
+    pulled = world.repo_root / ".local/work/gpu-host/t1/layer/x.bin"
+    assert commands.run(world.ctx(page_job(world, "smoke"))) == 0
+    assert pulled.read_text() == "smoke\n"
+    shutil.rmtree(world.host_root / "runs" / "t1")  # cleared by hand rather than with --rerun
+    assert commands.run(world.ctx(page_job(world, "full")), no_follow=True) == 0
+    record = world.ctx(page_job(world, "full")).sess  # the fresh submit left no old pull record
+    assert not record.get("pulled_pages") and not record.get("synced")
+    assert commands.pull(world.ctx(page_job(world, "full"))) == 0
+    assert pulled.read_text() == "full\n"
+
+
+def test_a_page_folder_never_pulled_is_said_and_is_not_success(world, capsys, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    job = page_job(world, "full")
+    monkeypatch.setattr(commands, "pull_pages", lambda *a: 0)
+    monkeypatch.setattr(commands, "sync_outputs", lambda *a, **k: 0)
+    assert commands.run(world.ctx(job)) == 1
+    out = capsys.readouterr().out
+    assert "never pulled" in out and "layer" in out
