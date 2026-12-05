@@ -1,6 +1,6 @@
 ---
 title: "scheduler: native `workspace` uploads (the uv workspace closure) in job specs"
-status: open
+status: closed
 track: scheduler
 labels: [scheduler, cross-repo, tecmo]
 created: 2026-11-30
@@ -41,3 +41,5 @@ expansion; it should live here.
   preflight and localize all read plain `paths`. Data file is `workspaceData` in scheduler.json.
   Doctor is `vibes-scheduler doctor JOB.json...`. Docs in docs/spec.md. Tecmo-side cleanup (delete
   `job_uploads.py` wrapper, point `workspaceData` at `package-data.json`) waits on the release.
+- 2026-12-04: closed as moved. Built and released here (PR #182). The one open step, tecmo deleting its `job_uploads.py` wrapper and pointing `workspaceData` at `package-data.json`, is a box on tecmo's `~/projects/_fun/tecmo-super-bowl/.devnotes/tickets/open/261204-vibes-tooling-catch-up.md` (its scheduler pin step). Nothing is left to do in vibes-repo.
+- 2026-12-04: Closed (completed; the consumer step moved to tecmo's ticket).

@@ -72,7 +72,7 @@ What is left is compatibility with a tool nobody runs:
 
 - 2026-12-04: filed from a review of publish and repo-doctor links against the git plan; owner
   agreed to drop changesets compatibility. Follow-up:
-  [261204-publish-language-adapters](../open/261204-publish-language-adapters.md).
+  [261204-publish-language-adapters](../parked/261204-publish-language-adapters.md).
 - 2026-12-04: added the commit-msg hook (`commitMsg: true`, default and per repo) to step 5 with
   a done-when line; the --plan/--apply double gate moved to
   [261204-flow-git-doc-drift](261204-flow-git-doc-drift.md). Second in the burndown.

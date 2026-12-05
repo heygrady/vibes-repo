@@ -1,10 +1,12 @@
 ---
 title: "repo: one command for the consumer upgrade pass (vibes:upgrade), then try Dependabot"
-status: open
+status: parked
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
 ---
+
+Reopen: the owner wants the Dependabot trial (needs CI and a registry token to try grouped `@heygrady/*` PRs against GitHub Packages and the uv git-tag pins).
 
 Burndown of [08-git-practices](../../projects/08-git-practices/README.md), after
 [261204-flow-shared-tree-holds](../closed/261204-flow-shared-tree-holds.md). Parent:
@@ -53,3 +55,4 @@ that). A fixed sequence is cheap to run and cheap to read.
 - 2026-12-04: first live run in vibes-repo-example (PR #4): six packages moved, pins and skills already current, every gate green, no fixes. Owner: "That's smart to upgrade the example repo as standard process to spot upgrade issues"; the cross-repo skill now says the example goes first. Seen: yarn YN0086 (peer deps met by dependencies), unexplained; `commit --plan` printed non-JSON text before the JSON on stdout, so a parser reading the plan trips.
 - 2026-12-04: consumer pass in stock-vibes: `yarn up '@heygrady/*'` also matched the repo's own `@heygrady/*` workspaces (`workspace:*`): YN0027 "multiple possible upgrade strategies" and "Errors happened when preparing the environment" (external packages still moved). `yarn up` has no exclude flag, so a script one-liner cannot do it cleanly; added `repo-doctor up [scope] [--list]` (`src/deps/external.ts`, `src/commands/up.ts`): collects the scope's deps declared by the root or a workspace that are not a workspace and not a `workspace:` range, and runs `yarn up <those names>` (never a bare `yarn up`). The script's step 1 is now `yarn repo-doctor up '@heygrady/*'`; three steps still visible. Tests in `tests/deps/external.test.ts`. Consumers copy the script (vibes-repo-example, vibes-model, vibes-package, stock-vibes); a consumer's first run needs the new repo-doctor: `yarn up @heygrady/repo-doctor` once by hand.
 - 2026-12-04: `vibes:upgrade` now bumps through `repo-doctor up` (external `@heygrady` deps only), PR #174. The `repo-doctor up` command shipped typed `fix` (a patch bump for a new command): noted, no action. Open box parked: the Dependabot trial needs the owner (CI and a registry token). The consumers' script copy (`yarn repo-doctor up '@heygrady/*'` as step 1) happens in each repo's next bump. Ticket stays open as a follow-up; the git-practices parent is closed.
+- 2026-12-04: parked (triage 2): every box left is parked on a condition, no work is waiting. Reopen: the owner wants the Dependabot trial (needs CI and a registry token to try grouped `@heygrady/*` PRs against GitHub Packages and the uv git-tag pins).

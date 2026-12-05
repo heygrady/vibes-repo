@@ -25,7 +25,7 @@ should use the same discovery.
 Also proposed: in a uv workspace, siblings of a git-pinned package resolve at that package's ref,
 so `pin` moves every package the consumer pins from the same host to one tag, or warns.
 
-Burndown: a prerequisite of [261204-repo-vibes-upgrade](261204-repo-vibes-upgrade.md), which
+Burndown: a prerequisite of [261204-repo-vibes-upgrade](../parked/261204-repo-vibes-upgrade.md), which
 leans on `pin --latest` (project [08-git-practices](../../projects/08-git-practices/README.md)).
 
 ## Done when

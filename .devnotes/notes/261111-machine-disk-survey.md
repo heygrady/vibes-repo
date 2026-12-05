@@ -2,7 +2,7 @@
 
 Surveyed from football-scans (Haiku pass, then corrected by hand). Nothing was deleted, moved,
 vacuumed or thinned; the owner runs the deletes below. Rows: [261111-machine-disk-survey.tsv](261111-machine-disk-survey.tsv).
-Burndown ticket: [261111-standards-machine-disk-burndown](../tickets/open/261111-standards-machine-disk-burndown.md).
+Burndown ticket: [261111-standards-machine-disk-burndown](../tickets/closed/261111-standards-machine-disk-burndown.md).
 Units are GiB unless marked GB.
 
 ## Accounting (corrected)

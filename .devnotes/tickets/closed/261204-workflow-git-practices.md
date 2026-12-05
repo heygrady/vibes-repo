@@ -20,17 +20,17 @@ One ticket per box, in the order of the 2026-12-04 re-file (one branch and PR ea
 - [x] [261204-publish-github-releases](../closed/261204-publish-github-releases.md)
 - [x] [261204-workers-commit-plumbing](../closed/261204-workers-commit-plumbing.md): live probe passed
 - [x] [261204-flow-shared-tree-holds](../closed/261204-flow-shared-tree-holds.md)
-- [x] [261204-repo-vibes-upgrade](../open/261204-repo-vibes-upgrade.md): the command landed; Dependabot parked (follow-up). Prerequisite [261203-repo-doctor-link-pin-every-declarer](../closed/261203-repo-doctor-link-pin-every-declarer.md)
+- [x] [261204-repo-vibes-upgrade](../parked/261204-repo-vibes-upgrade.md): the command landed; Dependabot parked (follow-up). Prerequisite [261203-repo-doctor-link-pin-every-declarer](../closed/261203-repo-doctor-link-pin-every-declarer.md)
 - [x] [261203-flow-commit-cross-package-moves](../closed/261203-flow-commit-cross-package-moves.md)
 - [x] [261204-flow-done-commit-trailer](../closed/261204-flow-done-commit-trailer.md)
-- [x] [261204-flow-local-only-mode](../open/261204-flow-local-only-mode.md): built; customer run parked (follow-up): folds in 261108-standards-local-repos-feature-branch (closed)
+- [x] [261204-flow-local-only-mode](../parked/261204-flow-local-only-mode.md): built; customer run parked (follow-up): folds in 261108-standards-local-repos-feature-branch (closed)
 - [x] [261204-gh-app-token-ci-gate](../closed/261204-gh-app-token-ci-gate.md): folds in [261121-version-pr-ci-startup-failure](../closed/261121-version-pr-ci-startup-failure.md)
-- [x] [261204-publish-language-adapters](../open/261204-publish-language-adapters.md): publish node/uv cleanup landed; Cargo and repo-doctor links parked (follow-up)
+- [x] [261204-publish-language-adapters](../parked/261204-publish-language-adapters.md): publish node/uv cleanup landed; Cargo and repo-doctor links parked (follow-up)
 
 Follow-ups, open and not blocking (parked, with the reason in each ticket):
-[261204-repo-vibes-upgrade](../open/261204-repo-vibes-upgrade.md) (Dependabot trial needs the owner),
-[261204-flow-local-only-mode](../open/261204-flow-local-only-mode.md) (customer run waits for a repo
-with no remote), [261204-publish-language-adapters](../open/261204-publish-language-adapters.md)
+[261204-repo-vibes-upgrade](../parked/261204-repo-vibes-upgrade.md) (Dependabot trial needs the owner),
+[261204-flow-local-only-mode](../parked/261204-flow-local-only-mode.md) (customer run waits for a repo
+with no remote), [261204-publish-language-adapters](../parked/261204-publish-language-adapters.md)
 (Cargo waits for a Rust repo).
 
 Postponed, in tecmo (not edited from here, its catch-up ticket links this project):
@@ -44,7 +44,7 @@ Postponed, in tecmo (not edited from here, its catch-up ticket links this projec
 - 2026-12-04: Item 5 decided yes (owner), widened to dropping the changesets compatibility layer:
   [261204-publish-history-only-versioning](../closed/261204-publish-history-only-versioning.md) (replaces
   item 1's `treeKey` exclusion). Follow-up:
-  [261204-publish-language-adapters](../open/261204-publish-language-adapters.md) (node, uv, then Cargo).
+  [261204-publish-language-adapters](../parked/261204-publish-language-adapters.md) (node, uv, then Cargo).
   To integrate into the plan and the project README.
 - 2026-12-04: burndown filed as seven child tickets (the boxes above); owner decided items 5, 7
   and 10 yes. Order and decisions in the project README.
@@ -70,7 +70,7 @@ Postponed, in tecmo (not edited from here, its catch-up ticket links this projec
   make it clear who is actively working and how long the lease is so it's easy to share. But also
   that this super formal file locking is just when it helps and usually not worth worrying about
   unless there's a system message or something in the logs."; (2) new ticket
-  [261204-repo-vibes-upgrade](../open/261204-repo-vibes-upgrade.md): the consumer pass is a ceremony, not a
+  [261204-repo-vibes-upgrade](../parked/261204-repo-vibes-upgrade.md): the consumer pass is a ceremony, not a
   migration, shipped as one command, then a Dependabot trial on one repo; (3) local-only mode
   stays, smaller: remote none through `branch` and `ceremony`, and `finish` takes the ceremony lock;
   (4) the App token gate is unchanged; (5) language adapters shrink to the node/uv cleanup, Cargo

@@ -1,10 +1,12 @@
 ---
 title: "publish and repo-doctor links: one adapter per language (node, uv, then Cargo)"
-status: open
+status: parked
 track: workflow
 created: 2026-12-04
 updated: 2026-12-04
 ---
+
+Reopen: a Rust repo exists (the Cargo spike), or a repo-doctor links change would touch both languages (the adapter reshuffle).
 
 Follows [261204-publish-history-only-versioning](../closed/261204-publish-history-only-versioning.md) (do
 that first: it deletes one of the language branches, `keptPath`). Parent:
@@ -69,3 +71,4 @@ stays config-only).
 - 2026-12-04: trimmed (owner): node/uv cleanup in the three files only; Cargo parked until a Rust repo exists. Last in the new order.
 - 2026-12-04: publish half done, no behavior change (parity test and goldens untouched, 138 publish tests, `yarn check` and `yarn test` green). `packages/publish/src/ecosystems/`: `types.ts` (the `Ecosystem` interface: `find`, `versionIn`, `versionLine`, `write`, `extraFiles`, `dependencies`, optional `lockfile`), `node.ts` (incl. `deno.json`), `uv.ts` (incl. `uv lock`), `registry.ts` (`ECOSYSTEMS`, `ecosystemOf`). `packages.ts`, `dependents.ts`, `history.ts` and `version.ts` no longer branch on `kind`; a new language is one file plus a line in `registry.ts`. `Versioned.kind` is now a plain string. repo-doctor links left: `src/links/` has no `kind ===` branching, node and uv are already separate files (`ts*.ts`, `py*.ts`) joined in `find.ts`/`ops.ts`, so an adapter there is a larger reshuffle, not a removal of duplication; the second box stays open. Cargo is parked until a Rust repo exists (fourth box stays open).
 - 2026-12-04: only parked or later boxes are left: Cargo waits for a Rust repo; repo-doctor links stay as they are (separate files already); the dynamic-version and quoting fixes are later. Ticket stays open as a follow-up; the git-practices parent is closed.
+- 2026-12-04: parked (triage 2): every box left is parked on a condition, no work is waiting. Reopen: a Rust repo exists (the Cargo spike), or a repo-doctor links change would touch both languages (the adapter reshuffle).

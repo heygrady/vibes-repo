@@ -3,7 +3,7 @@ title: "Archive drive policy: every top-level folder owned, and backup scope fro
 status: open
 track: standards
 created: 2026-11-11
-updated: 2026-11-11
+updated: 2026-12-04
 ---
 
 From football-scans' archive survey (2026-11-11; football-scans
@@ -55,3 +55,4 @@ Proposed rule: the backup follows the asset record.
   once, so they cost the backup once.
 
 Related, parked: the Backup volume quota, [261111-standards-time-machine-backup-quota](../parked/261111-standards-time-machine-backup-quota.md) (owner's call, written for a cold reader).
+- 2026-12-04: triage 2, size M, still real. The drive is mounted (`/Volumes/Archive`: `claude-archive`, `codex-archive`, `project-archive`, `projects`) and has no `AGENTS.md`; `archive-upkeep` does not say a survey starts there; the `layer-store` backup note lives in vibes-model, not checked. Next step: write `/Volumes/Archive/AGENTS.md` (owner, designation, retention per folder, with the owner's say on `codex-archive` and `claude-archive` retention), then the one line in `archive-upkeep`. Part 2 (backup scope) is done.

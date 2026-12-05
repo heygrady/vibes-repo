@@ -6,7 +6,7 @@ created: 2026-11-11
 updated: 2026-12-04
 ---
 
-Producer fix for [261111-standards-machine-disk-burndown](../open/261111-standards-machine-disk-burndown.md)
+Producer fix for [261111-standards-machine-disk-burndown](261111-standards-machine-disk-burndown.md)
 (report: [261111-machine-disk-survey](../../notes/261111-machine-disk-survey.md)).
 `/private/var/folders/.../X/com.google.Chrome.code_sign_clone/` held 40 clones of about 2.2 GB
 (88.8 GB), created Nov 2-9. Branded Google Chrome copies its app bundle at each launch and leaks

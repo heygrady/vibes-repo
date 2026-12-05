@@ -20,10 +20,10 @@ Closed 2026-12-04. Against the owner's four goals:
    layer, [ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)), through node and
    uv adapters in publish; `vibes:upgrade` runs the consumer bump through `repo-doctor up`.
 
-Follow-ups, open and not blocking: [Dependabot trial](../../tickets/open/261204-repo-vibes-upgrade.md)
+Follow-ups, open and not blocking: [Dependabot trial](../../tickets/parked/261204-repo-vibes-upgrade.md)
 (needs the owner: CI and a registry token; consumers copy the script in their next bump), the
-[local-only customer run](../../tickets/open/261204-flow-local-only-mode.md) (waits for a repo with
-no remote), [Cargo and repo-doctor link adapters](../../tickets/open/261204-publish-language-adapters.md)
+[local-only customer run](../../tickets/parked/261204-flow-local-only-mode.md) (waits for a repo with
+no remote), [Cargo and repo-doctor link adapters](../../tickets/parked/261204-publish-language-adapters.md)
 (wait for a Rust repo; links stay as separate files). Tecmo's
 [catch-up](../../../../_fun/tecmo-super-bowl/.devnotes/tickets/open/261204-vibes-tooling-catch-up.md)
 is postponed.
@@ -86,7 +86,7 @@ time, because they share publish and flow. Landed and closed: the
 2. [261204-flow-shared-tree-holds](../../tickets/closed/261204-flow-shared-tree-holds.md): the
    shared-tree policy, an optional lease (`hold`), `finish` carrying others' dirty files, a scoped
    `--plan` formatting only its paths.
-3. [261204-repo-vibes-upgrade](../../tickets/open/261204-repo-vibes-upgrade.md): the consumer
+3. [261204-repo-vibes-upgrade](../../tickets/parked/261204-repo-vibes-upgrade.md): the consumer
    upgrade as one command, then a Dependabot trial on one repo. Prerequisite:
    [261203-repo-doctor-link-pin-every-declarer](../../tickets/open/261203-repo-doctor-link-pin-every-declarer.md)
    (`pin --latest` misses some declarers; the upgrade leans on it).
@@ -96,13 +96,13 @@ time, because they share publish and flow. Landed and closed: the
 5. [261204-flow-done-commit-trailer](../../tickets/closed/261204-flow-done-commit-trailer.md): flow
    marks its own commits with a trailer and matches that, any subject; the 72 or 100 header limit
    is the owner's.
-6. [261204-flow-local-only-mode](../../tickets/open/261204-flow-local-only-mode.md): smaller:
+6. [261204-flow-local-only-mode](../../tickets/parked/261204-flow-local-only-mode.md): smaller:
    `publish.remote: "none"` through `branch` and `ceremony`, and `finish` takes the ceremony lock.
    Folds in the closed [261108-standards-local-repos-feature-branch](../../tickets/closed/261108-standards-local-repos-feature-branch.md).
 7. [261204-gh-app-token-ci-gate](../../tickets/closed/261204-gh-app-token-ci-gate.md): unchanged;
    folds in [261121-version-pr-ci-startup-failure](../../tickets/closed/261121-version-pr-ci-startup-failure.md)
    (same root cause).
-8. [261204-publish-language-adapters](../../tickets/open/261204-publish-language-adapters.md):
+8. [261204-publish-language-adapters](../../tickets/parked/261204-publish-language-adapters.md):
    trimmed to the node/uv cleanup (`packages.ts`, `dependents.ts`, the `uvLock` step in
    `version.ts`); Cargo parked until a Rust repo exists.
 
