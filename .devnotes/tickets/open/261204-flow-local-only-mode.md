@@ -71,3 +71,6 @@ left).
   (`ceremony/version-step.ts`), so the ceremony now starts over declared packages in every mode
   (a declared file the version step would write refuses `dirty-tree` first). Tests:
   `tests/features/ceremony/local.test.ts` (8). Left: the customer box.
+- 2026-12-04: a missing remote no longer makes a GitHub-mode repo local-only (coordinator): local-only
+  is `publish.remote: "none"`, or not GitHub mode and no such remote (`git.ts` `localOnly`); a
+  GitHub-mode repo without its remote refuses `no-remote`, naming the fix. Tests in `open.test.ts`.
