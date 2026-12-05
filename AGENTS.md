@@ -45,7 +45,7 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
   `yarn vibes-flow ceremony` lands the PR (`vibes-flow land`); `.github/workflows/release.yml`
   (`vibes-publish ci`) opens the version PR on `main` and tags and publishes when it merges.
 - Toolchain: Vite+ and Yarn for the TS packages, one uv workspace (ruff, ty, pytest) for the
-  Python one (the `toolchain` skill; Node 24, Python 3.12). `yarn fmt` fixes what it can;
+  Python one (the `toolchain` skill; Node 24, Python 3.15). `yarn fmt` fixes what it can;
   `yarn check` is `check:ts` (`vp check`), `check:py`, code-rules and pkg-doctor; `yarn test` is
   vitest and pytest (one package: `yarn vp test run packages/<name>`,
   `uv run pytest packages/<name>`). `yarn vibes:upgrade` is the consumer bump (`cross-repo`
