@@ -3,7 +3,7 @@ title: Scheduler - a fresh submit resets the pull record
 status: open
 track: scheduler
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-04
 ---
 
 football-scans, 2026-11-18. A full cross-fitted annotate (`block-type-annotate-s5-crossfit-v33`, Slurm 861)
@@ -43,3 +43,11 @@ with a test.
   squeue stops listing is checked with `slurm_ended` (sacct): active keeps it followed, no answer
   waits `GONE_POLLS` (3) polls. Tests in `tests/test_follow.py`. The re-pull half was already in
   0.1.3; football-scans bumps its pin from 0.1.2 once this releases. Done when that bump lands.
+- 2026-12-04 (fix/scheduler-pull-reset): fixed.
+  - **Chosen:** a fresh submit (not `--resume`) clears `pulled_pages` and `synced` (`commands.forget_pulls`),
+    before preflight. Not keying by `download_to`: the state file also serves `clean`, `status` and `stop`,
+    which only know the job name, and a second key would leave stale records behind.
+  - **Not pulled:** `pull.unpulled_pages` lists host page folders with no marker under `download_to`;
+    `run` and `pull` say how many and name them, and return 1.
+  - **Tests:** `tests/test_run.py` (smoke then full with the host folder cleared by hand; a page folder never pulled is not success).
+  - **Consumers to bump:** football-scans (`tools/rented-gpu`, pin scheduler@0.1.4) and tecmo-super-bowl (`tools/rented-gpu/launcher`, pin scheduler@0.4.1) bump once this releases. Done-when met in the package; ticket stays open for the bumps.
