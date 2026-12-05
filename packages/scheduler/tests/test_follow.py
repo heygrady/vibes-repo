@@ -129,3 +129,46 @@ def test_health_warns_on_memory_swap_or_silence_and_stays_quiet_otherwise() -> N
     ):
         text, warn = health_line(h, 30)
         assert warn and text.startswith("WARNING:") and "keeps running" in text
+
+
+BOOT = 2_000_000_000
+
+
+def ghost_host(world, started: int) -> None:  # type: ignore[no-untyped-def]
+    stub(world, "squeue", f"echo '42 t1 {started}'\n")
+    stub(world, "awk", f"echo {BOOT}\n")  # the host's boot time, from /proc/stat
+
+
+def test_a_running_job_older_than_the_host_boot_is_a_ghost(world) -> None:  # type: ignore[no-untyped-def]
+    ctx = world.ctx(world.job())
+    with_job_id(world, ctx)
+    ghost_host(world, BOOT - 3000)
+    assert "GHOST" in (ctx.ghost() or "")
+    ghost_host(world, BOOT + 60)  # started after the boot: a live job
+    assert ctx.ghost() is None
+    stub(world, "squeue", "exit 0\n")  # not listed running
+    assert ctx.ghost() is None
+
+
+def test_status_flags_ghost_jobs_and_names_stop_and_resume(world) -> None:  # type: ignore[no-untyped-def]
+    from vibes_scheduler.ssh import LocalShell
+
+    ghost_host(world, BOOT - 3000)
+    text = commands.status(world.repo(), remote=LocalShell())
+    assert "GHOST: Slurm job 42 (t1)" in text and "stop" in text and "--resume" in text
+    ghost_host(world, BOOT + 60)
+    assert "GHOST" not in commands.status(world.repo(), remote=LocalShell())
+
+
+def test_follow_warns_once_about_a_ghost_and_keeps_following(world, monkeypatch, capsys) -> None:  # type: ignore[no-untyped-def]
+    ctx = world.ctx(world.job())
+    with_job_id(world, ctx)
+    (world.host_root / "runs" / ctx.name / "run.log").write_text("working\n")
+    ghost_host(world, BOOT - 3000)
+    polls = iter(["RUNNING None", "RUNNING None", ""])
+    monkeypatch.setattr(ctx, "slurm_state", lambda: next(polls))
+    monkeypatch.setattr(ctx, "slurm_ended", lambda: True)
+    monkeypatch.setattr(commands.time, "sleep", lambda _s: None)
+    assert commands.follow(ctx) == 1
+    out = capsys.readouterr().out
+    assert out.count("GHOST") == 1 and "keeps following" in out

@@ -33,6 +33,15 @@ def test_resume_needs_a_job_that_writes_parts() -> None:
     assert "does not checkpoint" in (spec.resume_problem({"name": "a"}) or "")
 
 
+def test_a_self_resuming_job_may_resume_and_counts_as_saving_as_it_goes() -> None:
+    job = {"name": "a", "self_resumes": "skips shards that hold DONE"}
+    assert spec.resume_problem(job) is None
+    assert spec.checkpoint_problem(job) is None
+    assert spec.checkpoint_problem({"self_resumes": True}) is None
+    assert "saves nothing" in (spec.checkpoint_problem({"self_resumes": False}) or "")
+    assert spec.resume_problem({"name": "a", "self_resumes": True}) is None
+
+
 def test_resource_plan_fields_are_listed_when_missing() -> None:
     full = {
         "max_hours": 1,

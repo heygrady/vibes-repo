@@ -26,7 +26,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 ## How a run goes
 
 `vibes-scheduler run JOB.json` checks the host answers, reattaches when the job is already queued
-or running, pulls only when it has finished (`--resume` continues a checkpointed job over its
+or running, pulls only when it has finished (`--resume` continues a checkpointed or self-resuming job over its
 finished parts, `--rerun` sets the outputs aside and starts again), and otherwise:
 
 1. **Preflight** (`host.preflight`): not held, checkpoint declared, resource plan stated, every

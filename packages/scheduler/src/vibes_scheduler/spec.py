@@ -8,7 +8,10 @@ output is a big waste"). A job saves output as it goes, or says why not:
   just because it passes some arbitrary time limit that was too short");
 - `"checkpoint": "end-only: <why, and the ticket moving it to shards>"`: a declared exception,
   run with a warning (off policy, visible);
-- anything else is refused, naming these three.
+- `"self_resumes": true` (or a reason): the job writes its own finished shards and its run script
+  skips them on a rerun; it counts as saving as it goes, and `--resume` is allowed (it clears
+  `DONE` and keeps `outputs_dir` where it is);
+- anything else is refused, naming these.
 
 **Held**: an `authorization` starting with `HELD` is a drafted, checked job waiting on the
 owner's go; it is refused until the file is edited.
@@ -38,9 +41,17 @@ HOST_FIELDS = ("mem_gb", "cpus", "gpus")
 PLAN_FIELDS = ("memory_gib", "memory_driver", "disk_gib")
 
 
+def self_resumes(job: dict[str, Any]) -> bool:
+    """`"self_resumes": true` (or a reason string): the run script skips shards it already wrote."""
+    value = job.get("self_resumes")
+    return value is True or (isinstance(value, str) and bool(value.strip()))
+
+
 def checkpoint_problem(job: dict[str, Any]) -> str | None:
     """None when the job checkpoints or declares why not; else the refusal."""
     if job.get("page_marker"):
+        return None
+    if self_resumes(job):
         return None
     decl = str(job.get("checkpoint") or "").strip()
     kind = next((k for k in KINDS if decl.startswith(k)), None)
@@ -127,8 +138,11 @@ def resume_problem(job: dict[str, Any]) -> str | None:
     """`--resume` continues over finished parts: only a job that writes parts can."""
     if job.get("page_marker") or str(job.get("checkpoint", "")).startswith("short:"):
         return None
+    if self_resumes(job):
+        return None
     return (
-        f"{job['name']} does not checkpoint (no page_marker): --resume would redo it all; --rerun"
+        f"{job['name']} does not checkpoint (no page_marker, no self_resumes): --resume would "
+        "redo it all; --rerun"
     )
 
 

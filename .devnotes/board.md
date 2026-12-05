@@ -123,7 +123,6 @@ track's Now or a ticket, then run it again). It is not committed.
 | Ticket | Title |
 | --- | --- |
 | [261130-scheduler-workspace-uploads](tickets/open/261130-scheduler-workspace-uploads.md) | scheduler: native `workspace` uploads (the uv workspace closure) in job specs |
-| [261203-scheduler-self-resume-and-ghost-jobs](tickets/open/261203-scheduler-self-resume-and-ghost-jobs.md) | Scheduler: --resume for jobs that checkpoint themselves; flag ghost RUNNING jobs after a host reboot |
 
 ## Parked
 

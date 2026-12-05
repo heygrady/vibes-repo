@@ -1,6 +1,6 @@
 ---
 title: "Scheduler: --resume for jobs that checkpoint themselves; flag ghost RUNNING jobs after a host reboot"
-status: open
+status: closed
 track: scheduler
 created: 2026-12-03
 updated: 2026-12-03
@@ -21,9 +21,10 @@ From tecmo-super-bowl (report, 2026-11-27), on `5090-dreams`. Two gaps, missing 
 
 ## Done when
 
-- [ ] A self-resuming job resumes without hiding its outputs (test).
-- [ ] `status` flags a ghost job (test with a stubbed host).
+- [x] A self-resuming job resumes without hiding its outputs (test).
+- [x] `status` flags a ghost job (test with a stubbed host).
 
 ## Log
 
 - 2026-12-03: filed from the reports sweep (`261127-vibes-scheduler-resume-and-wsl-ghosts`).
+- 2026-12-04: built. `"self_resumes": true|"<why>"` in the job spec: counts as saving as it goes and lets `--resume` clear `DONE` and keep `outputs_dir` and the pull record (`spec.self_resumes`). Ghosts: `health.ghost_scan` flags a squeue RUNNING job that started before the host's boot (`/proc/stat` btime); `status` prints `GHOST:` and `follow` says it once, naming `stop` then `run --resume`; read-only, never cancels. Tests in test_spec, test_run, test_follow; docs/spec.md, scheduler.md, README. Not done: GPU-0% signal (boot time is the reliable, host-local one).
