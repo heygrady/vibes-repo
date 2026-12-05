@@ -1,5 +1,14 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.9 (2026-12-05)
+
+### Docs
+
+- docs(commit-everything): leave changes unstaged in a shared tree (88c70ab)
+- docs(test-temp-folders): point the ticket link at closed/ (a15b50b)
+- docs(browser-lifecycle): point the ticket link at closed/ (2539f69)
+- docs(skills): point the package-policy-handover link at its closed ticket (93885e1)
+
 ## 0.16.8 (2026-12-05)
 
 ### Docs
