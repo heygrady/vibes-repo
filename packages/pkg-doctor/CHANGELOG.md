@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.18.0 (2026-12-05)
+
+### Features
+
+- feat(pkg-doctor): add the py-store kind (f0791b0)
+
 ## 0.17.8 (2026-12-04)
 
 ### Notes

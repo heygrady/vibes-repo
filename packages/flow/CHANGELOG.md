@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.18.0 (2026-12-05)
+
+### Features
+
+- feat(flow): keep a cross-package rename in one commit and list ignore-hidden folders (db94185)
+
 ## 0.17.0 (2026-12-04)
 
 ### Features
