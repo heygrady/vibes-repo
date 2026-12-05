@@ -69,8 +69,11 @@ command after a `moved:` line.
 - **A change that spans repos lands in the owner first:** commit it there, publish it, then the
   consumer bumps in its own commit. While both are moving fast, link instead and publish when it
   settles.
-- **The consumer bump is a ceremony, not a migration:** run `yarn vibes:upgrade` (`yarn up
-  '@heygrady/*'`, `repo-doctor pin --latest`, `pkg-doctor skills`; it prints what moved), then the
+- **The consumer bump is a ceremony, not a migration:** run `yarn vibes:upgrade` (`repo-doctor up
+  '@heygrady/*'`, `repo-doctor pin --latest`, `pkg-doctor skills`; it prints what moved). Never a
+  bare `yarn up '@heygrady/*'`: it also matches the repo's own `workspace:*` packages (YN0027);
+  `repo-doctor up` passes `yarn up` only the registry ones (`--list` shows them). Consumers copy
+  the script, so the first run after the change is `yarn up @heygrady/repo-doctor` by hand. After it, run the
   gates it names (`yarn repo-doctor check && yarn check && yarn test`) and fix what comes up. Bump
   one package alone with `repo-doctor pin <name> --tag <new tag>`.
 - **vibes-repo-example goes first:** after vibes-repo publishes, bump the example repo before
