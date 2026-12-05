@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.19.0 (2026-12-05)
+
+### Features
+
+- feat(pkg-doctor): warn on an upper cap in requires-python; scaffolds fall back to >=3.13 (8176b8d)
+
 ## 0.18.2 (2026-12-05)
 
 ### Notes
