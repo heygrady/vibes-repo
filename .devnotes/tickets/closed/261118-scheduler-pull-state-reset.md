@@ -1,6 +1,6 @@
 ---
 title: Scheduler - a fresh submit resets the pull record
-status: open
+status: closed
 track: scheduler
 created: 2026-11-18
 updated: 2026-12-04
@@ -51,3 +51,4 @@ with a test.
     `run` and `pull` say how many and name them, and return 1.
   - **Tests:** `tests/test_run.py` (smoke then full with the host folder cleared by hand; a page folder never pulled is not success).
   - **Consumers to bump:** football-scans (`tools/rented-gpu`, pin scheduler@0.1.4) and tecmo-super-bowl (`tools/rented-gpu/launcher`, pin scheduler@0.4.1) bump once this releases. Done-when met in the package; ticket stays open for the bumps.
+- 2026-12-04: closed: the done-when holds (smoke-then-full test in tests/test_run.py). Consumers take it in their next bump: football-scans pins scheduler@0.1.4 (far behind), tecmo 0.4.1 (catch-up postponed by the owner).
