@@ -34,4 +34,4 @@ None.
 
 ## Artifacts and cross-repo links
 
-Package versions released (tags). Links pinned before the merge (`pkg-doctor pin`). "None" if none.
+Package versions released (tags). Links pinned before the merge (`repo-doctor pin`). "None" if none.
