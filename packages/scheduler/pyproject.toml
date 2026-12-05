@@ -1,6 +1,6 @@
 [project]
 name = "vibes-scheduler"
-version = "0.5.0"
+version = "0.6.0"
 description = "Portable job launching: spec rules, ssh and Slurm submit, follow and verified pull, asset replicas by version, booking lines"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"

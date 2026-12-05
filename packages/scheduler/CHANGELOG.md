@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.6.0 (2026-12-05)
+
+### Features
+
+- feat(scheduler): resume self-checkpointing jobs and flag ghost RUNNING jobs (fe2674b)
+
 ## 0.5.0 (2026-12-05)
 
 ### Features
