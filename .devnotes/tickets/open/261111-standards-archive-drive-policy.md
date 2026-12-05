@@ -22,10 +22,10 @@ stock-data-loader, Babylon.js), `project-archive/stock-vibes`, and an old pre-`_
 `project-archive/tecmo-super-bowl` (53 GB, nothing since Sept 28). A repo's `.archive/AGENTS.md`
 covers only its own folder, so a survey has nowhere to look these up.
 
-- [ ] A drive-level `AGENTS.md` (at `/Volumes/Archive/`) listing each top-level folder: owner
+- [x] (2026-12-04) A drive-level `AGENTS.md` (at `/Volumes/Archive/`) listing each top-level folder: owner
   (a repo, an app, or the owner), designation, retention, and the ticket for anything unassessed.
-- [ ] `archive-upkeep` says a survey starts there and reports any folder missing from it.
-- [ ] Agent history (codex-archive, claude-archive): a retention rule (e.g. keep N months).
+- [x] (2026-12-04) `archive-upkeep` says a survey starts there and reports any folder missing from it.
+- [x] (2026-12-04) Agent history (codex-archive, claude-archive): owner: "We don't need these on the archive drive. They can expire. Not a huge deal though." Recorded as expiring in the drive's `AGENTS.md` (lease until 2026-12-11); nothing deleted.
 
 ## 2. Backup scope: Time Machine follows the designation
 
@@ -56,3 +56,4 @@ Proposed rule: the backup follows the asset record.
 
 Related, parked: the Backup volume quota, [261111-standards-time-machine-backup-quota](../parked/261111-standards-time-machine-backup-quota.md) (owner's call, written for a cold reader).
 - 2026-12-04: triage 2, size M, still real. The drive is mounted (`/Volumes/Archive`: `claude-archive`, `codex-archive`, `project-archive`, `projects`) and has no `AGENTS.md`; `archive-upkeep` does not say a survey starts there; the `layer-store` backup note lives in vibes-model, not checked. Next step: write `/Volumes/Archive/AGENTS.md` (owner, designation, retention per folder, with the owner's say on `codex-archive` and `claude-archive` retention), then the one line in `archive-upkeep`. Part 2 (backup scope) is done.
+- 2026-12-04: parts of section 1 done: `/Volumes/Archive/AGENTS.md` written (every top-level folder with owner, designation, retention; codex-archive and claude-archive expiring, lease until 2026-12-11, owner said they can expire); `archive-upkeep` says a survey starts there. Left open: the `layer-store` backup note in vibes-model (another repo: `skills/layer-store` mentions backups only as snapshots, nothing on Time Machine scope). Also open on the drive: `projects` (17 GB) is unassessed (owner to assess) and the old `project-archive/tecmo-super-bowl` is now an empty stub, a delete candidate.
