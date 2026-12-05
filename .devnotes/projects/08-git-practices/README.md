@@ -1,8 +1,32 @@
 # 08: git practices, local first and GitHub when it is on
 
-Track: [workflow](../../tracks/workflow.md). Ticket:
-[261204-workflow-git-practices](../../tickets/open/261204-workflow-git-practices.md). Status:
-burndown re-filed and folded 2026-12-04; the closed ones are listed below, the rest in the order below.
+Track: [workflow](../../tracks/workflow.md). Ticket (closed):
+[261204-workflow-git-practices](../../tickets/closed/261204-workflow-git-practices.md). Status:
+closed 2026-12-04; the whole burndown landed, three follow-ups stay open (see Outcome).
+
+## Outcome
+
+Closed 2026-12-04. Against the owner's four goals:
+
+1. **Local git practices without GitHub:** `vibes-flow branch` and `ceremony` honor `publish.remote:
+   "none"` (local `--no-ff` merge, no fetch or push), `finish` takes the ceremony lock, and holds
+   and scoped commits make a shared tree workable; the real-customer run is parked.
+2. **GitHub CI release automation:** GitHub Releases come from `vibes-publish ci`, version PRs are
+   opened by an App token with check-test passing, `main` rulesets require check-test in four repos,
+   and flow 0.20.1 stopped the ceremony merging before that check.
+3. **Conventional commits by package:** one shared commit check (with scopes), a done-commit
+   trailer, scoped `--paths` commits, and cross-package moves kept as one unit.
+4. **Automated changesets, even for Python:** versions come from git history alone (no changesets
+   layer, [ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)), through node and
+   uv adapters in publish; `vibes:upgrade` runs the consumer bump through `repo-doctor up`.
+
+Follow-ups, open and not blocking: [Dependabot trial](../../tickets/open/261204-repo-vibes-upgrade.md)
+(needs the owner: CI and a registry token; consumers copy the script in their next bump), the
+[local-only customer run](../../tickets/open/261204-flow-local-only-mode.md) (waits for a repo with
+no remote), [Cargo and repo-doctor link adapters](../../tickets/open/261204-publish-language-adapters.md)
+(wait for a Rust repo; links stay as separate files). Tecmo's
+[catch-up](../../../../_fun/tecmo-super-bowl/.devnotes/tickets/open/261204-vibes-tooling-catch-up.md)
+is postponed.
 
 ## Why
 
@@ -49,7 +73,7 @@ Detail, evidence and file references: [the plan](reports/261204-git-plan.md).
 
 ## Burndown
 
-One branch and PR per ticket, in this order (re-filed 2026-12-04). The vibes-repo ones run one at a
+One branch and PR per ticket, in this order (re-filed 2026-12-04; all landed, items 3, 6 and 8 keep parked boxes as follow-ups). The vibes-repo ones run one at a
 time, because they share publish and flow. Landed and closed: the
 [ceremony lock](../../tickets/closed/261204-flow-ceremony-lock.md),
 [doc drift](../../tickets/closed/261204-flow-git-doc-drift.md),

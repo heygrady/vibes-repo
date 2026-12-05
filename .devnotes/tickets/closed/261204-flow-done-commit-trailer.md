@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 Burndown of [08-git-practices](../../projects/08-git-practices/README.md), after
 [261203-flow-commit-cross-package-moves](261203-flow-commit-cross-package-moves.md). Parent:
-[261204-workflow-git-practices](261204-workflow-git-practices.md).
+[261204-workflow-git-practices](../closed/261204-workflow-git-practices.md).
 
 ## Why
 

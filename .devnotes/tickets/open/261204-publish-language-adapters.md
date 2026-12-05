@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 Follows [261204-publish-history-only-versioning](../closed/261204-publish-history-only-versioning.md) (do
 that first: it deletes one of the language branches, `keptPath`). Parent:
-[261204-workflow-git-practices](261204-workflow-git-practices.md).
+[261204-workflow-git-practices](../closed/261204-workflow-git-practices.md).
 
 Owner, 2026-12-04: formalize the uv side of versioning and linking, "and leave open the
 possibility of integrating other workspaces. For instance, Rust workspaces would integrate
@@ -56,9 +56,9 @@ stays config-only).
 
 - [x] publish has an adapter interface; node and uv are adapters; no `kind ===` branch is left
       in the shared core; existing tests pass unchanged.
-- [ ] repo-doctor links the same, with its existing tests passing.
-- [ ] The dynamic-version and quoting fixes land, with tests.
-- [ ] Parked until a Rust repo exists: a Cargo spike (a test fixture or a short note) shows the
+- [ ] Parked: repo-doctor links left as they are (node and uv are already separate files); an adapter there is a reshuffle without removing duplication. repo-doctor links the same, with its existing tests passing.
+- [ ] Parked (later): the dynamic-version and quoting fixes land, with tests.
+- [ ] Parked: Cargo waits for a Rust repo, until one exists: a Cargo spike (a test fixture or a short note) shows the
       interface fits, or records what changed to make it fit.
 
 ## Log
@@ -68,3 +68,4 @@ stays config-only).
   (languages are adapters, not a changesets fork).
 - 2026-12-04: trimmed (owner): node/uv cleanup in the three files only; Cargo parked until a Rust repo exists. Last in the new order.
 - 2026-12-04: publish half done, no behavior change (parity test and goldens untouched, 138 publish tests, `yarn check` and `yarn test` green). `packages/publish/src/ecosystems/`: `types.ts` (the `Ecosystem` interface: `find`, `versionIn`, `versionLine`, `write`, `extraFiles`, `dependencies`, optional `lockfile`), `node.ts` (incl. `deno.json`), `uv.ts` (incl. `uv lock`), `registry.ts` (`ECOSYSTEMS`, `ecosystemOf`). `packages.ts`, `dependents.ts`, `history.ts` and `version.ts` no longer branch on `kind`; a new language is one file plus a line in `registry.ts`. `Versioned.kind` is now a plain string. repo-doctor links left: `src/links/` has no `kind ===` branching, node and uv are already separate files (`ts*.ts`, `py*.ts`) joined in `find.ts`/`ops.ts`, so an adapter there is a larger reshuffle, not a removal of duplication; the second box stays open. Cargo is parked until a Rust repo exists (fourth box stays open).
+- 2026-12-04: only parked or later boxes are left: Cargo waits for a Rust repo; repo-doctor links stay as they are (separate files already); the dynamic-version and quoting fixes are later. Ticket stays open as a follow-up; the git-practices parent is closed.

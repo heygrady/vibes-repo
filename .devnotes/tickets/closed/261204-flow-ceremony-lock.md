@@ -7,7 +7,7 @@ updated: 2026-12-04
 ---
 
 First in the burndown of [08-git-practices](../../projects/08-git-practices/README.md). Parent:
-[261204-workflow-git-practices](../open/261204-workflow-git-practices.md).
+[261204-workflow-git-practices](../closed/261204-workflow-git-practices.md).
 
 ## Why
 

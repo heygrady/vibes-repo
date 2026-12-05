@@ -20,7 +20,7 @@ track's Now or a ticket, then run it again). It is not committed.
   commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
   ([261106-workflow-diagnostics-triage](tickets/closed/261106-workflow-diagnostics-triage.md)).
 - stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](tickets/open/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
-- Git practices burndown re-filed 2026-12-04: ceremony lock, doc drift, history-only versioning and GitHub Releases and the worker plumbing (probe passed) landed and closed; next shared-tree holds, the vibes upgrade command, local-only mode, the App token gate, trimmed adapters; tecmo postponed ([261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
+- Git practices closed 2026-12-04: the whole burndown landed (ceremony lock, history-only versioning, GitHub Releases, worker plumbing, shared-tree holds, `vibes:upgrade`, local-only mode, App token gate with `main` rulesets, flow 0.20.1 merge-after-CI fix, publish adapters). Follow-ups stay open with parked boxes: [Dependabot trial](tickets/open/261204-repo-vibes-upgrade.md), [local-only customer run](tickets/open/261204-flow-local-only-mode.md), [Cargo and links adapters](tickets/open/261204-publish-language-adapters.md); tecmo postponed ([261204-workflow-git-practices](tickets/closed/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
 
 **standards**
 
@@ -84,22 +84,15 @@ track's Now or a ticket, then run it again). It is not committed.
 **Waiting on the owner:**
 
 - [261108-standards-vibes-scheduler](tickets/open/261108-standards-vibes-scheduler.md): the seven decisions in the README (prefer-5090 threshold; where the block store is built; shared host asset root; second copy of the record; the Marker background queue's home; scheduler home; local budget numbers).
-- [261204-flow-done-commit-trailer](tickets/open/261204-flow-done-commit-trailer.md): raise the header limit from 72 to 100?
-- [261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md): plan items 5 (drop per-commit changeset commits), 7 (required CI
 
 ## workflow
 
 | Ticket | Title |
 | --- | --- |
 | [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
-| [261121-version-pr-ci-startup-failure](tickets/open/261121-version-pr-ci-startup-failure.md) | Version PR's CI run fails at startup (\"workflow file issue\") |
-| [261203-flow-commit-cross-package-moves](tickets/open/261203-flow-commit-cross-package-moves.md) | Flow commit plan: a cross-package move is split in two; ignore rules hide new folders |
-| [261204-flow-done-commit-trailer](tickets/open/261204-flow-done-commit-trailer.md) | flow: recognise its own done commit by a trailer, not by subject text |
 | [261204-flow-local-only-mode](tickets/open/261204-flow-local-only-mode.md) | flow: branch and ceremony work in a repo with no remote (publish.remote \"none\") |
-| [261204-gh-app-token-ci-gate](tickets/open/261204-gh-app-token-ci-gate.md) | CI: a GitHub App token for the version PR, so main requires the check server-side |
 | [261204-publish-language-adapters](tickets/open/261204-publish-language-adapters.md) | publish and repo-doctor links: one adapter per language (node, uv, then Cargo) |
 | [261204-repo-vibes-upgrade](tickets/open/261204-repo-vibes-upgrade.md) | repo: one command for the consumer upgrade pass (vibes:upgrade), then try Dependabot |
-| [261204-workflow-git-practices](tickets/open/261204-workflow-git-practices.md) | Git practices: local-first release branches, GitHub release automation, conventional commits, automated changesets |
 
 ## standards
 

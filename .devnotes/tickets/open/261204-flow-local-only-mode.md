@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 Plan item 4 of [08-git-practices](../../projects/08-git-practices/README.md)
 ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)). Parent:
-[261204-workflow-git-practices](261204-workflow-git-practices.md). Fourth in the new order (after the vibes upgrade), smaller. Goal 1:
+[261204-workflow-git-practices](../closed/261204-workflow-git-practices.md). Fourth in the new order (after the vibes upgrade), smaller. Goal 1:
 local git practices and release branches without GitHub or PRs.
 
 Folded in: [261108-standards-local-repos-feature-branch](../closed/261108-standards-local-repos-feature-branch.md)
@@ -50,7 +50,7 @@ left).
 - [x] `finish` takes the ceremony lock and is refused while another process holds it (test).
 - [x] No hardcoded `"origin"` is left in `packages/flow/src` (its one home is the default in
       `git.ts` `configuredRemote`).
-- [ ] A local-only customer (vibes-package or sklearn-emeans) cuts a `<type>/<slug>` branch with
+- [ ] Parked: the customer run waits for a repo with no remote. A local-only customer (vibes-package or sklearn-emeans) cuts a `<type>/<slug>` branch with
       `vibes-flow branch` and merges it back with `--no-ff`; its `.githooks/pre-push` is installed
       (the pkg-doctor `hooks` rule is quiet); the Customers table's Mode column says so.
 - [x] The docs (`flow/docs/run.md`, work-loop `hot-branch.md`) say what local-only does.
@@ -74,3 +74,4 @@ left).
 - 2026-12-04: a missing remote no longer makes a GitHub-mode repo local-only (coordinator): local-only
   is `publish.remote: "none"`, or not GitHub mode and no such remote (`git.ts` `localOnly`); a
   GitHub-mode repo without its remote refuses `no-remote`, naming the fix. Tests in `open.test.ts`.
+- 2026-12-04: only the customer box is left, parked: it waits for a repo with no remote (vibes-package is on GitHub now). Ticket stays open as a follow-up; the git-practices parent is closed.

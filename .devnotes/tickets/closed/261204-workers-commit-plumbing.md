@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 Plan items 9 and 10 of [08-git-practices](../../projects/08-git-practices/README.md)
 ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)). Parent:
-[261204-workflow-git-practices](../open/261204-workflow-git-practices.md). Fourth in the burndown; it may
+[261204-workflow-git-practices](../closed/261204-workflow-git-practices.md). Fourth in the burndown; it may
 run alongside the others because most of it is in vibes-model. Item 10 follows item 9.
 
 Work spans two repos: `rig_core.worker` is in vibes-model (rig-core); `vibes-flow` and the

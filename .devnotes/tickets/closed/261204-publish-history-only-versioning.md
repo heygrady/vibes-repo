@@ -7,7 +7,7 @@ updated: 2026-12-04
 ---
 
 Plan item 5 of [08-git-practices](../../projects/08-git-practices/README.md) (and the cache fix
-of item 1), widened. Parent: [261204-workflow-git-practices](../open/261204-workflow-git-practices.md).
+of item 1), widened. Parent: [261204-workflow-git-practices](../closed/261204-workflow-git-practices.md).
 
 Owner, 2026-12-04, on whether to stop using changesets for a custom tool that borrows its
 workflow: "Sure, file those tickets." Decided: vibes-publish is its own release engine that

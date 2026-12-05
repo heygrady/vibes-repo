@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 Plan items 6 and 8 of [08-git-practices](../../projects/08-git-practices/README.md)
 ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)). Parent:
-[261204-workflow-git-practices](../open/261204-workflow-git-practices.md). Third in the burndown, after
+[261204-workflow-git-practices](../closed/261204-workflow-git-practices.md). Third in the burndown, after
 [261204-publish-history-only-versioning](261204-publish-history-only-versioning.md) (both touch
 `ci.ts`). Goal 2: GitHub Packages, tags, Actions and releases.
 
