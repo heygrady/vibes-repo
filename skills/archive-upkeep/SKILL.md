@@ -32,6 +32,9 @@ Format, manifest and how a dataset is read or published: [vibes-store](../vibes-
 - **Top level only, plus rows.** The doctor lists the archive's top level; a family folder
   (`ocr/`, `models/`) gets `/*` rows in the tracked table when its children differ.
 
+A survey starts by reading the drive's own `AGENTS.md` (`/Volumes/Archive/AGENTS.md`: each top-level
+folder's owner, designation and retention) and reports any folder missing from it.
+
 ## The ceremony
 
 1. **Migrate in** (a local or sync-host asset becomes official here): copy, write the manifest

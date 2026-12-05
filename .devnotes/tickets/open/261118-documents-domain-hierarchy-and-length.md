@@ -270,3 +270,4 @@ the rewrite; the scripted rig (`scripts/rig.py`); the `--minutes` pin trap; the 
 from the script, not the writer; do not install a longer candidate; never rule from an auditor's
 "contradiction" without reading the original; reader tests optional.
 - 2026-12-04: triage 2, size L if restarted, no boxes left. The `doc-rework` skill exists (`skills/doc-rework/`) and the ten-skill rework above landed; nothing is waiting but a decision. Owner to decide: restart the document-domain work once worker permissions allow, or park it with `Reopen: worker permissions allow a hydrogen writer`? (Asked earlier today, no answer yet.)
+- 2026-12-04: the blocker (a Codex-driven manager session whose sandbox could not write `~/.cache/rig-core` and Codex runtime state, with `approval_policy=never`) is likely cleared: terra workers ran through Claude relays today (stock-vibes probe, commit 6365795). Restarting is a theme of its own, the owner's call.
