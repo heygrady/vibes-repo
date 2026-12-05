@@ -227,3 +227,23 @@ def test_resume_without_self_resume_or_parts_is_still_refused(world) -> None:  #
     commands.run(world.ctx(job))
     with pytest.raises(SystemExit):
         commands.run(world.ctx(job), do_resume=True)
+
+
+def test_a_verified_pull_leaves_a_marker_clean_trusts_after_records_expire(world) -> None:  # type: ignore[no-untyped-def]
+    import shutil
+
+    c = world.ctx(world.job())
+    commands.run(c)
+    run = world.host_root / "runs" / "t1"
+    assert (run / "PULLED").is_file() and (run / "out" / "part-1" / "PULLED").is_file()
+    (world.repo_root / ".local" / "state" / "host-box-t1.json").unlink()
+    shutil.rmtree(world.repo_root / ".local/work/gpu-host/t1")  # the lease expired
+    assert commands.clean(world.ctx(world.job())) == 0  # the host's marker is the proof
+    assert not run.exists()
+    # a marker no longer matching the folder's files proves nothing
+    commands.run(world.ctx(world.job("t2")))
+    shutil.rmtree(world.repo_root / ".local/work/gpu-host/t2")
+    (world.repo_root / ".local" / "state" / "host-box-t2.json").unlink()
+    (world.host_root / "runs/t2/out/part-1/r.txt").write_text("changed after the pull")
+    with pytest.raises(SystemExit):
+        commands.clean(world.ctx(world.job("t2")))

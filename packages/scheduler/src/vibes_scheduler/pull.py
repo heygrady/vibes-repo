@@ -24,18 +24,56 @@ from .repo import PullRecord
 from .ssh import Session
 from .transfer import sha256_file
 
+PULLED = (
+    "PULLED"  # the host-side proof of a verified pull; excluded from the manifest it vouches for
+)
+
 
 def host_manifest(sess: Session, remote_dir: str) -> str | None:
     """The sha256 manifest of a folder on the host (`sha256  path` lines), or None when the host
     could not answer. Written into the folder as MANIFEST.sha256."""
     rc, manifest = sess.run(
-        f"cd {shlex.quote(remote_dir)} && find . -type f ! -name MANIFEST.sha256 -print0 | "
+        f"cd {shlex.quote(remote_dir)} && "
+        f"find . -type f ! -name MANIFEST.sha256 ! -path ./{PULLED} -print0 | "
         # -r: a folder with no files yet gets an empty manifest; without it sha256sum reads
         # stdin and lists a file named "-"
         f"sort -z | xargs -0 -r sha256sum > MANIFEST.sha256 && cat MANIFEST.sha256",
         600,
     )
     return manifest if rc == 0 else None
+
+
+def manifest_sha(manifest: str) -> str:
+    """The digest a PULLED marker holds: sha256 of the host manifest text, one line per file."""
+    return hashlib.sha256(("\n".join(manifest.splitlines()) + "\n").encode()).hexdigest()
+
+
+def mark_pulled(sess: Session, remote_dir: str, manifest: str) -> None:
+    """Leave durable proof on the host that this folder was pulled and verified: a PULLED file
+    holding the manifest's sha256. `clean` trusts it while the folder still matches that digest,
+    so the proof outlives the local session record and the pull copy's lease."""
+    sess.run(
+        f"printf '%s\\n' {manifest_sha(manifest)} > {shlex.quote(remote_dir + '/' + PULLED)}", 60
+    )
+
+
+def mark_run_pulled(sess: Session, remote_run: str) -> None:
+    """The run-level PULLED: written when a whole pull finished with nothing failed or missing.
+    Holds the sha256 of the output folders' own markers (what `clean --older-than` reads)."""
+    sess.run(
+        f"cd {shlex.quote(remote_run)} && {{ cat */{PULLED} 2>/dev/null || true; }} | sha256sum | "
+        f"cut -d' ' -f1 > {PULLED}",
+        60,
+    )
+
+
+def pulled_on_host(sess: Session, remote_dir: str) -> bool:
+    """True when the host's PULLED marker matches the folder's current manifest."""
+    manifest = host_manifest(sess, remote_dir)
+    if manifest is None:
+        return False
+    rc, held = sess.run(f"cat {shlex.quote(remote_dir + '/' + PULLED)} 2>/dev/null", 30)
+    return rc == 0 and held.strip() == manifest_sha(manifest)
 
 
 def held_locally(local_dir: Path, manifest: str) -> bool:
@@ -63,6 +101,7 @@ def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
         say(f"manifest on the host failed for {remote_dir}")
         return False
     if held_locally(local_dir, manifest):
+        mark_pulled(sess, remote_dir, manifest)
         return True
     local_dir.parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix=".vibes-scheduler-", dir=local_dir.parent))
@@ -94,6 +133,7 @@ def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
             shutil.rmtree(local_dir)
         (tmp / "x").rename(local_dir)
         (local_dir / ".verified").write_text(f"{total} files sha256-verified\n")
+        mark_pulled(sess, remote_dir, manifest)
         say(f"downloaded {remote_dir} -> {local_dir} ({total} files verified)")
         return True
     finally:

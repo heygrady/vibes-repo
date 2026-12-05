@@ -8,7 +8,7 @@ launchers (project 05).
 
 ## What's here
 
-- `vibes-scheduler run|pull|stop|clean|status JOB.json` and `vibes-scheduler assets manifest|push|status`:
+- `vibes-scheduler run|pull|stop|clean|status JOB.json` (and `clean --older-than 7d [--dry-run]` for every old run on a host: deletes only finished runs whose PULLED marker or local record proves the pull, lists the rest) and `vibes-scheduler assets manifest|push|status`:
   the commands (`vibes_scheduler.cli`).
 - `vibes-scheduler doctor JOB.json...`: uploads that miss uv workspace closure paths.
 - `workspace`: `expand_upload`, `closure`, `members`, `problems` (a `workspace` upload entry).

@@ -45,6 +45,7 @@ this file, never in the package.
 ```sh
 uv run vibes-scheduler run tools/rented-gpu/jobs/JOB.json --set KEY=VALUE
 uv run vibes-scheduler pull|stop|clean JOB.json     # clean takes --force
+uv run vibes-scheduler clean --older-than 7d [--dry-run]   # bulk: only runs proven pulled (PULLED marker)
 uv run vibes-scheduler status
 uv run vibes-scheduler assets manifest|push|status
 ```
