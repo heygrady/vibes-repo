@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.13 (2026-12-05)
+
+### Docs
+
+- docs(toolchain): wrap the python policy line (28a6da3)
+- docs(toolchain): a missing wheel for the new Python counts as lagging (be74499)
+
 ## 0.16.12 (2026-12-05)
 
 ### Docs
