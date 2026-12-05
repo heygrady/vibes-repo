@@ -8,6 +8,7 @@ import { mergeWithDoneLine } from "./done-commit.ts";
 import { land } from "./land.ts";
 import { readPr } from "./pr.ts";
 import { mergeLocal, toMain } from "./to-main.ts";
+import { waitForChecks, type WaitOptions } from "./wait.ts";
 
 export interface FinishResult {
   readonly branch: string;
@@ -26,6 +27,8 @@ export interface FinishOptions {
   readonly now?: Date;
   /** Seconds to let GitHub settle after the done-line push (default 60; tests pass 0). */
   readonly settleSeconds?: number;
+  /** The wait for the PR's checks on the done commit before the merge (`wait.ts`). */
+  readonly wait?: WaitOptions;
 }
 
 /**
@@ -67,6 +70,7 @@ function finishPr(root: string, options: FinishOptions): FinishResult {
     say,
     merged: () => readPr(root, String(pr), options.env).state === "merged",
     pr: () => readPr(root, String(pr), options.env),
+    checks: () => void waitForChecks(root, branch, { env: options.env, ...options.wait }),
     settleSeconds: options.settleSeconds,
   });
   toMain(root);

@@ -220,6 +220,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
       env: o.env,
       now,
       settleSeconds: o.wait?.settleSeconds,
+      wait: o.wait,
       say: (l) => say(`finish: ${l}`),
     });
     save({ pr: r.pr, mergeCommit: r.mergeCommit }, "finish");

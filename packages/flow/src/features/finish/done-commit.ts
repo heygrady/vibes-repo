@@ -97,13 +97,66 @@ export function revertDoneLine(root: string, branch: string, done: DoneCommit): 
   push(root, branch);
 }
 
-export interface MergeWithDoneOptions {
+export interface DoneLineOptions {
   readonly now?: Date;
   readonly say?: (line: string) => void;
-  /** Did the PR merge after all? Asked when `merge` throws (a timeout after GitHub merged). */
+  /** Did the PR merge after all? Asked when the work throws (a timeout after GitHub merged). */
   readonly merged?: () => boolean;
+  /** What the log line says stopped, when the done commit is reverted (default "the merge failed"). */
+  readonly stopped?: string;
+}
+
+/**
+ * Do `work` with the done line committed and pushed (`commitDoneLine`). If it throws (and GitHub
+ * does not show the PR merged anyway), the done commit is reverted and pushed, and the error goes
+ * on: the log claims no landing that failed. Returns the work's result, or `undefined` when it
+ * threw but the PR merged all the same.
+ */
+export function withDoneLine<T>(
+  root: string,
+  branch: string,
+  pr: number | undefined,
+  work: (done: DoneCommit) => T,
+  o: DoneLineOptions = {},
+): { readonly done: DoneCommit; readonly value?: T } {
+  const say = o.say ?? (() => {});
+  const done = commitDoneLine(root, branch, pr, o.now);
+  say(
+    pr === undefined
+      ? `log: RELEASE CEREMONY done committed on ${branch}; it lands with the local merge`
+      : `log: RELEASE CEREMONY done committed on ${branch} and pushed; it lands with PR #${pr}`,
+  );
+  try {
+    return { done, value: work(done) };
+  } catch (error) {
+    let merged = false;
+    try {
+      merged = o.merged?.() ?? false;
+    } catch {
+      merged = false;
+    }
+    if (merged) return { done };
+    try {
+      revertDoneLine(root, branch, done);
+    } catch (undo) {
+      const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+      throw new Error(
+        `${why(error)}\nand the done commit ${done.sha.slice(0, 7)} on ${branch} could not be reverted (${why(undo)}): revert it by hand before a rerun`,
+      );
+    }
+    say(`log: ${o.stopped ?? "the merge failed"}; the done commit is reverted on ${branch}`);
+    throw error;
+  }
+}
+
+export interface MergeWithDoneOptions extends DoneLineOptions {
   /** The PR as GitHub sees it (head commit, `mergeable`): read after the push until it settles. */
   readonly pr?: () => PrView;
+  /**
+   * Wait for the PR's checks on the pushed head (`waitForChecks`), before the merge: a required
+   * check on `main` starts again on the done commit, and GitHub refuses the merge until it is green.
+   */
+  readonly checks?: () => void;
   /** How long to wait for GitHub to catch up with the push, and to retry its refusals (60 s). */
   readonly settleSeconds?: number;
 }
@@ -152,11 +205,13 @@ export function mergeRetrying(merge: () => void, settleSeconds = 60, pauseSecond
 }
 
 /**
- * Merge a PR with its done line in it: the done commit, pushed, then `merge`. If the merge fails
- * (and GitHub does not show the PR merged anyway), the done commit is reverted and pushed, and the
- * merge's error goes on. Nothing is written on `main`: the line lands with the PR. Safe because
- * `main` has no required status checks (repo-doctor `requiredChecksRow`), so the extra
- * devnotes-only commit does not hold the merge. Returns the log file the line went into.
+ * Merge a PR with its done line in it: the done commit, pushed, its checks waited on (`checks`),
+ * then `merge`. The push starts CI on the new head; under a required check GitHub refuses the merge
+ * until that run is green, so it is waited for rather than retried into a revert (each revert a
+ * push, each push another run). When the checks are already green on the done commit (the landing
+ * pushed it before its CI wait, `land-pr.ts`) the wait is one read. A failed wait or merge reverts
+ * the done commit (`withDoneLine`). Nothing is written on `main`: the line lands with the PR.
+ * Returns the log file the line went into.
  */
 export function mergeWithDoneLine(
   root: string,
@@ -165,34 +220,16 @@ export function mergeWithDoneLine(
   merge: () => void,
   o: MergeWithDoneOptions = {},
 ): string {
-  const say = o.say ?? (() => {});
-  const done = commitDoneLine(root, branch, pr, o.now);
-  say(
-    pr === undefined
-      ? `log: RELEASE CEREMONY done committed on ${branch}; it lands with the local merge`
-      : `log: RELEASE CEREMONY done committed on ${branch} and pushed; it lands with PR #${pr}`,
+  const { done } = withDoneLine(
+    root,
+    branch,
+    pr,
+    (d) => {
+      o.checks?.();
+      if (o.pr) waitSettled(o.pr, d.sha, o.settleSeconds);
+      mergeRetrying(merge, o.pr ? o.settleSeconds : 0);
+    },
+    o,
   );
-  if (o.pr) waitSettled(o.pr, done.sha, o.settleSeconds);
-  try {
-    mergeRetrying(merge, o.pr ? o.settleSeconds : 0);
-  } catch (error) {
-    let merged = false;
-    try {
-      merged = o.merged?.() ?? false;
-    } catch {
-      merged = false;
-    }
-    if (merged) return done.logFile;
-    try {
-      revertDoneLine(root, branch, done);
-    } catch (undo) {
-      const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
-      throw new Error(
-        `${why(error)}\nand the done commit ${done.sha.slice(0, 7)} on ${branch} could not be reverted (${why(undo)}): revert it by hand before a rerun`,
-      );
-    }
-    say(`log: the merge failed; the done commit is reverted on ${branch}`);
-    throw error;
-  }
   return done.logFile;
 }

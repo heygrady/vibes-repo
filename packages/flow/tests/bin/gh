@@ -9,6 +9,16 @@ case "$1 $2" in
     # A PR by number has its own answer once it has one (view-<n>.json: set by a test, or by a
     # merge below); otherwise the branch's PR.
     if [ -f "$d/view-$3.json" ]; then cat "$d/view-$3.json"; exit 0; fi
+    # A required check (required.json): each head the branch reaches starts a CI run, pending
+    # for the first `required-reads` looks at that head, then green. runs-seen lists the heads.
+    if [ -f "$d/required.json" ]; then
+      head=$(git --git-dir="$(cat "$d/merge-bare")" rev-parse "$(cat "$d/merge-branch")")
+      grep -qx "$head" "$d/runs-seen" 2>/dev/null || echo "$head" >> "$d/runs-seen"
+      echo x >> "$d/reads-$head"
+      if [ "$(wc -l < "$d/reads-$head")" -gt "$(cat "$d/required-reads")" ]; then s=COMPLETED; else s=IN_PROGRESS; fi
+      sed -e "s/__HEAD__/$head/" -e "s/__STATUS__/$s/" "$d/required.json"
+      exit 0
+    fi
     if [ -f "$d/state.json" ]; then cat "$d/state.json"; exit 0; fi
     if [ -f "$d/pr.json" ]; then cat "$d/pr.json"; exit 0; fi
     echo 'no pull requests found for branch "x"' >&2
@@ -43,6 +53,14 @@ case "$1 $2" in
   "pr merge")
     [ -f "$d/merge-bare" ] || exit 1
     bare=$(cat "$d/merge-bare")
+    # The ruleset: a merge while the required check is pending on the head is refused.
+    if [ -f "$d/required.json" ]; then
+      head=$(git --git-dir="$bare" rev-parse "$(cat "$d/merge-branch")")
+      if [ ! -f "$d/reads-$head" ] || [ "$(wc -l < "$d/reads-$head")" -le "$(cat "$d/required-reads")" ]; then
+        echo "X Pull request o/r#$3 is not mergeable: the base branch policy prohibits the merge." >&2
+        exit 1
+      fi
+    fi
     if [ -f "$d/merge-branch-$3" ]; then branch=$(cat "$d/merge-branch-$3"); else branch=$(cat "$d/merge-branch"); fi
     # Merge in the bare repo itself, as GitHub would: no clone, no push. Then PR <n> reads merged.
     g="git --git-dir=$bare -c user.email=t@e -c user.name=T"

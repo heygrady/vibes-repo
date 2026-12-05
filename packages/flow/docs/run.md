@@ -196,10 +196,12 @@ hold (`hold`). A refused start leaves no announce commit and no record.
 **The done line goes in the PR.** Right before the merge (`land`'s merge step, `finish`), after
 the gate, the ceremony appends `- RELEASE CEREMONY done: <branch> -> main (PR #N). No feature
 branch open.` to the operator's day log (`<date>.md`, or `<date>-<login>.md` per person), commits
-it alone on the branch (flow's own commit, below), pushes (never forced)
-and merges. It names the PR, not the merge commit: that is not known yet, and the PR links it.
-`main` has no required status checks (repo-doctor `requiredChecksRow`), so the devnotes-only commit
-does not hold the merge. Right after the push GitHub may still answer for the old head, then
+it alone on the branch (flow's own commit, below), pushes (never forced), waits for the PR's
+checks on that head (`waitForChecks`) and merges. It names the PR, not the merge commit: that is not
+known yet, and the PR links it. The push starts CI on the new head, and a required check on `main`
+(repo-doctor `gh protect`) holds the merge until that run is green: so `land` pushes the done line
+before its CI wait (one run, on the final head; the push cancels the older one), and the merge's
+own wait is then a single read. Right after the push GitHub may still answer for the old head, then
 recompute mergeability, and a merge in that window is refused ("not mergeable", "Base branch was
 modified"); so the merge first waits until the PR's head is the pushed commit and `mergeable` is
 not `UNKNOWN` (`waitSettled`), then retries those two refusals only (`mergeRetrying`), each
@@ -243,11 +245,13 @@ up. tone-studio's `release-workflow` skill (`merge-and-release.js`) is the model
 the policy in code. Each step prints its check box as it finishes (`[x] ci: checks green on PR
 #43`), and every stop prints all six.
 
-1. **ci:** the CI wait above (`finish/wait.ts`). Red is `red-ci` with each failing check's URL;
+1. **ci:** on the branch, the merge gate (below), then the done line committed and pushed, then
+   the CI wait above (`finish/wait.ts`) on that head. Red is `red-ci` with each failing check's URL,
+   and red or a timeout reverts the done commit;
    a draft (feature or version PR) is `draft` before this step, and on a resume before the merge.
 2. **merge:** the merge gate first (an open hold, a hot link, and on the branch unpushed commits; a PR GitHub says conflicts is `not-mergeable`: `blockers` in
-   `finish/next-step.ts`), then the done line committed into the PR and pushed (above; the merge
-   runs from the branch, else `ceremony-state`), then `gh pr merge <n> --merge`, then
+   `finish/next-step.ts`), then the done line in the PR (pushed by the ci step, or committed and pushed again) (above; the merge
+   runs from the branch, else `ceremony-state`), then its checks green (a resume after a refused merge waits for the new run), then `gh pr merge <n> --merge`, then
    `gh pr view <n>` for the merge commit. A failed merge reverts the done commit. A PR already
    merged (on GitHub, by hand) is read, not merged again.
 3. **release:** the `release.yml` run on the merge commit (`gh run list --workflow release.yml
