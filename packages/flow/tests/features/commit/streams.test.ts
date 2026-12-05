@@ -71,7 +71,7 @@ describe("groupPaths owners", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it("gives a cross-package rename's old path to the folder it left", () => {
+  it("keeps both sides of a cross-package rename in the destination's group", () => {
     const groups = groupPaths(
       [
         {
@@ -83,12 +83,12 @@ describe("groupPaths owners", () => {
       dirs,
       false,
     );
-    expect(groups.find((g) => g.id === "packages/pkg-doctor")?.paths).toEqual([
+    expect(groups.map((g) => g.id)).toEqual(["packages/repo-doctor"]);
+    expect(groups[0]?.paths).toEqual([
       "packages/pkg-doctor/src/finding.ts",
-    ]);
-    expect(groups.find((g) => g.id === "packages/repo-doctor")?.paths).toEqual([
       "packages/repo-doctor/src/finding.ts",
     ]);
+    expect(groups[0]?.type).toBe("refactor");
   });
 
   it("puts a lockfile with the one workspace whose manifest changed beside it", () => {

@@ -1,5 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { findWorkspaceDirs } from "@heygrady/repo-doctor";
 import { loadConfig, type RanGate, recordGates } from "@heygrady/git-hooks";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { join } from "node:path";
@@ -7,7 +8,13 @@ import { RefusalError } from "../../errors.ts";
 import { currentBranch, git, tryGit } from "../../git.ts";
 import { respectLock } from "../ceremony/lock.ts";
 import { realShell, type Shell, tail } from "../ceremony/shell.ts";
-import { type Change, changedFiles, refuseMidOperation } from "./changes.ts";
+import {
+  type Change,
+  changedFiles,
+  ignoredInWorkspaces,
+  type IgnoredPath,
+  refuseMidOperation,
+} from "./changes.ts";
 import { liveWorking } from "../working/working.ts";
 import { gateBlame } from "./blame.ts";
 import { type Group, groupChanges } from "./groups.ts";
@@ -40,6 +47,8 @@ export interface CommitPlan {
   readonly scope?: readonly string[];
   /** A whole-tree plan: packages left out because someone declared work in them (`vibes-flow working`). */
   readonly working?: readonly string[];
+  /** New files under a workspace that an ignore rule hides: git will not commit them (a warning). */
+  readonly ignored?: readonly IgnoredPath[];
   readonly groups: readonly Group[];
 }
 
@@ -110,6 +119,10 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
   const groups = all.filter((g) => !declared.includes(g.id));
   const left = all.filter((g) => declared.includes(g.id)).map((g) => g.id);
   const branch = currentBranch(root);
+  const ignored = ignoredInWorkspaces(
+    root,
+    findWorkspaceDirs(root).map((d) => d.dir),
+  ).filter((i) => !scope || inScope(scope, i.path.replace(/\/$/, "")));
   return {
     version: 1,
     head,
@@ -118,6 +131,7 @@ export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
     ...(slow ? { slow } : {}),
     ...(scope ? { scope } : {}),
     ...(left.length ? { working: left } : {}),
+    ...(ignored.length ? { ignored } : {}),
     groups,
   };
 }
