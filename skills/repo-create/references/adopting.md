@@ -52,9 +52,8 @@ already runs it). A repo that keeps ADRs also adds the optional `record-decision
 - **Co-developing a skill:** `yarn repo-doctor link ~/projects/vibes-repo/skills` points the same
   links at the live checkout (a `portal:`, so off `main` in GitHub mode); `pin` puts the published
   version back. Details: repo-doctor `docs/skills.md`.
-- These moved from pkg-doctor to repo-doctor (1a links both). A repo that has only pkg-doctor runs
-  `yarn pkg-doctor pin` (and `link`, `links`, `gh`, `storage`) the same way until it adds
-  `@heygrady/repo-doctor`.
+- These moved from pkg-doctor to repo-doctor (1a links both): `pin`, `link`, `links`, `gh` and
+  `storage` need `@heygrady/repo-doctor`; pkg-doctor no longer routes them.
 
 ## 1a. Link the packages
 
