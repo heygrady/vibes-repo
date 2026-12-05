@@ -82,6 +82,18 @@ branch.
   published versions by default and only gets another checkout's live code when it chooses to
   hot-link.
 
+### Landing past another session's red files
+
+Your commits are ready but the shared branch cannot go green because of another session's
+uncommitted or red work. Never stash, reset or switch the shared tree: land yours from a linked
+worktree. `git fetch origin`, `git worktree add <dir> -b <type>/<slug> origin/main`, `git
+cherry-pick` your commits there, run `yarn vibes-flow ceremony` in `<dir>` (it lands that branch and
+leaves the main tree alone; without `--next` it ends on a detached `origin/main`), then `git
+worktree remove <dir>`. Your commits stay on the hot branch and are not reverted: they carry the
+same changes, which merge as no-ops when that branch lands (only a later edit to the same lines on
+`main` would conflict; merge `origin/main` into the hot branch then). Log it in the ticket
+(`landed from a worktree: <PR>`); a helper command may follow if this proves frequent.
+
 ## Checks (step 3)
 
 The hooks already run `check` and `test`, which is what CI's first lines run
