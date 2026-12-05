@@ -260,9 +260,13 @@ the policy in code. Each step prints its check box as it finishes (`[x] ci: chec
    newer success, is `workflow-failed` with the run's URL. A repo without
    `.github/workflows/release.yml` has nothing to watch.
 4. **version PR:** the open PR whose branch is `chore/version-packages` (publish's `ci`) or
-   `changeset-release/main` (the changesets action), merged with `gh pr merge <n> --merge`. None
-   open means nothing was pending: steps 4 and 5 are done with that said. A conflicting one is
-   `not-mergeable` (CI rewrites it on the next push to `main`).
+   `changeset-release/main` (the changesets action). Its CI runs (the release workflow opens it
+   with a GitHub App token; gh-repo skill), so it gets the same CI wait as step 1, read by PR
+   number: pending is waited on, red is `red-ci` with the failing URLs, a timeout `ci-timeout`, and
+   nothing is merged. A repo whose version PR still has no checks gets the wait's few empty looks,
+   then merges. Then `gh pr merge <n> --merge`. None open means nothing was pending: steps 4 and 5
+   are done with that said. A conflicting one is `not-mergeable` (CI rewrites it on the next push
+   to `main`).
 5. **publish:** the same watch on the version PR's merge commit: the release run there tags and
    publishes.
 6. **finish:** `src/features/finish/land.ts`: fetch, switch to `main` carrying uncommitted
@@ -423,7 +427,8 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
 - `tests/features/land/land.test.ts`: through the stub `gh` and a bare remote, `land` merges with
   `--merge` only (never `--admin` or `--auto`), merges the version PR and finishes on an
   up-to-date, clean `main` with the branch gone everywhere and the done line in its committed log;
-  red CI and an open hold refuse with nothing merged; a failed workflow hands back and a rerun from `main` resumes without merging again; no
+  red CI and an open hold refuse with nothing merged; the version PR's checks are waited on (red
+  or pending refuses with it unmerged, green merges it); a failed workflow hands back and a rerun from `main` resumes without merging again; no
   version PR finishes after the release run; from `main` it lands a lone version PR; the
   GitHub-mode ceremony versions nothing and lands in the same run.
 - `tests/features/finish/done-commit.test.ts`: through `land` and the GitHub-mode ceremony, a
