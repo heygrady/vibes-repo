@@ -107,7 +107,7 @@ time, because they share publish and flow. Landed and closed: the
    `version.ts`); Cargo parked until a Rust repo exists.
 
 Folded in 2026-12-04 (owner, "Yes": closing project 08 leaves no git loose ends). Not folded:
-[261109-flow-ceremony-automation](../../tickets/open/261109-flow-ceremony-automation.md) keeps
+[261109-flow-ceremony-automation](../../tickets/closed/261109-flow-ceremony-automation.md) keeps
 three items of its own (see its log); its brand-hook item moved to
 [261109-standards-brand-extension-point](../../tickets/open/261109-standards-brand-extension-point.md).
 

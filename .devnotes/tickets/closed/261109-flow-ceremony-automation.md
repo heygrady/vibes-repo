@@ -1,6 +1,6 @@
 ---
 title: "Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises"
-status: open
+status: closed
 track: workflow
 created: 2026-11-09
 updated: 2026-12-04
@@ -91,3 +91,4 @@ Out of flow's scope, noted:
   stays for logs from older versions, now per-person names too.
 - 2026-12-04: checked for the git-practices fold (owner, "Yes"). Not only the brand item is left, so it stays open (not folded into the burndown): #8 moved to the brand ticket; still open here: the delegated-end-to-end ceremony measurement (last box), the ceremony's bounded wait for a still tree that names dirty files with mtimes (2026-12-03 entry; no `mtime` in `packages/flow/src`), and the commit hooks' over-budget line naming the slow test.
 - 2026-12-04: triage 2. The last box is moot (above). Of the 2026-12-03 leftovers: the bounded wait for a still tree is overtaken by shared-tree holds and the ceremony lock (PR #157, #135: the write hold is enforced, not asked for); flow now commits its own log lines (PR #164). One item stays, size S: the commit hooks' over-budget line should name the slow test and its package (`packages/git-hooks/src/summary.ts` line 39 still only says "speed up the slow tests"; `commit --plan` already lists slow tests). Next step: have `summary.ts` print the slowest test and package from the log it already writes; then close this ticket.
+- 2026-12-04: the last item done on `chore/burndown-smalls`: the hooks' over-budget line for the `test` gate now adds "slowest at the last plan: <test>: <s>; ..." (three at most, each cut to 90 characters, the repo-relative test path leading so the package shows). A killed run writes no per-test report and vitest prints none under an agent, so the source is the commit pass's: `vibes-flow commit --plan` records its measured slow list (`recordSlowTests`, `.git/vibes-hooks/slow-tests.json`) and `summarize` reads it. Test: `git-hooks/tests/summary.test.ts`. Closed.
