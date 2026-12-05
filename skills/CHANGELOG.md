@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.10 (2026-12-05)
+
+### Docs
+
+- docs(toolchain): the Python version policy (76d74cb)
+
 ## 0.16.9 (2026-12-05)
 
 ### Docs
