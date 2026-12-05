@@ -38,8 +38,13 @@ export function checkPython(root: string, w: WorkspaceDir): Finding[] {
         "no [build-system] and no [tool.uv] package = false: uv will try to build it with setuptools. Add a backend, or mark it virtual.",
       fixable: false,
     });
-  if (!stringValue(toml, "project", "requires-python"))
-    warn("python-requires", "no requires-python; copy the root's.");
+  const requires = stringValue(toml, "project", "requires-python");
+  if (!requires) warn("python-requires", "no requires-python; copy the root's.");
+  else if (requires.includes("<"))
+    warn(
+      "python-requires",
+      `requires-python "${requires}" has an upper cap: drop it (toolchain skill, Python version).`,
+    );
   const stray = strayTests(root, w.dir, true);
   if (stray.length > 0)
     out.push({
