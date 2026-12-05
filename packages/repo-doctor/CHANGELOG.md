@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.17.2 (2026-12-05)
+
+### Notes
+
+- Dependency bumps: vibes-config 0.7.0
+
 ## 0.17.1 (2026-12-05)
 
 ### Fixes

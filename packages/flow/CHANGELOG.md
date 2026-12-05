@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.21.0 (2026-12-05)
+
+### Features
+
+- feat(flow): the ceremony goes through by default; the checkpoint is opt-in (4cd22e9)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.10.3, publish 0.14.2, repo-doctor 0.17.2, vibes-config 0.7.0
+
 ## 0.20.1 (2026-12-05)
 
 ### Fixes

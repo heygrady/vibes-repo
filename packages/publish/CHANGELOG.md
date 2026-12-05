@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.14.2 (2026-12-05)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.17.2, vibes-config 0.7.0
+
 ## 0.14.1 (2026-12-05)
 
 ### Notes
