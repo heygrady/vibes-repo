@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.14 (2026-12-05)
+
+### Docs
+
+- docs(work-loop): land past another session's red files from a linked worktree (0b1c5e2)
+- docs(archive-upkeep): a survey starts at the drive's AGENTS.md (9ceebae)
+
 ## 0.16.13 (2026-12-05)
 
 ### Docs
