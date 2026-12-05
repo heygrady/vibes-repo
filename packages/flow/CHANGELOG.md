@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.20.1 (2026-12-05)
+
+### Fixes
+
+- fix(flow): wait for the required check on the done commit before merging (6b6fbce)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.10.2, publish 0.14.1, repo-doctor 0.17.1
+
 ## 0.20.0 (2026-12-05)
 
 ### Features

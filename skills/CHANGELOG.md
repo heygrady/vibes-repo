@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.8 (2026-12-05)
+
+### Docs
+
+- docs(store): the remote module and when a store uses it (5dce795)
+- docs(cross-repo): the consumer bump runs repo-doctor up, not a bare yarn up (3809b47)
+
 ## 0.16.7 (2026-12-05)
 
 ### Docs

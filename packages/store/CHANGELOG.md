@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.5.0 (2026-12-05)
+
+### Features
+
+- feat(store): publish and fetch versions through a remote blob store (8f4a02b)
+
 ## 0.4.0 (2026-12-04)
 
 ### Features
