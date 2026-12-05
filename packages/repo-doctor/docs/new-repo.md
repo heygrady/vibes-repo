@@ -1,8 +1,7 @@
 # new-repo: a new repo from the template
 
 `createRepo(options)` (`src/new-repo/create.ts`) makes a new repo from a local checkout of the
-template; `repo-doctor new-repo` is the command ([run.md](run.md);
-`pkg-doctor new-repo` is its alias for one release). The
+template; `repo-doctor new-repo` is the command ([run.md](run.md)). The
 `repo-create` skill covers the steps that need judgment afterwards.
 
 The command first gets the template (`src/new-repo/source.ts`): `--template` is a local
