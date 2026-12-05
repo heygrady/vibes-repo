@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.5 (2026-12-05)
+
+### Docs
+
+- docs(skills): point new stores at pkg-doctor new py-store (3b1f06f)
+- docs(commit-everything): say a cross-package move is one commit and ignored folders are listed (974266c)
+
 ## 0.16.4 (2026-12-04)
 
 ### Docs
