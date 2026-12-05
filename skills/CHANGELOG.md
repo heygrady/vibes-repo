@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.11 (2026-12-05)
+
+### Docs
+
+- docs(work-loop): the ceremony goes through outside GitHub mode; the checkpoint is opt-in (f2eefa1)
+- docs(publish): the ceremony releases after the merge, no default checkpoint (30e0c75)
+
 ## 0.16.10 (2026-12-05)
 
 ### Docs
