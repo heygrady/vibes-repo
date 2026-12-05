@@ -1,5 +1,12 @@
 # vibes-scheduler
 
+## 0.7.1 (2026-12-05)
+
+### Fixes
+
+- fix(scheduler): pull skips folder and page sync when a job has no outputs_dir (3147c93)
+- fix(scheduler): retention proves nested outputs, strict records, outputs elsewhere (c2b66e9)
+
 ## 0.7.0 (2026-12-05)
 
 ### Features
