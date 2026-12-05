@@ -147,7 +147,25 @@ describe("openBranch", () => {
     expect(() => openBranch(root, "feat/ok", "x", now)).toThrow(/on-main/);
   });
 
-  it("with no such remote, works local-only: cuts from local main, fetches and pushes nothing", () => {
+  it("fails clearly when there is no remote in a GitHub-mode repo: never a local main", () => {
+    const { root } = tempRepo();
+    const vibes = {
+      kind: "library",
+      visibility: "private",
+      publish: { strategy: "tags", remote: "origin", push: true, prs: true },
+      environments: { local: {}, ci: {} },
+    };
+    write(root, "vibes.json", JSON.stringify(vibes));
+    sh(root, "add", "vibes.json");
+    sh(root, "commit", "-q", "-m", "chore: github mode");
+    sh(root, "remote", "remove", "origin");
+    expect(() => openBranch(root, "feat/ok", "x", now)).toThrow(
+      /refused \(no-remote\)[\s\S]*publish.remote to "none"[\s\S]*no remote named origin/,
+    );
+    expect(sh(root, "branch", "--show-current")).toBe("main");
+  });
+
+  it("outside GitHub mode, with no such remote, works local-only: cuts from local main, fetches and pushes nothing", () => {
     const { root } = tempRepo();
     sh(root, "remote", "remove", "origin");
     const main = sh(root, "rev-parse", "main");

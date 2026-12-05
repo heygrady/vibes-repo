@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, flowRemote, tryGit } from "../../git.ts";
+import { configuredRemote, currentBranch, localOnly, tryGit } from "../../git.ts";
 import { readPr } from "../finish/pr.ts";
 import { githubMode } from "../land/mode.ts";
 
@@ -20,7 +20,8 @@ export function refuseDeadBranch(root: string, env?: NodeJS.ProcessEnv): void {
       ["on-main"],
       "a commit pass in GitHub mode never pushes main; nothing was committed",
     );
-  const remote = flowRemote(root);
+  // A missing remote is not this guard's business: the push after it names that.
+  const remote = localOnly(root) ? undefined : configuredRemote(root);
   if (remote && tryGit(root, ["config", "--get", `branch.${branch}.merge`]) !== undefined) {
     // 2 is "no such ref" (a network failure is 128): only a branch known to be gone refuses.
     const ls = spawnSync("git", ["ls-remote", "--exit-code", "--heads", remote, branch], {

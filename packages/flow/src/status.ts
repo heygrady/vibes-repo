@@ -23,7 +23,7 @@ import { formatWorking, liveWorking, type Working } from "./features/working/wor
 import {
   aheadOfMain,
   currentBranch,
-  flowRemote,
+  localOnly,
   hasUpstream,
   tryGit,
   unpushedCount,
@@ -76,7 +76,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const branch = currentBranch(root);
   const log = openState(readEvents(root));
   const onFeature = branch !== undefined && branch !== "main";
-  const local = flowRemote(root) === undefined;
+  const local = localOnly(root);
   const pr: PrFacts = onFeature && !local ? readPr(root, branch, options.env) : { state: "none" };
   const ahead = aheadOfMain(root);
   // A merged PR whose head is this commit is this branch's own, even before `<remote>/main` is fetched

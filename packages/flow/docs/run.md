@@ -92,8 +92,8 @@ exits 1.
   inherit it (owner approved the split, 2026-11-09). `--merge` before the checkpoint is refused
   (`ceremony-state`); `--through` runs both halves in one go. `--skip-version` skips the version
   step and names the pending packages. In GitHub mode these flags do nothing (said in one line).
-- **Local-only** (no remote: `vibes.json` `publish.remote: "none"`, or git has no remote by that
-  name; `git.ts` `flowRemote`, as publish's release reads it): the path outside GitHub mode, with
+- **Local-only** (`vibes.json` `publish.remote: "none"`, or a repo not in GitHub mode whose git
+  has no remote by that name; `git.ts` `localOnly`): the path outside GitHub mode, with
   no third mode. **pr** and **wait** are no-ops, said and ticked (no PR, no CI: the gate ran
   here); the checkpoint and `--merge`/`--through` are the same; **finish** is a local
   `git merge --no-ff` into `main` with the done line (`RELEASE CEREMONY done: <branch> -> main
@@ -101,6 +101,9 @@ exits 1.
   tail, whose GitHub stage is a no-op (the version step's tags are already on the merged
   commits); **next** cuts from the local `main`. Nothing is fetched or pushed anywhere. Where
   the code reads a remote it asks `flowRemote` / `configuredRemote` (`git.ts`), never `"origin"`.
+  A GitHub-mode repo is never local-only (its `main` moves only by a merged PR): with its remote
+  missing, `branch`, `ceremony` and `finish` refuse (`no-remote`) before anything is written,
+  naming the fix: add the remote, or set `publish.remote: "none"` and leave GitHub mode.
 
 **The lock.** While it runs, the ceremony (and `land`) holds the tree's lock,
 `vibes-flow-lock.json` in the worktree's own git dir (`git rev-parse --git-path`; never committed):

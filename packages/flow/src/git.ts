@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
+import { RefusalError } from "./errors.ts";
 
 /** Run git in `root`; undefined when it exits non-zero (read-only questions, no throws). */
 export function tryGit(root: string, args: readonly string[]): string | undefined {
@@ -50,7 +51,7 @@ export function dirtyCount(root: string): number {
 
 /** Commits on HEAD that no remote-tracking branch has: what a push would send (0 when local-only). */
 export function unpushedCount(root: string): number {
-  if (flowRemote(root) === undefined) return 0;
+  if (localOnly(root)) return 0;
   return Number(tryGit(root, ["rev-list", "--count", "HEAD", "--not", "--remotes"]) ?? 0);
 }
 
@@ -92,19 +93,35 @@ export function configuredRemote(root: string): string {
   return vibesConfigOrUndefined(root)?.publish.remote ?? "origin";
 }
 
+const hasRemote = (root: string, name: string): boolean =>
+  tryGit(root, ["remote", "get-url", name]) !== undefined;
+
 /**
- * The remote flow fetches from and pushes to, or undefined in a **local-only** repo:
- * `publish.remote` is `none`, or git has no remote by that name (as publish's release reads it,
- * `release-facts.ts`). Local-only, `main` is the local branch and every merge is a local one.
+ * A **local-only** repo: `publish.remote` is `none`, or the repo is not in GitHub mode
+ * (`publish.prs`) and git has no remote by that name. Local-only, `main` is the local branch and
+ * every merge is a local one. A GitHub-mode repo is never local-only: its `main` moves only by a
+ * merged PR, so a missing remote there is a refusal (`flowRemote`), not a local merge. Never throws.
  */
-export function flowRemote(root: string): string | undefined {
-  const name = configuredRemote(root);
-  if (name === "none") return undefined;
-  return tryGit(root, ["remote", "get-url", name]) === undefined ? undefined : name;
+export function localOnly(root: string): boolean {
+  const config = vibesConfigOrUndefined(root);
+  const name = config?.publish.remote ?? "origin";
+  if (name === "none") return true;
+  return config?.publish.prs !== true && !hasRemote(root, name);
 }
 
-/** Where `main` is read from: `<remote>/main`, or the local `main` in a local-only repo. */
+/**
+ * The remote flow fetches from and pushes to, or undefined in a local-only repo (`localOnly`).
+ * A GitHub-mode repo whose remote is missing is refused (`no-remote`), naming the fix.
+ */
+export function flowRemote(root: string): string | undefined {
+  if (localOnly(root)) return undefined;
+  const name = configuredRemote(root);
+  if (!hasRemote(root, name))
+    throw new RefusalError(["no-remote"], `git has no remote named ${name}`);
+  return name;
+}
+
+/** Where `main` is read from: `<remote>/main`, or the local `main` in a local-only repo. Never throws. */
 export function mainRef(root: string): string {
-  const remote = flowRemote(root);
-  return remote ? `${remote}/main` : "main";
+  return localOnly(root) ? "main" : `${configuredRemote(root)}/main`;
 }
