@@ -13,7 +13,7 @@ The Tier column below is what that command reads.
 **Package policy is moving to `~/projects/vibes-package`** (owner, 2026-11-08): `package-create`,
 `package-doctor`, `code-organization`, `split-file`, `test-doctor`, `cli-feature` and `pkg-doctor`
 will be handed over; until each move lands they stay here
-([261108-standards-package-policy-handover](../.devnotes/tickets/open/261108-standards-package-policy-handover.md)).
+([261108-standards-package-policy-handover](../.devnotes/tickets/closed/261108-standards-package-policy-handover.md)).
 The entry skills `vibes-package` and `domain-doctor` already live there: a package task is
 delegated to a mid-low sub-agent running the vibes-package loop.
 
