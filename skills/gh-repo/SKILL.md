@@ -24,9 +24,8 @@ yarn repo-doctor gh protect [owner/repo] [--apply]   # the "main by PR only" rul
 yarn repo-doctor registry [--apply]   # this machine's ~/.yarnrc.yml and ~/.npmrc (below)
 ```
 
-`gh` moved from pkg-doctor to repo-doctor: until the repo adds `@heygrady/repo-doctor` as a
-devDependency, `yarn pkg-doctor gh ...` runs the same command after a `moved:` line. `registry` is
-new, with no alias; it writes the machine's files, so run it from any repo that has repo-doctor
+`gh` moved from pkg-doctor to repo-doctor (add `@heygrady/repo-doctor` as a devDependency;
+`pkg-doctor gh` is gone). `registry` is new; it writes the machine's files, so run it from any repo that has repo-doctor
 (vibes-repo does).
 
 It checks gh auth and scopes, the registry token, merge settings and delete-on-merge, the `main`
