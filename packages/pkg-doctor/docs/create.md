@@ -23,6 +23,7 @@
 | `ts-cli` | `package.json` (bin `<leaf>` at `./src/cli.ts`, gunshi; published like `ts`), `vite.config.ts`, `src/cli.ts` (routes + `main`), `src/commands/hello.ts`, `src/greet.ts`, `tests/cli.test.ts`, README, `docs/run.md` | root devDependency `"<name>": "workspace:*"` (Yarn runs only the root's own bins) |
 | `py-cli` | `pyproject.toml` (cyclopts, `[project.scripts] <leaf> = "<module>.cli:main"`), `cli.py` (routes), `commands/hello.py`, `greet.py`, `tests/conftest.py` + `test_cli.py`, README, `docs/run.md` | uv, as `py` |
 | `py-model-package` | `pyproject.toml` (depends on `rig-core`, a git source pinned to the newest `rig-core@x.y.z` tag, read from the vibes-model checkout; always the uv build backend), `src/<module>/__init__.py` (the stable interface: `__all__` names the contract types, `read_layer`, `registry`), `features/contract.py`, `features/registry.py`, `tests/test_interface.py` + `tests/features/`, README, `docs/<leaf>.md` (parts table, features table), `docs/contract.md`, `docs/registry.md` | uv, as `py` |
+| `py-store` | `pyproject.toml` (cyclopts, duckdb pinned, pyarrow, `vibes-store`: a workspace source inside vibes-repo, else a git source pinned to the newest `store@x.y.z` tag read from the vibes-repo checkout; the `[project.scripts]` entry), `datasets.py` + `products.py` (the two contracts), `toy.py` (a stand-in source), `reader.py`, `catalog.py`, `store.py`, `cli.py` + `commands/{status,verify,publish}.py`, `tests/` (products, reader, store, conformance, boundary, CLI), README, `docs/{overview,datasets,reader,run}.md` | uv, as `py` |
 
 TS workspaces are made as published libraries, never `"private": true` (publish skill, `references/contract.md`; the `publish` rule): a `publishConfig` for GitHub Packages, `files`, `"build": "vp pack"` and a `vite.config.ts` that packs `src/index.ts` (and `src/cli.ts` for a CLI). `repository` is copied from the root manifest when it has one. An app is made by hand and gets `"private": true`.
 
@@ -43,3 +44,20 @@ the tree, the interface names and that it is on policy; the generated package's 
 fast and need no model or data. The `rig-core` source is a path link while repos link
 (cross-repo skill); `repo-doctor pin rig-core` switches it. In vibes-model itself, change it to
 `{ workspace = true }`.
+
+`py-store` (`templates/py-store*.ts`) makes a data store on the vibes-store skill and
+vibes-repo `.devnotes/projects/07-store-policy/py-store-design.md`: a `py-cli` plus the contracts
+and the parts every store shares, runnable and passing on day one with a toy dataset (`readings`)
+the owner replaces. Its library is `vibes-store`: versions, manifests and the SQLite catalog are the
+library's, never hand-written. The reader (`reader.py`) is a template copy of stock-vibes
+market-store's `scan.py` (pyarrow for one file, DuckDB for many, columns and filters pushed down) and
+the boundary scanner (`tests/test_boundary.py`) is the template's own copy; each moves into
+`vibes-store` when a second store uses it, and the stores delete their copies. The catalog is
+SQLite; `docs/overview.md` says when to swap to Postgres or a domain table. Left out on purpose:
+names, pins, a remote tier, a fetch log, `migrate`, `backfill`, `retire`, `checkout`, thresholds.
+The repo's `docs/storage.md` row is printed by `new` (a kind's `after` lines), never written.
+The template's fast tests render it and check the tree, the vibes-store source and policy; a slow
+test (`tests/py-store.slow.test.ts`, `yarn workspace @heygrady/pkg-doctor test:slow`) generates a
+store into a temp repo and runs its own tests with `uv sync` and `pytest`. Generated imports of
+the package itself sit in the third-party block in `tests/` (ruff cannot tell it is first party
+there); a repo with `known-first-party` set runs `yarn fmt` once.

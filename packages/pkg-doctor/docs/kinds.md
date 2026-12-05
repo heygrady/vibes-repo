@@ -3,7 +3,7 @@
 Every workspace records its package kind in its manifest, so rules key on it instead of guessing.
 `new` writes it; `fix --rule kind` infers it for an existing workspace, from the strongest
 evidence that matches: a `bin` is `ts-cli`, a `[project.scripts]` table `py-cli`, a
-`src/<module>/features/registry.py` `py-model-package`; failing those, the folder (`packages/`
+`src/<module>/features/registry.py` `py-model-package`, `datasets.py` and `products.py` beside a script `py-store`; failing those, the folder (`packages/`
 is `ts` or `py`, `apps/` is `ts-app` or `py-app`). No match, or two at once (a model package
 with a CLI), is left to the owner: the warning lists the kinds to choose from. `skills` is
 recorded by hand. A workspace with both manifests, neither, or only `deno.json` gets no `kind`

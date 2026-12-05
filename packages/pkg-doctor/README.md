@@ -15,7 +15,7 @@ pkg-doctor new py tools/x -d "what it owns"   # a new workspace, named and built
 pkg-doctor new ts packages/y -d "what it owns"
 pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: cyclopts)
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
-pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli, py-model-package) and what each gets
+pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli, py-model-package, py-store) and what each gets
 pkg-doctor fix --rule kind      # record each workspace's kind where the evidence names one
 pkg-doctor skills --add agy-jobs # .agents/skills links into the skills package: core, plus optional ones
 ```
@@ -117,7 +117,7 @@ guessing: `new` writes it, `fix --rule kind` infers it ([docs/kinds.md](docs/kin
   and the baseline, on code-rules' primitives.
 - `src/fix.ts`: the package fixes (`node-esm`, `tests-layout`, `kind`), after repo-doctor's
   `fixRepo` for the repo ones; `src/create.ts`, `src/names.ts`: `new`, with one module per kind
-  in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`, `py-model-package`; `context.ts`
+  in `src/templates/` (`ts`, `py`, `ts-cli`, `py-cli`, `py-model-package`, `py-store`; `context.ts`
   shared); `src/kinds/`: the kind registry, the inference `fix` uses, and `brands.ts` (the
   built-in brand and the declared brands' kinds, merged in `knownKinds(root)`);
   `src/rules/brand.ts` runs the brands' rules. The kind itself is read
