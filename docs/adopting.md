@@ -28,7 +28,7 @@ below and a log line here.
 
 Package policy (what a package is, features, templates, `pkg-doctor`) is moving to
 `~/projects/vibes-package` (owner, 2026-11-08); see `skills/README.md` and
-[261108-standards-package-policy-handover](../.devnotes/tickets/open/261108-standards-package-policy-handover.md).
+[261108-standards-package-policy-handover](../.devnotes/tickets/closed/261108-standards-package-policy-handover.md).
 Link its skills `vibes-package` and `domain-doctor` as well when adopting (vibes-package is
 [heygrady/vibes-package](https://github.com/heygrady/vibes-package)).
 
