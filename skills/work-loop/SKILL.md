@@ -74,7 +74,7 @@ land in the commits. Trust the delegate: its commits are good as they are, so do
 rewrite them; read its report for anything red or open. Small notes you can write. Ask a delegate
 for results as data files (TSV, JSON): harnesses may refuse a subagent writing a `.md`. **Nobody
 merges by hand**: in GitHub mode a delegate runs `vibes-flow ceremony`, which lands the PR in code
-(`land`). Outside it the main session runs `--merge` (a delegate cannot inherit the approval).
+(`land`). Outside it the ceremony goes through too, unless the repo sets `publish.checkpoint`: then it stops ready to merge and the session the owner approves in runs `--merge`.
 
 ## 1. Ticket and log
 
