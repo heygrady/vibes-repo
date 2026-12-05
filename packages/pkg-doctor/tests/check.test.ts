@@ -43,6 +43,15 @@ describe("checkWorkspaces", () => {
     expect(rules(root)).toContain("python-layout tools/flat");
   });
 
+  it("warns on an upper cap in requires-python", () => {
+    const toml = (spec: string) =>
+      healthyRepo({
+        "tools/s/pyproject.toml": `[project]\nname = "s"\nrequires-python = "${spec}"\n\n[tool.uv]\npackage = false\n`,
+      });
+    expect(rules(toml(">=3.12,<3.14"))).toContain("python-requires tools/s");
+    expect(rules(toml(">=3.13"))).not.toContain("python-requires tools/s");
+  });
+
   it("errors on a member uv would build with setuptools, warns on a virtual one", () => {
     const base = '[project]\nname = "s"\nrequires-python = ">=3.12"\n';
     expect(rules(healthyRepo({ "tools/s/pyproject.toml": base }))).toContain(

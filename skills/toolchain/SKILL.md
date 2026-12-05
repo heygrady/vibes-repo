@@ -76,6 +76,12 @@ skill.
 
 ## Python: uv, ruff, ty, pytest
 
+- **Python version** (owner, 2026-12-04): new repos start on the newest bugfix release (3.15);
+  existing repos move up from 3.12 (security fixes only), to 3.15 where tests pass, 3.14 if a
+  dependency lags. `.python-version` is the one pin. A package other repos use declares
+  `requires-python = ">=3.13"` (SPEC 0: three years of releases), never an upper cap
+  (pkg-doctor `python-requires` warns); the root's value is what scaffolds copy, so it is the
+  floor too, and ruff `target-version` and ty `python-version` follow it.
 - One uv workspace at the root, Python pinned by `.python-version`. Members are listed
   **explicitly** in `[tool.uv.workspace].members` (globs would catch node folders), each with
   `{ workspace = true }` in `[tool.uv.sources]`, and, when the root has a `[project]`, as a root

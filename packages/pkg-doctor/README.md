@@ -43,7 +43,7 @@ here, and the findings merge into one list and one baseline.
 | `python-layout`      | package | warning  | no      | no `src/<module>/__init__.py`                                     |
 | `python-build`       | package | error    | no      | no `[build-system]` and not `[tool.uv] package = false`           |
 | `python-virtual`     | repo    | warning  | no      | a virtual member: fine for scripts, not for a package             |
-| `python-requires`    | package | warning  | no      | no `requires-python`                                              |
+| `python-requires`    | package | warning  | no      | no `requires-python`, or one with an upper cap (`<3.14`) |
 | `python-name`        | package | warning  | no      | `pyproject.toml` has no `[project]` name                          |
 | `node-exports`       | package | warning  | no      | `exports "."` is not `./src/index.ts` (packages and tools)        |
 | `node-entry`         | package | warning  | no      | no `src/index.ts` (packages and tools)                            |

@@ -12,7 +12,7 @@ describe("createWorkspace", () => {
     const toml = readFileSync(join(root, "tools/gamma/pyproject.toml"), "utf8");
     expect(toml).toContain('build-backend = "hatchling.build"');
     expect(toml).toContain('packages = ["src/gamma"]');
-    expect(toml).toContain('requires-python = ">=3.12,<3.14"');
+    expect(toml).toContain('requires-python = ">=3.13"');
     expect(checkWorkspaces(root)).toEqual([]);
   });
 

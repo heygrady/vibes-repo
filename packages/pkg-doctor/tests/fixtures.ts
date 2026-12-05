@@ -38,7 +38,7 @@ export const ROOT_PACKAGE = JSON.stringify({
 
 export const ROOT_PYPROJECT = `[project]
 name = "demo"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.13"
 dependencies = ["alpha"]
 
 [tool.uv]

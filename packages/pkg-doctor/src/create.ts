@@ -130,7 +130,7 @@ export function planWorkspace(
     repositoryUrl,
     buildSystem: python ? buildSystem(root, module, kind) : "",
     requiresPython:
-      stringValue(readText(root, "pyproject.toml"), "project", "requires-python") ?? ">=3.12",
+      stringValue(readText(root, "pyproject.toml"), "project", "requires-python") ?? ">=3.13",
     rigCoreTag:
       kind === "py-model-package"
         ? latestTag("vibes-model", "rig-core", RIG_CORE_FALLBACK_TAG)

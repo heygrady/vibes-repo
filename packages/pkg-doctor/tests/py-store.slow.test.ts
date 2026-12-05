@@ -11,7 +11,7 @@ const STORE = join(import.meta.dirname, "../../store");
 const ROOT_PYPROJECT = `[project]
 name = "demo"
 version = "0.0.0"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.13"
 dependencies = ["vibes-store"]
 
 [tool.uv]
