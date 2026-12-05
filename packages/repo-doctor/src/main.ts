@@ -25,6 +25,11 @@ const commands = {
     name: "unlink",
     description: "The same as pin: drop the link for the published version",
   }),
+  up: lazy(async () => (await import("./commands/up.ts")).default, {
+    name: "up",
+    description:
+      "yarn up for the external @heygrady/* dependencies only, never the repo's own workspaces (--list prints the names)",
+  }),
   links: lazy(async () => (await import("./commands/links.ts")).default, {
     name: "links",
     description: "List the dependencies on other repos' packages, linked and pinned",

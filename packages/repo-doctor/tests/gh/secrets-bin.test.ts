@@ -126,6 +126,23 @@ describe("repo-doctor gh secrets", () => {
     expect(done.out).toContain("Contents: read");
   });
 
+  it("leaves a secret set from a file (RELEASE_APP_KEY) out of the Keychain check", async () => {
+    process.env.FAKE_KEYCHAIN = `HAS_IT=${SECRET},NPM_TOKEN=x`;
+    writeFileSync(
+      join(dir, "repo/.github/workflows/release.yml"),
+      "env:\n  K: ${{ secrets.RELEASE_APP_KEY }}\n",
+    );
+    const dry = await run("gh", "secrets", "o/r");
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain(
+      "RELEASE_APP_KEY: set from a file, not the Keychain; repo has it: no",
+    );
+    expect(dry.out).not.toContain("RELEASE_APP_KEY: not in the Keychain");
+    const applied = await run("gh", "secrets", "o/r", "--apply");
+    expect(applied.code).toBe(0);
+    expect(readFileSync(log, "utf8")).not.toContain("RELEASE_APP_KEY");
+  });
+
   it("still refuses extra words and keeps --apply for secrets", async () => {
     expect((await run("gh", "bogus")).code).toBe(2);
     expect((await run("gh", "--apply")).code).toBe(2);

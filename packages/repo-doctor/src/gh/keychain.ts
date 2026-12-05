@@ -13,6 +13,12 @@ export interface SecretsOutcome {
   readonly code: 0 | 1;
 }
 
+/**
+ * Secrets set from a file with `gh secret set NAME -R repo < file`, by design not in the Keychain
+ * (a multi-line PEM does not survive a Keychain round trip). The Keychain bin leaves them alone.
+ */
+export const FILE_SECRETS: readonly string[] = ["RELEASE_APP_KEY"];
+
 /** The names the repo needs: every `secrets.NAME` in its workflows (not GITHUB_TOKEN). */
 export function neededSecrets(ctx: Context): string[] {
   return secretRefs([...ctx.workflows.values()].join("\n"));
@@ -42,6 +48,14 @@ export function runSecrets(run: Runner, ctx: Context, apply: boolean): SecretsOu
   const have = storeNames(run, ctx.repo, "actions");
   let code: 0 | 1 = 0;
   for (const name of names) {
+    if (FILE_SECRETS.includes(name)) {
+      const repoHas = have === undefined ? "unknown" : have.includes(name) ? "yes" : "no";
+      lines.push(
+        `  ${name}: set from a file, not the Keychain; repo has it: ${repoHas}`,
+        ...(repoHas === "no" ? [`    gh secret set ${name} -R ${ctx.repo} < <key.pem>`] : []),
+      );
+      continue;
+    }
     const keychain = inKeychain(run, name);
     const repoHas = have === undefined ? "unknown" : have.includes(name) ? "yes" : "no";
     if (!keychain) {
