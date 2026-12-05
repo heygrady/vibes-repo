@@ -18,9 +18,11 @@ from .log import die, say
 from .pull import (
     held_locally,
     host_manifest,
+    mark_run_pulled,
     pull_dir,
     pull_pages,
     pull_top_files,
+    pulled_on_host,
     sync_outputs,
     unpulled_pages,
 )
@@ -79,6 +81,8 @@ def pull_all(c: Ctx, code: int) -> int:
     if code == 0 and not (c.sess.get("synced") or c.sess.get("pulled_pages")):
         say(f"the job succeeded but no {c.job['outputs_dir']}/*/ folder held a done marker")
         code = 1
+    if not code:
+        mark_run_pulled(c.sess, c.remote)  # the run-level proof `clean --older-than` reads
     c.sh(f"mkdir -p {c.remote}/logs && cp {c.remote}/run.log {c.remote}/slurm.out {c.remote}/logs/")
     (c.local_root / "_logs" / ".verified").unlink(missing_ok=True)  # logs grow: always re-pull
     pull_dir(c.sess, c.remote + "/logs", c.local_root / "_logs")
@@ -322,9 +326,10 @@ def stop(c: Ctx) -> int:
 
 
 def clean(c: Ctx, force: bool = False) -> int:
-    """Delete a finished job's run folder. A folder counts as pulled when the state says so or
-    when the local copy's manifest equals the host's sha256 manifest (the record is a hint, the
-    host is the check)."""
+    """Delete a finished job's run folder. A folder counts as pulled when the state says so, when
+    the local copy's manifest equals the host's sha256 manifest, or when the host's own PULLED
+    marker matches the folder's manifest (the record is a hint, the host is the check). Many old
+    runs at once: `retention.clean_old`."""
     state = c.slurm_state()
     if state is None:
         die(f"cannot read the Slurm queue on {c.host}; nothing deleted")
@@ -338,7 +343,10 @@ def clean(c: Ctx, force: bool = False) -> int:
         if name in c.sess.get("synced", []):
             continue
         manifest = host_manifest(c.sess, f"{c.job['outputs_dir']}/{name}")
-        if manifest is not None and held_locally(c.local_root / name, manifest):
+        if manifest is not None and (
+            held_locally(c.local_root / name, manifest)
+            or pulled_on_host(c.sess, f"{c.job['outputs_dir']}/{name}")
+        ):
             c.sess["synced"] = sorted({*c.sess.get("synced", []), name})
         else:
             unpulled.append(name)

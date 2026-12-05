@@ -4,6 +4,7 @@
         [--nice N] [--no-follow]
     vibes-scheduler [--repo DIR] pull|stop JOB.json [--set K=V ...] [--host H]
     vibes-scheduler [--repo DIR] clean JOB.json [--set K=V ...] [--force]
+    vibes-scheduler [--repo DIR] clean --older-than 7d [--host H] [--dry-run]
     vibes-scheduler [--repo DIR] status [--host H]
     vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
     vibes-scheduler [--repo DIR] assets manifest NAME [--version V]
@@ -21,7 +22,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import assets, commands
+from . import assets, commands, retention
 from .host import Ctx
 from .repo import Repo
 
@@ -57,7 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
     d = sub.add_parser("doctor", help="uploads: hand lists that miss workspace closure paths")
     d.add_argument("jobs", nargs="+", help="job files (read raw: ${VAR} paths are skipped)")
     sub.add_parser("stop", parents=[job], help="cancel a queued or running job")
-    cl = sub.add_parser("clean", parents=[job], help="delete a finished job's run folder")
+    cl = sub.add_parser("clean", parents=[common], help="delete a finished run, or old runs")
+    cl.add_argument("job", nargs="?", help="a job file (one run), or none with --older-than")
+    cl.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
+    cl.add_argument("--older-than", help="every finished, proven-pulled run past this age (7d)")
+    cl.add_argument("--dry-run", action="store_true", help="with --older-than: list, delete none")
     cl.add_argument("--force", action="store_true", help="delete although outputs were not pulled")
     asub = sub.add_parser("assets", help="replicas on the host by name and version").add_subparsers(
         dest="assets_command", required=True
@@ -89,6 +94,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "status":
         print(commands.status(repo, a.host))
         return 0
+    if a.command == "clean" and (a.job is None) == (a.older_than is None):
+        build_parser().error("clean takes a job file or --older-than, not both or neither")
+    if a.command == "clean" and a.older_than:
+        return retention.clean_old(repo, a.older_than, a.host, dry_run=a.dry_run)
     c = _ctx(repo, a)
     if a.command == "run":
         return commands.run(c, a.rerun, a.resume, a.nice, a.no_follow)
