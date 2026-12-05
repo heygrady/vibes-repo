@@ -1,3 +1,4 @@
+import { wantedChecks } from "./checks.ts";
 import type { Context } from "./context.ts";
 import { ok, type Row, warn } from "./row.ts";
 import { ghJson, type Runner } from "./runner.ts";
@@ -86,8 +87,7 @@ const RULESET_FIX = (repo: string) =>
 
 /**
  * The rulesets on `main`: no deletion and no force push, which protect history. No PR rule is
- * expected (`gh protect` adds it). A repo with a version PR (GitHub mode, or `changesets/action`)
- * requires no status check: CI opens that PR with the workflow's token, so its checks never run.
+ * expected (`gh protect` adds it). The required checks are `requiredChecksRow`'s.
  */
 export function checkRulesets(run: Runner, ctx: Context): Row[] {
   const sets = mainRulesets(run, ctx.repo);
@@ -123,10 +123,13 @@ export function checkRulesets(run: Runner, ctx: Context): Row[] {
   return rows;
 }
 
+const PROTECT_FIX = "yarn repo-doctor gh protect --apply";
+
 /**
- * The `required checks` row: where a version PR comes (GitHub mode, or `changesets/action`), a
- * required check is the warning, since that PR's checks never run and it could not merge; in
- * backup mode the checks are listed, not judged.
+ * The `required checks` row, against `wantedChecks`: a check the workflows earn (`check-test`; where
+ * a version PR comes, only once a GitHub App token opens it) and `main` does not require is the
+ * warning. Where a version PR comes without that token, a required check is the warning, since that
+ * PR's checks never run and it could not merge; in backup mode other checks are listed, not judged.
  */
 function requiredChecksRow(sets: readonly Ruleset[], ctx: Context): Row {
   const required = sets
@@ -135,14 +138,28 @@ function requiredChecksRow(sets: readonly Ruleset[], ctx: Context): Row {
     .flatMap((r) => r.parameters?.required_status_checks ?? [])
     .map((c) => c.context);
   const has = sets.some((r) => (r.rules ?? []).some((x) => x.type === "required_status_checks"));
+  const wanted = wantedChecks(ctx).checks;
+  if (wanted.length > 0) {
+    const missing = wanted.filter((c) => !required.includes(c));
+    return missing.length === 0
+      ? ok("required checks", `main requires ${required.join(", ")}`)
+      : warn(
+          "required checks",
+          `main does not require ${missing.join(", ")}: a PR, the version PR included, could merge on red`,
+          PROTECT_FIX,
+        );
+  }
   if (ctx.prs || ctx.versionPr)
     return has
       ? warn(
           "required checks",
-          `main requires ${required.join(", ") || "a status check"}: off policy here (CI opens the version PR with its own token, so that PR's checks never run and it could not merge)`,
-          `yarn repo-doctor gh protect --apply, or remove the required_status_checks rule at github.com/${ctx.repo}/rules`,
+          `main requires ${required.join(", ") || "a status check"}: off policy until the release workflow mints a GitHub App token (CI opens the version PR with GITHUB_TOKEN, so that PR's checks never run and it could not merge; gh-repo skill, the release App)`,
+          `${PROTECT_FIX}, or remove the required_status_checks rule at github.com/${ctx.repo}/rules`,
         )
-      : ok("required checks", "none on main (the version PR's checks never run)");
+      : ok(
+          "required checks",
+          "none on main (the version PR's checks never run without a release App token)",
+        );
   return ok("required checks", has ? `main requires ${required.join(", ")}` : "none (backup mode)");
 }
 

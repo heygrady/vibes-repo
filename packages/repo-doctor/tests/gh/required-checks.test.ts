@@ -14,7 +14,16 @@ const VIBES = (prs: boolean) =>
 const CI =
   "on:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  check-test:\n    runs-on: ubuntu-latest\n";
 
+const RELEASE_APP =
+  "on:\n  push:\njobs:\n  release:\n    steps:\n      - uses: actions/create-github-app-token@v3\n      - run: yarn vibes-publish ci\n";
+
 const github = () => repo({ "vibes.json": VIBES(true), ".github/workflows/ci.yml": CI });
+const withApp = () =>
+  repo({
+    "vibes.json": VIBES(true),
+    ".github/workflows/ci.yml": CI,
+    ".github/workflows/release.yml": RELEASE_APP,
+  });
 const backup = () => repo({ "vibes.json": VIBES(false), ".github/workflows/ci.yml": CI });
 const HOME = home({}, true);
 const row = (root: string, overrides = {}) =>
@@ -41,7 +50,18 @@ const REQUIRED = {
 };
 
 describe("required checks", () => {
-  it("is ok with none in GitHub mode: the version PR's checks never run", () => {
+  it("with the release App token, wants check-test on main and warns while it is missing", () => {
+    expect(row(withApp(), REQUIRED)).toMatchObject({
+      status: "ok",
+      detail: "main requires check-test",
+    });
+    const missing = row(withApp());
+    expect(missing).toMatchObject({ status: "warn" });
+    expect(missing?.detail).toContain("main does not require check-test");
+    expect(missing?.fix).toBe("yarn repo-doctor gh protect --apply");
+  });
+
+  it("is ok with none in GitHub mode without the App token: the version PR's checks never run", () => {
     expect(row(github())).toMatchObject({ status: "ok" });
   });
 
@@ -50,13 +70,15 @@ describe("required checks", () => {
     expect(found).toMatchObject({ status: "warn" });
     expect(found?.detail).toContain("main requires check-test");
     expect(found?.detail).toContain("never run");
+    expect(found?.detail).toContain("GitHub App token");
     expect(found?.fix).toContain("yarn repo-doctor gh protect --apply");
   });
 
-  it("lists a required check in backup mode without judging it", () => {
+  it("in backup mode, wants check-test (no version PR to block) and lists what is required", () => {
     expect(row(backup(), REQUIRED)).toMatchObject({
       status: "ok",
       detail: "main requires check-test",
     });
+    expect(row(backup())).toMatchObject({ status: "warn" });
   });
 });

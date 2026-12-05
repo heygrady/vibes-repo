@@ -1,4 +1,5 @@
 import { define } from "gunshi";
+import { wantedChecks } from "../gh/checks.ts";
 import { loadContext, resolveRepo } from "../gh/context.ts";
 import {
   ghDoctor,
@@ -18,11 +19,16 @@ function secrets(repoArg: string | undefined, flag: string | undefined, apply: b
   if (outcome.code !== 0) process.exitCode = 1;
 }
 
-/** `repo-doctor gh protect [<owner/repo>] [--apply]`: the "main by PR only" ruleset. */
+/**
+ * `repo-doctor gh protect [<owner/repo>] [--apply]`: the "main by PR only" ruleset, requiring the
+ * checks the working folder's workflows earn (`wantedChecks`).
+ */
 function protect(repoArg: string | undefined, flag: string | undefined, apply: boolean): void {
   const repo = repoArg ?? resolveRepo(spawnRunner, flag);
   if (!repo) throw new AggregateError([new Error("no repo found: pass owner/name")]);
-  const outcome = runProtect(spawnRunner, repo, apply);
+  const wanted = wantedChecks(loadContext(process.cwd(), repo));
+  const outcome = runProtect(spawnRunner, repo, apply, wanted.checks);
+  if (wanted.why) outcome.lines.splice(1, 0, `  no required check: ${wanted.why}`);
   console.log(outcome.lines.join("\n"));
   if (outcome.code !== 0) process.exitCode = 1;
 }

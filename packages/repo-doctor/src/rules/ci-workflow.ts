@@ -2,26 +2,20 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import type { Finding } from "../finding.ts";
+import { APP_TOKEN_ACTION, mintsAppToken, stripComments } from "../gh/checks.ts";
 
 export const CI_WORKFLOW = ".github/workflows/ci.yml";
+export const RELEASE_WORKFLOW = ".github/workflows/release.yml";
 
-function warn(key: string, message: string): Finding {
+function warn(key: string, message: string, path = CI_WORKFLOW): Finding {
   return {
     rule: "ci-workflow",
     severity: "warning",
-    path: CI_WORKFLOW,
+    path,
     key,
     message,
     fixable: false,
   };
-}
-
-/** The workflow without its comments, so a step named only in prose does not count. */
-function stripComments(text: string): string {
-  return text
-    .split("\n")
-    .map((l) => l.replace(/(^|\s)#.*$/, ""))
-    .join("\n");
 }
 
 function rootHasBuild(root: string): boolean {
@@ -42,9 +36,51 @@ function rootHasBuild(root: string): boolean {
  * CI), and, when `vibes.json` says the repo versions (`publish.strategy` is not `none`), it
  * prints the pending versions into the job summary (`yarn vibes-publish status --markdown >>
  * "$GITHUB_STEP_SUMMARY"`) on a full clone (`fetch-depth: 0`: a shallow one has no tags).
- * A repo without a `ci.yml` is not this rule's business.
+ * A repo without a `ci.yml` is not this rule's business. A `release.yml` that runs
+ * `vibes-publish ci` mints the release App's token for the version PR (`checkReleaseToken`).
  */
 export function checkCiWorkflow(root: string): Finding[] {
+  return [...checkCi(root), ...checkReleaseToken(root)];
+}
+
+const FROM_STEP = String.raw`\$\{\{\s*steps\.[\w-]+\.outputs\.token\s*\}\}`;
+
+/**
+ * Key `app-token`: a `release.yml` that runs `vibes-publish ci` opens the version PR with a GitHub
+ * App installation token (`actions/create-github-app-token`), passed to `actions/checkout` as
+ * `token` (the pushes) and to the step as `GH_TOKEN` (the `gh` calls). With `GITHUB_TOKEN` the
+ * version PR's CI never runs, so `main` cannot require `check-test` (gh-repo skill, the release App).
+ */
+function checkReleaseToken(root: string): Finding[] {
+  const path = join(root, RELEASE_WORKFLOW);
+  if (!existsSync(path)) return [];
+  const raw = readFileSync(path, "utf8");
+  const text = stripComments(raw);
+  if (!/vibes-publish ci\b/.test(text)) return [];
+  const how = `Mint one with \`uses: ${APP_TOKEN_ACTION}@v3\` (\`app-id: \${{ vars.RELEASE_APP_ID }}\`, \`private-key: \${{ secrets.RELEASE_APP_KEY }}\`) and pass its \`steps.<id>.outputs.token\` to actions/checkout as \`token\` and to the \`vibes-publish ci\` step as \`GH_TOKEN\` (gh-repo skill, the release App).`;
+  if (!mintsAppToken(raw))
+    return [
+      warn(
+        "app-token",
+        `release.yml opens the version PR with GITHUB_TOKEN, so that PR's CI never runs and main cannot require check-test. ${how}`,
+        RELEASE_WORKFLOW,
+      ),
+    ];
+  const off = [
+    ...(new RegExp(`^\\s+token:\\s*${FROM_STEP}`, "m").test(text) ? [] : ["checkout's token"]),
+    ...(new RegExp(`GH_TOKEN:\\s*${FROM_STEP}`).test(text) ? [] : ["GH_TOKEN"]),
+  ];
+  if (off.length === 0) return [];
+  return [
+    warn(
+      "app-token",
+      `release.yml mints a GitHub App token but ${off.join(" and ")} ${off.length > 1 ? "are" : "is"} not it, so the version PR still goes out with GITHUB_TOKEN. ${how}`,
+      RELEASE_WORKFLOW,
+    ),
+  ];
+}
+
+function checkCi(root: string): Finding[] {
   const path = join(root, CI_WORKFLOW);
   if (!existsSync(path)) return [];
   const text = stripComments(readFileSync(path, "utf8"));
