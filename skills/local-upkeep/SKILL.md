@@ -37,7 +37,6 @@ specific to `.local/`. What a dataset is, its format and how it is read or writt
    Verify the record still exists first (one `ls`/`hf` call), delete, log the logical bytes freed.
    An ended lease on a `this` record is **not** deleted: it is flagged for the owner.
 6. **Run the doctor** (`yarn repo-doctor storage`) at the end of any job that touched `.local/`.
-   A repo without `@heygrady/repo-doctor` yet runs `yarn pkg-doctor storage`, the same command.
 
 The repo keeps `.local/AGENTS.md` (generated from the tracked `docs/storage.md`; the table is the
 source of truth because `.local/` is gitignored): one line per folder with its designation,
