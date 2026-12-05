@@ -81,7 +81,8 @@ skill.
   dependency lags. A dependency lags when it has no prebuilt wheel for the new Python: uv then
   compiles it from source, silently (DuckDB took 22 minutes of every CI run in stock-vibes on
   3.15, 2026-12-05), and tests still pass. Before moving up, run `uv sync` and check its output
-  for `Building <name>==` on anything outside the workspace. `.python-version` is the one pin. A package other repos use declares
+  for `Building <name>==` on anything outside the workspace. `.python-version` is the one pin.
+  A package other repos use declares
   `requires-python = ">=3.13"` (SPEC 0: three years of releases), never an upper cap
   (pkg-doctor `python-requires` warns); the root's value is what scaffolds copy, so it is the
   floor too, and ruff `target-version` and ty `python-version` follow it.
