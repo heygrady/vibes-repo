@@ -6,7 +6,7 @@ created: 2026-12-04
 updated: 2026-12-04
 ---
 
-Burndown of [08-git-practices](../../projects/08-git-practices/README.md), first (the worker probe passed). Parent: [261204-workflow-git-practices](261204-workflow-git-practices.md). Born from the
+Burndown of [08-git-practices](../../projects/08-git-practices/README.md), first (the worker probe passed). Parent: [261204-workflow-git-practices](../closed/261204-workflow-git-practices.md). Born from the
 candidate in the parent's log (a declared path hold) and the owner's call below.
 
 Owner (2026-12-04): "Add some policy there that is very low waste as far as token count or need to

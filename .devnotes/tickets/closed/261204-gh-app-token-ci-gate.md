@@ -8,7 +8,7 @@ updated: 2026-12-04
 
 Plan item 7 of [08-git-practices](../../projects/08-git-practices/README.md)
 ([the plan](../../projects/08-git-practices/reports/261204-git-plan.md)). Parent:
-[261204-workflow-git-practices](261204-workflow-git-practices.md). Fifth in the new order (owner: unchanged):
+[261204-workflow-git-practices](../closed/261204-workflow-git-practices.md). Fifth in the new order (owner: unchanged):
 ready, and sequenced after
 [261204-publish-github-releases](../closed/261204-publish-github-releases.md) (both edit `release.yml`).
 

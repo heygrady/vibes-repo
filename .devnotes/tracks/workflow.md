@@ -23,7 +23,7 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
   commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
   ([261106-workflow-diagnostics-triage](../tickets/closed/261106-workflow-diagnostics-triage.md)).
 - stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](../tickets/open/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
-- Git practices burndown re-filed 2026-12-04: ceremony lock, doc drift, history-only versioning and GitHub Releases and the worker plumbing (probe passed) landed and closed; next shared-tree holds, the vibes upgrade command, local-only mode, the App token gate, trimmed adapters; tecmo postponed ([261204-workflow-git-practices](../tickets/open/261204-workflow-git-practices.md), [project 08](../projects/08-git-practices/README.md)).
+- Git practices closed 2026-12-04: the whole burndown landed (ceremony lock, history-only versioning, GitHub Releases, worker plumbing, shared-tree holds, `vibes:upgrade`, local-only mode, App token gate with `main` rulesets, flow 0.20.1 merge-after-CI fix, publish adapters). Follow-ups stay open with parked boxes: [Dependabot trial](../tickets/open/261204-repo-vibes-upgrade.md), [local-only customer run](../tickets/open/261204-flow-local-only-mode.md), [Cargo and links adapters](../tickets/open/261204-publish-language-adapters.md); tecmo postponed ([261204-workflow-git-practices](../tickets/closed/261204-workflow-git-practices.md), [project 08](../projects/08-git-practices/README.md)).
 
 ## Proven, not yet integrated
 

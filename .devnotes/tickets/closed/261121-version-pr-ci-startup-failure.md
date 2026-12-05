@@ -20,7 +20,7 @@ the cause, and correct the ci.yml comment.
 
 Done when version PRs show no failed CI run.
 
-Parent: [261204-workflow-git-practices](261204-workflow-git-practices.md). Same root cause as
+Parent: [261204-workflow-git-practices](../closed/261204-workflow-git-practices.md). Same root cause as
 [261204-gh-app-token-ci-gate](261204-gh-app-token-ci-gate.md): the version PR is opened with
 `GITHUB_TOKEN`, which never triggers a normal CI run. Fixed there with an App token; do the plan
 above (read the run annotations) first, and close this one when that ticket lands.
