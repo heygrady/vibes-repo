@@ -24,7 +24,7 @@ track's Now or a ticket, then run it again). It is not committed.
 
 **standards**
 
-- 2026-11-09: open tickets reviewed against the domain rubric ([261109-standards-ticket-review-rubric](tickets/closed/261109-standards-ticket-review-rubric.md)): the pkg-doctor demux merged into [261108-standards-repo-doctor-split](tickets/open/261108-standards-repo-doctor-split.md); closed: publish-tools, tecmo-disk-burndown, domain-split-watch, hot-pr-branch, keychain-secrets-bin; skills pinning is the open research question ([261107-standards-github-mode-for-vibes-repos](tickets/closed/261107-standards-github-mode-for-vibes-repos.md)).
+- 2026-11-09: open tickets reviewed against the domain rubric ([261109-standards-ticket-review-rubric](tickets/closed/261109-standards-ticket-review-rubric.md)): the pkg-doctor demux merged into [261108-standards-repo-doctor-split](tickets/closed/261108-standards-repo-doctor-split.md); closed: publish-tools, tecmo-disk-burndown, domain-split-watch, hot-pr-branch, keychain-secrets-bin; skills pinning is the open research question ([261107-standards-github-mode-for-vibes-repos](tickets/closed/261107-standards-github-mode-for-vibes-repos.md)).
 - 2026-11-09: test-tiers narrows the slow tier to contract and wiring tests ([261109-test-tiers-slow-needs](tickets/closed/261109-test-tiers-slow-needs.md)); the reports triage filed [pkg-doctor snags](tickets/closed/261109-standards-pkg-doctor-report-snags.md), [flow and hooks snags](tickets/closed/261109-standards-flow-hooks-report-snags.md) and [skill gaps](tickets/closed/261109-standards-skill-gaps-from-reports.md).
 - 2026-11-08: vibes-scheduler plan drafted (project 05, draft, waiting on the owner's read; no code): [261108-standards-vibes-scheduler](tickets/closed/261108-standards-vibes-scheduler.md).
 - 2026-11-08: package policy and tools are moving to `~/projects/vibes-package` (new repo): [261108-standards-package-policy-handover](tickets/closed/261108-standards-package-policy-handover.md), [261108-standards-domain-doctrine](tickets/closed/261108-standards-domain-doctrine.md). Nothing moved yet.
@@ -85,20 +85,16 @@ track's Now or a ticket, then run it again). It is not committed.
 
 ## workflow
 
-| Ticket | Title |
-| --- | --- |
-| [261109-flow-ceremony-automation](tickets/open/261109-flow-ceremony-automation.md) | Flow: take sub-steps out of the agent's view, hand back at checkpoints and surprises |
+None open.
 
 ## standards
 
 | Ticket | Title |
 | --- | --- |
-| [261108-standards-repo-doctor-split](tickets/open/261108-standards-repo-doctor-split.md) | Demux pkg-doctor in place: repo half to repo-doctor, core package rules stay (repo job, small green passes) |
 | [261109-standards-agy-jobs-to-vibes-model](tickets/open/261109-standards-agy-jobs-to-vibes-model.md) | Move agy-jobs to vibes-model as a labeller-runtime skill: agy, codex, claude |
 | [261109-standards-brand-extension-point](tickets/open/261109-standards-brand-extension-point.md) | Brand extension point and vibes.json "brands" |
 | [261109-standards-code-organization-demux](tickets/open/261109-standards-code-organization-demux.md) | Demux code-organization: repo half stays, package half joins split-file |
 | [261111-standards-archive-drive-policy](tickets/open/261111-standards-archive-drive-policy.md) | Archive drive policy: every top-level folder owned, and backup scope from designations |
-| [261203-standards-store-policy](tickets/open/261203-standards-store-policy.md) | vibes-store: one policy for managing data, a tool per job (Parquet, DuckDB, Arrow, SQLite, Neon) |
 
 ## adoption
 

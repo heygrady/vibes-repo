@@ -1,7 +1,7 @@
 # Proposal: the store package, one per repo, on the `vibes-store` library
 
 Status: decided 2026-12-04 (section 7); library v1 in progress. Ticket:
-[261203-standards-store-policy](../../tickets/open/261203-standards-store-policy.md). Evidence:
+[261203-standards-store-policy](../../tickets/closed/261203-standards-store-policy.md). Evidence:
 a read-only comparison of football-scans' block-store and stock-vibes' market-store (2026-12-04,
 summarized in section 2). The manifest plan this extends: [manifest-burndown.md](manifest-burndown.md).
 
