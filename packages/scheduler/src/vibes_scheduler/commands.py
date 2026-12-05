@@ -20,6 +20,7 @@ from .pull import (
     pull_pages,
     pull_top_files,
     sync_outputs,
+    unpulled_pages,
 )
 from .repo import Repo
 from .ssh import Remote, Session
@@ -67,6 +68,11 @@ def pull_all(c: Ctx, code: int) -> int:
             f"outputs could not be pulled in {PULL_ATTEMPTS} attempts; they stay on the host; rerun"
         )
         return code or 1
+    missing = unpulled_pages(c.sess, c.job, c.local_root)
+    if missing:
+        say(f"{len(missing)} finished page folder(s) on the host were never pulled into "
+            f"{c.local_root}: {', '.join(missing[:5])}; rerun `pull` to retry")  # fmt: skip
+        code = code or 1
     if code == 0 and not (c.sess.get("synced") or c.sess.get("pulled_pages")):
         say(f"the job succeeded but no {c.job['outputs_dir']}/*/ folder held a done marker")
         code = 1
@@ -160,6 +166,16 @@ def set_aside(c: Ctx) -> None:
     say(f"earlier outputs set aside as *.before-{stamp}; setup stays done")
 
 
+def forget_pulls(c: Ctx) -> None:
+    """A fresh submit starts a new run under the same name (a smoke run, a folder cleared by
+    hand): the old run's pull record would skip the new run's pages, so it is dropped. `--resume`
+    keeps it, its outputs stay on both ends; the pullers re-verify by sha256 either way."""
+    if c.sess.get("pulled_pages") or c.sess.get("synced"):
+        c.sess["pulled_pages"] = []
+        c.sess["synced"] = []
+        say(f"{c.name}: fresh submit; the earlier run's pull record is cleared")
+
+
 def resume(c: Ctx) -> None:
     """--resume: clear the done marker and run again over the outputs already written."""
     problem = spec.resume_problem(c.job)
@@ -202,6 +218,8 @@ def run(
                 )
                 first = done.split()[0]
                 return pull_all(c, int(first) if first.isdigit() else 1)
+            if not do_resume:
+                forget_pulls(c)  # a fresh run's pages are not the last run's: pull them all
             preflight(c)  # every submit: checkpoint declared, plan stated, assets verified
             if finished and do_resume:
                 resume(c)
@@ -231,6 +249,11 @@ def pull(c: Ctx) -> int:
     pull_finished(c)
     failed = sync_outputs(c.sess, c.job, c.local_root, final=code is not None)
     pull_top_files(c.sess, c.job, c.local_root)
+    missing = unpulled_pages(c.sess, c.job, c.local_root)
+    if missing:
+        say(f"{len(missing)} finished page folder(s) on the host were never pulled: "
+            f"{', '.join(missing[:5])}")  # fmt: skip
+        failed += len(missing)
     after = len(c.sess.get("pulled_pages", [])) + len(c.sess.get("synced", []))
     say(f"{after - before} new pages or folders pulled to {c.local_root}")
     if code:

@@ -100,14 +100,12 @@ def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
-    """Pull finished pages as they appear: folders `page_depth` levels under `outputs_dir`
-    (default 2, `<source>/<page>/`; 1 for a train job's `fold-N/`) whose `page_marker` file
-    exists. New pages travel in one tar stream with a sha256 manifest made on the host; each is
-    verified, then moved to the same path under `local_root`. Returns the number pulled."""
+def host_pages(sess: Session, job: dict[str, Any]) -> set[str] | None:
+    """The finished pages on the host (`page_depth` levels under `outputs_dir`, holding the
+    job's `page_marker`); empty for a job with no marker, None when the host could not answer."""
     marker = job.get("page_marker")
     if not marker:
-        return 0
+        return set()
     out, depth = job["outputs_dir"], int(job.get("page_depth", 2)) + 1
     rc, listing = sess.run(
         f"cd {shlex.quote(out)} 2>/dev/null && "
@@ -116,9 +114,28 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
         60,
     )
     if rc != 0:
+        return None
+    return {line[2:] for line in listing.splitlines() if line.startswith("./")}
+
+
+def unpulled_pages(sess: Session, job: dict[str, Any], local_root: Path) -> list[str]:
+    """Finished pages on the host with no copy (marker file) under `local_root`, sorted."""
+    marker = job.get("page_marker")
+    ready = host_pages(sess, job) if marker else set()
+    return sorted(page for page in ready or () if not (local_root / page / str(marker)).is_file())
+
+
+def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
+    """Pull finished pages as they appear: folders `page_depth` levels under `outputs_dir`
+    (default 2, `<source>/<page>/`; 1 for a train job's `fold-N/`) whose `page_marker` file
+    exists. New pages travel in one tar stream with a sha256 manifest made on the host; each is
+    verified, then moved to the same path under `local_root`. Returns the number pulled."""
+    marker = job.get("page_marker")
+    ready = host_pages(sess, job)
+    if not marker or ready is None:
         return 0
+    out = job["outputs_dir"]
     have = set(sess.get("pulled_pages", []))
-    ready = {line[2:] for line in listing.splitlines() if line.startswith("./")}
     # A saved name cannot stand in for a checkpoint removed locally.
     have -= {page for page in ready & have if not (local_root / page / marker).is_file()}
     new = sorted(ready - have)[:1000]
