@@ -1,4 +1,5 @@
 import type { GateResult } from "./gates.ts";
+import { slowestTests } from "./slow-tests.ts";
 
 // oxlint-disable-next-line no-control-regex
 const ANSI = /\u001B\[[0-9;]*[A-Za-z]/g;
@@ -33,11 +34,14 @@ function withContext(all: readonly string[], match: (line: string) => boolean): 
 export function summarize(r: GateResult): string[] {
   const time = `${r.seconds.toFixed(1)}s`;
   const all = lines(r.output);
-  if (r.timedOut)
+  if (r.timedOut) {
+    const slow = r.name === "test" ? slowestTests(r.log) : [];
     return [
       `✗ ${r.name}: over the time budget, stopped after ${time}. Run it yourself;`,
       `  speed up the slow tests (test-doctor skill, tiers). Log: ${r.log}`,
+      ...(slow.length > 0 ? [`  slowest at the last plan: ${slow.join("; ")}`] : []),
     ];
+  }
   if (r.ok) {
     const warnings = all.filter((l) => WARNING.test(l)).slice(0, 5);
     return [`✓ ${r.name} ${time}`, ...warnings.map((w) => `  ${w.trim()}`)];
