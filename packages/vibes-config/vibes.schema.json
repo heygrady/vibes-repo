@@ -125,6 +125,10 @@
         "prs": {
           "description": "The repo merges through PRs (work-loop GitHub mode): CI on main versions into a version PR and publishes when it merges; from a branch the GitHub stage pushes it and opens or reuses its PR, and vibes-flow land merges it, merges the version PR and finishes the branch. Default false.",
           "type": "boolean"
+        },
+        "checkpoint": {
+          "description": "The ceremony outside GitHub mode stops ready to merge (after versioning and the CI wait) and waits for vibes-flow ceremony --merge, for a repo whose owner approves each merge. Default false: the ceremony goes through. vibes-flow ceremony --checkpoint asks for the stop once.",
+          "type": "boolean"
         }
       }
     },

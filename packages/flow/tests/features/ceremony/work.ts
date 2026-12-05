@@ -66,7 +66,13 @@ export const withPending = templated(buildWithPending);
 /** feat/x run to the ready-to-merge checkpoint: announced, gated, PR #21 green, record at `wait`. */
 function buildCheckpointed() {
   const w = buildBranchWork();
-  ceremony(w.root, { env: stub(w.bare).env, shell: passing, now, wait: fast });
+  ceremony(w.root, {
+    env: stub(w.bare).env,
+    shell: passing,
+    now,
+    wait: fast,
+    mode: "checkpoint",
+  });
   return w;
 }
 

@@ -24,8 +24,8 @@ export const STEPS = [
 export const GITHUB_STEPS = ["announce", "clean", "pin", "gate", "pr", "land", "next"] as const;
 
 /**
- * Outside GitHub mode: `checkpoint` (the default) stops after the CI wait; `merge` goes on from
- * there (the session that holds the owner's approval); `through` runs every step in one go. In
+ * Outside GitHub mode: `through` (the default) runs every step in one go; `checkpoint` (opt-in:
+ * `--checkpoint` or `publish.checkpoint`) stops after the CI wait; `merge` goes on from there. In
  * GitHub mode the ceremony lands the PR itself and the mode is not read.
  */
 export type CeremonyMode = "checkpoint" | "merge" | "through";
@@ -37,8 +37,9 @@ const after = (step: string, than: string): boolean =>
 
 /** The command that takes `step` next, outside GitHub mode. */
 function commandFor(step: string, mode: CeremonyMode): string {
-  if (mode === "through") return "yarn vibes-flow ceremony --through";
-  return after(step, "finish") ? "yarn vibes-flow ceremony --merge" : "yarn vibes-flow ceremony";
+  return mode === "checkpoint" && after(step, "finish")
+    ? "yarn vibes-flow ceremony --merge"
+    : "yarn vibes-flow ceremony";
 }
 
 /** A check box (its label, done or not, the command that takes it) or a divider line. */
@@ -65,7 +66,7 @@ function render(entries: readonly Entry[]): string[] {
  */
 export function progressLines(
   done: readonly string[],
-  mode: CeremonyMode = "checkpoint",
+  mode: CeremonyMode = "through",
   github = false,
   landDone: readonly string[] = [],
 ): string[] {
@@ -77,11 +78,11 @@ export function progressLines(
           done: done.includes(step),
           command: commandFor(step, mode),
         };
-        return step === "finish" && mode !== "through"
+        return step === "finish" && mode === "checkpoint"
           ? [
               {
                 divider:
-                  "--- ready to merge (the session that holds the owner's approval runs --merge)",
+                  "--- ready to merge (this repo asks for a checkpoint: publish.checkpoint; --merge goes on)",
               },
               box,
             ]

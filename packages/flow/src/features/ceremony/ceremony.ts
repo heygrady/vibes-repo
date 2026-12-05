@@ -7,7 +7,7 @@ import { finish } from "../finish/finish.ts";
 import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
 import type { WatchOptions } from "../land/github.ts";
 import { landPr, type LandResult } from "../land/land-pr.ts";
-import { githubMode } from "../land/mode.ts";
+import { defaultMode, githubMode } from "../land/mode.ts";
 import { ceremonyLine, clockOf, readEvents } from "./log.ts";
 import { commitOwnLine } from "./own-commit.ts";
 import { withLock } from "./lock.ts";
@@ -30,7 +30,7 @@ export interface CeremonyOptions {
   readonly wait?: WaitOptions;
   /** GitHub mode: the landing's workflow watches (`land/github.ts`). */
   readonly watch?: Omit<WatchOptions, "env">;
-  /** Outside GitHub mode: stop at the checkpoint (default), go on from it (`merge`), or nowhere. */
+  /** Outside GitHub mode: go through (default; `publish.checkpoint` in vibes.json makes `checkpoint` the default), stop at the checkpoint, or go on from it (`merge`). */
   readonly mode?: CeremonyMode;
   /** Outside GitHub mode: version what the changesets compute (default true); false is `--skip-version`. */
   readonly version?: boolean;
@@ -40,7 +40,7 @@ export interface CeremonyResult {
   readonly branch: string;
   /** The PR; unset local-only (no remote: the merge is a local `--no-ff` one, no PR). */
   readonly pr?: number;
-  /** False when it stopped at the checkpoint (outside GitHub mode: waits for `--merge`). */
+  /** False when it stopped at the checkpoint (outside GitHub mode, when the repo or the run asked for a checkpoint: waits for `--merge`). */
   readonly merged: boolean;
   readonly checkpoint: boolean;
   /** GitHub mode: the ceremony landed the PR (`vibes-flow land`): this is what it did. */
@@ -55,8 +55,9 @@ export interface CeremonyResult {
  * The release ceremony (docs/run.md). In GitHub mode, after the PR it lands it
  * (`vibes-flow land`: CI, merge, the version PR CI opens, publish, finish) and cuts `next`; it
  * versions nothing itself, CI on `main` does. Outside GitHub mode it versions on the branch, waits
- * for CI and stops at the ready-to-merge checkpoint; `mode: "merge"` goes on from there,
- * `"through"` runs every step and merges itself. Each step is recorded in
+ * for CI and merges (the default, `"through"`); `mode: "checkpoint"` (`--checkpoint`, or
+ * `publish.checkpoint` in vibes.json) stops at the ready-to-merge checkpoint and `"merge"` goes on
+ * from there. Each step is recorded in
  * `.git/vibes-flow-ceremony.json` when it succeeds; a refusal or failure stops with the record in
  * place and a rerun resumes at the step that stopped. A record from another branch is refused,
  * never overwritten. It holds the tree's lock while it runs (`lock.ts`): a second ceremony, a
@@ -76,16 +77,11 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
   const here = currentBranch(root);
   const local = flowRemote(root) === undefined;
   const github = !local && githubMode(root);
-  const mode = o.mode ?? "checkpoint";
+  const mode = o.mode ?? defaultMode(root);
   // Before anything is read or written: outside GitHub mode the ceremony versions on the branch
   // and tags, and tags belong to every worktree of the repo, not to this one.
   if (!github && inLinkedWorktree(root)) throw new RefusalError(["worktree"]);
   let record = readRecord(root);
-  if (!github && mode === "merge" && !record?.done.includes("wait"))
-    throw new RefusalError(
-      ["ceremony-state"],
-      "not at its ready-to-merge checkpoint: run `vibes-flow ceremony` first; it stops there",
-    );
   if (!record) {
     if (here === undefined || here === "main") throw new RefusalError(["on-main"]);
     record = { branch: here, done: [], pinned: [], next: o.next };
@@ -211,7 +207,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
     save({ pr: pr.number }, "wait");
   }
 
-  // The checkpoint: the merge belongs to the session that holds the owner's approval.
+  // The checkpoint, opt-in: this repo (or this run) wants to approve the merge.
   if (!github && mode === "checkpoint" && todo("finish"))
     return { branch, pr: record.pr, merged: false, checkpoint: true, steps };
 

@@ -303,7 +303,7 @@ Five releases in one session (PRs #22-#28), measured for agent effort.
   JSON. After the fixes: a delegate's commit pass in 4-7 commands, the ceremony to a
   ready-to-merge checkpoint in about 3 minutes, `--merge` from the main session in 10 seconds.
 - *Approval is local to the conversation.* In auto mode a subagent cannot run the merge even with
-  an allow rule; the owner's "yes" lives in the main session. So the tool stops at a checkpoint and
+  an allow rule; the owner's "yes" lives in the main session. So the tool then stopped at a checkpoint (since 2026-12-04 opt-in, `publish.checkpoint`; the owner found the stop unnecessary) and
   the main session merges: the agent drives, the tool owns the sub-steps, and control comes back at
   the decision point.
 - *A flaky gate costs a whole round.* Tests green at the commit pass timed out at the ceremony's

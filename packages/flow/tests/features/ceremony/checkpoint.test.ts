@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { main } from "../../../src/cli.ts";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
@@ -18,12 +19,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the ready-to-merge checkpoint", () => {
-  it("stops after the CI wait with nothing merged, and a rerun without --merge does nothing", () => {
+describe("the ready-to-merge checkpoint (opt-in)", () => {
+  it("stops after the CI wait with nothing merged when asked, and a rerun without --merge does nothing", () => {
     const { root, bare } = branchWork();
     const gh = stub(bare);
     const next = { name: "feat/y", what: "the next thing" };
-    const first = ceremony(root, { env: gh.env, shell: passing, now, wait: fast, next });
+    const first = ceremony(root, {
+      env: gh.env,
+      shell: passing,
+      now,
+      wait: fast,
+      next,
+      mode: "checkpoint",
+    });
     expect(first).toMatchObject({ branch: "feat/x", pr: 21, merged: false, checkpoint: true });
     expect(first.steps).toEqual(["announce", "clean", "pin", "gate", "version", "pr", "wait"]);
     expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual([]);
@@ -31,7 +39,9 @@ describe("the ready-to-merge checkpoint", () => {
     // --next is kept in the record for the merge run (ceremony.test.ts merges from such a record).
     expect(readRecord(root)).toMatchObject({ done: expect.arrayContaining(["wait"]), next });
 
-    expect(ceremony(root, { env: gh.env, shell: passing, now, wait: fast }).steps).toEqual([]);
+    expect(
+      ceremony(root, { env: gh.env, shell: passing, now, wait: fast, mode: "checkpoint" }).steps,
+    ).toEqual([]);
   });
 
   it("--merge goes on from the checkpoint: merges, releases and clears", () => {
@@ -46,12 +56,33 @@ describe("the ready-to-merge checkpoint", () => {
     expect(readRecord(root)).toBeUndefined();
   });
 
-  it("refuses --merge before the checkpoint is reached", () => {
+  it("goes through by default: merges without a stop", () => {
     const { root, bare } = branchWork();
-    expect(() =>
-      ceremony(root, { env: stub(bare).env, shell: passing, now, wait: fast, mode: "merge" }),
-    ).toThrow(/ceremony-state[\s\S]*not at its ready-to-merge checkpoint/);
-    expect(readRecord(root)).toBeUndefined();
+    const gh = merging(bare);
+    const r = ceremony(root, { env: gh.env, shell: passing, now, wait: fast });
+    expect(r).toMatchObject({ merged: true, checkpoint: false });
+    expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual(["pr merge 21 --merge"]);
+  });
+
+  it("stops by default when vibes.json sets publish.checkpoint", () => {
+    const { root, bare } = branchWork();
+    const config = join(root, "vibes.json");
+    writeFileSync(
+      config,
+      JSON.stringify({
+        kind: "library",
+        visibility: "private",
+        publish: { strategy: "tags", push: false, prs: false, checkpoint: true },
+        environments: { local: {}, ci: {} },
+      }),
+    );
+    sh(root, "add", "vibes.json");
+    sh(root, "commit", "-q", "-m", "chore: checkpoint");
+    sh(root, "push", "-q", "origin", "feat/x");
+    const gh = stub(bare);
+    const r = ceremony(root, { env: gh.env, shell: passing, now, wait: fast });
+    expect(r).toMatchObject({ merged: false, checkpoint: true });
+    expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual([]);
   });
 });
 
@@ -65,24 +96,18 @@ describe("progress", () => {
       "[ ] version",
       "[ ] pr",
       "[ ] wait",
-      "--- ready to merge (the session that holds the owner's approval runs --merge)",
+      "--- ready to merge (this repo asks for a checkpoint: publish.checkpoint; --merge goes on)",
       "[ ] merge",
       "[ ] release",
       "[ ] next",
     ]);
-    const atCheckpoint = progressLines([
-      "announce",
-      "clean",
-      "pin",
-      "gate",
-      "version",
-      "pr",
-      "wait",
-    ]);
-    expect(atCheckpoint[8]).toBe("[ ] merge     <- next: yarn vibes-flow ceremony --merge");
-    expect(progressLines([], "through")[0]).toBe(
-      "[ ] announce  <- next: yarn vibes-flow ceremony --through",
+    const atCheckpoint = progressLines(
+      ["announce", "clean", "pin", "gate", "version", "pr", "wait"],
+      "checkpoint",
     );
+    expect(atCheckpoint[8]).toBe("[ ] merge     <- next: yarn vibes-flow ceremony --merge");
+    expect(progressLines([], "through")[0]).toBe("[ ] announce  <- next: yarn vibes-flow ceremony");
+    expect(progressLines([], "through").join("\n")).not.toContain("ready to merge");
   });
 
   it("is in status while a ceremony record is open", () => {
@@ -110,19 +135,22 @@ describe("the command line", () => {
     }
   }
 
-  it("prints the progress with a refusal, and refuses --merge with --through", async () => {
+  it("prints the progress with a refusal, and refuses --merge with --through or --checkpoint", async () => {
     const { root } = branchWork();
-    sh(root, "commit", "-q", "--allow-empty", "-m", "chore: unpushed");
-    const refused = await run(root, "ceremony", "--merge");
+    writeRecord(root, { branch: "feat/other", done: ["announce"], pinned: [] });
+    const refused = await run(root, "ceremony");
     expect(refused.code).toBe(1);
-    expect(refused.err).toContain("[ ] announce  <- next: yarn vibes-flow ceremony");
+    expect(refused.err).toContain("[ ] clean");
     expect(refused.err).toContain("refused (ceremony-state)");
     expect((await run(root, "ceremony", "--merge", "--through")).code).toBe(2);
+    expect((await run(root, "ceremony", "--merge", "--checkpoint")).code).toBe(2);
   });
 
-  it("says which session runs --merge, in the help", async () => {
+  it("documents --checkpoint, --merge and --through in the help", async () => {
     const help = (await run(tempRepo().root, "ceremony", "--help")).out;
-    expect(help).toMatch(/--merge\s+.*session that holds the owner's approval/);
+    expect(help).toMatch(/--merge\s+.*ready-to-merge checkpoint/);
+    expect(help).toMatch(/--checkpoint\s+.*publish\.checkpoint/);
+    expect(help).not.toContain("owner's approval");
     expect(help).toMatch(/--through\s+/);
   });
 

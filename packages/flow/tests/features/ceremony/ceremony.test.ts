@@ -131,7 +131,7 @@ describe("ceremony", () => {
     expect(readRecord(root)?.done).toEqual(["announce", "clean", "pin"]);
     expect(gh.calls().filter((c) => c.startsWith("pr create"))).toEqual([]);
     broken = false;
-    const r = ceremony(root, { env: gh.env, shell, now, wait: fast });
+    const r = ceremony(root, { env: gh.env, shell, now, wait: fast, mode: "checkpoint" });
     expect(r.steps).toEqual(["gate", "version", "pr", "wait"]);
     expect(readFileSync(logFile(root), "utf8").match(/RELEASE CEREMONY: feat\/x/g)).toHaveLength(1);
   });

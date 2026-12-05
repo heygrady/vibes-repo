@@ -57,10 +57,11 @@ job, and noted in the log. Your track and ticket are your branch.
 A local-only repo (`vibes.json` `publish.remote: "none"`, or not in GitHub mode and no git remote
 by the name it gives) runs the same hot-branch loop through `vibes-flow`, with nothing fetched or pushed:
 `vibes-flow branch <type>/<slug> "<what>"` cuts from the local `main`; commits as usual;
-`vibes-flow ceremony` announces, gates, versions and tags on the branch and stops at the
-ready-to-merge checkpoint (no PR, no CI wait: those steps say no-op); `ceremony --merge` (or
-`--through`, or `finish` by itself) commits the done line on the branch, merges it into `main`
-with `--no-ff`, deletes the branch and cuts `--next`. `finish` holds the tree's lock like the
+`vibes-flow ceremony` announces, gates, versions and tags on the branch (no PR, no CI wait: those
+steps say no-op), commits the done line, merges it into `main` with `--no-ff`, deletes the branch
+and cuts `--next`, in one go. A repo whose owner approves each merge sets `publish.checkpoint` in
+`vibes.json` (or runs `ceremony --checkpoint`): the ceremony then stops ready to merge, and
+`ceremony --merge` (or `finish` by itself) goes on. `finish` holds the tree's lock like the
 ceremony. A declared package does not stop the ceremony's start here either: the version step
 never writes or resets another session's files. A GitHub-mode repo with its remote missing is
 never local-only: flow refuses (`no-remote`) rather than merge `main` locally. Detail: `vibes-flow` `docs/run.md`.

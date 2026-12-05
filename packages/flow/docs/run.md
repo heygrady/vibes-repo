@@ -20,7 +20,7 @@ Plan and owner's words: `.devnotes/projects/04-vibes-flow/README.md`.
 | `log close <branch>`                          | 3 (done) | Write the late done line for a BRANCH OPEN whose branch merged without one. `status` reports these as `stale` with this fix |
 | `hold "<snag>"` / `unhold "<snag>"`           | 4 (done) | Write `HOLD:` / `HOLD cleared:` to today's log. An open hold blocks the merge. `unhold` takes the snag text or an unambiguous start of it (case ignored) and writes the full text; none or several matching is `no-hold` with the open holds listed |
 | `working <package> --for <time> "<who: why>"` / `working <package> --done` | 9 (done) | Declare work in a package (a workspace folder or `skills/<name>`) until a time: writes `WORKING:` to today's log; a rerun renews it, `--done` writes `WORKING done:`, and it lapses by itself at its time. While live, `status` names it beside the package's dirty files and does not count them for the next step, a whole-tree `commit --plan` leaves the package out (its lockfile too), and a ceremony does not refuse to start over them. `repo` and `devnotes` are everyone's and cannot be declared |
-| `ceremony [--next <type>/<slug> "<what>"]` (outside GitHub mode also `[--merge \| --through] [--skip-version]`) | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, opens the PR from the template. In GitHub mode it then lands it (`land`, in the same run) and cuts `--next`. Outside GitHub mode it versions on the branch, waits for CI and stops at the ready-to-merge checkpoint (exit 0); `--merge`, from the session that holds the owner's approval, merges, cleans up, releases, cuts `--next`; `--through` runs both halves in one go. Resumable from the step it stopped at |
+| `ceremony [--next <type>/<slug> "<what>"]` (outside GitHub mode also `[--checkpoint \| --merge \| --through] [--skip-version]`) | 5 (done) | Writes RELEASE CEREMONY, pins every link, check and tests, opens the PR from the template. In GitHub mode it then lands it (`land`, in the same run) and cuts `--next`. Outside GitHub mode it versions on the branch, waits for CI, merges, cleans up, releases and cuts `--next` in one go (the default; `--through` says so). `--checkpoint`, or `publish.checkpoint` in `vibes.json`, stops at the ready-to-merge checkpoint (exit 0) and `--merge` goes on from it. Resumable from the step it stopped at |
 
 Built: all of them. Every step prints what
 it did and the next step.
@@ -87,15 +87,17 @@ exits 1.
   babysitting the ceremony but all of it in code instead"; the merges this command drives are
   approved, so a delegate may run it end to end.
 - **Outside GitHub mode**: steps 1-6 (with **version**), the CI **wait**, then the
-  **ready-to-merge checkpoint** (exit 0). `vibes-flow ceremony --merge` goes on from there and
-  belongs to the session that holds the owner's approval: in an auto mode a subagent cannot
-  inherit it (owner approved the split, 2026-11-09). `--merge` before the checkpoint is refused
-  (`ceremony-state`); `--through` runs both halves in one go. `--skip-version` skips the version
+  **finish**, **release** and **next**, in one go: the
+  default (owner, 2026-12-04: the stop for `--merge` on every landing "is not necessary"). The
+  checkpoint is opt-in: `--checkpoint` stops once, `publish.checkpoint: true` in `vibes.json`
+  stops every run, for a repo whose owner approves each merge (it exits 0 ready to merge;
+  `vibes-flow ceremony --merge` goes on from there). `--merge` without a checkpoint just goes
+  through; `--through` is the default spelled out and overrides `publish.checkpoint`. `--skip-version` skips the version
   step and names the pending packages. In GitHub mode these flags do nothing (said in one line).
 - **Local-only** (`vibes.json` `publish.remote: "none"`, or a repo not in GitHub mode whose git
   has no remote by that name; `git.ts` `localOnly`): the path outside GitHub mode, with
   no third mode. **pr** and **wait** are no-ops, said and ticked (no PR, no CI: the gate ran
-  here); the checkpoint and `--merge`/`--through` are the same; **finish** is a local
+  here); the same default and opt-in checkpoint (`--checkpoint`, `--merge`, `--through`); **finish** is a local
   `git merge --no-ff` into `main` with the done line (`RELEASE CEREMONY done: <branch> -> main
   (local merge)`) committed on the branch first, then `git branch -d`; **release** is publish's
   tail, whose GitHub stage is a no-op (the version step's tags are already on the merged
@@ -148,16 +150,16 @@ carries the command that goes on. GitHub mode, handed back while landing:
 vibes-flow: refused (workflow-failed): a workflow run on main failed (...) (the workflows on 3f2a1c9: Release: https://github.com/o/r/actions/runs/7)
 ```
 
-Outside GitHub mode, at its checkpoint:
+Outside GitHub mode, at its opt-in checkpoint (`--checkpoint` or `publish.checkpoint`):
 
 ```text
 [x] pr
 [x] wait
---- ready to merge (the session that holds the owner's approval runs --merge)
+--- ready to merge (this repo asks for a checkpoint: publish.checkpoint; --merge goes on)
 [ ] merge     <- next: yarn vibes-flow ceremony --merge
 [ ] release
 [ ] next
-ready to merge: PR #21 is green. Next, in the session that holds the owner's approval: yarn vibes-flow ceremony --merge
+ready to merge: PR #21 is green; stopped here because this repo asks for a checkpoint (publish.checkpoint) or --checkpoint was given. To go on: yarn vibes-flow ceremony --merge
 ```
 (`--no-version` still works, hidden: gunshi reads a `no-` key as the negation of its own
 `--version` and printed that flag's help for it.)
@@ -441,7 +443,7 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
   line, committed, with `main` left clean; the done and revert commits carry their trailers; the
   done commit is found by its trailer whatever the subject, and by the older subjects without one.
 - `tests/features/ceremony/ceremony.test.ts`: every step runs against temp repos with a bare remote and a stub `gh`; a failing step stops with the record and a rerun resumes at it; red CI names the failing URL; the merge leaves a clean `main` holding the done line; the next branch starts with its BRANCH OPEN.
-- `tests/features/ceremony/local.test.ts`: local-only, in a temp repo with no remote at all and `publish.remote: "none"`: `branch` cuts from local `main`; `ceremony --through --next` gates, versions and tags, merges `--no-ff` with the done line, deletes the branch and cuts the next one, calling no `gh`; the default stops at the checkpoint and `--merge` goes on; a declared package's uncommitted files ride through, and one whose manifest the version step would write refuses first; a version step that fails half way puts back only what it wrote (others' staged, modified and untracked files stay); `finish` is refused under another process's lock and otherwise merges locally.
+- `tests/features/ceremony/local.test.ts`: local-only, in a temp repo with no remote at all and `publish.remote: "none"`: `branch` cuts from local `main`; `ceremony --through --next` gates, versions and tags, merges `--no-ff` with the done line, deletes the branch and cuts the next one, calling no `gh`; the default goes through, `--checkpoint` (or `publish.checkpoint`) stops at the checkpoint and `--merge` goes on; a declared package's uncommitted files ride through, and one whose manifest the version step would write refuses first; a version step that fails half way puts back only what it wrote (others' staged, modified and untracked files stay); `finish` is refused under another process's lock and otherwise merges locally.
 - `tests/features/ceremony/pin.test.ts`: the same-tag rule picks the depending package's tag; one batch and one install for Python links; a refused pin (no remote, no tag) leaves the tree as it was; standing links are hot only with `prs`; an upstream with unreleased code refuses early, its own pin and relink edits do not. `tests/features/finish/pr.test.ts` also covers the stale head.
 - `tests/features/ceremony/lock.test.ts`: a commit pass, `branch` and a second ceremony are
   refused while another live process holds the lock, the changes left uncommitted; `--wait` plans

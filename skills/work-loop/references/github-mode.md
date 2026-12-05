@@ -101,7 +101,8 @@ the same command (from the branch or from `main`): it resumes at the step that s
 prints the steps as check boxes with the next command on the first open one. Nothing versions on
 the branch: CI on `main` does (step 4), so bumps are reviewable as their own PR and the branch
 carries only its work (hand-written overrides in `.changeset/` aside). (Outside GitHub mode `vibes-flow ceremony` still versions
-on the branch and stops at a `--merge` checkpoint for the main session.)
+on the branch, then goes through to the merge; only a repo that sets `publish.checkpoint` in
+`vibes.json`, or a run with `--checkpoint`, stops ready to merge and waits for `--merge`.)
 
 The agent whose work reaches a milestone (a version to hand to a consumer, or the feature done)
 starts it. It is a repo job; the steps below are the hand fallback:
@@ -142,7 +143,7 @@ with the command and stop.
 
 **Nobody merges by hand; the command merges.** Delegate board upkeep, the commit pass, and
 `yarn vibes-flow ceremony`: the owner approved the merges this command drives, so a delegate
-runs it end to end, with no checkpoint for the main session. In Claude Code's auto mode (one
+runs it end to end, with no checkpoint (outside GitHub mode too, unless the repo opts in with `publish.checkpoint`). In Claude Code's auto mode (one
 harness; others may differ) an action is judged against the conversation it runs in, so if the
 harness still denies a delegate the merge, the main session reruns the same command: it resumes at
 the merge. An allow rule for the command helps outside auto mode.
