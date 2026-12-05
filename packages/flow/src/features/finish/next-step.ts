@@ -12,6 +12,8 @@ export interface FlowFacts {
   readonly holds: number;
   readonly ceremonies: number;
   readonly linked: number;
+  /** Local-only (no remote): no PR and nothing to push; the ceremony merges locally. */
+  readonly local?: boolean;
 }
 
 /**
@@ -22,6 +24,11 @@ export interface FlowFacts {
 export function blockers(f: FlowFacts): Refusal[] {
   if (f.branch === undefined || f.branch === "main") return [REFUSALS["on-main"]];
   const out: Refusal[] = [];
+  if (f.local) {
+    if (f.holds > 0) out.push(REFUSALS.hold);
+    if (f.linked > 0) out.push(REFUSALS.links);
+    return out;
+  }
   const open = f.pr.state.startsWith("open");
   if (!open) out.push(REFUSALS["no-pr"]);
   if (f.pr.state === "open-red") out.push(REFUSALS["red-ci"]);
@@ -38,6 +45,12 @@ export function blockers(f: FlowFacts): Refusal[] {
 export function nextStep(f: FlowFacts): string {
   if (f.branch === undefined || f.branch === "main")
     return "on main: open a feature branch before any edit (work-loop, GitHub mode)";
+  if (f.local) {
+    if (f.dirty > 0) return `${f.dirty} dirty files: commit them (the commit-everything skill)`;
+    if (f.holds > 0) return `${f.holds} open hold(s): fix the snag and clear the hold`;
+    if (f.linked > 0) return `${f.linked} cross-repo link(s) are hot: pin them (repo-doctor links)`;
+    return "local-only: run `vibes-flow ceremony` when the work is ready; it merges into main here";
+  }
   const { state } = f.pr;
   if (f.pr.draft && state.startsWith("open"))
     return `PR #${f.pr.number} is a draft: mark it ready (gh pr ready ${f.pr.number}) when it is meant to land`;

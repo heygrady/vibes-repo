@@ -1,5 +1,6 @@
 import { define } from "gunshi";
 import { openBranch } from "../features/branch/open.ts";
+import { flowRemote } from "../git.ts";
 import { run } from "./run.ts";
 
 export default define({
@@ -13,7 +14,12 @@ export default define({
       const r = openBranch(root, String(values.name ?? ""), String(values.what ?? ""));
       if (values.json) return console.log(JSON.stringify(r));
       if (r.action === "joined") return console.log(`joined ${r.branch}`);
-      console.log(`opened ${r.branch} from origin/main, pushed with -u, BRANCH OPEN written`);
+      const remote = flowRemote(root);
+      console.log(
+        remote
+          ? `opened ${r.branch} from ${remote}/main, pushed with -u, BRANCH OPEN written`
+          : `opened ${r.branch} from main (local-only: no remote, nothing pushed), BRANCH OPEN written`,
+      );
       if (r.carried > 0)
         console.log(`${r.carried} modified tracked file(s) carried over from main`);
     }),

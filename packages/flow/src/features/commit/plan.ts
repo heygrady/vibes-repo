@@ -5,7 +5,7 @@ import { loadConfig, type RanGate, recordGates } from "@heygrady/git-hooks";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, git, tryGit } from "../../git.ts";
+import { configuredRemote, currentBranch, git, tryGit } from "../../git.ts";
 import { respectLock } from "../ceremony/lock.ts";
 import { realShell, type Shell, tail } from "../ceremony/shell.ts";
 import {
@@ -304,9 +304,10 @@ export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}):
     .filter((p) => !known.has(p) && !declared.has(p) && (!plan.scope || inScope(plan.scope, p)));
   let pushed = false;
   if (decision.push) {
-    if (tryGit(root, ["remote", "get-url", "origin"]) === undefined)
-      throw new Error("no remote named origin to push to (the commits are made)");
-    git(root, ["push", "-q", "origin", "HEAD", "--follow-tags"]);
+    const remote = configuredRemote(root);
+    if (tryGit(root, ["remote", "get-url", remote]) === undefined)
+      throw new Error(`no remote named ${remote} to push to (the commits are made)`);
+    git(root, ["push", "-q", remote, "HEAD", "--follow-tags"]);
     pushed = true;
   }
   return { committed, skipped, leftover, pushed, pushWhy: decision.why };

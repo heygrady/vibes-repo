@@ -20,7 +20,14 @@ import {
   undeclared,
 } from "./features/finish/dirty.ts";
 import { formatWorking, liveWorking, type Working } from "./features/working/working.ts";
-import { aheadOfMain, currentBranch, hasUpstream, tryGit, unpushedCount } from "./git.ts";
+import {
+  aheadOfMain,
+  currentBranch,
+  localOnly,
+  hasUpstream,
+  tryGit,
+  unpushedCount,
+} from "./git.ts";
 
 export interface StatusReport {
   readonly branch: string | null;
@@ -50,6 +57,8 @@ export interface StatusReport {
   readonly landing: LandRecord | null;
   /** GitHub mode (`vibes.json` `publish.prs`): the ceremony lands with `vibes-flow land`. */
   readonly github: boolean;
+  /** Local-only (no remote, `publish.remote: "none"`): no PR, no push; the merge is local. */
+  readonly local: boolean;
   /** What a merge would be refused for right now; empty means it could go. */
   readonly blockers: readonly Refusal[];
   readonly next: string;
@@ -67,9 +76,10 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const branch = currentBranch(root);
   const log = openState(readEvents(root));
   const onFeature = branch !== undefined && branch !== "main";
-  const pr: PrFacts = onFeature ? readPr(root, branch, options.env) : { state: "none" };
+  const local = localOnly(root);
+  const pr: PrFacts = onFeature && !local ? readPr(root, branch, options.env) : { state: "none" };
   const ahead = aheadOfMain(root);
-  // A merged PR whose head is this commit is this branch's own, even before `origin/main` is fetched
+  // A merged PR whose head is this commit is this branch's own, even before `<remote>/main` is fetched
   // (GitHub merged it on green); new commits past it mean the name is being reused.
   const reusedBranch =
     pr.state === "merged" &&
@@ -88,6 +98,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     holds: log.holds.length,
     ceremonies: log.ceremonies.length,
     linked: linked.length,
+    local,
   };
   const landing = readLandRecord(root) ?? null;
   const lock = readLock(root) ?? null;
@@ -102,7 +113,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     openCeremonies: log.ceremonies,
     holds: log.holds,
     working: liveWorking(root, now),
-    stale: staleBranches(root, log.branches, branch, options.env),
+    stale: local ? [] : staleBranches(root, log.branches, branch, options.env),
     pr,
     reusedBranch,
     links: { linked, pinned: all.length - linked.length },
@@ -110,6 +121,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     lock,
     landing,
     github: githubMode(root),
+    local,
     blockers: blockers(facts),
     next:
       lock && !lock.stale
@@ -128,7 +140,7 @@ const where = (e: LogEvent): string => `${e.date}${e.time ? ` ${e.time}` : ""}`;
 /** The report as lines for a person or an agent; `now` decides whether an `until` shows its date. */
 export function formatStatus(r: StatusReport, now = new Date()): string[] {
   const lines = [
-    `branch: ${r.branch ?? "(detached)"}${r.branch && !r.upstream ? " (no upstream)" : ""}`,
+    `branch: ${r.branch ?? "(detached)"}${r.local ? " (local-only: no remote)" : r.branch && !r.upstream ? " (no upstream)" : ""}`,
     `tree: ${r.dirty} dirty${declared(r) ? ` (and ${declared(r)} in declared packages)` : ""}, ${r.unpushed} unpushed`,
     ...formatDirty(r.dirtyPaths, now).map((l) => `dirty: ${l}`),
   ];

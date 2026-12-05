@@ -45,14 +45,15 @@ left).
 
 ## Done when
 
-- [ ] Integration tests in `packages/flow/tests/` pass in a temp repo with no remote and
+- [x] Integration tests in `packages/flow/tests/` pass in a temp repo with no remote and
       `publish.remote: "none"`, running `branch`, a commit, then `ceremony --next`.
-- [ ] `finish` takes the ceremony lock and is refused while another process holds it (test).
-- [ ] No hardcoded `"origin"` is left in `packages/flow/src`.
+- [x] `finish` takes the ceremony lock and is refused while another process holds it (test).
+- [x] No hardcoded `"origin"` is left in `packages/flow/src` (its one home is the default in
+      `git.ts` `configuredRemote`).
 - [ ] A local-only customer (vibes-package or sklearn-emeans) cuts a `<type>/<slug>` branch with
       `vibes-flow branch` and merges it back with `--no-ff`; its `.githooks/pre-push` is installed
       (the pkg-doctor `hooks` rule is quiet); the Customers table's Mode column says so.
-- [ ] The docs (`flow/docs/run.md`, work-loop `hot-branch.md`) say what local-only does.
+- [x] The docs (`flow/docs/run.md`, work-loop `hot-branch.md`) say what local-only does.
 
 ## Log
 
@@ -60,3 +61,16 @@ left).
   [261108-standards-local-repos-feature-branch](261108-standards-local-repos-feature-branch.md).
 - 2026-12-04: kept but smaller (owner): remote none through `branch` and `ceremony`, plus the `finish` lock. Third in the new order.
 - 2026-12-04: folded in [261108-standards-local-repos-feature-branch](../closed/261108-standards-local-repos-feature-branch.md) (closed; owner "Yes"): its policy is the premise here, its customer step is now the box above.
+- 2026-12-04: built on feat/flow-local-only. `git.ts` `flowRemote`/`configuredRemote`/`mainRef`
+  read `publish.remote` (local-only when `none` or no such git remote), replacing every
+  hardcoded `"origin"`. `branch` cuts from local `main` (no fetch, no push); the ceremony keeps
+  the non-GitHub path with `pr` and `wait` as no-ops and `finish` a local `--no-ff` merge
+  (`to-main.ts` `mergeLocal`) with the done line `(local merge)`, `git branch -d`, release's
+  GitHub stage a no-op; `finish` holds the lock. The version step's undo no longer runs
+  `reset --hard`: `reset --soft` plus a restore of only the step's own paths
+  (`ceremony/version-step.ts`), so the ceremony now starts over declared packages in every mode
+  (a declared file the version step would write refuses `dirty-tree` first). Tests:
+  `tests/features/ceremony/local.test.ts` (8). Left: the customer box.
+- 2026-12-04: a missing remote no longer makes a GitHub-mode repo local-only (coordinator): local-only
+  is `publish.remote: "none"`, or not GitHub mode and no such remote (`git.ts` `localOnly`); a
+  GitHub-mode repo without its remote refuses `no-remote`, naming the fix. Tests in `open.test.ts`.

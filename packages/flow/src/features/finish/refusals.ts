@@ -13,6 +13,7 @@ export interface Refusal {
 
 export type RefusalId =
   | "on-main"
+  | "no-remote"
   | "no-pr"
   | "not-mergeable"
   | "draft"
@@ -129,6 +130,12 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     id: "plan-invalid",
     message: "the commit plan does not match the tree (a path changed or a group has no message)",
     fix: "run vibes-flow commit --plan again and write a message for every group",
+  },
+  "no-remote": {
+    id: "no-remote",
+    message:
+      "the repo is in GitHub mode (vibes.json publish.prs) but git has no remote by the name publish.remote gives: main moves only by a merged PR, never by a local merge",
+    fix: 'add the remote (git remote add <name> <url>), or leave GitHub mode for local-only: set vibes.json publish.remote to "none" and publish.prs to false',
   },
   "mid-merge": {
     id: "mid-merge",

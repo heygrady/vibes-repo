@@ -1,6 +1,6 @@
-import { applyVersions, planVersions, releaseAfterMerge, tagName } from "@heygrady/publish";
+import { planVersions, releaseAfterMerge } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, git, inLinkedWorktree, localTags, tryGit } from "../../git.ts";
+import { currentBranch, flowRemote, git, inLinkedWorktree } from "../../git.ts";
 import { dirtyGroups, formatDirty, undeclared } from "../finish/dirty.ts";
 import { openBranch } from "../branch/open.ts";
 import { finish } from "../finish/finish.ts";
@@ -17,6 +17,7 @@ import { prStep } from "./pr-step.ts";
 import { type CeremonyRecord, clearRecord, readRecord, writeRecord } from "./resume.ts";
 import { realShell, type Shell, tail } from "./shell.ts";
 import { ceremonyOpen, openState } from "./state.ts";
+import { refuseUnversionable, versionOrUndo } from "./version-step.ts";
 
 export interface CeremonyOptions {
   readonly env?: NodeJS.ProcessEnv;
@@ -37,7 +38,8 @@ export interface CeremonyOptions {
 
 export interface CeremonyResult {
   readonly branch: string;
-  readonly pr: number;
+  /** The PR; unset local-only (no remote: the merge is a local `--no-ff` one, no PR). */
+  readonly pr?: number;
   /** False when it stopped at the checkpoint (outside GitHub mode: waits for `--merge`). */
   readonly merged: boolean;
   readonly checkpoint: boolean;
@@ -58,7 +60,9 @@ export interface CeremonyResult {
  * `.git/vibes-flow-ceremony.json` when it succeeds; a refusal or failure stops with the record in
  * place and a rerun resumes at the step that stopped. A record from another branch is refused,
  * never overwritten. It holds the tree's lock while it runs (`lock.ts`): a second ceremony, a
- * commit pass or a branch move from another process is refused until it ends.
+ * commit pass or a branch move from another process is refused until it ends. Local-only (no
+ * remote, `git.ts` `flowRemote`): the same steps outside GitHub mode, with `pr` and `wait` no-ops
+ * and `finish` a local `--no-ff` merge into `main`; nothing is pushed.
  */
 export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult {
   const branch = readRecord(root)?.branch ?? currentBranch(root);
@@ -70,7 +74,8 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
   const shell = o.shell ?? realShell(o.env);
   const now = o.now ?? new Date();
   const here = currentBranch(root);
-  const github = githubMode(root);
+  const local = flowRemote(root) === undefined;
+  const github = !local && githubMode(root);
   const mode = o.mode ?? "checkpoint";
   // Before anything is read or written: outside GitHub mode the ceremony versions on the branch
   // and tags, and tags belong to every worktree of the repo, not to this one.
@@ -108,8 +113,8 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
 
   // Every refusal that needs no network comes before anything is written or committed, on a
   // resume too (until the merge: after it the tree is main's).
-  if (!merged()) refuseDirty(root, github);
-  if (!github && o.version !== false && !merged() && todo("version")) refuseTakenTags(root);
+  if (!merged()) refuseDirty(root);
+  if (!github && o.version !== false && !merged() && todo("version")) refuseUnversionable(root);
   if (todo("announce")) {
     const holds = openState(readEvents(root)).holds;
     if (holds.length > 0) throw new RefusalError(["hold"], holds.map((h) => h.text).join("; "));
@@ -128,7 +133,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
   }
 
   if (todo("clean")) {
-    refuseDirty(root, github);
+    refuseDirty(root);
     save({}, "clean");
   }
 
@@ -176,6 +181,10 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
     save({}, "version");
   }
 
+  if (todo("pr") && local) {
+    say("pr: no-op: local-only (no remote): no PR, the merge is local");
+    save({}, "pr");
+  }
   if (todo("pr")) save({ pr: prStep(root, branch, record.pinned, o.env, (l) => say(l)) }, "pr");
 
   // GitHub mode: land it (CI, merge, the version PR, publish, finish), then `next`.
@@ -192,6 +201,10 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
     save({ mergeCommit: landed.mergeCommit }, "land");
   }
 
+  if (local && todo("wait")) {
+    say("wait: no-op: local-only (no remote): no CI to wait for; the gate ran here");
+    save({}, "wait");
+  }
   if (!github && todo("wait")) {
     const pr = waitForChecks(root, branch, { env: o.env, ...o.wait });
     say(`wait: checks green on #${pr.number}`);
@@ -200,7 +213,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
 
   // The checkpoint: the merge belongs to the session that holds the owner's approval.
   if (!github && mode === "checkpoint" && todo("finish"))
-    return { branch, pr: record.pr!, merged: false, checkpoint: true, steps };
+    return { branch, pr: record.pr, merged: false, checkpoint: true, steps };
 
   if (!github && todo("finish")) {
     const r = finish(root, {
@@ -226,15 +239,18 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
       // The done line came in with the PR; openBranch commits the new BRANCH OPEN first.
       if (record.pinned.length)
         for (const line of relinkAll(root, record.pinned, shell)) say(`relink: ${line}`);
-      git(root, ["push", "-q", "origin", "HEAD", "--follow-tags"]);
-      say(`next: ${next} opened; its BRANCH OPEN and relinks are its first commits, pushed`);
+      const remote = flowRemote(root);
+      if (remote) git(root, ["push", "-q", remote, "HEAD", "--follow-tags"]);
+      say(
+        `next: ${next} opened; its BRANCH OPEN and relinks are its first commits${remote ? ", pushed" : ""}`,
+      );
     } else say("next: no --next; main is clean (the done line came in with the PR)");
     save({}, "next");
   }
 
   const result: CeremonyResult = {
     branch,
-    pr: record.pr!,
+    pr: record.pr,
     merged: true,
     checkpoint: false,
     ...(landed ? { landed } : {}),
@@ -247,47 +263,15 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
 }
 
 /**
- * `dirty-tree`, naming each dirty path by group and its claim. In GitHub mode a declared package
- * (`vibes-flow working`) is left out: the landing carries it. Outside it the version step's undo
- * resets the tree, so every dirty file refuses.
+ * `dirty-tree`, naming each dirty path by group and its claim. A declared package
+ * (`vibes-flow working`) is left out: the merge's switch to `main` carries its files, and the
+ * version step neither writes them (`refuseUnversionable`) nor undoes them (`versionOrUndo`).
  */
-function refuseDirty(root: string, github: boolean): void {
-  const dirty = github ? undeclared(dirtyGroups(root)) : dirtyGroups(root);
+function refuseDirty(root: string): void {
+  const dirty = undeclared(dirtyGroups(root));
   if (dirty.length > 0)
     throw new RefusalError(
       ["dirty-tree"],
       `commit with \`vibes-flow commit --plan\` (a whole-tree pass leaves declared packages out), then rerun:\n${formatDirty(dirty).join("\n")}`,
     );
-}
-
-type Plan = ReturnType<typeof planVersions>;
-
-/** `tags-taken`, naming each tag the plan would make that already exists, before anything is written. */
-function refuseTakenTags(root: string): void {
-  const taken = planVersions(root)
-    .map((v) => tagName(v.pkg, v.to))
-    .filter((tag) => tryGit(root, ["rev-parse", "-q", "--verify", `refs/tags/${tag}`]))
-    .toSorted();
-  if (taken.length > 0) throw new RefusalError(["tags-taken"], taken.join(", "));
-}
-
-/**
- * The version step, all or nothing: if it throws half way (a second package's tag exists, a
- * manifest will not write), the commits and tags it made are undone, exactly those: tags that were
- * not there before, and the branch put back on the commit it started from. The ceremony starts
- * this step with a clean tree (`clean`), so nothing of anyone's is lost.
- */
-export function versionOrUndo(root: string, plan: Plan): string[] {
-  const head = git(root, ["rev-parse", "HEAD"]);
-  const tags = new Set(localTags(root));
-  try {
-    return applyVersions(root, plan);
-  } catch (error) {
-    for (const tag of localTags(root)) if (!tags.has(tag)) git(root, ["tag", "-d", tag]);
-    git(root, ["reset", "-q", "--hard", head]);
-    const why = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `${why}\nthe version step was undone: no version commits or tags were left (${plan.length} package(s) planned)`,
-    );
-  }
 }

@@ -1,5 +1,5 @@
 import { describePlan, planVersions } from "@heygrady/publish";
-import { git, tryGit } from "../../git.ts";
+import { flowRemote, git, tryGit } from "../../git.ts";
 import { createPr } from "../finish/create-pr.ts";
 import { readPr } from "../finish/pr.ts";
 import { readEvents } from "./log.ts";
@@ -18,14 +18,15 @@ export function prStep(
   env: NodeJS.ProcessEnv | undefined,
   say: (line: string) => void,
 ): number {
-  git(root, ["push", "-q", "-u", "origin", "HEAD", "--follow-tags"]);
+  const remote = flowRemote(root)!;
+  git(root, ["push", "-q", "-u", remote, "HEAD", "--follow-tags"]);
   const existing = readPr(root, branch, env);
   if (existing.state.startsWith("open") && existing.number !== undefined) {
     say(`pr: reusing #${existing.number}`);
     return existing.number;
   }
   const what = openState(readEvents(root)).branches.find((b) => b.text === branch)?.what;
-  const subjects = (tryGit(root, ["log", "--format=%s", "--reverse", "origin/main..HEAD"]) ?? "")
+  const subjects = (tryGit(root, ["log", "--format=%s", "--reverse", `${remote}/main..HEAD`]) ?? "")
     .split("\n")
     .filter(Boolean);
   const body = prBody(root, {

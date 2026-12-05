@@ -34,7 +34,7 @@ job, and noted in the log. Your track and ticket are your branch.
 - **Declaring a package** is for work held uncommitted on purpose, and most work never needs it:
   `vibes-flow working <package> --for <30m|2h|1d> "<ticket>: <why>"` writes a `WORKING:` line;
   `status` shows it beside the package's files, a whole-tree `commit --plan` leaves the package
-  out (lockfile too), and a GitHub-mode ceremony starts over it. Rerun to renew, `--done` to end;
+  out (lockfile too), and a ceremony starts over it. Rerun to renew, `--done` to end;
   it lapses by itself at its time. The unit is the package (a workspace folder or
   `skills/<name>`), the unit of the commit groups; `repo` and `devnotes` are everyone's. A system
   message to another session is the last resort, and then only to point at a declaration.
@@ -51,6 +51,19 @@ job, and noted in the log. Your track and ticket are your branch.
 - **A job reaps what it spawns**: pools and servers stop on exit and on a signal (context
   managers, process groups, `atexit`): read [processes.md](processes.md) when spawning background
   processes or cleaning up orphans.
+
+## Local-only repos
+
+A local-only repo (`vibes.json` `publish.remote: "none"`, or not in GitHub mode and no git remote
+by the name it gives) runs the same hot-branch loop through `vibes-flow`, with nothing fetched or pushed:
+`vibes-flow branch <type>/<slug> "<what>"` cuts from the local `main`; commits as usual;
+`vibes-flow ceremony` announces, gates, versions and tags on the branch and stops at the
+ready-to-merge checkpoint (no PR, no CI wait: those steps say no-op); `ceremony --merge` (or
+`--through`, or `finish` by itself) commits the done line on the branch, merges it into `main`
+with `--no-ff`, deletes the branch and cuts `--next`. `finish` holds the tree's lock like the
+ceremony. A declared package does not stop the ceremony's start here either: the version step
+never writes or resets another session's files. A GitHub-mode repo with its remote missing is
+never local-only: flow refuses (`no-remote`) rather than merge `main` locally. Detail: `vibes-flow` `docs/run.md`.
 
 ## Worktrees and GitHub mode
 

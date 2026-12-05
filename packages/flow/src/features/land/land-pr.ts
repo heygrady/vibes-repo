@@ -1,5 +1,5 @@
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, git, unpushedCount } from "../../git.ts";
+import { currentBranch, git, mainRef, unpushedCount } from "../../git.ts";
 import { crossRepoLinks } from "../../links.ts";
 import { withLock } from "../ceremony/lock.ts";
 import { readEvents } from "../ceremony/log.ts";
@@ -188,7 +188,7 @@ function runLand(root: string, o: LandOptions): LandResult {
   }
 
   if (todo("release")) {
-    const sha = record.mergeCommit ?? git(root, ["rev-parse", `origin/main`]);
+    const sha = record.mergeCommit ?? git(root, ["rev-parse", mainRef(root)]);
     save({}, "release", watched(watchRelease(root, sha, { env, ...o.watch }), sha));
   }
 

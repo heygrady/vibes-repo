@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { tryGit } from "../../git.ts";
+import { configuredRemote, tryGit } from "../../git.ts";
 import type { LogEvent } from "../ceremony/log.ts";
 
 export interface StaleBranch {
@@ -10,10 +10,9 @@ export interface StaleBranch {
 }
 
 /** Is there a remote-tracking ref for the branch? Local refs only, so status stays quick. */
-function onOrigin(root: string, branch: string): boolean {
-  return (
-    tryGit(root, ["rev-parse", "-q", "--verify", `refs/remotes/origin/${branch}`]) !== undefined
-  );
+function onRemote(root: string, branch: string): boolean {
+  const ref = `refs/remotes/${configuredRemote(root)}/${branch}`;
+  return tryGit(root, ["rev-parse", "-q", "--verify", ref]) !== undefined;
 }
 
 /** The newest merged PR for a branch name, through `gh pr list`; undefined for none or no answer. */
@@ -32,7 +31,7 @@ function mergedPr(root: string, branch: string, env: NodeJS.ProcessEnv): number 
 }
 
 /**
- * Open BRANCH OPEN lines whose branch is gone from origin and has a merged PR: the branch merged
+ * Open BRANCH OPEN lines whose branch is gone from the remote and has a merged PR: the branch merged
  * but nobody wrote the done line. The current branch is never stale.
  */
 export function staleBranches(
@@ -43,7 +42,7 @@ export function staleBranches(
 ): StaleBranch[] {
   const out: StaleBranch[] = [];
   for (const { text: branch } of open) {
-    if (branch === current || onOrigin(root, branch)) continue;
+    if (branch === current || onRemote(root, branch)) continue;
     const pr = mergedPr(root, branch, env);
     if (pr !== undefined) out.push({ branch, pr, fix: `vibes-flow log close ${branch}` });
   }
