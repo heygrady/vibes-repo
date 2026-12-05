@@ -4,7 +4,7 @@ status: open
 track: scheduler
 labels: [scheduler, cross-repo, tecmo]
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 Filed from tecmo-super-bowl (ticket `261130-rented-gpu-job-specs-package-lists`).
@@ -32,4 +32,12 @@ expansion; it should live here.
 
 ## Done when
 
-- [ ] A spec with `workspace` runs straight through the scheduler; tecmo deletes its wrapper.
+- [x] A spec with `workspace` runs straight through the scheduler (2026-12-04, test_workspace.py); tecmo deletes its wrapper (tecmo's step, after it pins the release).
+
+## Log
+
+- 2026-12-04: built `vibes_scheduler.workspace` (members from `[tool.uv.workspace]` incl. globs and
+  exclude, closure from uv.lock deps/optional/dev, `expand_upload`) and expanded in `Ctx` so run,
+  preflight and localize all read plain `paths`. Data file is `workspaceData` in scheduler.json.
+  Doctor is `vibes-scheduler doctor JOB.json...`. Docs in docs/spec.md. Tecmo-side cleanup (delete
+  `job_uploads.py` wrapper, point `workspaceData` at `package-data.json`) waits on the release.

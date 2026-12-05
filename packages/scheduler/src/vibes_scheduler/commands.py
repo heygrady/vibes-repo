@@ -6,8 +6,10 @@ Each takes a `Ctx` and returns an exit code (or None); the CLI exits with it. Le
 
 from __future__ import annotations
 
+import json
 import shlex
 import time
+from pathlib import Path
 
 from . import spec
 from .health import health_tick
@@ -25,6 +27,7 @@ from .pull import (
 from .repo import Repo
 from .ssh import Remote, Session
 from .transfer import upload
+from .workspace import problems as uploads_problems
 
 POLL_S = 30
 SYNC_S = 300
@@ -238,6 +241,24 @@ def run(
         say(f"detached; {c.name} keeps running on {c.host}. Rerun the same command to reattach")
         return 130
     return pull_all(c, code)
+
+
+def doctor(repo: Repo, job_files: list[Path]) -> int:
+    """Check each job's uploads (read raw): a hand list that misses closure members of the
+    packages its scripts sync is a failure (exit 1); an extra absent from the checkout is a
+    warning."""
+    bad = 0
+    for path in job_files:
+        job = json.loads(path.read_text())
+        found, warned = uploads_problems(repo.root, job, repo.workspace_data_file)
+        for line in found:
+            say(f"FAIL {path.name}: {line}")
+        for line in warned:
+            say(f"warning {path.name}: {line}")
+        if not found and not warned:
+            say(f"ok {path.name}")
+        bad += bool(found)
+    return 1 if bad else 0
 
 
 def pull(c: Ctx) -> int:

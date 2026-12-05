@@ -31,7 +31,7 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
 
 1. **Preflight** (`host.preflight`): not held, checkpoint declared, resource plan stated, every
    named asset verified on the host. Refusals happen before anything is sent.
-2. **Upload** (`transfer.upload`): tar for small files, parallel sha256-checked parts for files of
+2. **Upload** (`workspace.expand_upload` turns a `workspace` entry into `paths`; `transfer.upload`): tar for small files, parallel sha256-checked parts for files of
    `chunk_mb` (default 256) or more; a rerun of the same files is skipped.
 3. **Submit** (`host.submit`): `job.env`, `setup.sh`, `run.sh` (paths rewritten), the driver, then
    `sbatch`. A job with `environment.private_git` first builds its environment as its own Slurm

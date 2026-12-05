@@ -15,7 +15,7 @@ headroom check still reads it.
 | `authorization` | the owner's go, quoted with a date; one starting with `HELD` is refused until edited |
 | `max_hours` | the bound on the run (default 12); Slurm's `--time` is this plus 15 minutes |
 | `env` | exported for setup and run |
-| `uploads[]` | `{paths, dest, root?, exclude?, optional?, verify?, chunk_mb?, streams?}` ([transfer.py](../src/vibes_scheduler/transfer.py)) |
+| `uploads[]` | `{paths, dest, root?, workspace?, exclude?, optional?, verify?, chunk_mb?, streams?}` ([transfer.py](../src/vibes_scheduler/transfer.py)); `workspace` below |
 | `setup_script`, `run_script` | repo-relative; rewritten and staged as `setup.sh`, `run.sh` |
 | `outputs_dir` | on the host; folders holding `done_marker` (default `DONE`) are pulled |
 | `download_to` | where outputs land, under the repo root (an absolute path is a warning, or a refusal under `relativeDownloads`) |
@@ -28,6 +28,40 @@ headroom check still reads it.
 | `outputs` | folder names under `outputs_dir` that are declared results: a finished job's `pull` fetches each, sha-verified, marker or not, and a missing one is a loud failure |
 | `requires` | host paths checked after the uploads and before the submit (`$ASSET_<NAME>` expands); every missing one is named at once |
 | `plan` | `{memory_gib, memory_driver, disk_gib, tight?}`: the resource plan fields below |
+
+## Uploading the uv workspace: `workspace`
+
+An upload entry may name the uv packages the job needs instead of listing their folders:
+
+```json
+{"dest": "/workspace/job/repo", "workspace": ["my-job-package"], "paths": ["tools/run_batch.py"]}
+```
+
+Before (every member folder by hand; a new or renamed member breaks every spec):
+
+```json
+{"dest": "/workspace/job/repo", "paths": ["pyproject.toml", "uv.lock",
+  "packages/a/pyproject.toml", "packages/a/src", "packages/b/pyproject.toml", "packages/b/src",
+  "tools/job/pyproject.toml", "tools/job/src", "tools/run_batch.py"]}
+```
+
+The scheduler reads what uv reads: the root `[tool.uv.workspace]` members (globs and `exclude`) and
+the `uv.lock` dependency edges (dependencies, optional and dev, every extra). The entry uploads the
+root `pyproject.toml` and `uv.lock`, every member's `pyproject.toml` (uv opens them all), and `src`,
+`README.md` and `resources` of each member in the closure of the named packages. `paths` stays the
+extras; `exclude` defaults to `__pycache__`, `*.pyc`, `.DS_Store`, `node_modules`. Names are the
+packages' uv names (as in `uv sync --package`), spelled any way uv normalises. A name that is not a
+member is refused before anything is sent. Entries without `workspace` are untouched.
+
+A runtime folder that is not a uv member yet goes in an optional file named by `workspaceData` in
+`scheduler.json`: `{"data": {"<uv package>": ["<repo path>"]}}`; its paths ride along when the
+package is in the closure (a path missing from the checkout is skipped). Delete a row when the
+folder becomes a member.
+
+`vibes-scheduler doctor JOB.json...` reads specs raw and fails (exit 1) a hand list that lacks
+closure paths of the packages its `setup_script` and `run_script` sync (`--package X`), or a
+`workspace` naming a non-member; an extra absent from the checkout (runtime inputs under `.local/`)
+is a warning; `${VAR}` paths are skipped.
 
 ## The owner's rules it enforces
 

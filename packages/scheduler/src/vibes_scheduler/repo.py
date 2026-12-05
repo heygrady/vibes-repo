@@ -19,6 +19,8 @@ never share a path. Paths in `scheduler.json` are relative to the repo root.
 
 `requirePlan` refuses a job whose resource plan fields are missing (else a warning);
 `relativeDownloads` refuses an absolute `download_to` (else a warning). Only `hosts` is required.
+`workspaceData` is an optional file `{"data": {"<uv package>": ["<repo path>", ...]}}` naming
+runtime folders (not uv members yet) that a `workspace` upload carries with that package.
 `name` (default: the folder's name) prefixes container image tags.
 `environments` is the file whose `environments.<key>.host` names a machine for a hosts entry given
 as `user` plus `environment` instead of `ssh`.
@@ -78,6 +80,7 @@ class Repo:
     require_plan: bool = False
     relative_downloads: bool = False
     download_resolver: str | None = None  # "package.module:function" (repo, job) -> Path
+    workspace_data_file: Path | None = None  # runtime folders per uv package (workspace.py)
 
     @property
     def state(self) -> Path:
@@ -118,6 +121,7 @@ class Repo:
             require_plan=bool(conf.get("requirePlan", False)),
             relative_downloads=bool(conf.get("relativeDownloads", False)),
             download_resolver=conf.get("downloadResolver"),
+            workspace_data_file=rel("workspaceData"),
         )
 
     @classmethod

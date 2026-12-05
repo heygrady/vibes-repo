@@ -22,6 +22,7 @@ from .repo import Host, Repo
 from .ssh import Remote, Session
 from .transfer import expand_paths
 from .values import numbers, require_resolved, subst
+from .workspace import expand_upload
 
 # Where Slurm's cgroup v2 plugin puts each job (a glob: the scope is named per host).
 CGROUP_JOBS = "/sys/fs/cgroup/system.slice/*slurmstepd.scope"
@@ -48,6 +49,14 @@ class Ctx:
         self.name: str = raw["name"]
         self.root = self.conf.root
         self.job: dict[str, Any] = rewrite(raw, self.root, self.name)
+        # a `workspace` upload becomes plain `paths` once, so every step reads the same list
+        try:
+            self.job["uploads"] = [
+                expand_upload(repo.root, up, repo.workspace_data_file)
+                for up in self.job.get("uploads", [])
+            ]
+        except (ValueError, OSError) as e:
+            die(f"{self.name}: {e}")
         self.remote = f"{self.root}/runs/{self.name}"
         self.sess = Session(
             repo.state, f"host-{self.host}-{self.name}", remote or Remote(self.conf.ssh)
