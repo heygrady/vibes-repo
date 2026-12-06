@@ -8,9 +8,9 @@ name: Release
 # Releases. No workflow runs on a tag, so publishing happens here, in the same job. A merge that
 # versioned nothing starts no run; its bumps (if any) ride the next ceremony. A version PR left
 # open from before is closed by the next run.
-# The tag pushes and the releases go through the heygrady-vibes-release GitHub App's installation
-# token (vars.RELEASE_APP_ID, secrets.RELEASE_APP_KEY; gh-repo skill); GITHUB_TOKEN publishes to
-# GitHub Packages.
+# Everything goes through the workflow's own GITHUB_TOKEN: the tag push and the GitHub Releases
+# (contents: write), GitHub Packages (packages: write). The release GitHub App was only needed so a
+# version PR's CI would run; there is none, and no workflow runs on a tag (ADR 0004).
 # Rerun by hand (publishes again; already-published versions are skipped):
 #   gh workflow run release.yml -R heygrady/vibes-repo
 on:
@@ -25,10 +25,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-# GITHUB_TOKEN only reads the repo and publishes the packages; the App token does the writes.
+# contents: the tags and the Releases; packages: GitHub Packages; pull-requests: closing a version
+# PR left open from before (vibes-publish ci).
 permissions:
-  contents: read
+  contents: write
   packages: write
+  pull-requests: write
 
 env:
   VP_GIT_HOOKS: "0"
@@ -43,16 +45,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/create-github-app-token@v3
-        id: app-token
-        with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_KEY }}
-          permission-contents: write # the version branch, the tags, the GitHub Releases
-          permission-pull-requests: write # the version PR
       - uses: actions/checkout@v6
         with:
-          token: ${{ steps.app-token.outputs.token }} # git push: the version branch and the tags
           fetch-depth: 0 # tags and history: each package's last version is found from them
       - uses: actions/setup-node@v6
         with:
@@ -66,4 +60,4 @@ jobs:
       - run: yarn install --immutable
       - run: yarn vibes-publish ci
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }} # gh: the version PR and the releases
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # gh: the releases
