@@ -101,25 +101,6 @@ describe("the done line in the PR", () => {
     expect(sh(root, "status", "--porcelain")).toBe("");
   });
 
-  it("writes the done line into the operator's per-person log and stages that file", () => {
-    const { root, bare } = githubWork();
-    commit(root, ".devnotes/log/2026-11-07-bob.md", "# 2026-11-07 (bob)\n\n", "docs: bob");
-    sh(root, "push", "-q", "origin", "feat/x");
-    const before = process.env.VIBES_LOG_LOGIN;
-    process.env.VIBES_LOG_LOGIN = "alice";
-    try {
-      landPr(root, { env: landing(bare).env, now, wait: fast, watch });
-    } finally {
-      if (before === undefined) delete process.env.VIBES_LOG_LOGIN;
-      else process.env.VIBES_LOG_LOGIN = before;
-    }
-    expect(sh(root, "status", "--porcelain")).toBe("");
-    expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08-alice.md")).toContain(
-      "- RELEASE CEREMONY done: feat/x -> main (PR #21).",
-    );
-    expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md")).not.toContain("done");
-  });
-
   it("per person: announces and closes in the operator's own day file, main left clean", () => {
     const { root, bare } = githubWork();
     commit(root, ".devnotes/log/2026-11-07-bob.md", "# 2026-11-07 (bob)\n\n", "docs: bob");
@@ -155,13 +136,13 @@ describe("settling after the done-line push", () => {
       { head: "new", mergeable: "MERGEABLE" },
     ];
     let reads = 0;
-    waitSettled(() => seen[Math.min(reads++, seen.length - 1)]!, "new", 30);
+    waitSettled(() => seen[Math.min(reads++, seen.length - 1)]!, "new", 30, 0);
     expect(reads).toBe(3);
   });
 
   it("gives up at its bound, leaving the refusal to the merge", () => {
     let reads = 0;
-    waitSettled(() => (reads++, { head: "old" }), "new", 0);
+    waitSettled(() => (reads++, { head: "old" }), "new", 0, 0);
     expect(reads).toBe(1);
   });
 

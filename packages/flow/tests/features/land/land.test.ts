@@ -97,31 +97,28 @@ describe("vibes-flow land, through the stub gh", () => {
     expect(readLandRecord(root)).toMatchObject({ branch: "feat/x", pr: 21, done: [] });
   });
 
-  it("hands back on a failed workflow, then resumes from main without merging again", () => {
+  it("hands back at the release watch (no run, a failed run), then resumes from main without merging again", () => {
     const { root, bare } = githubWork();
+    const gh = landing(bare, { runs: [] });
+    const land = (say?: (l: string) => void) =>
+      landPr(root, { env: gh.env, now, wait: fast, watch, say });
+    expect(() => land()).toThrow(
+      /refused \(ci-timeout\)[\s\S]*release\.yml workflow never started on \w{7}/,
+    );
+    expect(readLandRecord(root)?.done).toEqual(["ci", "merge"]);
     const failed = { ...ok("https://github.com/o/r/actions/runs/7"), conclusion: "failure" };
-    const gh = landing(bare, { runs: [failed] });
-    expect(() => landPr(root, { env: gh.env, now, wait: fast, watch })).toThrow(
+    gh.set("runs", [failed]);
+    expect(() => land()).toThrow(
       /refused \(workflow-failed\)[\s\S]*release\.yml run on \w{7} ended failure: \S*actions\/runs\/7/,
     );
     expect(readLandRecord(root)?.done).toEqual(["ci", "merge"]);
     // The owner reruns the flaky run on GitHub, and (say) moves the tree to main by hand.
     gh.set("runs", [ok("https://github.com/o/r/actions/runs/7")]);
     sh(root, "switch", "-q", "main");
-    const r = landPr(root, { env: gh.env, now, wait: fast, watch });
+    const r = land();
     expect(r.steps).toEqual(["release", "finish"]);
     expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
     expect(sh(root, "branch", "--list", "feat/x")).toBe("");
-  });
-
-  it("hands back when the release workflow never starts on the merge commit", () => {
-    const { root, bare } = githubWork();
-    const gh = landing(bare, { runs: [] });
-    expect(() => landPr(root, { env: gh.env, now, wait: fast, watch })).toThrow(
-      /refused \(ci-timeout\)[\s\S]*release\.yml workflow never started on \w{7}/,
-    );
-    expect(readLandRecord(root)?.done).toEqual(["ci", "merge"]);
-    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
   });
 
   it("takes a cancelled release run as superseded when a newer run on main succeeded", () => {

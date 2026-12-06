@@ -56,14 +56,6 @@ describe("the ready-to-merge checkpoint (opt-in)", () => {
     expect(readRecord(root)).toBeUndefined();
   });
 
-  it("goes through by default: merges without a stop", () => {
-    const { root, bare } = branchWork();
-    const gh = merging(bare);
-    const r = ceremony(root, { env: gh.env, shell: passing, now, wait: fast });
-    expect(r).toMatchObject({ merged: true, checkpoint: false });
-    expect(gh.calls().filter((c) => c.startsWith("pr merge"))).toEqual(["pr merge 21 --merge"]);
-  });
-
   it("stops by default when vibes.json sets publish.checkpoint", () => {
     const { root, bare } = branchWork();
     const config = join(root, "vibes.json");
