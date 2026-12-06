@@ -32,7 +32,11 @@ to be a file.
 | **Partition only when** | each partition holds at least 100 MB (1 GB is better) | DuckDB: 100 MB per partition; Databricks: 1 GB, and none under 1 TB of data; BigQuery: clustering below 10 GB |
 
 A small dataset is **one file**, whatever its size: a 3 MB dataset in one 3 MB file is on policy;
-the same 3 MB in 1,000 files is the small-files problem. Exception: point reads measured to need
+the same 3 MB in 1,000 files is the small-files problem. **The cost of small files is their
+number**, so the floor and the partition minimum bind only past about 20 files: a dataset in 20
+files or fewer is on policy whatever their sizes. A store may keep one coarse time grain (a file
+per year) across all its datasets for simple rolling writes, even where a small dataset's years
+are a few KB each. Exception: point reads measured to need
 small row groups (a page read by key) may use them, with the measurement beside the code
 (vibes-model's `layer-store`: 2,048-row groups, 2 ms a page).
 
@@ -123,8 +127,8 @@ Mechanical checks a doctor can run (proposed for repo-doctor's `storage` check a
 library's conformance suite; vibes-repo ticket `261205-standards-file-layout-checks`):
 
 - a folder under a declared dataset root with more than 1,000 files (warn) or 10,000 (fail);
-- a dataset version with more than 100 files, or a median file under 10 MB when the version
-  holds more than one file;
+- a dataset version with more than 100 files, or a median file under 10 MB when it holds more
+  than 20 files;
 - a Hive-style folder level with more than 1,000 distinct values (a key used as a partition);
 - an empty Parquet file (zero rows) in a store that records units in a catalog;
 - a path over 200 characters, or two paths that differ only by case;

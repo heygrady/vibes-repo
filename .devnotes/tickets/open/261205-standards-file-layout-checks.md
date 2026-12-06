@@ -28,7 +28,7 @@ Proposed, not built. Waits for heygrady to read the report.
 
 - [ ] A folder under a dataset root with more than 1,000 files (warn) or 10,000 (fail).
 - [ ] A dataset version with more than 100 files, or a median file under 10 MB when it has more
-      than one file (warn).
+      than 20 files (warn).
 - [ ] A Hive-style level (`name=value/`) with more than 1,000 distinct values: a key used as a
       partition (warn).
 - [ ] A zero-row Parquet file in a store that records units in a catalog (warn).
