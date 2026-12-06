@@ -11,7 +11,8 @@ import {
   stringArray,
 } from "../toml.ts";
 import { field, uvSources } from "./find.ts";
-import { latestTag, noTagMessage, remoteUrl, tagExists, type Host } from "./host.ts";
+import { noTagMessage, remoteUrl, tagExists, type Host } from "./host.ts";
+import { newestCompatibleTag, pythonFloor, skippedLine } from "./python-compat.ts";
 
 const ROOT = "pyproject.toml";
 
@@ -137,10 +138,37 @@ export function linkedPyDir(root: string, name: string): string | undefined {
   return path ? resolve(root, dirname(manifest), path) : undefined;
 }
 
+/** The root's `[dependency-groups] dev` with `name` added: root tooling, run over the whole workspace. */
+function addDevDependency(toml: string, name: string): string {
+  const found = stringArray(toml, "dependency-groups", "dev");
+  if (found) return appendArrayItem(toml, "dev", found, name);
+  const sec = section(toml, "dependency-groups");
+  if (!sec) return `${toml.trimEnd()}\n\n[dependency-groups]\n${formatArray("dev", [name])}\n`;
+  return `${toml.slice(0, sec.end).trimEnd()}\n${formatArray("dev", [name])}\n\n${toml.slice(sec.end).trimStart()}`;
+}
+
+/**
+ * Where a first pin writes its source: the one member that declares the package, else the root.
+ * Nobody declaring it, the root's dev group takes it as tooling (the shape `vibes-test-impacted`
+ * uses); a library for one member is `link --to <member>` first, then `pin`.
+ */
+function firstPinHome(root: string, name: string): { manifest: string; declare: boolean } {
+  const users = pyUsers(root, name);
+  if (users.length === 1) return { manifest: `${users[0]}/pyproject.toml`, declare: false };
+  const own = pyDeclared(readText(root, ROOT));
+  const declared =
+    users.length > 1 || own.runtime.has(normalize(name)) || own.dev.has(normalize(name));
+  return { manifest: ROOT, declare: !declared };
+}
+
 /**
  * The portable form: a git source pinned to the host's `<folder>@<version>` tag, with its
  * subdirectory, read from the host's `origin`. An existing git source (a bump) keeps its URL and
- * subdirectory and takes the new tag. Refuses (returns why) with no remote or no tag.
+ * subdirectory and takes the new tag. With no tag given it is the newest tag whose
+ * `requires-python` admits this repo's Python floor, naming any newer one it skipped. A first pin
+ * (no source anywhere yet, the host found by name) goes in the one member that declares it, else
+ * the root, declared in the root's dev group when nothing declares it. Refuses (returns why) with
+ * no remote or no tag.
  */
 export function pinPy(
   root: string,
@@ -149,17 +177,25 @@ export function pinPy(
   tag?: string,
 ): string[] | string {
   const holders = sourceManifests(root, name);
-  const manifests = holders.length > 0 ? holders : [ROOT];
+  const first = holders.length === 0 && host ? firstPinHome(root, name) : undefined;
+  const manifests = holders.length > 0 ? holders : [first?.manifest ?? ROOT];
   const current = uvSources(readText(root, manifests[0] ?? ROOT)).get(name) ?? "";
   let url = field(current, "git");
   let subdirectory = field(current, "subdirectory");
   let chosen = tag;
+  const notes: string[] = [];
   if (host) {
     url = remoteUrl(host.repo);
     subdirectory = host.subdirectory;
     if (!url)
       return `${host.repo} has no remote, so there is nothing portable to pin to (cross-repo skill, Repos with no remote). The link stays.`;
-    chosen ??= latestTag(host);
+    if (!chosen) {
+      const { tag: compatible, skipped } = newestCompatibleTag(root, host);
+      if (skipped.length > 0) notes.push(skippedLine(name, skipped, pythonFloor(root)));
+      if (!compatible && skipped.length > 0)
+        return `${notes.join("")}; no ${host.folder}@<version> tag admits it. Nothing changed.`;
+      chosen = compatible;
+    }
     if (!chosen) return noTagMessage(name, host);
     if (!tagExists(host.repo, chosen)) return `no tag ${chosen} in ${host.repo}. The link stays.`;
   } else if (!url) {
@@ -170,8 +206,12 @@ export function pinPy(
   const sub = subdirectory ? `, subdirectory = "${subdirectory}"` : "";
   const table = `{ git = "${url}", tag = "${chosen}"${sub} }`;
   // Every member that holds a source for it moves together: a pin is one version per repo.
-  return manifests.map((manifest) => {
-    writeFileSync(join(root, manifest), setSource(readText(root, manifest), name, table));
+  const lines = manifests.map((manifest) => {
+    let toml = setSource(readText(root, manifest), name, table);
+    if (first?.declare && manifest === ROOT) toml = addDevDependency(toml, name);
+    writeFileSync(join(root, manifest), toml);
     return `${manifest}: [tool.uv.sources] ${name} = ${table}`;
   });
+  if (first?.declare) lines.push(`${ROOT}: [dependency-groups] dev + ${name} (root tooling)`);
+  return [...lines, ...notes];
 }

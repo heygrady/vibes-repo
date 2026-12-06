@@ -27,8 +27,11 @@ README table lists them with the package layer's, each with its layer, severity 
 `references/ci.md`, Lean CI). Keys: `pr-only` (`ci.yml` runs on a push), `timeout` (no
 `timeout-minutes`), `release-paths` (a `release.yml` that runs `vibes-publish ci` without a
 `paths` filter on `CHANGELOG.md`), `uv-cache` (its `setup-uv` saves a cache), `py-changed` (a
-repo with a uv workspace whose `ci.yml` never runs `test:py:changed`, so a PR runs every Python
-test), besides `build`,
+repo with a uv workspace and Python tests in a member's `tests/` whose `ci.yml` never runs
+`test:py:changed`, so a PR runs every Python test; a uv workspace with no tests has nothing to
+narrow), `git-token` (a uv git source on `https://github.com/` and a `ci.yml` that runs `uv sync`
+with no `insteadOf` step giving git the `VIBES_REPO_GIT_TOKEN` secret: every repo on the standard
+is private), besides `build`,
 `summary`, `fetch-depth` and `app-token` (pkg-doctor's README table).
 
 **`repo-doctor-missing`** (warning; `src/rules/repo-doctor-dep.ts`): the root declares

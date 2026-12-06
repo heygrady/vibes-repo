@@ -1,8 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import type { Finding } from "../finding.ts";
 import { APP_TOKEN_ACTION, mintsAppToken, stripComments } from "../gh/checks.ts";
+import { field, manifests, uvSources } from "../links/find.ts";
+import { findWorkspaceDirs, readText } from "../workspaces.ts";
 
 export const CI_WORKFLOW = ".github/workflows/ci.yml";
 export const RELEASE_WORKFLOW = ".github/workflows/release.yml";
@@ -18,10 +20,36 @@ function warn(key: string, message: string, path = CI_WORKFLOW): Finding {
   };
 }
 
-/** A uv workspace at the root: Python tests that `test-impacted` can cut to what a PR reaches. */
-function rootHasUvWorkspace(root: string): boolean {
+const PY_TEST = /(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/;
+
+/**
+ * A uv workspace at the root with Python tests in a member's `tests/`: what `test-impacted` can
+ * cut to what a PR reaches. A uv workspace with no tests yet (vibes-package) has nothing to narrow.
+ */
+function rootHasPythonTests(root: string): boolean {
   const path = join(root, "pyproject.toml");
-  return existsSync(path) && /^\[tool\.uv\.workspace\]/m.test(readFileSync(path, "utf8"));
+  if (!existsSync(path) || !/^\[tool\.uv\.workspace\]/m.test(readFileSync(path, "utf8")))
+    return false;
+  return findWorkspaceDirs(root)
+    .filter((d) => d.hasPyproject && existsSync(join(root, d.dir, "tests")))
+    .some((d) =>
+      readdirSync(join(root, d.dir, "tests"), { recursive: true, encoding: "utf8" }).some((f) =>
+        PY_TEST.test(f),
+      ),
+    );
+}
+
+/** The GitHub repos (`owner/repo`) the uv git sources fetch over https, from every pyproject. */
+function githubGitSources(root: string): string[] {
+  const repos = new Set<string>();
+  for (const manifest of manifests(root).python)
+    for (const table of uvSources(readText(root, manifest)).values()) {
+      const m = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(
+        field(table, "git") ?? "",
+      );
+      if (m?.[1]) repos.add(m[1]);
+    }
+  return [...repos].sort();
 }
 
 function rootHasBuild(root: string): boolean {
@@ -39,13 +67,15 @@ function rootHasBuild(root: string): boolean {
 /**
  * `ci-workflow`: `ci.yml` stays the same shape in every repo, and lean (toolchain skill,
  * references/ci.md, "Lean CI"): it runs on pull requests only, never again on a push to `main`
- * (key `pr-only`), and has a `timeout-minutes` (key `timeout`). A repo with a uv workspace runs
- * only the Python tests a PR reaches (`test:py:changed`, key `py-changed`). It runs the build when the root
+ * (key `pr-only`), and has a `timeout-minutes` (key `timeout`). A repo with a uv workspace and
+ * Python tests in a member's `tests/` runs only the ones a PR reaches (`test:py:changed`, key `py-changed`). It runs the build when the root
  * `package.json` has a `build` script (a TS package added later would otherwise go unbuilt in
  * CI), and, when `vibes.json` says the repo versions (`publish.strategy` is not `none`), it
  * prints the pending versions into the job summary (`yarn vibes-publish status --markdown >>
  * "$GITHUB_STEP_SUMMARY"`) on a full clone (`fetch-depth: 0`: a shallow one has no tags).
- * A repo without a `ci.yml` is not this rule's business. A `release.yml` that runs
+ * A uv git source on GitHub over https needs a token for git in the job (key `git-token`: the
+ * `insteadOf` step), since every repo on the standard is private. A repo without a `ci.yml` is
+ * not this rule's business. A `release.yml` that runs
  * `vibes-publish ci` uses GITHUB_TOKEN with `contents: write`, not the release App (`checkReleaseToken`).
  */
 export function checkCiWorkflow(root: string): Finding[] {
@@ -150,11 +180,19 @@ function checkCi(root: string): Finding[] {
         "the root package.json has a build script but ci.yml never builds. Add a step `run: yarn build` after `yarn test`.",
       ),
     );
-  if (rootHasUvWorkspace(root) && !/\btest:py:changed\b|\btest-impacted run\b/.test(text))
+  if (rootHasPythonTests(root) && !/\btest:py:changed\b|\btest-impacted run\b/.test(text))
     out.push(
       warn(
         "py-changed",
-        "the repo has a uv workspace but ci.yml runs every Python test on a pull request. Run only the ones the change reaches, as the TypeScript side does: `yarn test:py:changed --base HEAD^1` on a PR (`uv run test-impacted run`, vibes-test-impacted pinned from vibes-repo), `yarn test:py` on a run by hand (toolchain skill, references/ci.md).",
+        "the repo has Python tests but ci.yml runs every one of them on a pull request. Run only the ones the change reaches, as the TypeScript side does: `yarn test:py:changed --base HEAD^1` on a PR (`uv run test-impacted run`, vibes-test-impacted pinned from vibes-repo), `yarn test:py` on a run by hand (toolchain skill, references/ci.md).",
+      ),
+    );
+  const hosts = githubGitSources(root);
+  if (hosts.length > 0 && /\buv sync\b/.test(text) && !/\.insteadOf\b/.test(text))
+    out.push(
+      warn(
+        "git-token",
+        `uv fetches ${hosts.join(", ")} by git over https, but ci.yml gives git no token: \`uv sync\` fails on a private repo. Before the install, add a step \`run: git config --global url."https://x-access-token:\${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"\` with \`env: VIBES_REPO_GIT_TOKEN: \${{ secrets.VIBES_REPO_GIT_TOKEN }}\`, a fine-grained token with Contents: read on every host repo (gh-repo skill; \`yarn repo-doctor gh secrets\` sets it).`,
       ),
     );
   const strategy = vibesConfigOrUndefined(root)?.publish.strategy;

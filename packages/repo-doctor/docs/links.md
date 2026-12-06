@@ -8,12 +8,16 @@ When to use which: the cross-repo skill.
 | | TS | Python |
 | --- | --- | --- |
 | `link <path> [--to <dir>]` | `"<name>": "portal:<absolute path>"` in the root `resolutions`, what `yarn link` writes (Yarn reads resolutions only at the root); when nothing declares it, `"*"` in the dependencies of the `--to` workspace, else in the root devDependencies (root tooling) | `<name> = { path = "<relative to the member>", editable = true }` in the `[tool.uv.sources]` of the one member that declares it, where `uv add --package <m> --editable` writes it; the root's old line for it (source, non-member dependency) is dropped. Declared by two or more members: one shared line in the root's sources. Declared by none: refused unless `--to <member>` names it, which adds the dependency there |
-| `pin <name>` (`unlink`) | the resolution removed; each declaration set to `^<version>` (GitHub Packages) | `<name> = { git = "<origin>", tag = "<folder>@<version>", subdirectory = "<path in the host>" }`, in whichever pyproject holds the source |
+| `pin <name>` (`unlink`) | the resolution removed; each declaration set to `^<version>` (GitHub Packages) | `<name> = { git = "<origin>", tag = "<folder>@<version>", subdirectory = "<path in the host>" }`, in whichever pyproject holds the source. A **first pin** (neither linked nor pinned yet) finds the host by name (`findPyHost`: the standard's checkout, then each `~/projects/<repo>` with a uv member of that name) and writes the source in the one member that declares it, else at the root, adding it to the root's `[dependency-groups] dev` when nothing declares it (root tooling, like `vibes-test-impacted`) |
 | `pin --backend index` | — | a named `[[tool.uv.index]]` (`explicit = true`) at the root, `<name> = { index = "<index>" }` where the source was (a member may name a root index), `"<name>>=x,<y"` in each declaration |
 | `links` | linked: `portal:`/`link:`/`file:` outside the repo; pinned: a range in a scope `.yarnrc.yml` routes to GitHub Packages | linked: a `path` source outside the repo; pinned: a `git` or `index` source |
 
 - **The host** is the folder's repo (`git rev-parse --show-toplevel`). Its tags are
-  `<folder>@<version>` (the publish skill); `pin` takes the newest unless `--tag` names one.
+  `<folder>@<version>` (the publish skill); `pin` takes the newest unless `--tag` names one. For
+  Python, the newest whose `requires-python` at that tag admits this repo's floor (its root
+  `requires-python`, else `.python-version`: uv locks for the whole range, so rig-core 0.20.0 on
+  `>=3.13` breaks a 3.12 repo's `uv lock`); the newer tags it skipped are printed with their
+  range (`src/links/python-compat.ts`). `links` and `pin --latest` read it the same way.
 - **Python's git URL** is the host's `origin`, with scp form (`git@github.com:o/r.git`) rewritten
   to `ssh://git@github.com/o/r.git`, which uv needs. A host with no remote is refused and the link
   stays: there is nothing portable to pin to.

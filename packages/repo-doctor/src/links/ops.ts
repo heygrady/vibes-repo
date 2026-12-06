@@ -6,7 +6,8 @@ import { PROJECTS, withDrift } from "./drift.ts";
 import { findLinks, manifests, STANDARD_ROOT } from "./find.ts";
 import { readHost, type Host } from "./host.ts";
 import { pinPyIndex } from "./index-backend.ts";
-import { linkedPyDir, linkPy, pinPy } from "./py.ts";
+import { linkedPyDir, linkPy, pinPy, sourceManifests } from "./py.ts";
+import { findPyHost } from "./python-compat.ts";
 import { disagreement, pyCheckouts } from "./py-agree.ts";
 import { pinSet, type PinRequest } from "./py-set.ts";
 import { linkedTsDir, linkTs, pinTs } from "./ts.ts";
@@ -80,14 +81,27 @@ export function pinDefaults(root: string): PinOptions {
 /**
  * Switch `name` to its portable form (unlink): the GitHub Packages range for TS; for Python the
  * git source at the version tag, or with the `index` backend a private index and a range. A
- * pinned Python package with `tag` given moves to that tag (a bump). Returns why not, and
- * changes nothing, when there is no portable form to switch to.
+ * pinned Python package with `tag` given moves to that tag (a bump). A Python package neither
+ * linked nor pinned yet is found by name in the local checkouts (`findPyHost`) and pinned in one
+ * step (its first pin). Returns why not, and changes nothing, when there is no portable form to
+ * switch to.
  */
-export function pin(at: string, name: string, given: PinOptions = {}): LinkResult | string {
+export function pin(
+  at: string,
+  name: string,
+  given: PinOptions = {},
+  projects: string = PROJECTS,
+  standard: string = STANDARD_ROOT,
+): LinkResult | string {
   const root = realpathSync(at);
   const options = { ...pinDefaults(root), ...given };
   const tsDir = linkedTsDir(root, name);
-  const pyDir = linkedPyDir(root, name);
+  let pyDir = linkedPyDir(root, name);
+  if (!tsDir && !pyDir && !name.startsWith("@") && sourceManifests(root, name).length === 0) {
+    const found = findPyHost(name, projects, standard);
+    if (typeof found === "string") return found;
+    pyDir = found.dir;
+  }
   if (tsDir || (!pyDir && name.startsWith("@"))) {
     const done = pinTs(root, name, hostAt(tsDir), options.tag);
     return typeof done === "string"
@@ -146,7 +160,7 @@ export function pinMany(
   const results: LinkResult[] = [];
   try {
     for (const { name, tag } of requests) {
-      const done = pin(root, name, { ...given, ...(tag ? { tag } : {}) });
+      const done = pin(root, name, { ...given, ...(tag ? { tag } : {}) }, projects);
       if (typeof done === "string") {
         restore();
         return `${name}: ${done} Nothing was pinned.`;
@@ -193,7 +207,8 @@ export function pinMany(
 
 /**
  * `pin --latest`: every pinned package (both languages, the standard's own tools included) whose
- * host checkout has a newer `<folder>@<version>` tag is re-pinned to it, as one `pinMany`
+ * host checkout has a newer `<folder>@<version>` tag is re-pinned to it (for Python, the newest
+ * whose `requires-python` admits this repo's Python: `withDrift`), as one `pinMany`
  * change. Read locally, no network: a host with no checkout here is left as it is. Linked
  * packages stay linked. An empty list means everything was already current.
  */
@@ -203,12 +218,19 @@ export function pinLatest(
   standard: string = STANDARD_ROOT,
 ): LinkResult[] | string {
   const root = realpathSync(at);
-  const behind = withDrift(findLinks(root, standard, { standingPins: true }), projects, standard);
+  const behind = withDrift(
+    findLinks(root, standard, { standingPins: true }),
+    projects,
+    standard,
+    root,
+  );
   const requests = new Map<string, PinRequest>();
   for (const l of behind) {
     if (l.state !== "pinned" || !l.latest) continue;
-    // A Python package moves with its set, at the set's dependent's newest tag (pinSet).
-    const set = l.language === "py" ? pinSet(root, l.name, undefined, projects) : [l];
+    // A Python package moves with its set, at the set's dependent's newest tag (pinSet); when a
+    // newer tag was skipped for its requires-python, at the newest one that admits this repo's.
+    const at = l.skipped ? l.latest : undefined;
+    const set = l.language === "py" ? pinSet(root, l.name, at, projects) : [l];
     if (typeof set === "string") return set;
     for (const r of set) {
       const tag = r.tag ?? l.latest;

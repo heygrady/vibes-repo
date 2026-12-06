@@ -2,6 +2,7 @@ import { define } from "gunshi";
 import {
   findHops,
   findLinks,
+  PROJECTS,
   partialLinks,
   STANDARD_PACKAGES,
   STANDARD_ROOT,
@@ -15,9 +16,12 @@ export default define({
   },
   run: ({ values }) => {
     // The standard's own tools are listed only when a pinned one is behind its checkout.
-    const links = withDrift(findLinks(process.cwd(), STANDARD_ROOT, { standingPins: true })).filter(
-      (l) => l.latest || !STANDARD_PACKAGES.includes(l.name),
-    );
+    const links = withDrift(
+      findLinks(process.cwd(), STANDARD_ROOT, { standingPins: true }),
+      PROJECTS,
+      STANDARD_ROOT,
+      process.cwd(),
+    ).filter((l) => l.latest || !STANDARD_PACKAGES.includes(l.name));
     // A TS link without its same-checkout workspace deps: `yarn` fails, so it is said either way.
     const partial = partialLinks(process.cwd());
     // Links in a linked checkout: a dependency this repo never names.
@@ -39,8 +43,9 @@ export default define({
     for (const l of links) {
       const at = l.tag ? `${l.target} @ ${l.tag}` : l.target;
       const behind = l.latest ? `  behind: ${l.latest} (repo-doctor pin --latest)` : "";
+      const skipped = l.skipped ? `\n    ${l.skipped}` : "";
       console.log(
-        `${l.language}  ${l.state.padEnd(6)}  ${l.name}  ${at}  (${l.manifest})${behind}`,
+        `${l.language}  ${l.state.padEnd(6)}  ${l.name}  ${at}  (${l.manifest})${behind}${skipped}`,
       );
     }
     for (const h of hops)

@@ -46,6 +46,11 @@ export interface Link {
   readonly tag?: string;
   /** Pinned, `links` only: the host checkout's newer tag, when the pin is behind it. */
   readonly latest?: string;
+  /**
+   * Pinned Python, `links` only: the newer tags passed over because their `requires-python`
+   * leaves out this repo's Python, said in one line (`latest` is the newest one that admits it).
+   */
+  readonly skipped?: string;
   /** The repo-relative manifest that holds it. */
   readonly manifest: string;
 }

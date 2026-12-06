@@ -156,7 +156,12 @@ jobs:
 
   it("flags a uv workspace whose Python tests run in full on a PR (py-changed)", () => {
     const uv = '[project]\nname = "ws"\n\n[tool.uv.workspace]\nmembers = ["packages/*"]\n';
-    const files = { "package.json": NO_BUILD, "pyproject.toml": uv };
+    const files = {
+      "package.json": NO_BUILD,
+      "pyproject.toml": uv,
+      "packages/a/pyproject.toml": '[project]\nname = "a"\n',
+      "packages/a/tests/test_a.py": "def test_a(): pass\n",
+    };
     expect(keys(repo({ ...files, ".github/workflows/ci.yml": WORKFLOW }))).toEqual(["py-changed"]);
     const changed = WORKFLOW.replace(
       "      - run: yarn test\n",
@@ -165,5 +170,29 @@ jobs:
     expect(keys(repo({ ...files, ".github/workflows/ci.yml": changed }))).toEqual([]);
     const noUv = { "package.json": NO_BUILD, "pyproject.toml": '[project]\nname = "x"\n' };
     expect(keys(repo({ ...noUv, ".github/workflows/ci.yml": WORKFLOW }))).toEqual([]);
+  });
+
+  it("flags a uv git source on GitHub when ci.yml gives git no token (git-token)", () => {
+    const pinned =
+      '[project]\nname = "ws"\n\n[tool.uv.sources]\nvibes-test-impacted = { git = "https://github.com/heygrady/vibes-repo.git", tag = "test-impacted@0.1.0" }\n';
+    const files = { "package.json": NO_BUILD, "pyproject.toml": pinned };
+    const ci = WORKFLOW.replace(
+      "      - run: yarn test\n",
+      "      - run: uv sync --locked\n      - run: yarn test\n",
+    );
+    const found = checkCiWorkflow(repo({ ...files, ".github/workflows/ci.yml": ci }));
+    expect(found.map((f) => f.key)).toEqual(["git-token"]);
+    expect(found[0]?.message).toContain("heygrady/vibes-repo");
+    expect(found[0]?.message).toContain("VIBES_REPO_GIT_TOKEN");
+    const step =
+      '      - run: git config --global url."https://x-access-token:${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"\n';
+    const withToken = ci.replace("      - run: uv sync", `${step}      - run: uv sync`);
+    expect(keys(repo({ ...files, ".github/workflows/ci.yml": withToken }))).toEqual([]);
+  });
+
+  it("is quiet on py-changed for a uv workspace with no Python tests (nothing to narrow)", () => {
+    const uv = '[project]\nname = "ws"\n\n[tool.uv.workspace]\nmembers = []\n';
+    const files = { "package.json": NO_BUILD, "pyproject.toml": uv };
+    expect(keys(repo({ ...files, ".github/workflows/ci.yml": WORKFLOW }))).toEqual([]);
   });
 });
