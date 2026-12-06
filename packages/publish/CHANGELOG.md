@@ -1,5 +1,15 @@
 # @heygrady/publish
 
+## 0.15.0 (2026-12-06)
+
+### Features
+
+- feat(publish): tag the merge commit in the release run, no version PR (8d55fd2)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.18.0
+
 ## 0.14.2 (2026-12-05)
 
 ### Notes
