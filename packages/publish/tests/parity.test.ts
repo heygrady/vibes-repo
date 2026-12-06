@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { cpSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { applyVersions, describePlans, planVersions } from "../src/index.ts";
@@ -162,18 +162,29 @@ function snapshot(root: string, tag: boolean): Record<string, string> {
   return out;
 }
 
+// Both tests start from the same ~25-commit history (fixed dates, so the same shas): build it
+// once and give each test a copy.
+let built: string | undefined;
+function historyRepo(): string {
+  if (built === undefined) {
+    built = buildRepo();
+    history(built);
+  }
+  const root = tempDir("vibes-publish-parity-");
+  cpSync(built, root, { recursive: true });
+  return root;
+}
+
 describe("parity with the kept-changeset release (ADR 0003)", () => {
   it("versions TS and Python packages as before: the version step (tags)", async () => {
-    const root = buildRepo();
-    history(root);
+    const root = historyRepo();
     await expect(`${JSON.stringify(snapshot(root, true), null, 2)}\n`).toMatchFileSnapshot(
       "./parity/version.golden.json",
     );
   });
 
   it("versions TS and Python packages as before: the version PR (ci, no tags)", async () => {
-    const root = buildRepo();
-    history(root);
+    const root = historyRepo();
     await expect(`${JSON.stringify(snapshot(root, false), null, 2)}\n`).toMatchFileSnapshot(
       "./parity/ci.golden.json",
     );
