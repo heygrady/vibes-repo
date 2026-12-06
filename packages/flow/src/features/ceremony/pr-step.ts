@@ -9,11 +9,13 @@ import type { PinnedLink } from "./resume.ts";
 import { openState } from "./state.ts";
 
 /**
- * The ceremony's `pr` step: push the branch with its tags, then reuse the open PR or open one from
- * the template. Returns the PR's number. In GitHub mode (`done`) the done line is committed first
- * (`commitDoneLine`, which pushes), so the PR's CI runs once, on its final head: a done line
- * pushed after the PR opened started a second run and cancelled the first. A PR not open yet has
- * no number, so its done line says `by PR`; the landing finds that commit at HEAD and only pushes.
+ * The ceremony's `pr` step: commit the done line (`commitDoneLine`, which pushes), push the branch
+ * with its tags, then reuse the open PR or open one from the template. Returns the PR's number.
+ * In every mode with a remote, GitHub mode or not, the done line is committed before the push
+ * (ADR 0004, one CI run per ceremony): the PR's CI runs once, on its final head. A done line pushed
+ * after the PR opened started a second run (vibes-repo-example PR #9, flow 0.24.0). A PR not open
+ * yet has no number, so its done line says `by PR`; the landing or the finish finds that commit at
+ * HEAD and pushes nothing new.
  */
 export function prStep(
   root: string,
@@ -21,7 +23,6 @@ export function prStep(
   pinned: readonly PinnedLink[],
   env: NodeJS.ProcessEnv | undefined,
   say: (line: string) => void,
-  done = false,
   now: Date = new Date(),
 ): number {
   const remote = flowRemote(root)!;
@@ -29,10 +30,8 @@ export function prStep(
   const what = openState(readEvents(root)).branches.find((b) => b.text === branch)?.what;
   const existing = readPr(root, branch, env);
   const open = existing.state.startsWith("open") && existing.number !== undefined;
-  if (done) {
-    commitDoneLine(root, branch, open ? existing.number : "by PR", now);
-    say("pr: RELEASE CEREMONY done committed, so CI runs once on the final head");
-  }
+  commitDoneLine(root, branch, open ? existing.number : "by PR", now);
+  say("pr: RELEASE CEREMONY done committed, so CI runs once on the final head");
   git(root, ["push", "-q", "-u", remote, "HEAD", "--follow-tags"]);
   if (open) {
     say(`pr: reusing #${existing.number}`);
