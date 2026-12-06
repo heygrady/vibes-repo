@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.24.0 (2026-12-06)
+
+### Features
+
+- feat(flow): let waitSettled take a pauseSeconds for tests (9629420)
+
 ## 0.23.0 (2026-12-06)
 
 ### Features
