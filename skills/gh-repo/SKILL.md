@@ -1,6 +1,6 @@
 ---
 name: gh-repo
-description: The GitHub side of a vibes-style repo, through the gh CLI - the gh doctor (read-only checks of auth, token scopes, repo settings, rulesets, Actions permissions, secrets, collaborators and packages), which token does what (gh's OAuth token, a classic token, the workflow's GITHUB_TOKEN, the release GitHub App's token that opens the version PR, a repo secret), publishing and installing private npm packages on GitHub Packages, local secrets in the keychain (every env-var token on a person's machine, exported from ~/.zprofile), the settings a GitHub-mode repo and a backup-only repo want, and debugging a CI run (gh run view --log-failed). Use when a push, PR, CI run, package publish or install fails on GitHub, the version PR shows no CI, a new repo needs the release App, a 403 or "does not match expected scopes", setting up or checking a repo's GitHub settings, "gh doctor", adding a collaborator, registering or rotating a token or API key on a machine, a secret in a dotfile, or before changing a workflow.
+description: The GitHub side of a vibes-style repo, through the gh CLI - the gh doctor (read-only checks of auth, token scopes, repo settings, rulesets, Actions permissions, secrets, collaborators and packages), which token does what (gh's OAuth token, a classic token, the workflow's GITHUB_TOKEN, the release GitHub App's token that pushes tags and makes releases, a repo secret), publishing and installing private npm packages on GitHub Packages, local secrets in the keychain (every env-var token on a person's machine, exported from ~/.zprofile), the settings a GitHub-mode repo and a backup-only repo want, and debugging a CI run (gh run view --log-failed). Use when a push, PR, CI run, package publish or install fails on GitHub, a PR shows no CI, a new repo needs the release App, a 403 or "does not match expected scopes", setting up or checking a repo's GitHub settings, "gh doctor", adding a collaborator, registering or rotating a token or API key on a machine, a secret in a dotfile, or before changing a workflow.
 ---
 
 # gh-repo
@@ -29,7 +29,7 @@ yarn repo-doctor registry [--apply]   # this machine's ~/.yarnrc.yml and ~/.npmr
 (vibes-repo does).
 
 It checks gh auth and scopes, the registry token, merge settings and delete-on-merge, the `main`
-rulesets (`check-test` required, except where a version PR is still opened with `GITHUB_TOKEN`: Settings by mode), Actions permissions
+rulesets (`check-test` required once `release.yml` mints the App token: Settings by mode), Actions permissions
 (Actions may create PRs, in GitHub mode), every secret the
 workflows and `dependabot.yml` read, collaborators and packages, and this machine's rc files
 (`home secrets`: no token held literally; `registry config`: the two files agree); exit 1 when
@@ -59,7 +59,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 | gh's OAuth token (`gho_`) | `gh auth login`; `gh auth token` | git over https, the API, PRs, issues, runs | **npm on GitHub Packages**: it is refused (403 "does not match expected scopes") even with `write:packages` |
 | a classic token (`ghp_`) | the keychain, named in `~/.yarnrc.yml` `npmRegistries` as `${GITHUB_PACKAGES_TOKEN:-}` (below; user level, never a repo) | install (`read:packages`) and publish (`write:packages`, plus `repo` for a package linked to a private repo) | fine-grained tokens do not work for npm on GitHub Packages |
 | the workflow's `GITHUB_TOKEN` | Actions, `YARN_NPM_AUTH_TOKEN` in the job's `env` | install and publish **this repo's** packages (`permissions: packages: write` to publish) | another repo's private package, unless that package grants this repo Actions access |
-| the release App's installation token | `actions/create-github-app-token` in `release.yml`, from `vars.RELEASE_APP_ID` and `secrets.RELEASE_APP_KEY` (The release App, below) | push the version branch and tags, open and update the version PR, make GitHub Releases; its events **do** start workflows, so the version PR runs CI | publish packages (that stays `GITHUB_TOKEN`) |
+| the release App's installation token | `actions/create-github-app-token` in `release.yml`, from `vars.RELEASE_APP_ID` and `secrets.RELEASE_APP_KEY` (The release App, below) | push tags, make GitHub Releases, close a version PR left open from before; its events **do** start workflows (whether the release still needs it, now there is no version PR, is open: ADR 0004) | publish packages (that stays `GITHUB_TOKEN`) |
 | a repo secret holding a classic token | `gh secret set <NAME> -R $R` (the owner's step) | CI reading another repo's private packages (e.g. `HEYGRADY_TOKEN`, `read:packages`) | — |
 
 - **An npm 403 "does not match expected scopes": read the token's scopes first**, without
@@ -95,9 +95,10 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
   for the job and overrides `YARN_NPM_AUTH_TOKEN` with `GITHUB_TOKEN` on the publish step
   (e.g. stock-vibes' `release.yml`).
 - **Publishing a GitHub-mode repo's packages** (e.g. vibes-repo): `.github/workflows/release.yml`
-  on every push to `main` (`vibes-publish ci`: the version PR, then tags and publish when it
-  merges) or `gh workflow run release.yml`; `GITHUB_TOKEN` publishes, the release App's token
-  pushes and opens the version PR (below). The owner's Mac token stays read-only.
+  on a push to `main` that changes a `CHANGELOG.md` (`vibes-publish ci`: tag what the PR
+  versioned, publish, make the Releases; [ADR 0004](../../docs/decisions/0004-lean-ci-one-release-run.md))
+  or `gh workflow run release.yml`; `GITHUB_TOKEN` publishes, the release App's token pushes the
+  tags (below). The owner's Mac token stays read-only.
 - **A collaborator installing it:** access to the owner repo, and their own classic
   `read:packages` token (the keychain section below). On a **user-owned repo there is no Read
   role**: `PUT .../collaborators/<login> -f permission=pull` is refused ("Cannot assign ...
@@ -112,8 +113,8 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 | --- | --- | --- |
 | Merge methods | merge commits only; delete branch on merge. No auto-merge: `vibes-flow land` merges with the owner's `gh` once CI is green | defaults are fine |
 | `main` ruleset | **"main by PR only" in every repo, standard** (`repo-doctor gh protect --apply`): target the default branch (`~DEFAULT_BRANCH`), no deletion, no force push, a PR with 0 approvals, **no bypass actors**. Never bypass it, never `--admin` | same: backup-only repos on GitHub get it too |
-| Required check | **`check-test`** (`repo-doctor gh protect --apply`), once `release.yml` opens the version PR with the release App's token, so a click on Merge on GitHub is gated too (owner, 2026-12-04, ticket 261204-gh-app-token-ci-gate). `vibes-flow land` also waits for CI on the feature PR and the version PR. **None** while the version PR is still opened with `GITHUB_TOKEN`: its checks never run and a required one would block it for good (the 2026-11-07 and 11-09 rule, which still holds for such a repo) | `check-test` when `ci.yml` runs it on PRs |
-| Actions | default token `read`; allow Actions to create PRs (a repo whose version PR is still opened with `GITHUB_TOKEN` needs it) | only if the repo has workflows |
+| Required check | **`check-test`** (`repo-doctor gh protect --apply`), once `release.yml` mints the release App's token, so a click on Merge on GitHub is gated too (owner, 2026-12-04, ticket 261204-gh-app-token-ci-gate). `vibes-flow land` also waits for CI on the feature PR. **None** while `release.yml` has no App token (`repo-doctor`'s rule still keys on it, from when a version PR opened with `GITHUB_TOKEN` never ran its checks) | `check-test` when `ci.yml` runs it on PRs |
+| Actions | default token `read`; allow Actions to create PRs (only a repo that still opens a version PR needs it) | only if the repo has workflows |
 | Secrets | only what CI needs, named for their use | none |
 
 ## Debugging a CI run
@@ -169,8 +170,8 @@ See repo-doctor `docs/gh.md`.
 Owner, 2026-11-08: feature-branch ceremony is the baseline for every repo. `yarn repo-doctor gh
 protect [owner/repo]` is a dry run that says whether the "main by PR only" ruleset exists or
 differs; `--apply` creates it (POST), or updates a same-named one (PUT), never a duplicate. It
-requires `check-test` when a workflow runs that job on PRs and, where a version PR comes,
-`release.yml` mints the release App's token; otherwise it requires none and says why (Settings by
+requires `check-test` when a workflow runs that job on PRs and `release.yml` mints the
+release App's token; otherwise it requires none and says why (Settings by
 mode), and removes a required check it finds. Run it from the repo's clone (it reads the working
 folder's workflows), for every new GitHub repo, once per existing one, and again after the App
 token lands. Details: repo-doctor `docs/gh.md`.
@@ -179,8 +180,10 @@ token lands. Details: repo-doctor `docs/gh.md`.
 
 Why: an event caused by the workflow's `GITHUB_TOKEN` never starts a workflow (GitHub's rule
 against loops; `workflow_dispatch` and `repository_dispatch` aside). With it, the version PR
-`vibes-publish ci` opens never ran CI (at most a run that fails at startup with no jobs), so `main`
-could not require a check and a human's Merge click had no server-side gate. A GitHub App's
+`vibes-publish ci` used to open never ran CI, so `main` could not require a check and a human's
+Merge click had no server-side gate. There is no version PR any more
+([ADR 0004](../../docs/decisions/0004-lean-ci-one-release-run.md)); the token remains, and whether
+it is still needed is an open question there. A GitHub App's
 installation token is not `GITHUB_TOKEN`: what it pushes and opens starts workflows as a person's
 would.
 
