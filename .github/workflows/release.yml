@@ -1,24 +1,22 @@
 name: Release
 
 # The release on main (GitHub mode; publish skill, `vibes-publish ci`, packages/publish/docs/ci.md).
-# Every push to main runs one step, which decides from the repo's state:
-# - versions with no <folder>@<version> tag (a version PR just merged): tag them on the commits
-#   that set them, build, publish to GitHub Packages, then push the tags. No workflow runs on a
-#   tag, so publishing happens here, in the same job.
-# - changesets pending: rewrite the branch chore/version-packages from main with
-#   `vibes-publish version` and open or update its one PR. `yarn vibes-flow land` waits for that
-#   PR's CI, merges it with the owner's gh login, and that merge, a user push, runs this workflow
-#   again.
-# - nothing pending: an open version PR is closed.
-# The pushes and the PR go through the heygrady-vibes-release GitHub App's installation token
-# (vars.RELEASE_APP_ID, secrets.RELEASE_APP_KEY; gh-repo skill), not GITHUB_TOKEN: an event
-# GITHUB_TOKEN causes never starts a workflow, so the version PR's CI would never run and main
-# could not require `check-test`. GITHUB_TOKEN still publishes to GitHub Packages.
+# One run per ceremony: the ceremony versions on its PR (`vibes-flow ceremony`, untagged version
+# commits, each writing its package's CHANGELOG.md), so this runs only on a push to main that
+# changes a CHANGELOG.md, i.e. the merge of a PR that versioned. It tags each version on that
+# merge commit, builds, publishes to GitHub Packages, pushes the tags and makes the GitHub
+# Releases. No workflow runs on a tag, so publishing happens here, in the same job. A merge that
+# versioned nothing starts no run; its bumps (if any) ride the next ceremony. A version PR left
+# open from before is closed by the next run.
+# The tag pushes and the releases go through the heygrady-vibes-release GitHub App's installation
+# token (vars.RELEASE_APP_ID, secrets.RELEASE_APP_KEY; gh-repo skill); GITHUB_TOKEN publishes to
+# GitHub Packages.
 # Rerun by hand (publishes again; already-published versions are skipped):
 #   gh workflow run release.yml -R heygrady/vibes-repo
 on:
   push:
     branches: [main]
+    paths: ["**/CHANGELOG.md"]
   workflow_dispatch:
 
 # One run at a time on main, never cancelled mid-publish; a queued run is replaced by a newer one,
@@ -60,9 +58,11 @@ jobs:
         with:
           node-version-file: .node-version
           cache: yarn
-      - uses: astral-sh/setup-uv@v7 # uv lock for the Python members' version bumps
+      # uv for the Python members' builds. No cache: this job installs no Python packages, so it
+      # would only save an empty cache under the key CI's runs restore (toolchain skill, ci.md).
+      - uses: astral-sh/setup-uv@v7
         with:
-          enable-cache: true
+          enable-cache: false
       - run: yarn install --immutable
       - run: yarn vibes-publish ci
         env:

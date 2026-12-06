@@ -1,7 +1,8 @@
 # 0001: Release in CI: a version PR on `main`, landed by `vibes-flow land`
 
 - Status: decided (heygrady, 2026-11-09); the changesets half amended by
-  [0003](0003-versions-from-git-history.md)
+  [0003](0003-versions-from-git-history.md); the version PR superseded by
+  [0004](0004-lean-ci-one-release-run.md) (the ceremony versions on its PR, one release run)
 - Date: 2026-11-09
 - Ticket: `261109-flow-ci-versioning`
 

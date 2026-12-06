@@ -54,7 +54,7 @@ package. Yarn's lockfile does not record workspace versions, so it does not chan
 - It never pushes; `vibes-publish release --push` does, in repos that push.
 
 `--no-commit` writes the same files without committing or tagging. `--no-tag` makes the commits and no tags, for a branch
-whose tags are made later, on `main` (what `vibes-publish ci` does for the version PR).
+whose tags are made later, on `main` (what `vibes-publish ci` does, on the merge commit; the GitHub-mode ceremony runs the version step this way).
 
 ## Tests
 

@@ -1,5 +1,6 @@
-import { describePlan, planVersions } from "@heygrady/publish";
-import { flowRemote, git, tryGit } from "../../git.ts";
+import { describePlan, planVersions, untaggedVersions } from "@heygrady/publish";
+import { flowRemote, git, mainRef, tryGit } from "../../git.ts";
+import { commitDoneLine } from "../finish/done-commit.ts";
 import { createPr } from "../finish/create-pr.ts";
 import { readPr } from "../finish/pr.ts";
 import { readEvents } from "./log.ts";
@@ -9,7 +10,10 @@ import { openState } from "./state.ts";
 
 /**
  * The ceremony's `pr` step: push the branch with its tags, then reuse the open PR or open one from
- * the template. Returns the PR's number.
+ * the template. Returns the PR's number. In GitHub mode (`done`) the done line is committed first
+ * (`commitDoneLine`, which pushes), so the PR's CI runs once, on its final head: a done line
+ * pushed after the PR opened started a second run and cancelled the first. A PR not open yet has
+ * no number, so its done line says `by PR`; the landing finds that commit at HEAD and only pushes.
  */
 export function prStep(
   root: string,
@@ -17,15 +21,23 @@ export function prStep(
   pinned: readonly PinnedLink[],
   env: NodeJS.ProcessEnv | undefined,
   say: (line: string) => void,
+  done = false,
+  now: Date = new Date(),
 ): number {
   const remote = flowRemote(root)!;
-  git(root, ["push", "-q", "-u", remote, "HEAD", "--follow-tags"]);
-  const existing = readPr(root, branch, env);
-  if (existing.state.startsWith("open") && existing.number !== undefined) {
-    say(`pr: reusing #${existing.number}`);
-    return existing.number;
-  }
+  // Read before the done line, which closes the branch's BRANCH OPEN line.
   const what = openState(readEvents(root)).branches.find((b) => b.text === branch)?.what;
+  const existing = readPr(root, branch, env);
+  const open = existing.state.startsWith("open") && existing.number !== undefined;
+  if (done) {
+    commitDoneLine(root, branch, open ? existing.number : "by PR", now);
+    say("pr: RELEASE CEREMONY done committed, so CI runs once on the final head");
+  }
+  git(root, ["push", "-q", "-u", remote, "HEAD", "--follow-tags"]);
+  if (open) {
+    say(`pr: reusing #${existing.number}`);
+    return existing.number!;
+  }
   const subjects = (tryGit(root, ["log", "--format=%s", "--reverse", `${remote}/main..HEAD`]) ?? "")
     .split("\n")
     .filter(Boolean);
@@ -50,20 +62,39 @@ export function prStep(
 }
 
 /**
- * The bumps this branch brings, as CI will version them once it merges (`vibes-publish status`):
- * with no kept changesets in the diff (ADR 0003), the PR body is where a reviewer sees them.
+ * The versions this branch brings: in GitHub mode the ceremony has set them on the branch
+ * untagged (CI tags and publishes them once it merges), and any bumps still pending (a branch
+ * versioned with `--skip-version`, or outside a ceremony) are listed as `vibes-publish status`
+ * computes them. With no kept changesets in the diff (ADR 0003), the PR body is where a reviewer
+ * sees them.
  */
 export function pendingVersions(root: string): string {
+  let set: string[];
   let lines: string[];
   try {
+    // Set on this branch: the commit that set it is not on main yet.
+    set = untaggedVersions(root)
+      .filter(
+        (u) => tryGit(root, ["merge-base", "--is-ancestor", u.at, mainRef(root)]) === undefined,
+      )
+      .map((u) => u.tag);
     lines = planVersions(root).map(describePlan);
   } catch (error) {
     return `Pending versions: unknown (${(error as Error).message}); run \`vibes-publish status\`.`;
   }
-  if (lines.length === 0) return "";
-  return [
-    "Pending versions (`vibes-publish status`; CI versions them once this merges):",
-    "",
-    ...lines.map((l) => `- ${l}`),
-  ].join("\n");
+  const out: string[] = [];
+  if (set.length > 0)
+    out.push(
+      "Versions this PR sets (CI tags and publishes them once it merges):",
+      "",
+      ...set.map((t) => `- ${t}`),
+    );
+  if (lines.length > 0)
+    out.push(
+      ...(out.length > 0 ? [""] : []),
+      "Pending versions (`vibes-publish status`; the next ceremony versions them):",
+      "",
+      ...lines.map((l) => `- ${l}`),
+    );
+  return out.join("\n");
 }

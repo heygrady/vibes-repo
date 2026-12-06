@@ -14,8 +14,6 @@ export interface LandOptions {
   readonly env?: NodeJS.ProcessEnv;
   readonly say?: (line: string) => void;
   readonly now?: Date;
-  /** Said after the merge (`vibes-flow land`: the version PR). Never written to the log. */
-  readonly detail?: string;
 }
 
 /**
@@ -33,9 +31,7 @@ export function land(
   const say = o.say ?? (() => {});
   toMain(root);
   const mergeCommit = pr.mergeCommit ?? git(root, ["rev-parse", "HEAD"]);
-  say(
-    `pull: PR #${pr.number} merged at ${mergeCommit.slice(0, 7)}${o.detail ? ` (${o.detail})` : ""}; main pulled`,
-  );
+  say(`pull: PR #${pr.number} merged at ${mergeCommit.slice(0, 7)}; main pulled`);
   const remote = configuredRemote(root);
   deleteMergedBranch(root, branch, { vars: o.env, remote });
   say(`clean-up: ${branch} deleted locally and on ${remote} (verified), remotes pruned`);

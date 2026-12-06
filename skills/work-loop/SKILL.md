@@ -186,8 +186,8 @@ and carry on with the recommended path.
 6. **Worktree branch, if any.** Merge and remove it per [references/worktree.md](references/worktree.md).
 7. **Publish, when the owner says something is ready to release** (a model, a corpus version, a
    package another repo pins): `publish` skill, after the commit pass; in GitHub mode with
-   `vibes-flow`, `yarn vibes-flow ceremony` (it lands the PR; CI on `main` versions and publishes
-   through a version PR). Outside GitHub mode most finishes skip this (`publish` skill, When).
+   `vibes-flow`, `yarn vibes-flow ceremony` (it versions on the PR and lands it; CI tags and publishes
+   on the merge). Outside GitHub mode most finishes skip this (`publish` skill, When).
 8. **Backup** (opt-in). Nothing to run where the commit pass pushes: `vibes-flow commit --apply`
    already pushes HEAD with tags when the repo opts in (`vibes.json` `publish.push` or GitHub
    mode), and never to `main`. A bare `git push --follow-tags` (never to `main`: the pre-push

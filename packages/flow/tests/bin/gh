@@ -32,6 +32,8 @@ case "$1 $2" in
       prev="$a"
     done
     cp "$d/created.json" "$d/state.json"
+    # The head the remote branch had when the PR opened: the one its CI run starts on.
+    if [ -f "$d/merge-bare" ]; then git --git-dir="$(cat "$d/merge-bare")" rev-parse "$(cat "$d/merge-branch")" > "$d/created-head"; fi
     echo "https://github.com/o/r/pull/$(cat "$d/created-number")"
     exit 0
     ;;

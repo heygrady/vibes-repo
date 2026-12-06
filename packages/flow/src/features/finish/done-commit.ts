@@ -47,14 +47,15 @@ export interface DoneCommit {
  * Write the `RELEASE CEREMONY done` line into the PR: append it to today's log on the branch,
  * commit that line alone (`commitOwnLine`, trailer `Vibes-Flow: done <branch>`) and push (never
  * forced). It names the PR, not the merge commit: that is not known yet, and the PR links it. A
- * HEAD that already is this commit (a run stopped between the push and the merge) is pushed
- * again, not written twice. Local-only (`pr` undefined, no remote): the line says `local merge`
+ * HEAD that already is this commit (the ceremony's `pr` step wrote it before the PR opened, or a
+ * run stopped between the push and the merge) is pushed again, not written twice. `by PR`: the
+ * ceremony, before its PR has a number. Local-only (`pr` undefined, no remote): the line says `local merge`
  * and nothing is pushed; it lands with the local merge.
  */
 export function commitDoneLine(
   root: string,
   branch: string,
-  pr: number | undefined,
+  pr: number | "by PR" | undefined,
   now: Date = new Date(),
 ): DoneCommit {
   let logFile: string;
@@ -63,7 +64,10 @@ export function commitDoneLine(
   else
     logFile = commitOwnLine(
       root,
-      ceremonyDoneLine(branch, pr === undefined ? "local merge" : `PR #${pr}`),
+      ceremonyDoneLine(
+        branch,
+        pr === undefined ? "local merge" : typeof pr === "number" ? `PR #${pr}` : pr,
+      ),
       doneCommitMessage(branch),
       "done",
       branch,

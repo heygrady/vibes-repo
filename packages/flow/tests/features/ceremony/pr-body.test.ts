@@ -56,7 +56,7 @@ describe("the pending versions in the PR body", () => {
     commit(root, "packages/a/x.ts", "x", "fix(a): x");
     expect(pendingVersions(root)).toBe(
       [
-        "Pending versions (`vibes-publish status`; CI versions them once this merges):",
+        "Pending versions (`vibes-publish status`; the next ceremony versions them):",
         "",
         "- a 0.1.0 -> 0.1.1 (patch) from 1 commit(s) since the start",
       ].join("\n"),

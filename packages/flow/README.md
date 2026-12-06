@@ -20,9 +20,9 @@ yarn vibes-flow status --json
 - `board` (`src/features/board/`): the generated board, from the tracks' Now and the tickets.
 - `src/features/branch/`: the name validator and open or join.
 - `land` (`src/features/land/`): GitHub mode's merge and release in code: wait for the PR's CI,
-  merge it, watch the release workflow, merge the version PR CI opens, watch publish, finish on an
-  up-to-date `main`. Resumable, with check-box progress.
-- `ceremony`: the resumable release ceremony; in GitHub mode it ends by landing the PR, outside it
+  merge it, watch the release run when the PR versioned something (CI tags and publishes), finish
+  on an up-to-date `main`. Resumable, with check-box progress.
+- `ceremony`: the resumable release ceremony; in GitHub mode it versions on the branch (no tags), commits the done line before its one push and ends by landing the PR, outside it
   it versions, waits for CI and merges (`--checkpoint` or `publish.checkpoint` stops ready to merge for `--merge`); `commit --plan` / `--apply`: the
   commit flow. All are in [docs/run.md](docs/run.md).
 

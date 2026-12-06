@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.18.0 (2026-12-06)
+
+### Features
+
+- feat(repo-doctor): warn on ci-workflow pr-only, timeout, release-paths and uv-cache (9286b53)
+
 ## 0.17.2 (2026-12-05)
 
 ### Notes

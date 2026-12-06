@@ -1,5 +1,5 @@
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, git, mainRef, unpushedCount } from "../../git.ts";
+import { currentBranch, git, mainRef, tryGit, unpushedCount } from "../../git.ts";
 import { crossRepoLinks } from "../../links.ts";
 import { withLock } from "../ceremony/lock.ts";
 import { readEvents } from "../ceremony/log.ts";
@@ -10,9 +10,9 @@ import { toMain } from "../finish/to-main.ts";
 import { blockers } from "../finish/next-step.ts";
 import { type PrFacts, readPr } from "../finish/pr.ts";
 import { refuseDraft, waitForChecks, type WaitOptions } from "../finish/wait.ts";
-import { mergePr, openPrs, type Watched, watchRelease, type WatchOptions } from "./github.ts";
+import { mergePr, type Watched, watchRelease, type WatchOptions } from "./github.ts";
 import { clearLandRecord, type LandRecord, readLandRecord, writeLandRecord } from "./record.ts";
-import { type LandStep, landLabel, pickVersionPr } from "./steps.ts";
+import { type LandStep, landLabel } from "./steps.ts";
 
 export interface LandOptions {
   readonly env?: NodeJS.ProcessEnv;
@@ -27,12 +27,12 @@ export interface LandOptions {
 }
 
 export interface LandResult {
-  /** Unset when there was nothing to land (on `main`, no record, no version PR open). */
+  /** Unset when there was nothing to land (on `main` with no landing open). */
   readonly branch?: string;
   readonly pr?: number;
   readonly mergeCommit?: string;
-  readonly versionPr?: number;
-  readonly versionMerge?: string;
+  /** The PR brought versions, so the release run on its merge tagged and published them. */
+  readonly versioned?: boolean;
   /** The steps this run did, in order (a resumed run lists only the rest). */
   readonly steps: readonly LandStep[];
 }
@@ -58,8 +58,7 @@ function startRecord(root: string, o: LandOptions): LandRecord | undefined {
   }
   if (o.start) return { branch: o.start.branch, pr: o.start.pr, done: [] };
   if (here === undefined) throw new RefusalError(["on-main"], "HEAD is detached");
-  // From main with no record: only an open version PR is left to land.
-  if (here === "main") return { done: ["ci", "merge", "release"] };
+  if (here === "main") return undefined;
   const pr = readPr(root, here, o.env);
   if (pr.error) throw new Error(`cannot read the PR: ${pr.error}`);
   if (pr.number === undefined || pr.state === "none") throw new RefusalError(["no-pr"]);
@@ -88,6 +87,16 @@ function gate(root: string, branch: string, pr: PrFacts): void {
   if (found.length > 0) throw new RefusalError(found);
 }
 
+/**
+ * Does the PR change a `CHANGELOG.md`? The version step writes one per package it bumps, and
+ * `release.yml` runs on exactly that (its `paths` filter: any CHANGELOG.md), so this says whether a
+ * release run will start on the merge. Read against `main` as the remote has it.
+ */
+function bringsVersions(root: string): boolean {
+  const changed = tryGit(root, ["diff", "--name-only", `${mainRef(root)}...HEAD`]) ?? "";
+  return changed.split("\n").some((p) => p === "CHANGELOG.md" || p.endsWith("/CHANGELOG.md"));
+}
+
 /** The watch's check-box detail: the release run green, superseded, or no workflow. */
 function watched(w: Watched, sha: string): string {
   const at = sha.slice(0, 7);
@@ -99,8 +108,8 @@ function watched(w: Watched, sha: string): string {
 
 /**
  * Land a PR in GitHub mode (docs/run.md, `land`): wait for its CI, merge it with a merge commit,
- * watch the release workflow's run on the merge commit (it opens the version PR), wait for the
- * version PR's CI and merge it, watch the release workflow on that merge (it tags and publishes), then finish: `main` pulled, the
+ * watch the release workflow's run on the merge commit when the PR brings versions (it tags and
+ * publishes them; the ceremony versioned on the PR), then finish: `main` pulled, the
  * branch deleted locally and on origin, pruned. The done line is committed into the PR right
  * before its merge (`finish/done-commit.ts`, reverted if the merge fails); nothing is written on `main`. Each step is recorded in
  * `.git/vibes-flow-land.json` as it succeeds; a refusal (red CI, a conflict, a failed workflow, a
@@ -120,7 +129,10 @@ function runLand(root: string, o: LandOptions): LandResult {
   const env = o.env;
   let record = startRecord(root, o);
   const steps: LandStep[] = [];
-  if (!record) return { steps };
+  if (!record) {
+    say("nothing to land: no landing is open");
+    return { steps };
+  }
   // Each step done is saved and said as its check box, with what it found.
   const save = (patch: Partial<LandRecord>, step?: LandStep, detail?: string) => {
     record = { ...record!, ...patch, done: step ? [...record!.done, step] : record!.done };
@@ -131,11 +143,6 @@ function runLand(root: string, o: LandOptions): LandResult {
     }
   };
   const todo = (step: LandStep) => !record!.done.includes(step);
-  const versionOnly = record.branch === undefined && record.versionPr === undefined;
-  if (versionOnly && todo("version-pr") && pickVersionPr(openPrs(root, env)) === undefined) {
-    say("nothing to land: no landing is open and no version PR is waiting");
-    return { steps };
-  }
   writeLandRecord(root, record);
 
   if (record.pr !== undefined && todo("merge")) {
@@ -156,6 +163,7 @@ function runLand(root: string, o: LandOptions): LandResult {
     let pr: PrFacts;
     if (currentBranch(root) === branch) {
       gate(root, branch, prByNumber(root, record.pr!, env));
+      save({ versioned: bringsVersions(root) });
       pr = withDoneLine(root, branch, record.pr, wait, {
         now: o.now,
         say,
@@ -203,64 +211,22 @@ function runLand(root: string, o: LandOptions): LandResult {
 
   if (todo("release")) {
     const sha = record.mergeCommit ?? git(root, ["rev-parse", mainRef(root)]);
-    save({}, "release", watched(watchRelease(root, sha, { env, ...o.watch }), sha));
-  }
-
-  if (todo("version-pr")) {
-    const found =
-      record.versionPr === undefined
-        ? pickVersionPr(openPrs(root, env))
-        : { number: record.versionPr };
-    if (found === undefined) {
-      save({}, "version-pr", "none open (nothing to version)");
-      save({}, "publish", "nothing to publish");
-    } else {
-      save({ versionPr: found.number });
-      let facts = prByNumber(root, found.number, env);
-      let checked = "";
-      if (facts.state.startsWith("open")) {
-        if (facts.draft) refuseDraft(found.number);
-        // Its CI runs (the release App opens it): pending is waited on, red refuses, as for the
-        // feature PR. Read by number, so the wait never compares against a stale local ref.
-        const waited = waitForChecks(root, String(found.number), { env, ...o.wait });
-        checked = waited.checks ? ", checks green" : "";
-        facts = prByNumber(root, found.number, env);
-        if (facts.mergeable === "CONFLICTING")
-          throw new RefusalError(
-            ["not-mergeable"],
-            `version PR #${found.number}: CI rewrites it on the next push to main; rerun then`,
-          );
-        mergePr(root, found.number, env);
-        facts = prByNumber(root, found.number, env);
-      }
-      if (facts.state !== "merged")
-        throw new Error(`version PR #${found.number} is ${facts.state}, not open or merged`);
-      const at = facts.mergeCommit?.slice(0, 7) ?? "?";
+    if (record.versioned === false)
       save(
-        { versionMerge: facts.mergeCommit },
-        "version-pr",
-        `#${found.number} merged at ${at}${checked}`,
+        {},
+        "release",
+        "nothing versioned: no release run to watch (release.yml runs on a CHANGELOG change)",
       );
-    }
-  }
-
-  if (todo("publish")) {
-    const sha = record.versionMerge;
-    save(
-      {},
-      "publish",
-      sha ? watched(watchRelease(root, sha, { env, ...o.watch }), sha) : "no version merge",
-    );
+    else save({}, "release", watched(watchRelease(root, sha, { env, ...o.watch }), sha));
   }
 
   if (todo("finish")) {
-    const detail = record.versionPr ? `version PR #${record.versionPr}` : undefined;
     if (record.branch && record.pr !== undefined)
       land(
         root,
         record.branch,
         { number: record.pr, mergeCommit: record.mergeCommit },
-        { env, detail, say: (l) => say(`finish: ${l}`) },
+        { env, say: (l) => say(`finish: ${l}`) },
       );
     else toMain(root);
     save({}, "finish", "on an up-to-date main");
@@ -270,8 +236,7 @@ function runLand(root: string, o: LandOptions): LandResult {
     branch: record.branch,
     pr: record.pr,
     mergeCommit: record.mergeCommit,
-    versionPr: record.versionPr,
-    versionMerge: record.versionMerge,
+    ...(record.versioned === undefined ? {} : { versioned: record.versioned }),
     steps,
   };
   clearLandRecord(root);

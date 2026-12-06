@@ -140,6 +140,8 @@ export function stubGh(
   body: () => string;
   set: (what: "runs" | "main-runs" | "open", value: readonly object[]) => void;
   runs: () => string[];
+  /** The remote branch's head when `pr create` ran (the head the PR's first CI run starts on). */
+  createdHead: () => string | undefined;
 } {
   const dir = tempDir("vibes-flow-gh-");
   writeFileSync(join(dir, "gh.log"), "");
@@ -187,5 +189,9 @@ export function stubGh(
       existsSync(join(dir, "runs-seen"))
         ? readFileSync(join(dir, "runs-seen"), "utf8").trim().split("\n")
         : [],
+    createdHead: () =>
+      existsSync(join(dir, "created-head"))
+        ? readFileSync(join(dir, "created-head"), "utf8").trim()
+        : undefined,
   };
 }

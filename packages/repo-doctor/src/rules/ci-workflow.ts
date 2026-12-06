@@ -31,7 +31,9 @@ function rootHasBuild(root: string): boolean {
 }
 
 /**
- * `ci-workflow`: `ci.yml` stays the same shape in every repo. It runs the build when the root
+ * `ci-workflow`: `ci.yml` stays the same shape in every repo, and lean (toolchain skill,
+ * references/ci.md, "Lean CI"): it runs on pull requests only, never again on a push to `main`
+ * (key `pr-only`), and has a `timeout-minutes` (key `timeout`). It runs the build when the root
  * `package.json` has a `build` script (a TS package added later would otherwise go unbuilt in
  * CI), and, when `vibes.json` says the repo versions (`publish.strategy` is not `none`), it
  * prints the pending versions into the job summary (`yarn vibes-publish status --markdown >>
@@ -40,7 +42,45 @@ function rootHasBuild(root: string): boolean {
  * `vibes-publish ci` mints the release App's token for the version PR (`checkReleaseToken`).
  */
 export function checkCiWorkflow(root: string): Finding[] {
-  return [...checkCi(root), ...checkReleaseToken(root)];
+  return [...checkCi(root), ...checkReleaseToken(root), ...checkReleaseLean(root)];
+}
+
+/** The workflow's `on:` block: from `on:` to the next top-level key. */
+function triggers(text: string): string {
+  const m = /^(?:on|"on"|'on'):.*(?:\n(?:[ \t]+.*|[ \t]*))*/m.exec(text);
+  return m?.[0] ?? "";
+}
+
+/**
+ * Keys `release-paths` and `uv-cache`: a `release.yml` that runs `vibes-publish ci` runs once
+ * per ceremony, so only on a push that changes a CHANGELOG.md (the ceremony's version step writes
+ * one per bump; a merge that versioned nothing has nothing to tag or publish), and it saves no uv
+ * cache (it installs no Python packages, so it would save an empty one under the key CI restores,
+ * and CI would never fill it).
+ */
+function checkReleaseLean(root: string): Finding[] {
+  const path = join(root, RELEASE_WORKFLOW);
+  if (!existsSync(path)) return [];
+  const text = stripComments(readFileSync(path, "utf8"));
+  if (!/vibes-publish ci\b/.test(text)) return [];
+  const out: Finding[] = [];
+  if (!/^\s+paths:[^\n]*CHANGELOG\.md/m.test(triggers(text)))
+    out.push(
+      warn(
+        "release-paths",
+        'release.yml runs on every push to main, but only a merge that versioned has anything to release (one release run per ceremony). Give its push trigger `paths: ["**/CHANGELOG.md"]`.',
+        RELEASE_WORKFLOW,
+      ),
+    );
+  if (/setup-uv@/.test(text) && !/enable-cache:\s*false\b/.test(text))
+    out.push(
+      warn(
+        "uv-cache",
+        "release.yml's setup-uv caches (its default on GitHub's runners): the job installs no Python packages, so it saves an empty cache under the key CI restores, and CI never fills it. Give setup-uv `with: enable-cache: false`.",
+        RELEASE_WORKFLOW,
+      ),
+    );
+  return out;
 }
 
 const FROM_STEP = String.raw`\$\{\{\s*steps\.[\w-]+\.outputs\.token\s*\}\}`;
@@ -85,6 +125,20 @@ function checkCi(root: string): Finding[] {
   if (!existsSync(path)) return [];
   const text = stripComments(readFileSync(path, "utf8"));
   const out: Finding[] = [];
+  if (/^\s+push:/m.test(triggers(text)))
+    out.push(
+      warn(
+        "pr-only",
+        "ci.yml runs on a push: main takes changes only by a merged PR that passed this gate, so a run on main repeats it (a third of all CI minutes, stock-vibes 2026-12). Trigger on `pull_request` and `workflow_dispatch` only.",
+      ),
+    );
+  if (!/timeout-minutes:/.test(text))
+    out.push(
+      warn(
+        "timeout",
+        "ci.yml has no timeout-minutes: a stuck run or a source build (a Python pin ahead of its wheels) spends minutes until GitHub's 6-hour limit. Give the job `timeout-minutes: 10` (a few times a full run).",
+      ),
+    );
   if (rootHasBuild(root) && !/\b(?:yarn|npm|pnpm|vp)\b[^\n]*\bbuild\b/.test(text))
     out.push(
       warn(

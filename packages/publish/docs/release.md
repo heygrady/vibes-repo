@@ -60,10 +60,10 @@ and the refusal when a declared brand is not installed.
 
 ## GitHub mode (opt-in repos)
 
-CI on `main` versions into a version PR and publishes when it merges: `vibes-publish ci`, run by
-the release workflow ([ci.md](ci.md)); `vibes-flow land` merges the feature PR and the version PR
-locally with the owner's `gh`. Nothing versions on a branch.
+The ceremony versions on its PR (no tags) and `vibes-publish ci`, run by the release workflow
+on a push to `main` that changes a `CHANGELOG.md`, tags and publishes what merged
+([ci.md](ci.md)); `vibes-flow land` merges the PR locally with the owner's `gh` and watches that
+run. There is no version PR ([ADR 0004](../../../docs/decisions/0004-lean-ci-one-release-run.md)).
 
 `changesets/action` is not supported any more ([ADR 0003](../../../docs/decisions/0003-versions-from-git-history.md)):
-no repo runs it. `vibes-flow land` still finds its `changeset-release/main` branch, for a repo
-that has not moved off it yet.
+no repo runs it, and `vibes-flow land` no longer looks for its `changeset-release/main` PR.

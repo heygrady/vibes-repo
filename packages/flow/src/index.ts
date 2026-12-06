@@ -48,10 +48,8 @@ export { githubMode } from "./features/land/mode.ts";
 export {
   LAND_STEPS,
   landProgress,
-  pickVersionPr,
   releaseVerdict,
   RELEASE_WORKFLOW,
-  VERSION_BRANCHES,
   type LandStep,
   type ReleaseVerdict,
   type WorkflowRun,

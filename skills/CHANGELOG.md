@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.16 (2026-12-06)
+
+### Docs
+
+- docs(work-loop): ceremony versions once and pushes on the PR branch (6b7b202)
+- docs(toolchain): describe the lean CI workflows and vibes config (a4724e3)
+- docs(repo-create): adopt lean CI in the adoption steps (34403a3)
+- docs(publish): release tags the merge commit, no version PR (dc6b067)
+- docs(gh-repo): ceremony versions on the PR and pushes once (7b2dc61)
+
 ## 0.16.15 (2026-12-06)
 
 ### Docs

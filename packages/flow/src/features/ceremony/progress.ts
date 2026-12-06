@@ -18,10 +18,20 @@ export const STEPS = [
 ] as const;
 
 /**
- * The ceremony's steps in GitHub mode: no version step (CI versions on `main`), and after the PR
- * one `land` step, which is `vibes-flow land`'s own steps (`LAND_STEPS`), then `next`.
+ * The ceremony's steps in GitHub mode: it versions on the branch (no tags: CI tags on `main`), the
+ * `pr` step commits the done line and pushes once, and after it one `land` step, which is
+ * `vibes-flow land`'s own steps (`LAND_STEPS`), then `next`.
  */
-export const GITHUB_STEPS = ["announce", "clean", "pin", "gate", "pr", "land", "next"] as const;
+export const GITHUB_STEPS = [
+  "announce",
+  "clean",
+  "pin",
+  "gate",
+  "version",
+  "pr",
+  "land",
+  "next",
+] as const;
 
 /**
  * Outside GitHub mode: `through` (the default) runs every step in one go; `checkpoint` (opt-in:
@@ -95,7 +105,10 @@ export function progressLines(
     GITHUB_STEPS.flatMap((step): Entry[] =>
       step === "land"
         ? [
-            { divider: "--- lands on green: merge, CI versions on main, the version PR, publish" },
+            {
+              divider:
+                "--- lands on green: merge, then CI tags and publishes what the PR versioned",
+            },
             ...LAND_STEPS.map((s) => ({ label: landLabel(s), done: landed.includes(s), command })),
           ]
         : [{ label: step, done: done.includes(step), command }],
