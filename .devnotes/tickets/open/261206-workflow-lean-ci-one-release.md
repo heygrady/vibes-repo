@@ -47,7 +47,57 @@ main and "exactly these lines". Teach what stock-vibes learned:
 
 ## Done when
 
-- [ ] A ceremony triggers one release run on main; documented in vibes-flow and the publish skill.
-- [ ] `references/ci.md` and the template's workflows teach PR-only CI, light mode, the uv cache
+- [x] A ceremony triggers one release run on main; documented in vibes-flow and the publish skill.
+- [x] `references/ci.md` and the template's workflows teach PR-only CI, light mode, the uv cache
       rule and the timeout.
-- [ ] Customers (stock-vibes, vibes-model, others) moved to it, or tickets filed in each.
+- [ ] Customers moved (checklist below), or tickets filed in each.
+
+## Customers moved
+
+Each customer takes the new flow and publish (`yarn vibes:upgrade`) AND its workflow edits in
+the SAME PR: the old land step waits for a release run the path filter no longer starts.
+
+- [ ] stock-vibes
+- [ ] vibes-model
+- [ ] vibes-package
+- [ ] vibes-repo-example (the template)
+
+The workflow edits: `ci.yml` PR-only, with `timeout-minutes` and light mode (`--changed`);
+`release.yml` with `paths: ["**/CHANGELOG.md"]` and setup-uv `enable-cache: false`;
+`vite.config.ts` `forceRerunTriggers`. `yarn repo-doctor check` names what is left (today:
+stock-vibes flags release-paths; vibes-model flags pr-only, release-paths, uv-cache). A version PR
+left open in a customer is closed by its next release run.
+
+## Follow-ups
+
+- [Python tests by package](261206-workflow-python-tests-by-package.md)
+- [Is the release App still needed?](261206-workflow-release-app-still-needed.md)
+- [A hook test times out under load](261206-standards-hook-test-timeout-under-load.md)
+
+## Log
+
+- 2026-12-06: owner: "We're having a problem with our CI usage. Our ceremonies have wasted extra
+  steps and generally we're burning a lot of CI minutes for no real benefit ... We need vibes-repo
+  to set a good example and serve as a solid base so all of our repos are enjoying a low-friction,
+  efficient and scalable github CI workflow that isn't going to burn through our monthly quota on
+  useless waste, like fully rechecking main after a branch merges, or doing really slow wasteful
+  stuff." Also: tools like turborepo and viteplus can target only code and packages that changed,
+  so CI is cheaper for docs-only changes; good for PR pushes.
+- 2026-12-06: measured (`gh run list`, Dec 3-6, wall minutes / runs). vibes-repo: CI on PRs
+  63/32, CI on version PR 34/12, CI on main 71/28, Release 28/28. stock-vibes: 97/40, 35/9,
+  91/24, 30/27. vibes-model: 51/27, 11/9, 51/27, 27/27. One vibes-repo ceremony was ~12 billed
+  minutes; now ~3.
+- 2026-12-06: done on `feat/lean-ci` ([ADR 0004](../../docs/decisions/0004-lean-ci-one-release-run.md)):
+  the GitHub-mode ceremony versions on its PR (no tags) and commits the done line before its
+  single push; no version PR (`vibes-publish ci` closes a leftover one, tags each version on the
+  merge commit that brought it, publishes); `release.yml` runs only on a `CHANGELOG.md` change;
+  land steps are ci, merge, release, finish, watching the release only when the PR changed a
+  CHANGELOG.
+- 2026-12-06: vibes-repo `ci.yml` runs on PRs only, with a light mode (`yarn test:ts --changed
+  HEAD^1`, vitest module graph; measured: a code-rules change ran 20 of 136 test files in 2.4 s,
+  a version bump runs 1) and a timeout. `vite.config.ts` `forceRerunTriggers` (globs need a
+  leading `**/`; a bare `yarn.lock` never matched, verified).
+- 2026-12-06: repo-doctor `ci-workflow` rule warns `pr-only`, `timeout`, `release-paths`,
+  `uv-cache`; toolchain `references/ci.md` has a "Lean CI" section and the new reference
+  workflow; docs across flow, publish, work-loop, gh-repo and repo-doctor updated.
+- 2026-12-06: follow-ups filed (see above). Customers not yet moved.

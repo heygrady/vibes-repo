@@ -10,6 +10,24 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
 
 ## Now
 
+- Lean CI, 2026-12-06 ([ticket](../tickets/open/261206-workflow-lean-ci-one-release.md), [ADR 0004](../../docs/decisions/0004-lean-ci-one-release-run.md)): one release run per ceremony, PR-only CI with a light mode, the guide and repo-doctor rules done on `feat/lean-ci`. Next: move the customers (stock-vibes, vibes-model, vibes-package, vibes-repo-example); follow-ups [python tests by package](../tickets/open/261206-workflow-python-tests-by-package.md) and [release App still needed](../tickets/open/261206-workflow-release-app-still-needed.md).
+- Git practices closed 2026-12-04 (the burndown landed; follow-ups parked): [261204-workflow-git-practices](../tickets/closed/261204-workflow-git-practices.md), [project 08](../projects/08-git-practices/README.md).
+
+## Proven, not yet integrated
+
+None yet.
+
+## Backlog
+
+- GitHub mode refined from stock-vibes' practice
+  ([261106-adoption-stock-vibes](../tickets/closed/261106-adoption-stock-vibes.md)).
+- Ideas worth borrowing from tone-studio (`work-session` scoped sessions, `spike-workflow`)
+  ([261106-adoption-survey](../tickets/closed/261106-adoption-survey.md)).
+
+## History
+
+Now as of 2026-12-05, moved unchanged (newest first is not kept here; one block):
+
 - Skills drafted 2026-11-06 and in use at football-scans
   ([261106-adoption-football-scans](../tickets/closed/261106-adoption-football-scans.md)).
 - Delegation model (owner, 2026-11-06): ceremony goes to cheaper agents. Commits to Haiku
@@ -24,14 +42,3 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
   ([261106-workflow-diagnostics-triage](../tickets/closed/261106-workflow-diagnostics-triage.md)).
 - stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](../tickets/closed/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
 - Git practices closed 2026-12-04: the whole burndown landed (ceremony lock, history-only versioning, GitHub Releases, worker plumbing, shared-tree holds, `vibes:upgrade`, local-only mode, App token gate with `main` rulesets, flow 0.20.1 merge-after-CI fix, publish adapters). Follow-ups parked (triage 2): [Dependabot trial](../tickets/parked/261204-repo-vibes-upgrade.md), [local-only customer run](../tickets/parked/261204-flow-local-only-mode.md), [Cargo and links adapters](../tickets/parked/261204-publish-language-adapters.md); tecmo postponed ([261204-workflow-git-practices](../tickets/closed/261204-workflow-git-practices.md), [project 08](../projects/08-git-practices/README.md)).
-
-## Proven, not yet integrated
-
-None yet.
-
-## Backlog
-
-- GitHub mode refined from stock-vibes' practice
-  ([261106-adoption-stock-vibes](../tickets/closed/261106-adoption-stock-vibes.md)).
-- Ideas worth borrowing from tone-studio (`work-session` scoped sessions, `spike-workflow`)
-  ([261106-adoption-survey](../tickets/closed/261106-adoption-survey.md)).
