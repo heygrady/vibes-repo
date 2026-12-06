@@ -74,15 +74,37 @@ tags are made on `main` after the merge, never on a branch that might not merge.
   CHANGELOG. The second one then needs `main` merged in and its version step run again. With two
   humans and one hot branch per repo this is rare. If it gets common, revisit.
 - Nothing runs the whole test suite in CI on its own. The suite runs in full locally: in the
-  commit hooks and in the ceremony's gate (`yarn check`, `yarn test`). CI proves the change on a
+  ceremony's gate (`yarn check`, `yarn test`). (Amended 2026-12-06: the commit hooks now run only
+  the tests the uncommitted work reaches, `test:changed`, so the ceremony's gate is the one place
+  every test runs for every landing; see the Python consequence below.) CI proves the change on a
   clean runner from the lockfiles: the installs, the build, the check, and the tests the change
   can reach. A test that reads files outside its import graph (a fixture read with `fs`) is
   missed by `--changed` unless the file matches a `forceRerunTriggers` glob. Name such paths
   there. `workflow_dispatch` runs everything.
-- Python's tests still run in full on a full run. Picking Python tests by package (the uv
+- ~~Python's tests still run in full on a full run. Picking Python tests by package (the uv
   workspace's member graph) is the next lever for repos with heavy Python suites (stock-vibes'
-  backtest tests); it is a follow-up, not part of this decision.
+  backtest tests); it is a follow-up, not part of this decision.~~
+  **Amended 2026-12-06 (ticket `261206-workflow-python-tests-by-package`):** Python's tests are cut the same way.
+  On a PR, CI runs `yarn test:py:changed --base HEAD^1` (`test-impacted`, vibes-repo's
+  `packages/test-impacted`: pytest-impacted's import graph over the uv workspace, piloted in
+  stock-vibes); a run by hand runs them all. The commit hooks run `test:changed` (both languages,
+  the uncommitted work), and a change neither tool can scope (a lockfile, a config, no history)
+  runs everything. The ceremony's gate stays full: it is now the one place the whole suite runs
+  per change. Owner (2026-12-06): "This should probably become part of our rig." and "We would
+  likely want this for any precommit hooks or local steps that run tests. Skipping stuff that
+  hasn't changed is a huge savings most of the time." `repo-doctor check` warns (`py-changed`)
+  when a repo with a uv workspace runs every Python test on a PR.
 - The release App's token was needed so the version PR's CI would run. Without a version PR it
   only pushes the tags and makes the Releases, which `GITHUB_TOKEN` with `contents: write` may be
   able to do. Dropping the App would mean one fewer secret per repo, but it is a credentials
   change, so it waits for the owner.
+  **Decided 2026-12-06: the App goes.** Owner: "If that's the better setup. That's fine."
+  `release.yml` runs on `GITHUB_TOKEN` (`contents: write` for the tags and Releases,
+  `packages: write` for publishing, `pull-requests: write` to close a leftover version PR). Checked
+  first in vibes-repo: the only ruleset ("main by PR only") targets the default branch, with no
+  bypass actors and no tag rules; no workflow runs on a tag or a `release` event, so a tag pushed
+  by `GITHUB_TOKEN` (which starts no workflow) misses nothing. `repo-doctor` now requires
+  `check-test` in GitHub mode without the App (it keyed on the App only for a version PR), and the
+  `ci-workflow` rule (`app-token`) flags a `release.yml` that still mints it. Other repos move at
+  their upgrade round; the `RELEASE_APP_ID` variable, `RELEASE_APP_KEY` secret and the App are
+  deleted by the owner after that (ticket `261206-workflow-release-app-still-needed`).
