@@ -1,5 +1,5 @@
 import { RefusalError } from "../errors.ts";
-import { repoRoot } from "../git.ts";
+import { repoRoot, withGitMemo } from "../git.ts";
 
 /**
  * Run a command body at the repo root. Not in a repo is a failure; a refusal prints its rule and
@@ -13,7 +13,7 @@ export function run(body: (root: string) => void): void {
     return;
   }
   try {
-    body(root);
+    withGitMemo(() => body(root));
   } catch (error) {
     if (!(error instanceof RefusalError)) throw error;
     for (const line of error.message.split("\n")) console.error(`vibes-flow: ${line}`);

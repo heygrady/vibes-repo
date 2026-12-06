@@ -22,10 +22,14 @@ const TICKETS = ".devnotes/tickets/open";
  * The day file holding only the `RELEASE CEREMONY done` line, on main: vibes-flow before
  * 2026-12-03 left it uncommitted there after a merge, for the next `vibes-flow branch` to carry.
  * The done line now lands with its PR (`done-commit.ts`); this reads the older logs. Expected,
- * not dirt. Undefined when anything else is changed, or off main.
+ * not dirt. Undefined when anything else is changed, or off main. `branch`: the tree's branch, when
+ * the caller has read it already.
  */
-export function carriedDoneLine(root: string): string | undefined {
-  if (currentBranch(root) !== "main") return undefined;
+export function carriedDoneLine(
+  root: string,
+  branch: string | undefined = currentBranch(root),
+): string | undefined {
+  if (branch !== "main") return undefined;
   const changes = changedFiles(root);
   if (changes.length !== 1) return undefined;
   const { path, status } = changes[0]!;
@@ -84,10 +88,15 @@ interface Ticket {
 
 /**
  * The tree's dirty paths by commit group, each with its owners and any live declaration of work in
- * it (the carried done line left out).
+ * it (the carried done line left out). `carried`: the carried done line, when the caller has read
+ * it already (`status`).
  */
-export function dirtyGroups(root: string, now = new Date()): DirtyGroup[] {
-  if (carriedDoneLine(root)) return [];
+export function dirtyGroups(
+  root: string,
+  now = new Date(),
+  carried: () => string | undefined = () => carriedDoneLine(root),
+): DirtyGroup[] {
+  if (carried()) return [];
   const tickets: Ticket[] = existsSync(join(root, TICKETS))
     ? readdirSync(join(root, TICKETS))
         .filter((f) => f.endsWith(".md"))

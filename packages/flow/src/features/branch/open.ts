@@ -1,5 +1,13 @@
 import { RefusalError, usage } from "../../errors.ts";
-import { currentBranch, flowRemote, git, headInMain, inLinkedWorktree, tryGit } from "../../git.ts";
+import {
+  currentBranch,
+  flowRemote,
+  git,
+  headInMain,
+  inLinkedWorktree,
+  tryGit,
+  withGitMemo,
+} from "../../git.ts";
 import { respectLock } from "../ceremony/lock.ts";
 import { branchOpenLine, clockOf } from "../ceremony/log.ts";
 import { commitOwnLine } from "../ceremony/own-commit.ts";
@@ -36,6 +44,10 @@ export function openBranch(
   what: string,
   now = new Date(),
 ): BranchResult {
+  return withGitMemo(() => cutBranch(root, name, what, now));
+}
+
+function cutBranch(root: string, name: string, what: string, now: Date): BranchResult {
   const problem = branchNameProblem(name);
   if (problem) throw usage(problem);
   if (!what.trim())
