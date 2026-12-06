@@ -94,11 +94,11 @@ these in one pass; each has its home in the skills:
 
 - `vibes-flow` linked or pinned (it runs branch, commit, land and the release ceremony), and
   `vibes.json` `publish.prs`. The ceremony lands the PR in code (`vibes-flow land`: CI, merge,
-  the version PR CI opens, publish, the finish), so a delegate may run `yarn vibes-flow
+  the release run when the PR versioned, the finish; the ceremony versions on its PR), so a delegate may run `yarn vibes-flow
   ceremony` end to end. In Claude Code, an allow rule for it in `.claude/settings.json` helps
   outside auto mode (work-loop `references/github-mode.md`, The release ceremony);
 - the release workflow on `main` running `yarn vibes-publish ci` (vibes-repo
-  `packages/publish/docs/ci.md`), which opens the version PR and publishes when it merges;
+  `packages/publish/docs/ci.md`), which tags and publishes what the PR versioned, on a push that changes a `CHANGELOG.md` (no version PR);
 - `vibes-hooks.json` `protectedBranches` and the pre-push hook (`yarn vibes-hooks install`);
 - CI (toolchain `references/ci.md`, The CI contract) and the `main` ruleset with no
   required check, plus delete-on-merge and Actions allowed to create PRs (`repo-doctor gh
