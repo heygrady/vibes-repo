@@ -3,7 +3,7 @@ name = "vibes-test-impacted"
 version = "0.1.0"
 description = "Pick the Python tests a change reaches: pytest-impacted over a uv workspace"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.11"
 dependencies = ["cyclopts>=5.3,<6", "pytest>=8.0.0", "pytest-impacted>=0.44"]
 
 [project.scripts]
@@ -18,3 +18,8 @@ build-backend = "uv_build"
 
 [tool.vibes]
 kind = "py-cli"
+
+# Consumers on Python 3.11 and 3.12 install it (football-scans, tecmo): lint for the floor, not the root's.
+[tool.ruff]
+extend = "../../pyproject.toml"
+target-version = "py311"
