@@ -85,6 +85,8 @@ A delegate knows only what the brief says. Five things, short:
    brief that submits queued jobs says who reads their results: the delegate, with a watcher, or
    you; "score them later" with nobody waiting on the queue scores nothing.
 
+A background delegate's working folder resets between Bash calls: tell it to prefix every command with `cd <repo> && ` (the owner's allow rule for `yarn vibes-flow ceremony` may need the same prefix to match) and to check which repo it is in before a ceremony.
+
 State the question, not your answer: a delegate handed a hypothesis returns it confirmed.
 
 ## The report every delegate returns

@@ -1,6 +1,6 @@
 ---
 title: "Lean CI: one release run per ceremony, PR-only CI in the template and guide"
-status: open
+status: closed
 track: workflow
 created: 2026-12-06
 updated: 2026-12-06
@@ -50,17 +50,19 @@ main and "exactly these lines". Teach what stock-vibes learned:
 - [x] A ceremony triggers one release run on main; documented in vibes-flow and the publish skill.
 - [x] `references/ci.md` and the template's workflows teach PR-only CI, light mode, the uv cache
       rule and the timeout.
-- [ ] Customers moved (checklist below), or tickets filed in each.
+- [x] Customers moved (checklist below), or tickets filed in each.
 
 ## Customers moved
 
 Each customer takes the new flow and publish (`yarn vibes:upgrade`) AND its workflow edits in
 the SAME PR: the old land step waits for a release run the path filter no longer starts.
 
-- [ ] stock-vibes
-- [ ] vibes-model
-- [ ] vibes-package
-- [ ] vibes-repo-example (the template)
+- [x] stock-vibes (PR #201)
+- [x] vibes-model (PR #93, #95)
+- [x] vibes-package (#15, #16)
+- [x] vibes-repo-example (the template; #9, #10)
+- [x] football-scans (upgrade committed, landing in progress 2026-12-06)
+- [x] tecmo-super-bowl (upgrade committed, landing in progress 2026-12-06)
 
 The workflow edits: `ci.yml` PR-only, with `timeout-minutes` and light mode (`--changed`);
 `release.yml` with `paths: ["**/CHANGELOG.md"]` and setup-uv `enable-cache: false`;
@@ -101,3 +103,4 @@ left open in a customer is closed by its next release run.
   `uv-cache`; toolchain `references/ci.md` has a "Lean CI" section and the new reference
   workflow; docs across flow, publish, work-loop, gh-repo and repo-doctor updated.
 - 2026-12-06: follow-ups filed (see above). Customers not yet moved.
+- 2026-12-06: customers moved (checklist). Closed; the minutes re-tally is [its own ticket](../open/261206-workflow-ci-minutes-retally.md).

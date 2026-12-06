@@ -43,7 +43,7 @@ below has a way through that is not plain git.
 In a repo with the `vibes-flow` tool linked (`yarn vibes-flow --help` works), the mechanical
 steps of the happy path below are one command each, and only the messages are yours:
 
-1. `yarn vibes-flow commit --plan > /tmp/plan.json` (any scratch path): runs `yarn fmt`,
+1. `yarn vibes-flow commit --plan > <scratchpad>/plan.json` (a path in your session scratchpad, never /tmp): runs `yarn fmt`,
    `yarn check` and `yarn test` (in the ci env class, and records the result as pre-commit's for
    that tree, so `--apply`'s commits do not run the gates again while the tree is unchanged),
    then prints the changed paths grouped by package, `.devnotes`, skills and the root, with a starting `type` and header `stub` for each. Red
@@ -54,12 +54,12 @@ steps of the happy path below are one command each, and only the messages are yo
    `--message <group>=<message>` per group (the group's `id`, or its `scope` when only one
    group has it), starting from the group's `stub` (`feat(flow): `) with the summary from the
    diff (step 5 of the happy path says how), and `--trailer "Committed-by: ..."` once for all of
-   them. Check them first: `yarn vibes-flow commit --apply /tmp/plan.json --check <the same
+   them. Check them first: `yarn vibes-flow commit --apply <scratchpad>/plan.json --check <the same
    flags>` names every group with no message, a header that is not conventional or one over 100
    characters, and commits nothing. Splitting a group in two is the one reason to edit the plan
    file; do not add paths the plan lacks. An older `vibes-flow` whose `commit --help` has no
    `--message`: add a `message` to each group in the JSON instead.
-3. `yarn vibes-flow commit --apply /tmp/plan.json <the same flags>`: one `git commit -- <paths>`
+3. `yarn vibes-flow commit --apply <scratchpad>/plan.json <the same flags>`: one `git commit -- <paths>`
    per group (hooks run on each), then pushes HEAD with tags when the repo opts in (`vibes.json`
    `publish.push: true` or GitHub mode); `--no-push` holds it back when the brief says so.
    Every message is checked before anything is committed, and one missing or bad message
@@ -70,7 +70,7 @@ steps of the happy path below are one command each, and only the messages are yo
    meanwhile are dropped; paths the plan did not know are reported as left for the next pass.
 
 **A scoped pass** (the brief names the paths, or a worker's result file): plan with
-`yarn vibes-flow commit --plan --paths <path> [--paths <path> ...] > /tmp/plan.json`, or
+`yarn vibes-flow commit --plan --paths <path> [--paths <path> ...] > <scratchpad>/plan.json`, or
 `--paths-from <file>` (a worker's `result-<n>.json`, whose `changed_by_repo` entry for this repo
 is used; a JSON list; or one path per line); a folder means everything under it. Only those
 changes are planned and committed; every other dirty file stays as it is, so this is the pass for
@@ -98,7 +98,7 @@ purpose; it is not left over and not yours to commit. Say it in one line of the 
 **A release ceremony is running** (`refused (ceremony): RELEASE CEREMONY <branch> since HH:MM;
 your changes are safe uncommitted`, from `--plan` or `--apply`): not red, and not a reason to
 commit by hand. This is the one exception to step 7's "never wait": you wait on the ceremony
-that holds the tree, not on more changes to it. Wait for it: `yarn vibes-flow commit --plan --wait > /tmp/plan.json` blocks until
+that holds the tree, not on more changes to it. Wait for it: `yarn vibes-flow commit --plan --wait > <scratchpad>/plan.json` blocks until
 the ceremony ends, then plans the tree on the branch it is on by then (run it in the background
 if the harness's foreground limit bites); write the messages again from the new plan and apply.
 `--apply` of a plan made before the ceremony is refused (`plan-invalid`, planned on another
