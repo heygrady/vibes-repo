@@ -50,7 +50,7 @@ const REQUIRED = {
 };
 
 describe("required checks", () => {
-  it("with the release App token, wants check-test on main and warns while it is missing", () => {
+  it("wants check-test on main and warns while it is missing", () => {
     expect(row(withApp(), REQUIRED)).toMatchObject({
       status: "ok",
       detail: "main requires check-test",
@@ -61,16 +61,25 @@ describe("required checks", () => {
     expect(missing?.fix).toBe("yarn repo-doctor gh protect --apply");
   });
 
-  it("is ok with none in GitHub mode without the App token: the version PR's checks never run", () => {
-    expect(row(github())).toMatchObject({ status: "ok" });
+  it("wants check-test in GitHub mode without the App token: the ceremony versions on its own PR", () => {
+    expect(row(github(), REQUIRED)).toMatchObject({
+      status: "ok",
+      detail: "main requires check-test",
+    });
+    expect(row(github())).toMatchObject({ status: "warn" });
   });
 
-  it("warns on a required check in GitHub mode, naming it and the fix", () => {
-    const found = row(github(), REQUIRED);
+  it("warns on a required check where a changesets/action version PR is opened with GITHUB_TOKEN", () => {
+    const changesets = repo({
+      "vibes.json": VIBES(true),
+      ".github/workflows/ci.yml": CI,
+      ".github/workflows/release.yml":
+        "jobs:\n  r:\n    steps:\n      - uses: changesets/action@v1\n",
+    });
+    expect(row(changesets)).toMatchObject({ status: "ok" });
+    const found = row(changesets, REQUIRED);
     expect(found).toMatchObject({ status: "warn" });
-    expect(found?.detail).toContain("main requires check-test");
     expect(found?.detail).toContain("never run");
-    expect(found?.detail).toContain("GitHub App token");
     expect(found?.fix).toContain("yarn repo-doctor gh protect --apply");
   });
 

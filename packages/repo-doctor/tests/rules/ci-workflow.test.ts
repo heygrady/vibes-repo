@@ -80,53 +80,40 @@ describe("checkCiWorkflow", () => {
   });
 });
 
-describe("checkCiWorkflow: release.yml's App token", () => {
+describe("checkCiWorkflow: release.yml's token", () => {
   const RELEASE = `name: Release
 on:
   push:
     branches: [main]
     paths: ["**/CHANGELOG.md"]
   workflow_dispatch:
+permissions:
+  contents: write
+  packages: write
 jobs:
   release:
     steps:
-      - uses: actions/create-github-app-token@v3
-        id: app-token
-        with:
-          app-id: \${{ vars.RELEASE_APP_ID }}
-          private-key: \${{ secrets.RELEASE_APP_KEY }}
       - uses: actions/checkout@v6
-        with:
-          token: \${{ steps.app-token.outputs.token }}
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: false
       - run: yarn vibes-publish ci
         env:
-          GH_TOKEN: \${{ steps.app-token.outputs.token }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
 `;
   const found = (release: string) =>
     checkCiWorkflow(repo({ "package.json": NO_BUILD, ".github/workflows/release.yml": release }));
 
-  it("is quiet for a release.yml that mints the token and uses it for the pushes and gh", () => {
+  it("is quiet for a release.yml on GITHUB_TOKEN with contents: write", () => {
     expect(found(RELEASE)).toEqual([]);
   });
 
-  it("flags a release.yml that opens the version PR with GITHUB_TOKEN", () => {
-    const plain = `name: Release
-on:
-  push:
-    paths: ["**/CHANGELOG.md"]
-env:
-  GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-jobs:
-  release:
-    steps:
-      # actions/create-github-app-token@v3 is only named here
-      - uses: actions/checkout@v6
-      - run: yarn vibes-publish ci
-`;
-    const [f, ...rest] = found(plain);
+  it("flags a release.yml that still mints the release App's token", () => {
+    const app = RELEASE.replace(
+      "      - uses: actions/checkout@v6\n",
+      "      - uses: actions/create-github-app-token@v3\n        id: app-token\n      - uses: actions/checkout@v6\n",
+    );
+    const [f, ...rest] = found(app);
     expect(rest).toEqual([]);
     expect(f).toMatchObject({
       rule: "ci-workflow",
@@ -135,15 +122,18 @@ jobs:
       path: ".github/workflows/release.yml",
     });
     expect(f?.message).toContain("GITHUB_TOKEN");
-    expect(f?.message).toContain("RELEASE_APP_ID");
     expect(f?.message).toContain("RELEASE_APP_KEY");
   });
 
-  it("flags a token that is minted but not handed to checkout or gh", () => {
-    const noGh = RELEASE.replace(/GH_TOKEN: .*/, "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}");
-    expect(found(noGh)[0]?.message).toMatch(/but GH_TOKEN is not it/);
-    const neither = noGh.replace(/ {10}token: .*\n/, "");
-    expect(found(neither)[0]?.message).toMatch(/but checkout's token and GH_TOKEN are not it/);
+  it("flags GITHUB_TOKEN without contents: write (the tags and Releases would fail)", () => {
+    const readOnly = RELEASE.replace("contents: write", "contents: read");
+    expect(found(readOnly).map((f) => [f.key, f.message.includes("contents: write")])).toEqual([
+      ["app-token", true],
+    ]);
+    // A step that only names the App in a comment is not minting it.
+    expect(
+      found(RELEASE.replace("jobs:", "# actions/create-github-app-token@v3 was here\njobs:")),
+    ).toEqual([]);
   });
 
   it("flags a release.yml that runs on every push to main, and one that saves a uv cache", () => {
@@ -162,5 +152,18 @@ jobs:
 
   it("asks nothing of a release.yml that does not run vibes-publish ci", () => {
     expect(found("name: Release\njobs:\n  r:\n    steps:\n      - run: npm publish\n")).toEqual([]);
+  });
+
+  it("flags a uv workspace whose Python tests run in full on a PR (py-changed)", () => {
+    const uv = '[project]\nname = "ws"\n\n[tool.uv.workspace]\nmembers = ["packages/*"]\n';
+    const files = { "package.json": NO_BUILD, "pyproject.toml": uv };
+    expect(keys(repo({ ...files, ".github/workflows/ci.yml": WORKFLOW }))).toEqual(["py-changed"]);
+    const changed = WORKFLOW.replace(
+      "      - run: yarn test\n",
+      "      - run: yarn test:py:changed --base HEAD^1\n",
+    );
+    expect(keys(repo({ ...files, ".github/workflows/ci.yml": changed }))).toEqual([]);
+    const noUv = { "package.json": NO_BUILD, "pyproject.toml": '[project]\nname = "x"\n' };
+    expect(keys(repo({ ...noUv, ".github/workflows/ci.yml": WORKFLOW }))).toEqual([]);
   });
 });
