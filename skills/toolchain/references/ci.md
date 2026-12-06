@@ -80,13 +80,14 @@ thirds of a month's pool in six days, mostly on runs that re-proved a tree alrea
   A change to a file matching `test.forceRerunTriggers` runs them all: keep the manifests, the
   lockfile, `.node-version`, the tsconfigs and the Vite config there, and any fixture a test reads
   with `fs` rather than imports. Python is the same: `yarn test:py:changed --base HEAD^1`
-  (`test-impacted run`, vibes-repo's `vibes-test-impacted`, pinned as a git source) follows
+  (`test-impacted run`, vibes-repo's `vibes-test-impacted`, pinned as a git source: CI needs
+  the `VIBES_REPO_GIT_TOKEN` step in Shared tools below) follows
   pytest-impacted's import graph from the changed files across the uv workspace. A manifest, the
   lockfile or `.python-version` changed beyond a `version = "..."` line runs them all (the
   ceremony's version bumps do not); a file a test reads by path goes in the root's
   `impacted_map`. None reached is a pass for both. Owner (2026-12-06): "This should probably
-  become part of our rig." `repo-doctor check` warns (`py-changed`) when a repo with a uv
-  workspace runs every Python test on a PR.
+  become part of our rig." `repo-doctor check` warns (`py-changed`) when a repo with Python
+  tests in a uv workspace runs every one on a PR.
 - **The whole suite runs in the ceremony's gate.** CI on a PR and the commit hooks both run only
   what the change reaches, so `yarn test` in `vibes-flow ceremony` is the one place every test
   runs for every landing; keep it full. CI runs everything on a run by hand
@@ -129,6 +130,19 @@ repo's package. A repo that runs CI keeps `main` free of links (cross-repo skill
 `@heygrady/*` from GitHub Packages with `YARN_NPM_AUTH_TOKEN` set in the job's `env`
 (`secrets.GITHUB_TOKEN` for its own packages; a `read:packages` token for another repo's private
 ones; [sharing.md](sharing.md)). vibes-repo's tools reach such a repo only once they are published.
+
+A **Python git source** from a private repo (`vibes-test-impacted` from vibes-repo, rig-core from
+vibes-model) needs git to authenticate in the job: a repo secret `VIBES_REPO_GIT_TOKEN`, a
+fine-grained token with Contents: read on every host repo the sources pin (gh-repo skill), and
+this step before `uv sync`. `repo-doctor check` warns (`ci-workflow`, key `git-token`) when a
+`ci.yml` installs a GitHub git source without it:
+
+```yaml
+- name: Private git access for uv
+  run: git config --global url."https://x-access-token:${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"
+  env:
+    VIBES_REPO_GIT_TOKEN: ${{ secrets.VIBES_REPO_GIT_TOKEN }}
+```
 
 Links between repos are not root scripts: `yarn repo-doctor link <path>`, `pin <name>` and `links`
 are the one verb set for both languages (`cross-repo` skill).
@@ -206,6 +220,9 @@ jobs:
             */*/node_modules
             .yarn/install-state.gz
           key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', '.yarnrc.yml', 'yarn.lock') }}
+      - name: Private git access for uv # only with a private Python git source (Shared tools)
+        run: git config --global url."https://x-access-token:${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"
+        env: { VIBES_REPO_GIT_TOKEN: "${{ secrets.VIBES_REPO_GIT_TOKEN }}" }
       - run: yarn install --immutable
       - run: uv sync --locked
       - run: yarn fmt:check
