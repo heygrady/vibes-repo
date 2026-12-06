@@ -11,7 +11,7 @@ its `docs/vibes-config.md`); `pkg-doctor` validates the file on every `yarn chec
 | -------------- | --------------------------------------------------------------------------------------- |
 | `kind`         | `standards`, `template`, `library`, `app` or `workbench` (a data repo)                  |
 | `visibility`   | `private` (default; private repos get private packages) or `public`, a future decision |
-| `publish`      | `strategy`, `destinations`, and the github stage: `push`, `remote` (`none` opts out of GitHub), `prs` (GitHub mode: CI versions on `main` through a version PR) |
+| `publish`      | `strategy`, `destinations`, and the github stage: `push`, `remote` (`none` opts out of GitHub), `prs` (GitHub mode: the ceremony versions on its PR, CI tags and publishes on `main`) |
 | `crossRepo`    | `pin`: `repo-doctor pin`'s backend (`git`, `index`) and index name                      |
 | `apps`         | per `apps/<name>`: `host` (cloudflare, vercel, firebase...), `project`, `environments`; the web host stage |
 | `environments` | the classes the repo supports, `<class>` or `<class>:<name>`, with the facts a job needs |

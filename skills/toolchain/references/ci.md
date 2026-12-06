@@ -1,8 +1,9 @@
 # The CI contract
 
-This document owns **the CI contract**: the exact command sequence a CI job runs, what every root
-script must guarantee in CI, caching, package auth, and the GitHub Actions reference workflow. It
-exists so CI stays deterministic and follows one common command sequence.
+This document owns **the CI contract**: the exact command sequence a CI job runs, when it runs and
+how much of it (lean CI), what every root script must guarantee in CI, caching, package auth, and
+the GitHub Actions reference workflow. It exists so CI stays deterministic, follows one common
+command sequence, and spends the shared Actions minutes only where a run can find something new.
 
 - **Root scripts, focused commands, and package contracts:** read [commands.md](commands.md) when
   you need the standard root scripts or how workspaces plug into them.
@@ -20,16 +21,20 @@ these lines, in this order, and nothing else, so any CI script (GitHub Actions o
 lines plus setting up Node and uv:
 
 ```sh
-yarn install --immutable   # fails if yarn.lock would change (locks are never stale: dependencies.md)
-uv sync --locked           # fails if uv.lock is stale; --frozen would skip that check
-yarn fmt:check             # format check, fixes nothing
-yarn lint                  # linters, fixes nothing (vp lint also reports TS type errors)
-yarn check                 # the gate: adds types (ty) and the repo rules
-yarn test                  # the fast tier
-yarn test:slow             # the slow tier; its tests skip what the runner lacks (test-doctor skill)
-yarn build                 # only where the repo has a build
-yarn test:e2e              # only where an app has e2e tests; after the browser install
+yarn install --immutable        # fails if yarn.lock would change (locks are never stale: dependencies.md)
+uv sync --locked                # fails if uv.lock is stale; --frozen would skip that check
+yarn fmt:check                  # format check, fixes nothing
+yarn lint                       # linters, fixes nothing (vp lint also reports TS type errors)
+yarn check                      # the gate: adds types (ty) and the repo rules
+yarn test:ts --changed HEAD^1   # the fast tier's TS tests the PR reaches; `yarn test:ts` on a full run by hand
+yarn test:py                    # the fast tier's Python tests
+yarn test:slow                  # the slow tier; its tests skip what the runner lacks (test-doctor skill)
+yarn build                      # only where the repo has a build
+yarn test:e2e                   # only where an app has e2e tests; after the browser install
 ```
+
+The test lines run only in a full run, and the build too unless `check` needs it first (below,
+Lean CI).
 
 A repo with e2e tests installs the browsers after the installs, one line per app: `yarn workspace
 <app> exec playwright install --with-deps chromium`. E2E runs last: it is the slowest step, and each
@@ -41,6 +46,49 @@ no `build`) and adds none. Extra checks a repo has (e.g. a `check:workspaces` ov
 own `check`) go inside its `check`, not as CI lines. The release workflow is not CI: it is the
 publish skill's `vibes-publish ci`, and `release:destinations` is the one root script outside this
 table that the contract allows (the registry step).
+
+## Lean CI
+
+Every private repo on the standard draws on one pool of Actions minutes (GitHub Pro: 3,000 Linux
+minutes a month, each job rounded up to the minute), so CI runs only where it can find something
+new ([ADR 0004](../../../docs/decisions/0004-lean-ci-one-release-run.md); December 2026 spent two
+thirds of a month's pool in six days, mostly on runs that re-proved a tree already proven).
+
+- **On pull requests only.** `ci.yml` triggers on `pull_request` and `workflow_dispatch`, never on
+  a push. `main` takes changes only by a merged PR that passed this gate, so a run on `main`
+  repeats it. CI on `main` was a third of all minutes.
+- **One release run per ceremony.** The ceremony versions on its PR (publish skill). `release.yml`
+  triggers on a push to `main` that changes a `CHANGELOG.md` (`paths: ["**/CHANGELOG.md"]`), so
+  a merge that versioned nothing starts no run. A path filter is safe there because `release.yml`
+  is not a required check. Never put one on `ci.yml`: a required check that never starts leaves
+  the PR unmergeable.
+- **One CI run per ceremony.** The ceremony's commits (announce, versions, the done line) go out
+  in one push, after the commit passes' own pushes (which start no CI while the branch has no PR).
+- **A required check that always reports, full or light.** `check-test` always runs. Light
+  runs the installs, `fmt:check`, `lint` and `check` (format, types, the repo rules that read docs)
+  and skips the tests, when tests cannot tell the tree from one that passed:
+  - the PR changes only notes and docs: its *code tree* (the merge commit's tree without
+    `.devnotes/` but with the names of `.devnotes/tracks/`, `docs/` and the root's `*.md`) is the
+    base's;
+  - the code tree already passed a full run on this PR (a later notes-only push): the full run
+    saves a marker in the Actions cache under the code tree's hash, and the next run finds it
+    with `lookup-only` (a PR's caches are its own and `main`'s).
+- **Only the tests the change reaches.** On a PR, `yarn test:ts --changed HEAD^1` (`HEAD^1` of
+  the merge commit is the base): vitest follows its module graph from the changed files, across
+  workspaces, so a change in one package runs that package's tests and its dependents' (measured
+  in vibes-repo: a code-rules change ran 20 of 136 test files in 2.4 s; a skill edit runs none).
+  A change to a file matching `test.forceRerunTriggers` runs them all: keep the manifests, the
+  lockfile, `.node-version`, the tsconfigs and the Vite config there, and any fixture a test reads
+  with `fs` rather than imports. The whole suite runs locally in the hooks and the ceremony's
+  gate, and in CI on a run by hand.
+- **A timeout.** `timeout-minutes` on the job, a few times a full run (10). A stuck run or a source
+  build (a Python pin ahead of its wheels: 25 minutes once, in stock-vibes) fails fast instead of
+  running for six hours.
+- **No cache that lies.** The release job installs no Python packages, so it gives `setup-uv`
+  `enable-cache: false`. Otherwise it saves an empty cache under the key CI restores, every CI run
+  "hits" it, and CI never refills it. See also Caching, below.
+- `repo-doctor check` (the `ci-workflow` rule) flags each of these: `pr-only`, `timeout`,
+  `release-paths`, `uv-cache`.
 
 ## Guarantees for root scripts in CI
 
@@ -92,13 +140,14 @@ runner's 4): make the fast tier fast (test-doctor skill) rather than reach for m
 
 ## GitHub Actions reference
 
-A GitHub Actions job, as a reference (e.g. stock-vibes' `ci.yml`):
+The reference is vibes-repo's own `.github/workflows/ci.yml` (and stock-vibes' for a repo that
+installs private packages from other repos). Its shape:
 
 ```yaml
 name: CI
 on:
   pull_request:
-  push: { branches: [main] }
+  workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
 env:
@@ -106,14 +155,39 @@ env:
   # secrets.GITHUB_TOKEN when the repo installs only its own.
   YARN_NPM_AUTH_TOKEN: ${{ secrets.HEYGRADY_TOKEN }}
 jobs:
-  ci:
+  check-test: # main's required check: always runs, always reports
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 } # HEAD^1 for --changed; tags for the pending-versions summary
+      - name: Scope # full, or light when only notes and docs changed (Lean CI)
+        id: scope
+        run: |
+          code_tree() {
+            git ls-tree -r "$1" | awk -F'\t' '$2 !~ /^(\.devnotes\/|docs\/|[^\/]+\.md$)/'
+            git ls-tree -r --name-only "$1" -- .devnotes/tracks
+          }
+          tree=$(code_tree HEAD | sha256sum | cut -c1-40)
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          mode=full
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$tree" = "$(code_tree HEAD^1 | sha256sum | cut -c1-40)" ]; then mode=light; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - name: Code tree already passed
+        id: passed
+        if: steps.scope.outputs.mode == 'full' && github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          { path: "${{ runner.temp }}/passed", key: "passed-${{ steps.scope.outputs.tree }}", lookup-only: true }
+      - name: Mode
+        id: mode
+        env:
+          MODE: ${{ steps.passed.outputs.cache-hit == 'true' && 'light' || steps.scope.outputs.mode }}
+        run: echo "mode=$MODE" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
         with: { node-version-file: .node-version, cache: yarn }
-      - uses: astral-sh/setup-uv@v10.3.3
-        with: { enable-cache: true }
+      - uses: astral-sh/setup-uv@v10.4.0
+        with: { enable-cache: true, cache-dependency-glob: uv.lock }
       - uses: actions/cache@v6.1.0
         with:
           path: |
@@ -126,12 +200,24 @@ jobs:
       - run: yarn fmt:check
       - run: yarn lint
       - run: yarn check
-      - run: yarn test
-      - run: yarn test:slow
+      - name: Test
+        if: steps.mode.outputs.mode == 'full'
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then yarn test:ts --changed HEAD^1; else yarn test:ts; fi
+          yarn test:py
       - run: yarn build
-      - run: yarn workspace @scope/site exec playwright install --with-deps chromium
-      - run: yarn test:e2e
+        if: steps.mode.outputs.mode == 'full'
+      # where a repo has them: test:slow; the browser install and test:e2e (if: full)
+      - run: yarn vibes-publish status --markdown >> "$GITHUB_STEP_SUMMARY"
+      - run: touch "$RUNNER_TEMP/passed"
+        if: steps.mode.outputs.mode == 'full' && github.event_name == 'pull_request'
+      - uses: actions/cache/save@v6.1.0
+        if: steps.mode.outputs.mode == 'full' && github.event_name == 'pull_request'
+        with: { path: "${{ runner.temp }}/passed", key: "passed-${{ steps.scope.outputs.tree }}" }
 ```
+
+The release workflow is the publish skill's (`vibes-publish ci`): `on: push: branches: [main],
+paths: ["**/CHANGELOG.md"]` and `workflow_dispatch`, with `setup-uv`'s `enable-cache: false`.
 
 - **No Corepack, when `yarnPath` is committed.** The repo commits its Yarn release (`yarnPath` in
   `.yarnrc.yml`), so the runner's `yarn` hands off to it and needs no `corepack enable`. A repo with
