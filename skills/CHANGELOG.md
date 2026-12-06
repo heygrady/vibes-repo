@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.15 (2026-12-06)
+
+### Docs
+
+- docs(vibes-store): small files bind by count: a dataset within 20 files is on policy (e75e62d)
+- docs(vibes-store): add references/file-layout.md, the file layout policy itself (b968aac)
+- docs(vibes-store): add the file layout policy: sizes, partitions, compaction, digests (8c1c41d)
+
 ## 0.16.14 (2026-12-05)
 
 ### Docs
