@@ -211,9 +211,8 @@ Then, in place of the local merge (6) and the backup push (8):
   settings, Actions secrets. Others depend on it.
 - **Hooks surface; CI gates the merge.** The commit hooks stay non-blocking (`vibes-hooks.json`
   `block: false`), so a red commit on a branch is reported and fixed before the PR. The merge waits
-  for CI green because `land` waits for it on the feature PR; `main`
-  requires `check-test` once `release.yml` mints the release App's token
-  ([gh-repo](../../gh-repo/SKILL.md), Settings by mode, The release App), and none before. The ruleset requires a PR and has no bypass actors. A cheap, hard-to-undo check
+  for CI green because `land` waits for it on the feature PR, and `main`
+  requires `check-test` ([gh-repo](../../gh-repo/SKILL.md), Settings by mode). The ruleset requires a PR and has no bypass actors. A cheap, hard-to-undo check
   (a file too big to commit) may block in its own hook; the commit message does by default (the
   commit-msg hook, strict Conventional Commits).
 
@@ -240,7 +239,7 @@ stock-vibes' `docs/accounts.md`). The usual set:
   `CHANGELOG.md` (vibes-repo `packages/publish/docs/ci.md`).
 - `.github/pull_request_template.md` with the handoff's sections.
 - The "main by PR only" ruleset (no deletion, no force push, PR required with 0 approvals, no
-  bypass actors, `check-test` required once the release App token is in `release.yml`):
+  bypass actors, `check-test` required):
   `yarn repo-doctor gh protect` then `--apply`, standard for
   every GitHub repo. Never bypass it and never merge with `--admin`
   ([gh-repo](../../gh-repo/SKILL.md)). Repo settings: merge commits only, delete branch on merge,

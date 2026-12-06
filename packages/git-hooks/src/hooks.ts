@@ -72,7 +72,8 @@ export interface RanGate {
 /**
  * Record gates run outside the hook as pre-commit's result for the working tree as it is now, so
  * the commits that follow on this tree reuse it instead of running them again. Only when every
- * configured gate ran (matched by command) within the hook's time budget, in the ci environment
+ * configured gate ran (matched by command, or by the `coveredBy` command that answers it: a full
+ * `yarn test` for a changed-only test gate) within the hook's time budget, in the ci environment
  * class as the hook runs them (`VIBES_ENV=ci`, the caller's promise): anything less records
  * nothing and returns false, and pre-commit runs the gates itself.
  */
@@ -80,7 +81,7 @@ export function recordGates(root: string, config: HookConfig, ran: readonly RanG
   if (config.gates.length === 0) return false;
   const results: GateResult[] = [];
   for (const gate of config.gates) {
-    const r = ran.find((g) => g.command === gate.command);
+    const r = ran.find((g) => g.command === gate.command || g.command === gate.coveredBy);
     if (!r || r.seconds > config.timeoutSeconds) return false;
     const log = gitPath(root, `vibes-hooks/${gate.name}.log`);
     writeFileSync(log, r.output);

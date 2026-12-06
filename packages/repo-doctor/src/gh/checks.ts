@@ -31,9 +31,10 @@ export interface WantedChecks {
 
 /**
  * The checks `main` requires, from the repo's workflows: `check-test` when a workflow runs it on
- * pull requests. Where a version PR comes (GitHub mode, or `changesets/action`), only when a
- * workflow mints a GitHub App token for it: a PR opened with `GITHUB_TOKEN` never runs its checks,
- * so a required one would block it for good (gh-repo skill, the release App).
+ * pull requests. Where a version PR comes (`changesets/action`; GitHub mode has none since ADR
+ * 0004: the ceremony versions on its own PR), only when a workflow mints a GitHub App token for
+ * it: a PR opened with `GITHUB_TOKEN` never runs its checks, so a required one would block it for
+ * good.
  */
 export function wantedChecks(ctx: {
   readonly prs: boolean;
@@ -43,7 +44,7 @@ export function wantedChecks(ctx: {
   const texts = [...ctx.workflows.values()];
   if (!texts.some(runsCheckOnPrs))
     return { checks: [], why: `no workflow runs a ${REQUIRED_CHECK} job on pull requests` };
-  if ((ctx.prs || ctx.versionPr) && !texts.some(mintsAppToken))
+  if (ctx.versionPr && !texts.some(mintsAppToken))
     return {
       checks: [],
       why: `the version PR is opened with GITHUB_TOKEN (no ${APP_TOKEN_ACTION} step), so its checks never run`,

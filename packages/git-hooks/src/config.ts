@@ -12,6 +12,12 @@ export interface Gate {
   readonly name: string;
   /** A shell command run at the repo root. */
   readonly command: string;
+  /**
+   * A command whose run on the same tree also answers this gate (`recordGates`): the full suite
+   * (`yarn test`) for the changed-only one (`yarn test:changed`), since it runs every test the
+   * changed-only gate would pick.
+   */
+  readonly coveredBy?: string;
 }
 
 export interface HookConfig {
@@ -73,7 +79,12 @@ export function loadConfig(root: string): HookConfig {
   const gates: Gate[] = [];
   if (s.check) gates.push({ name: "check", command: "yarn check" });
   // `test` is the fast tier by contract (toolchain skill, commands); the slow tier is `test:slow`.
-  if (s.test) gates.push({ name: "test", command: "yarn test" });
+  // `test:changed` is that tier cut to the tests the uncommitted work reaches (vitest's
+  // `--changed`, test-impacted for Python; a change they cannot scope runs them all): the hook
+  // runs it when the repo has it. The whole suite runs in the ceremony's gate.
+  if (s["test:changed"])
+    gates.push({ name: "test", command: "yarn test:changed", coveredBy: "yarn test" });
+  else if (s.test) gates.push({ name: "test", command: "yarn test" });
   const defaults: HookConfig = {
     format,
     gates,

@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.15.2 (2026-12-06)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.19.0
+
 ## 0.15.1 (2026-12-06)
 
 ### Performance

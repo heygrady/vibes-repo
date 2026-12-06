@@ -27,7 +27,7 @@ yarn fmt:check                  # format check, fixes nothing
 yarn lint                       # linters, fixes nothing (vp lint also reports TS type errors)
 yarn check                      # the gate: adds types (ty) and the repo rules
 yarn test:ts --changed HEAD^1   # the fast tier's TS tests the PR reaches; `yarn test:ts` on a full run by hand
-yarn test:py                    # the fast tier's Python tests
+yarn test:py:changed --base HEAD^1  # the fast tier's Python tests the PR reaches; `yarn test:py` by hand
 yarn test:slow                  # the slow tier; its tests skip what the runner lacks (test-doctor skill)
 yarn build                      # only where the repo has a build
 yarn test:e2e                   # only where an app has e2e tests; after the browser install
@@ -79,8 +79,18 @@ thirds of a month's pool in six days, mostly on runs that re-proved a tree alrea
   in vibes-repo: a code-rules change ran 20 of 136 test files in 2.4 s; a skill edit runs none).
   A change to a file matching `test.forceRerunTriggers` runs them all: keep the manifests, the
   lockfile, `.node-version`, the tsconfigs and the Vite config there, and any fixture a test reads
-  with `fs` rather than imports. The whole suite runs locally in the hooks and the ceremony's
-  gate, and in CI on a run by hand.
+  with `fs` rather than imports. Python is the same: `yarn test:py:changed --base HEAD^1`
+  (`test-impacted run`, vibes-repo's `vibes-test-impacted`, pinned as a git source) follows
+  pytest-impacted's import graph from the changed files across the uv workspace. A manifest, the
+  lockfile or `.python-version` changed beyond a `version = "..."` line runs them all (the
+  ceremony's version bumps do not); a file a test reads by path goes in the root's
+  `impacted_map`. None reached is a pass for both. Owner (2026-12-06): "This should probably
+  become part of our rig." `repo-doctor check` warns (`py-changed`) when a repo with a uv
+  workspace runs every Python test on a PR.
+- **The whole suite runs in the ceremony's gate.** CI on a PR and the commit hooks both run only
+  what the change reaches, so `yarn test` in `vibes-flow ceremony` is the one place every test
+  runs for every landing; keep it full. CI runs everything on a run by hand
+  (`workflow_dispatch`).
 - **A timeout.** `timeout-minutes` on the job, a few times a full run (10). A stuck run or a source
   build (a Python pin ahead of its wheels: 25 minutes once, in stock-vibes) fails fast instead of
   running for six hours.
@@ -105,10 +115,11 @@ Every root script, in CI:
 
 ## Commit hooks vs CI
 
-The hooks (`packages/git-hooks`) format the staged files, then run `check` and `test` in parallel
-within their time budget, and surface rather than block ([hooks-and-versions.md](hooks-and-versions.md)).
+The hooks (`packages/git-hooks`) format the staged files, then run `check` and the tests the
+uncommitted work reaches (`test:changed`, or `test` in a repo without it) in parallel within their
+time budget, and surface rather than block ([hooks-and-versions.md](hooks-and-versions.md)).
 `check` already contains `fmt:check` and `lint`, so the hooks add no gate for them: a tree whose
-hooks are green passes CI's `fmt:check`, `lint`, `check` and `test`. CI adds only the installs,
+hooks are green passes CI's `fmt:check`, `lint`, `check` and the tests the change reaches. CI adds only the installs,
 `test:slow`, `build` and `test:e2e`, the parts too slow for a commit.
 
 ## Shared tools, links, and auth
@@ -203,8 +214,13 @@ jobs:
       - name: Test
         if: steps.mode.outputs.mode == 'full'
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then yarn test:ts --changed HEAD^1; else yarn test:ts; fi
-          yarn test:py
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            yarn test:ts --changed HEAD^1
+            yarn test:py:changed --base HEAD^1
+          else
+            yarn test:ts
+            yarn test:py
+          fi
       - run: yarn build
         if: steps.mode.outputs.mode == 'full'
       # where a repo has them: test:slow; the browser install and test:e2e (if: full)
@@ -217,7 +233,11 @@ jobs:
 ```
 
 The release workflow is the publish skill's (`vibes-publish ci`): `on: push: branches: [main],
-paths: ["**/CHANGELOG.md"]` and `workflow_dispatch`, with `setup-uv`'s `enable-cache: false`.
+paths: ["**/CHANGELOG.md"]` and `workflow_dispatch`, with `setup-uv`'s `enable-cache: false`, on
+the workflow's own `GITHUB_TOKEN` (`GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`; job `permissions:
+contents: write` for the tags and Releases, `packages: write` for publishing, `pull-requests:
+write` to close a leftover version PR). No GitHub App token: it was only for the version PR's CI
+(gh-repo skill, The release token).
 
 - **No Corepack, when `yarnPath` is committed.** The repo commits its Yarn release (`yarnPath` in
   `.yarnrc.yml`), so the runner's `yarn` hands off to it and needs no `corepack enable`. A repo with

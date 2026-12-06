@@ -89,7 +89,7 @@ package that needs it and run as a gate at set times:
 
 | Tier | Runs                                                     | Who declares it                                  | Budget                       |
 | ---- | -------------------------------------------------------- | ------------------------------------------------ | ---------------------------- |
-| Fast | `yarn test`; every commit (pre-commit hook), every check | nobody: the root runs every package's `tests/`   | whole suite in seconds; each test well under a second |
+| Fast | `yarn test`; the ceremony's gate; every commit runs the part it reaches (`test:changed`) | nobody: the root runs every package's `tests/`   | whole suite in seconds; each test well under a second |
 | Slow | `yarn test:slow`; the slow gate                          | the package: a `test:slow` script (TS), `@pytest.mark.slow` (Python) | minutes; the test says its need |
 | E2E  | `yarn test:e2e`; the e2e gate                            | the app: a `test:e2e` script and an `e2e/` folder | a minute or two per app     |
 

@@ -127,9 +127,10 @@ const PROTECT_FIX = "yarn repo-doctor gh protect --apply";
 
 /**
  * The `required checks` row, against `wantedChecks`: a check the workflows earn (`check-test`; where
- * a version PR comes, only once a GitHub App token opens it) and `main` does not require is the
- * warning. Where a version PR comes without that token, a required check is the warning, since that
- * PR's checks never run and it could not merge; in backup mode other checks are listed, not judged.
+ * a `changesets/action` version PR comes, only once a GitHub App token opens it) and `main` does not
+ * require is the warning. Where such a version PR comes without that token, a required check is the
+ * warning, since that PR's checks never run and it could not merge; otherwise other checks are
+ * listed, not judged.
  */
 function requiredChecksRow(sets: readonly Ruleset[], ctx: Context): Row {
   const required = sets
@@ -149,16 +150,16 @@ function requiredChecksRow(sets: readonly Ruleset[], ctx: Context): Row {
           PROTECT_FIX,
         );
   }
-  if (ctx.prs || ctx.versionPr)
+  if (ctx.versionPr)
     return has
       ? warn(
           "required checks",
-          `main requires ${required.join(", ") || "a status check"}: off policy until the release workflow mints a GitHub App token (CI opens the version PR with GITHUB_TOKEN, so that PR's checks never run and it could not merge; gh-repo skill, the release App)`,
+          `main requires ${required.join(", ") || "a status check"}: off policy until the release workflow mints a GitHub App token (changesets/action opens the version PR with GITHUB_TOKEN, so that PR's checks never run and it could not merge)`,
           `${PROTECT_FIX}, or remove the required_status_checks rule at github.com/${ctx.repo}/rules`,
         )
       : ok(
           "required checks",
-          "none on main (the version PR's checks never run without a release App token)",
+          "none on main (the changesets version PR's checks never run without an App token)",
         );
   return ok("required checks", has ? `main requires ${required.join(", ")}` : "none (backup mode)");
 }
@@ -172,8 +173,9 @@ const ACTIONS_FIX = (repo: string, prs: boolean) =>
   `gh api -X PUT repos/${repo}/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=${prs}`;
 
 /**
- * Two rows: `actions` (the default token reads only) and, where a version PR comes (GitHub mode,
- * or `changesets/action`), `actions PRs`: Actions may create PRs, since CI opens the version PR.
+ * Two rows: `actions` (the default token reads only) and, where a version PR comes
+ * (`changesets/action`; GitHub mode has none since ADR 0004), `actions PRs`: Actions may create
+ * PRs, since CI opens the version PR.
  */
 export function checkActions(run: Runner, ctx: Context): Row[] {
   if (ctx.workflows.size === 0) return [ok("actions", "no workflows")];
@@ -182,7 +184,7 @@ export function checkActions(run: Runner, ctx: Context): Row[] {
     `repos/${ctx.repo}/actions/permissions/workflow`,
   ]);
   if (perms === undefined) return [warn("actions", "cannot read the workflow permissions")];
-  const needsPrs = ctx.prs || ctx.versionPr;
+  const needsPrs = ctx.versionPr;
   const prs = !!perms.can_approve_pull_request_reviews;
   const rows = [
     perms.default_workflow_permissions === "read"

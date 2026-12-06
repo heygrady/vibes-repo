@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.19.0 (2026-12-06)
+
+### Features
+
+- feat(repo-doctor): py-changed ci warning and app-token rule for GITHUB_TOKEN releases (1da9a99)
+
 ## 0.18.0 (2026-12-06)
 
 ### Features

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
+import { loadConfig } from "../src/config.ts";
 import { postCommit, preCommit, recordGates } from "../src/index.ts";
 import { runGate } from "../src/gates.ts";
 import { config, sh, stage, tempRepo } from "./fixtures.ts";
@@ -146,6 +147,22 @@ describe("pre-commit and post-commit", () => {
     expect(lines).toEqual(["(same tree as the last check)", "✓ check 2.0s", "✓ test 3.0s"]);
   });
 
+  it("takes a full test run as the answer for a changed-only test gate on the same tree", async () => {
+    const root = tempRepo();
+    writeFileSync(join(root, "h.txt"), "h\n");
+    const cfg = config({
+      gates: [{ name: "test", command: "yarn test:changed", coveredBy: "yarn test" }],
+    });
+    expect(
+      recordGates(root, cfg, [{ command: "yarn test", ok: true, output: "9 passed", seconds: 4 }]),
+    ).toBe(true);
+    sh(root, "add", "h.txt");
+    expect((await preCommit(root, cfg)).lines).toEqual([
+      "(same tree as the last check)",
+      "✓ test 4.0s",
+    ]);
+  });
+
   it("records nothing unless every configured gate ran, so pre-commit runs them itself", () => {
     const root = tempRepo();
     const cfg = config();
@@ -157,5 +174,24 @@ describe("pre-commit and post-commit", () => {
     expect(recordGates(root, config({ gates: [] }), [])).toBe(false);
     const ran = cfg.gates.map((g) => ({ command: g.command, ok: true, output: "", seconds: 11 }));
     expect(recordGates(root, cfg, ran)).toBe(false); // over the 10 s budget: the hook decides
+  });
+});
+
+describe("the default gates", () => {
+  const withScripts = (scripts: Record<string, string>) => {
+    const root = tempDir("hooks-config-");
+    writeFileSync(join(root, "package.json"), JSON.stringify({ scripts }));
+    return loadConfig(root).gates;
+  };
+
+  it("runs only the tests the uncommitted work reaches when the repo has test:changed", () => {
+    expect(withScripts({ check: "x", test: "x", "test:changed": "x" })).toEqual([
+      { name: "check", command: "yarn check" },
+      { name: "test", command: "yarn test:changed", coveredBy: "yarn test" },
+    ]);
+  });
+
+  it("runs the whole fast tier when it does not", () => {
+    expect(withScripts({ test: "x" })).toEqual([{ name: "test", command: "yarn test" }]);
   });
 });

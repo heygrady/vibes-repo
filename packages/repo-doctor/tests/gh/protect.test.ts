@@ -169,8 +169,15 @@ describe("repo-doctor gh protect", () => {
     expect((await run("gh", "protect", "o/r", "--apply")).out).toContain("nothing to do");
   });
 
-  it("requires none while the version PR is opened with GITHUB_TOKEN, and removes one", async () => {
+  it("requires check-test in GitHub mode on GITHUB_TOKEN too: no version PR to block", async () => {
     githubMode(PLAIN_RELEASE);
+    process.env.FAKE_LIST = "[]";
+    expect((await run("gh", "protect", "o/r", "--apply")).code).toBe(0);
+    expect(sent()).toEqual(rulesetFor(["check-test"]));
+  });
+
+  it("requires none while a changesets/action version PR is opened with GITHUB_TOKEN, and removes one", async () => {
+    githubMode("on:\n  push:\njobs:\n  release:\n    steps:\n      - uses: changesets/action@v1\n");
     process.env.FAKE_LIST = '[{"id":7,"name":"main by PR only"}]';
     process.env.FAKE_BODY = JSON.stringify({ id: 7, ...rulesetFor(["check-test"]) });
     const dry = await run("gh", "protect", "o/r");

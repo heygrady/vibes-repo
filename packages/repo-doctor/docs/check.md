@@ -26,7 +26,9 @@ README table lists them with the package layer's, each with its layer, severity 
 ([ADR 0004](../../../docs/decisions/0004-lean-ci-one-release-run.md); toolchain skill,
 `references/ci.md`, Lean CI). Keys: `pr-only` (`ci.yml` runs on a push), `timeout` (no
 `timeout-minutes`), `release-paths` (a `release.yml` that runs `vibes-publish ci` without a
-`paths` filter on `CHANGELOG.md`), `uv-cache` (its `setup-uv` saves a cache), besides `build`,
+`paths` filter on `CHANGELOG.md`), `uv-cache` (its `setup-uv` saves a cache), `py-changed` (a
+repo with a uv workspace whose `ci.yml` never runs `test:py:changed`, so a PR runs every Python
+test), besides `build`,
 `summary`, `fetch-depth` and `app-token` (pkg-doctor's README table).
 
 **`repo-doctor-missing`** (warning; `src/rules/repo-doctor-dep.ts`): the root declares

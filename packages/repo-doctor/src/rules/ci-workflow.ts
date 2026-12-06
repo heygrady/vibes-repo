@@ -18,6 +18,12 @@ function warn(key: string, message: string, path = CI_WORKFLOW): Finding {
   };
 }
 
+/** A uv workspace at the root: Python tests that `test-impacted` can cut to what a PR reaches. */
+function rootHasUvWorkspace(root: string): boolean {
+  const path = join(root, "pyproject.toml");
+  return existsSync(path) && /^\[tool\.uv\.workspace\]/m.test(readFileSync(path, "utf8"));
+}
+
 function rootHasBuild(root: string): boolean {
   const path = join(root, "package.json");
   if (!existsSync(path)) return false;
@@ -33,13 +39,14 @@ function rootHasBuild(root: string): boolean {
 /**
  * `ci-workflow`: `ci.yml` stays the same shape in every repo, and lean (toolchain skill,
  * references/ci.md, "Lean CI"): it runs on pull requests only, never again on a push to `main`
- * (key `pr-only`), and has a `timeout-minutes` (key `timeout`). It runs the build when the root
+ * (key `pr-only`), and has a `timeout-minutes` (key `timeout`). A repo with a uv workspace runs
+ * only the Python tests a PR reaches (`test:py:changed`, key `py-changed`). It runs the build when the root
  * `package.json` has a `build` script (a TS package added later would otherwise go unbuilt in
  * CI), and, when `vibes.json` says the repo versions (`publish.strategy` is not `none`), it
  * prints the pending versions into the job summary (`yarn vibes-publish status --markdown >>
  * "$GITHUB_STEP_SUMMARY"`) on a full clone (`fetch-depth: 0`: a shallow one has no tags).
  * A repo without a `ci.yml` is not this rule's business. A `release.yml` that runs
- * `vibes-publish ci` mints the release App's token for the version PR (`checkReleaseToken`).
+ * `vibes-publish ci` uses GITHUB_TOKEN with `contents: write`, not the release App (`checkReleaseToken`).
  */
 export function checkCiWorkflow(root: string): Finding[] {
   return [...checkCi(root), ...checkReleaseToken(root), ...checkReleaseLean(root)];
@@ -83,13 +90,13 @@ function checkReleaseLean(root: string): Finding[] {
   return out;
 }
 
-const FROM_STEP = String.raw`\$\{\{\s*steps\.[\w-]+\.outputs\.token\s*\}\}`;
-
 /**
- * Key `app-token`: a `release.yml` that runs `vibes-publish ci` opens the version PR with a GitHub
- * App installation token (`actions/create-github-app-token`), passed to `actions/checkout` as
- * `token` (the pushes) and to the step as `GH_TOKEN` (the `gh` calls). With `GITHUB_TOKEN` the
- * version PR's CI never runs, so `main` cannot require `check-test` (gh-repo skill, the release App).
+ * Key `app-token`: a `release.yml` that runs `vibes-publish ci` uses the workflow's own
+ * `GITHUB_TOKEN`, with job permissions `contents: write` (the tag push, `gh release create`) and
+ * `packages: write` (GitHub Packages). The release GitHub App was there so the version PR's CI
+ * would run; there is no version PR any more and no workflow runs on a tag, so its token buys
+ * nothing (ADR 0004, Consequences; owner, 2026-12-06). Flags a workflow that still mints it, and
+ * one with no `contents: write` (the tags and Releases would fail).
  */
 function checkReleaseToken(root: string): Finding[] {
   const path = join(root, RELEASE_WORKFLOW);
@@ -97,27 +104,24 @@ function checkReleaseToken(root: string): Finding[] {
   const raw = readFileSync(path, "utf8");
   const text = stripComments(raw);
   if (!/vibes-publish ci\b/.test(text)) return [];
-  const how = `Mint one with \`uses: ${APP_TOKEN_ACTION}@v3\` (\`app-id: \${{ vars.RELEASE_APP_ID }}\`, \`private-key: \${{ secrets.RELEASE_APP_KEY }}\`) and pass its \`steps.<id>.outputs.token\` to actions/checkout as \`token\` and to the \`vibes-publish ci\` step as \`GH_TOKEN\` (gh-repo skill, the release App).`;
-  if (!mintsAppToken(raw))
-    return [
+  const out: Finding[] = [];
+  if (mintsAppToken(raw))
+    out.push(
       warn(
         "app-token",
-        `release.yml opens the version PR with GITHUB_TOKEN, so that PR's CI never runs and main cannot require check-test. ${how}`,
+        `release.yml mints the release GitHub App's token (${APP_TOKEN_ACTION}), which only the version PR needed, and there is none any more. Drop the step and its \`token\`/\`GH_TOKEN\` uses: \`GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}\` with job \`permissions: contents: write, packages: write\`. The RELEASE_APP_ID variable and RELEASE_APP_KEY secret can go once no repo uses them (gh-repo skill).`,
         RELEASE_WORKFLOW,
       ),
-    ];
-  const off = [
-    ...(new RegExp(`^\\s+token:\\s*${FROM_STEP}`, "m").test(text) ? [] : ["checkout's token"]),
-    ...(new RegExp(`GH_TOKEN:\\s*${FROM_STEP}`).test(text) ? [] : ["GH_TOKEN"]),
-  ];
-  if (off.length === 0) return [];
-  return [
-    warn(
-      "app-token",
-      `release.yml mints a GitHub App token but ${off.join(" and ")} ${off.length > 1 ? "are" : "is"} not it, so the version PR still goes out with GITHUB_TOKEN. ${how}`,
-      RELEASE_WORKFLOW,
-    ),
-  ];
+    );
+  else if (!/^\s+contents:\s*write\b/m.test(text))
+    out.push(
+      warn(
+        "app-token",
+        "release.yml runs `vibes-publish ci` with GITHUB_TOKEN but without `contents: write`, so the tag push and the GitHub Releases fail. Give it `permissions: contents: write, packages: write`.",
+        RELEASE_WORKFLOW,
+      ),
+    );
+  return out;
 }
 
 function checkCi(root: string): Finding[] {
@@ -144,6 +148,13 @@ function checkCi(root: string): Finding[] {
       warn(
         "build",
         "the root package.json has a build script but ci.yml never builds. Add a step `run: yarn build` after `yarn test`.",
+      ),
+    );
+  if (rootHasUvWorkspace(root) && !/\btest:py:changed\b|\btest-impacted run\b/.test(text))
+    out.push(
+      warn(
+        "py-changed",
+        "the repo has a uv workspace but ci.yml runs every Python test on a pull request. Run only the ones the change reaches, as the TypeScript side does: `yarn test:py:changed --base HEAD^1` on a PR (`uv run test-impacted run`, vibes-test-impacted pinned from vibes-repo), `yarn test:py` on a run by hand (toolchain skill, references/ci.md).",
       ),
     );
   const strategy = vibesConfigOrUndefined(root)?.publish.strategy;

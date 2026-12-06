@@ -5,10 +5,12 @@
 Every repo on this standard runs `vibes-hooks` (`packages/git-hooks`): `yarn vibes-hooks install`
 once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The policy:
 
-- **Fast.** The gates are the root `check` and fast `test` scripts (`check` covers `fmt:check`
-  and `lint`, so they are not gates of their own), run in parallel within a time budget
-  (60 s), and once per working tree, so a pass of many commits checks once. The slow tier never
-  runs in a hook (`test-doctor` skill, Tiers).
+- **Fast.** The gates are the root `check` and the fast tier cut to what the uncommitted work
+  reaches (`test:changed`; `test` in a repo without it; [commands.md](commands.md)): `check`
+  covers `fmt:check` and `lint`, so they are not gates of their own. They run in parallel within a
+  time budget (60 s), and once per working tree, so a pass of many commits checks once. A change
+  the tools cannot scope (a lockfile, a config, no history) runs every test. The slow tier never
+  runs in a hook (`test-doctor` skill, Tiers), and the whole fast tier runs in the ceremony's gate.
 - **Quiet.** One line per gate: `✓ check 4.2s` and its warning counts, or `✗ check failed`, the
   error lines and the log path. The full output stays in `.git/vibes-hooks/<gate>.log`.
 - **Formats for you.** Staged files are formatted, and the formatting follows the commit as
@@ -23,9 +25,10 @@ once per clone writes `.githooks/` (committed) and sets `core.hooksPath`. The po
   characters, a blank line before any body. `Merge ...`, `Revert "..."` and `fixup!`, `squash!`,
   `amend!` pass. A `{ "command": ... }` still runs a repo's own linter, but repo-doctor warns:
   use `true`. A misparsed commit silently loses its bump, which is why it blocks.
-- **The gate cache.** `vibes-flow commit --plan` runs check and test in the ci env class and
-  records them as pre-commit's result for that tree, so `--apply` does not run the gates again
-  while the tree is unchanged (only if the plan ran every gate the hook names, within budget).
+- **The gate cache.** `vibes-flow commit --plan` runs check and the full test in the ci env class
+  and records them as pre-commit's result for that tree (a full run answers the changed-only gate),
+  so `--apply` does not run the gates again while the tree is unchanged (only if the plan ran every
+  gate the hook names, within budget).
 
 `VIBES_HOOKS=off git commit ...` skips the hooks for the rare commit that needs it.
 

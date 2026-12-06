@@ -1,5 +1,14 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.17 (2026-12-06)
+
+### Docs
+
+- docs(work-loop): update the GitHub mode reference (bc77a5a)
+- docs(toolchain): document the CI, commands and hooks changes (50d4626)
+- docs(test-doctor): document the impacted Python tests (97917d4)
+- docs(gh-repo): update for GitHub mode checks (827ef57)
+
 ## 0.16.16 (2026-12-06)
 
 ### Docs

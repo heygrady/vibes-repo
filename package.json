@@ -23,6 +23,8 @@
     "test": "yarn test:ts && yarn test:py",
     "test:ts": "vp test run",
     "test:py": "uv run pytest",
+    "test:changed": "yarn test:ts --changed && yarn test:py:changed",
+    "test:py:changed": "uv run test-impacted run",
     "build": "yarn workspaces foreach -Apt --exclude . run build",
     "vibes:upgrade": "yarn repo-doctor up '@heygrady/*' && yarn repo-doctor pin --latest && yarn pkg-doctor skills && echo 'Moved as listed above. Now run, and fix what comes up: yarn repo-doctor check && yarn check && yarn test'",
     "release:destinations": "yarn workspaces foreach -A --no-private npm publish --tolerate-republish"

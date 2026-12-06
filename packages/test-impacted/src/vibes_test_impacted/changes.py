@@ -1,0 +1,79 @@
+"""What changed, and whether the change forces every test (docs/selection.md).
+
+Two ways to measure a change, the same two vitest has: since a base ref (`--base`, its fork
+point with HEAD: CI on a PR) or the uncommitted work (the working tree against HEAD, staged or
+not, untracked files included: the commit hooks).
+"""
+
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+VERSION_LINE = re.compile(r'^[+-]version = "[^"]*"$')
+# A change to one of these is a change for every test, unless only `version = "..."` lines moved.
+FULL_RUN_FILES = ("uv.lock", "pyproject.toml", ".python-version", "pytest.ini")
+
+
+@dataclass(frozen=True)
+class Change:
+    """The changed files, and the revisions `git diff` compares to see them."""
+
+    files: list[str]
+    revs: tuple[str, ...]
+    untracked: frozenset[str] = frozenset()
+    base: str | None = None
+
+
+def git(root: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+    if done.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {done.stderr.strip()}")
+    return done.stdout
+
+
+def since(root: Path, base: str) -> Change:
+    """The files HEAD changed since its fork point with `base` (committed changes only)."""
+    fork = git(root, "merge-base", base, "HEAD").strip()
+    names = git(root, "diff", "--name-only", "--no-renames", fork, "HEAD").splitlines()
+    return Change(files=[n for n in names if n], revs=(fork, "HEAD"), base=base)
+
+
+def uncommitted(root: Path) -> Change:
+    """The working tree against HEAD: staged and unstaged edits, and untracked files."""
+    git(root, "rev-parse", "--verify", "-q", "HEAD")  # no commit yet: nothing to measure from
+    names = git(root, "diff", "--name-only", "--no-renames", "HEAD").splitlines()
+    others = git(root, "ls-files", "--others", "--exclude-standard").splitlines()
+    files = sorted({n for n in [*names, *others] if n})
+    return Change(files=files, revs=("HEAD",), untracked=frozenset(o for o in others if o))
+
+
+def only_version_lines(root: Path, change: Change, path: str) -> bool:
+    """Whether the change to `path` is only `version = "..."` lines: a workspace member's bump,
+    which the release ceremony commits on every PR that versions and which no test can tell."""
+    if path in change.untracked:
+        return False
+    diff = git(root, "diff", "-U0", "--no-renames", *change.revs, "--", path).splitlines()
+    edits = [line for line in diff if line[:1] in "+-" and not line.startswith(("+++", "---"))]
+    return all(VERSION_LINE.match(line) for line in edits)
+
+
+def full_run_reason(root: Path, change: Change, members: list[str]) -> str:
+    """Why every test runs, or "" when the files leave it to the import graph.
+
+    A manifest, the lockfile or the Python pin, beyond a version line; and a `conftest.py` outside
+    every workspace member (it applies to tests the per-member analysis would not look at).
+    """
+    for name in change.files:
+        base = Path(name).name
+        if base in FULL_RUN_FILES and not only_version_lines(root, change, name):
+            return f"{name} changed"
+        if base == "conftest.py" and member_of(name, members) is None:
+            return f"{name} changed"
+    return ""
+
+
+def member_of(path: str, members: list[str]) -> str | None:
+    """The workspace member a repo-relative path is inside, the deepest one."""
+    found = [m for m in members if path.startswith(m.rstrip("/") + "/")]
+    return max(found, key=len) if found else None

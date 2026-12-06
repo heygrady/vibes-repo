@@ -93,18 +93,21 @@ jobs:
       - run: yarn lint
       - run: yarn check
 
-      # On a PR, only the TypeScript tests the change can reach (vitest's module graph from the
-      # files changed since the base, HEAD^1 of the merge commit); a change to a manifest, the
-      # lockfile or the config runs them all (vite.config.ts, forceRerunTriggers). By hand: all.
+      # On a PR, only the tests the change can reach, from the files changed since the base
+      # (HEAD^1 of the merge commit): vitest's module graph for TypeScript, pytest-impacted's
+      # import graph for Python (packages/test-impacted). A manifest, lockfile or config change
+      # runs them all (vite.config.ts forceRerunTriggers; the Python tool's own rule); none
+      # reached is a pass. By hand: all. The whole suite runs in the ceremony's gate.
       - name: Test
         if: steps.mode.outputs.mode == 'full'
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             yarn test:ts --changed HEAD^1
+            yarn test:py:changed --base HEAD^1
           else
             yarn test:ts
+            yarn test:py
           fi
-          yarn test:py
 
       # What the next ceremony would version: the job summary shows it.
       - name: Pending versions

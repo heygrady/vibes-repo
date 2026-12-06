@@ -41,7 +41,8 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 
 - Work loop; GitHub mode, shared hot PR branch: `main` only by merged PR from the one feature
   branch checked out in the tree (work-loop `references/github-mode.md`; look for it before
-  branching, respect `RELEASE CEREMONY` log lines). CI is `yarn check` and `yarn test`. Releases:
+  branching, respect `RELEASE CEREMONY` log lines). CI is `yarn check` and the tests the PR
+  reaches (`--changed`, `test:py:changed`); the ceremony's `yarn test` is the full run. Releases:
   `yarn vibes-flow ceremony` lands the PR (`vibes-flow land`); `.github/workflows/release.yml`
   (`vibes-publish ci`, on a CHANGELOG change) tags and publishes what the PR versioned; no version
   PR (ADR 0004).
@@ -74,6 +75,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | `packages/vibes-config` | The `vibes.json` contract: schema, reader, natural-homes check, environment classes, the explicit no-op helper | — |
 | `packages/vibes-config-py` | The Python twin: reading `vibes.json` and the no-op helper for Python commands | — |
 | `packages/scheduler` | Portable job launching for a repo with a worker host (`vibes-scheduler`): job-file rules, upload, Slurm submit over ssh, follow and verified pull, asset replicas by version, the private-git environment build, booking lines; project 05 | — |
+| `packages/test-impacted` | Picking the Python tests a change reaches: pytest-impacted over any uv workspace, since a ref or the uncommitted work (`test-impacted`; `vibes-test-impacted`, a git source pinned to `test-impacted@<version>`) | — |
 | `packages/store` | The data store policy in code (`vibes-store`): the dataset manifest (write once, read, verify); later the store-package interface; project 07 | — |
 | `skills`             | The skills as one package, `@heygrady/vibes-repo-skills` (`"vibes": { "kind": "skills" }`); customers pin it and run `pkg-doctor skills` | — |
 

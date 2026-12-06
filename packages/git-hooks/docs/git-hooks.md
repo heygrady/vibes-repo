@@ -19,10 +19,15 @@ gets formatted and checked, nobody waits minutes, and nobody reads a wall of tes
    names (matched by command) within its time budget.
 4. **Run the gates** (`src/gates.ts`) in parallel, each in its own process group with colour off
    and `VIBES_ENV=ci` (the hooks are the `ci` environment class: vibes-config, explicit no-op),
-   stopped at `timeoutSeconds` (60). Default gates: the root `check` and `test` scripts (`test` is
-   the fast tier by contract). No `lint` or `fmt:check` gate: `check` contains both, so a green
-   hook run means CI's checks pass on that tree (toolchain skill, `references/ci.md`, The CI contract).
-   Full output goes to `.git/vibes-hooks/<gate>.log`.
+   stopped at `timeoutSeconds` (60). Default gates: the root `check` script, and the tests the
+   uncommitted work reaches: `test:changed` when the root has it (vitest's `--changed` and
+   `test-impacted run`, both measuring the working tree against HEAD; a lockfile, config or
+   no-history change runs every test), else `test` (the fast tier by contract). The whole fast
+   tier runs in the ceremony's gate (`yarn test` in `vibes-flow ceremony`). A full `yarn test`
+   on the same tree answers the `test:changed` gate (`coveredBy`), so a plan's full run is reused.
+   No `lint` or `fmt:check` gate: `check` contains both, so a green hook run means CI's checks
+   pass on that tree (toolchain skill, `references/ci.md`, The CI contract). Full output goes to
+   `.git/vibes-hooks/<gate>.log`.
 5. **Summarize** (`src/summary.ts`): `✓ check 4.2s` plus any "N warning(s)" lines; on failure
    `✗ check failed`, up to 20 error lines and the log path; on timeout, a pointer to speeding up
    the slow tests (test-doctor skill, tiers) and, for the `test` gate, the three slowest tests the
@@ -110,7 +115,8 @@ repo's derived set plus `scopes.extra`, and `scopes: false` turns that check off
 
 Defaults come from the repo's toolchain. `vibes-hooks.json` at the root overrides any of `format`
 (`[{ "pattern": "<regex>", "command": ["cmd", "args"] }]`), `gates`
-(`[{ "name", "command" }]`), `timeoutSeconds`, `block`, `skip`, `protectedBranches` and
+(`[{ "name", "command", "coveredBy"? }]`; `coveredBy` names a command whose run on the same
+tree also answers the gate), `timeoutSeconds`, `block`, `skip`, `protectedBranches` and
 `commitMsg` (default `true`; `{ "scopes": { "extra": [...] } }` or `{ "scopes": false }` shape the
 scope check).
 

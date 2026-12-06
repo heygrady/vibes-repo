@@ -1,0 +1,20 @@
+[project]
+name = "vibes-test-impacted"
+version = "0.1.0"
+description = "Pick the Python tests a change reaches: pytest-impacted over a uv workspace"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = ["cyclopts>=5.3,<6", "pytest>=8.0.0", "pytest-impacted>=0.44"]
+
+[project.scripts]
+test-impacted = "vibes_test_impacted.cli:main"
+
+[project.entry-points."pytest_impacted.strategies"]
+package_init = "vibes_test_impacted.package_init:PackageInit"
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.vibes]
+kind = "py-cli"

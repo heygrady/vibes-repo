@@ -46,7 +46,8 @@ for the linter alone (`vp lint`, `deno lint`, clippy, `ruff check`), `test` run 
 | `yarn fmt:check` | The format check: fails on unformatted files, fixes nothing.                         |
 | `yarn lint`      | The linters alone, fixing nothing: `vp lint`, `ruff check`.                          |
 | `yarn check`     | The gate: format check, lint, types, then the repo rules (code-rules, pkg-doctor).   |
-| `yarn test`      | The fast tier, every workspace, both languages. What the commit hook runs.           |
+| `yarn test`      | The fast tier, every workspace, both languages. What the ceremony's gate runs.       |
+| `yarn test:changed` | The fast tier cut to the tests the uncommitted work reaches. What the commit hook runs. |
 | `yarn test:slow` | The slow tier: fans out to the packages that declare it (test-doctor skill).         |
 | `yarn test:e2e`  | The e2e tests: fans out to the apps that declare `test:e2e` (test-doctor skill).     |
 | `yarn build`     | Build every workspace that has a `build` script, in dependency order.                |
@@ -79,6 +80,8 @@ There is no `check:deno` or `lint:deno`: `vp check` type-checks and lints all th
 "test": "yarn test:ts && yarn test:py",
 "test:ts": "vp test",
 "test:py": "uv run pytest",
+"test:changed": "yarn test:ts --changed && yarn test:py:changed",
+"test:py:changed": "uv run test-impacted run",
 "test:slow": "yarn test:slow:ts && yarn test:slow:py",
 "test:slow:ts": "yarn workspaces foreach -A --exclude . run test:slow",
 "test:slow:py": "uv run pytest -m slow || test $? -eq 5",
@@ -132,7 +135,7 @@ Run everything from the repo root (no `cd`), so every tool finds the root config
 | tests matching a name       | `yarn test:ts -t "pattern"`                         | `yarn test:py -k "pattern"`                        |
 | one file                    | `yarn test:ts packages/x/tests/a.test.ts`           | `yarn test:py packages/x/tests/test_a.py`          |
 | one package                 | `yarn test:ts packages/x`                           | `yarn test:py packages/x`                          |
-| what changed since a ref    | `yarn test:ts --changed` (or `--changed main`)      | `yarn test:py packages/x` for each changed package |
+| what changed since a ref    | `yarn test:ts --changed` (or `--changed main`)      | `yarn test:py:changed` (or `--base main`)          |
 | tests related to some files | `yarn vp test related src/a.ts`                     | (no equivalent; run the package)                   |
 | the last failures           | (vitest reruns failures first by default)           | `yarn test:py --lf`; `--sw` steps through          |
 | watch while editing         | `yarn vp test watch packages/x`                     | (none; rerun with `--lf`)                          |
@@ -140,9 +143,20 @@ Run everything from the repo root (no `cd`), so every tool finds the root config
 
 Arguments after `yarn test:ts` and `yarn test:py` go straight to `vp test` and `pytest`; after `yarn
 test` they would reach only the last command, so pass them to a part. While editing, run the
-focused form; `yarn test` is for the finish, and the commit hook runs it anyway. A changed-only
-plugin for pytest (`pytest-testmon`, `pytest-picked`) is not worth its upkeep: a package's tests
-run in seconds, and pytest's `--lf` covers the edit loop.
+focused form; `yarn test` is for the finish.
+
+**`test:changed`: only what a change reaches.** No ref means the uncommitted work (staged,
+unstaged and untracked against HEAD); a ref means the commits since its fork point with HEAD.
+TypeScript: vitest's `--changed`, its module graph, with `forceRerunTriggers` for what a graph
+cannot see ([ci.md](ci.md), Lean CI). Python: `test-impacted` (vibes-repo's
+`packages/test-impacted`, a dev dependency pinned as a git source, cross-repo skill), which runs
+pytest-impacted's import graph over the uv workspace; a manifest, the lockfile or the Python pin
+changed beyond a version line runs every test, as does a change with no history to measure from,
+and the root's `impacted_map` names files a test reads by path. The commit hooks run
+`test:changed` (no ref), CI on a PR runs the parts with the base (`--changed HEAD^1`, `--base
+HEAD^1`), and the ceremony's gate runs `yarn test`, the one full run. Owner (2026-12-06):
+"Skipping stuff that hasn't changed is a huge savings most of the time." A one-language repo keeps
+one part (`"test:changed": "vp test run --changed"`).
 
 ## Running a package's command
 
