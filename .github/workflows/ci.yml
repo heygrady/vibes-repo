@@ -1,13 +1,13 @@
 name: CI
 
-# yarn check and the fast tests, on PRs and on main (the work loop's CI contract). `check-test` is
-# the status check main's ruleset requires (`repo-doctor gh protect`): the release workflow opens
-# the version PR with its GitHub App's token, so this runs there too (gh-repo skill).
-# `yarn vibes-flow land` waits for it on the feature PR and on the version PR before merging each.
+# The gate, on pull requests only (toolchain skill, references/ci.md, "Lean CI"). `main` takes
+# changes only by a merged PR that passed this gate, so nothing runs again on main but
+# release.yml. `check-test` is the status check main's ruleset requires (`repo-doctor gh
+# protect`): it always runs and always reports, full or light. `yarn vibes-flow land` waits for
+# it before it merges. Run by hand (workflow_dispatch) for a full run of everything.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,35 +23,100 @@ env:
 jobs:
   check-test:
     runs-on: ubuntu-latest
+    # A full run takes about 2 minutes. Fail fast rather than spend the month's minutes on a
+    # stuck run or a source build (a Python pin ahead of its wheels).
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0 # tags: the pending-versions summary below counts commits since each tag
+          fetch-depth: 0 # the base for the changed tests, and tags for the pending-versions summary
+
+      # Full or light. Light runs the installs, the build (check's tools are built here), fmt:check,
+      # lint and check, and skips the tests, when tests cannot tell this tree from one that passed:
+      # - the code tree is the base's: the PR changes only notes and docs;
+      # - the code tree already passed a full run on this PR (a later notes-only push).
+      # The code tree is the merge commit's tree without .devnotes/ (but with the names of
+      # .devnotes/tracks/, which tests read), docs/ and the root's *.md.
+      - name: Scope
+        id: scope
+        run: |
+          code_tree() {
+            git ls-tree -r "$1" | awk -F'\t' '$2 !~ /^(\.devnotes\/|docs\/|[^\/]+\.md$)/'
+            git ls-tree -r --name-only "$1" -- .devnotes/tracks
+          }
+          tree=$(code_tree HEAD | sha256sum | cut -c1-40)
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          mode=full
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$tree" = "$(code_tree HEAD^1 | sha256sum | cut -c1-40)" ]; then
+            mode=light; echo "light: only notes and docs changed"
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Code tree already passed
+        id: passed
+        if: steps.scope.outputs.mode == 'full' && github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-${{ steps.scope.outputs.tree }}
+          lookup-only: true
+
+      - name: Mode
+        id: mode
+        env:
+          MODE: ${{ steps.passed.outputs.cache-hit == 'true' && 'light' || steps.scope.outputs.mode }}
+        run: |
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "CI mode: $MODE" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
           cache: yarn
 
+      # Keyed on uv.lock alone; release.yml caches nothing for uv (an empty cache it saved under
+      # the same key would be restored here and never refilled).
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          cache-dependency-glob: uv.lock
 
       - name: Install
         run: |
           yarn install --immutable
           uv sync --locked
 
-      - name: Build the tools
-        run: yarn build
+      # The CI contract (toolchain skill, references/ci.md). The tools `check` runs (code-rules,
+      # pkg-doctor) are this repo's own packages, so the build comes first here.
+      - run: yarn build
+      - run: yarn fmt:check
+      - run: yarn lint
+      - run: yarn check
 
-      - name: Check
-        run: yarn check
-
+      # On a PR, only the TypeScript tests the change can reach (vitest's module graph from the
+      # files changed since the base, HEAD^1 of the merge commit); a change to a manifest, the
+      # lockfile or the config runs them all (vite.config.ts, forceRerunTriggers). By hand: all.
       - name: Test
-        run: yarn test
+        if: steps.mode.outputs.mode == 'full'
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            yarn test:ts --changed HEAD^1
+          else
+            yarn test:ts
+          fi
+          yarn test:py
 
-      # What the next version PR would bump, on every push: the job summary shows it.
+      # What the next ceremony would version: the job summary shows it.
       - name: Pending versions
         run: yarn vibes-publish status --markdown >> "$GITHUB_STEP_SUMMARY"
+
+      # Remember that this code tree passed in full, so a later notes-only push on this PR runs
+      # light (a PR's caches are its own and main's).
+      - name: Record the code tree as passed
+        if: steps.mode.outputs.mode == 'full' && github.event_name == 'pull_request'
+        run: touch "$RUNNER_TEMP/passed"
+      - if: steps.mode.outputs.mode == 'full' && github.event_name == 'pull_request'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/passed
+          key: passed-${{ steps.scope.outputs.tree }}

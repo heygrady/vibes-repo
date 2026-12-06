@@ -34,6 +34,18 @@ export default defineConfig({
     : {
         include: ["packages/*/tests/**/*.test.ts"],
         exclude: ["**/node_modules/**", "**/*.slow.test.ts"],
+        // `--changed <ref>` (CI on a PR) runs only the tests the changed files reach; a change to
+        // one of these runs them all. Not the manifests (vitest's default): the ceremony's version
+        // step changes them on every PR that versions, and a dependency change moves yarn.lock.
+        forceRerunTriggers: [
+          "**/{vitest,vite}.config.*/**",
+          "**/tsconfig*.json",
+          "**/yarn.lock",
+          "**/.yarnrc.yml",
+          "**/.node-version",
+          "**/packages/*/tests/fixtures*/**",
+          "**/packages/*/tests/temp.ts",
+        ],
         ...reporters,
       },
 });
