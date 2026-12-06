@@ -13,7 +13,8 @@ node ~/projects/vibes-repo/packages/git-hooks/src/cli.ts install --runner node  
 On every commit, in a few seconds and a few lines:
 
 - **pre-commit:** formats the staged files (working tree only), then runs the repo's `check` and
-  fast `test` scripts in parallel within a time budget, and prints one line per gate: warning
+  the tests the uncommitted work reaches (`test:changed`; `test` without it) in parallel within a
+  time budget, and prints one line per gate: warning
   counts when green, the error lines and the log path when red. Never blocks unless
   `vibes-hooks.json` says `"block": true`.
 - **post-commit:** commits what pre-commit formatted as `style(<scope>): format`; nothing else
