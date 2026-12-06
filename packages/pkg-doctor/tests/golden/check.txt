@@ -77,7 +77,7 @@
 ["environments"] error vibes-config         .
                            vibes.json environments is required (toolchain skill, references/vibes-config.md).
 ["level lodash"] warn  dependency-level     .
-                           lodash is a root dependency, but only packages/a uses it: move it into packages/a/package.json, then `yarn`. Packages own their deps and sources; the root holds tooling and members (toolchain dependencies.md).
+                           lodash is a root dependency, but only packages/a uses it: move it into packages/a/package.json, then `yarn`. Packages own their deps and sources; the root holds tooling (its dev group: devDependencies, `[dependency-groups]`) and members (toolchain dependencies.md).
 ["link @heygrady/rig-other"] warn  cross-repo-link      .
                            @heygrady/rig-other is linked to ../rig/packages/other (package.json). Fine while developing; `repo-doctor pin @heygrady/rig-other` switches to the published version once the host publishes. A repo with collaborators or GitHub workflows keeps links off main (cross-repo skill).
 ["lock uv"] warn  lock-stale           .
