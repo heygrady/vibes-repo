@@ -1,13 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { brandSteps } from "./brand-release.ts";
-import { type CiPlan, decideCi, VERSION_BRANCH, VERSION_TITLE, versionPrBody } from "./ci-facts.ts";
+import { type CiPlan, decideCi, VERSION_BRANCH } from "./ci-facts.ts";
 import { git, tryGit } from "./git.ts";
 import { findPackages } from "./packages.ts";
 import { versioning } from "./opt-in.ts";
-import { type Gate, MAIN, releaseFacts } from "./release-facts.ts";
+import { type Gate, releaseFacts } from "./release-facts.ts";
 import { releaseJob } from "./releases.ts";
-import { untaggedVersions } from "./tags.ts";
-import { applyVersions, describePlan, planVersions } from "./version.ts";
+import { type Untagged, untaggedVersions } from "./tags.ts";
+import { describePlan, planVersions } from "./version.ts";
 
 export interface CiOptions {
   /** The environment (`GITHUB_EVENT_NAME`, `GH_TOKEN`, PATH for `gh`); default `process.env`. */
@@ -59,12 +59,29 @@ const gate = (name: string, g: { run: boolean; reason?: string }, what: string) 
   g.run ? `${name}: run (${what})` : `${name}: no-op: ${g.reason}`;
 
 /**
+ * Where a version is tagged on `main`: the first-parent commit that brought the commit that set
+ * it, i.e. the merge commit of the PR that versioned it, whose tree is what merged and what this
+ * run publishes (a fix committed on the PR after its version step is in it). A version set by a
+ * commit on `main`'s own first-parent line is tagged there.
+ */
+export function landedAt(root: string, at: string): string {
+  const list = (args: string[]) =>
+    (tryGit(root, ["rev-list", ...args]) ?? "").split("\n").filter(Boolean);
+  const after = new Set(list(["--ancestry-path", `${at}..HEAD`]));
+  const oldest = list(["--first-parent", `${at}..HEAD`])
+    .filter((c) => after.has(c))
+    .at(-1);
+  if (oldest === undefined) return at;
+  return tryGit(root, ["rev-parse", `${oldest}^1`]) === at ? at : oldest;
+}
+
+/**
  * The release workflow's step on `main` (`vibes-publish ci`, GitHub mode), decided by
- * `decideCi`: tag the versions a merged version PR brought (on the commits that set them),
- * publish (`yarn build`, `release:destinations`), push the tags, the brands' github steps; then
- * open, update or close the one version PR. Every step says `run (...)` or `no-op: <reason>`.
- * No workflow runs on a tag push, so publishing happens here, in the same job. The git pushes and
- * `gh` use the release App's token (`release.yml`), so the version PR runs CI.
+ * `decideCi`: tag the versions a merged PR brought (the ceremony versions on its PR; each tag on
+ * that PR's merge commit, `landedAt`), publish (`yarn build`, `release:destinations`), push the
+ * tags, the brands' github steps; then close a version PR left from before. Bumps pending on
+ * `main` are left for the next ceremony. Every step says `run (...)` or `no-op: <reason>`. No
+ * workflow runs on a tag push, so publishing happens here, in the same job.
  */
 export function ci(root: string, o: CiOptions = {}): string[] {
   const lines: string[] = [];
@@ -75,7 +92,10 @@ export function ci(root: string, o: CiOptions = {}): string[] {
   const vars = o.vars ?? process.env;
   const facts = releaseFacts(root, undefined, vars);
   const branch = facts.branch === "HEAD" ? (vars.GITHUB_REF_NAME ?? "HEAD") : facts.branch;
-  const untagged = untaggedVersions(root);
+  const untagged: Untagged[] = untaggedVersions(root).map((u) => ({
+    ...u,
+    at: landedAt(root, u.at),
+  }));
   for (const w of versioning(root).warnings) say(`warning: ${w}`);
   const versions = planVersions(root);
   const steps = brandSteps(root);
@@ -121,7 +141,13 @@ export function ci(root: string, o: CiOptions = {}): string[] {
     say,
   );
 
-  versionPr(root, vars, facts.remote, decided, versions, say);
+  closeVersionPr(
+    root,
+    vars,
+    decided,
+    decided.tag.run ? planVersions(root).length : versions.length,
+    say,
+  );
   return lines;
 }
 
@@ -185,66 +211,32 @@ function releaseExists(root: string, vars: Vars, tag: string): boolean {
 
 function describeAction(p: CiPlan): string {
   const a = p.versionPr;
-  if (a.action === "none") return `no-op: ${a.reason}`;
-  if (a.action === "open") return "run (open it)";
-  if (a.action === "update") return `run (update #${a.pr})`;
-  return `run (close #${a.pr}: nothing to version)`;
+  return a.action === "none"
+    ? `no-op: ${a.reason}`
+    : `run (close #${a.pr}: replaced by versions on the PR)`;
 }
 
-/** Rewrite the version branch from `main`, force-push it, then open or edit its PR (or close it). */
-function versionPr(
+/** Close a version PR left open from before: the ceremony versions on its own PR now. */
+function closeVersionPr(
   root: string,
   vars: Vars,
-  remote: string,
   decided: CiPlan,
-  plan: ReturnType<typeof planVersions>,
+  pending: number,
   say: (line: string) => void,
 ): void {
   const a = decided.versionPr;
-  if (a.action === "none") return say(`version PR: no-op: ${a.reason}`);
-  if (a.action === "close") {
-    exec(root, vars, "gh", [
-      "pr",
-      "close",
-      String(a.pr),
-      "--delete-branch",
-      "--comment",
-      "Nothing is pending on main any more; closed by vibes-publish ci.",
-    ]);
-    return say(`version PR: run (closed #${a.pr}: nothing to version)`);
-  }
-  git(root, ["switch", "-q", "-C", VERSION_BRANCH]);
-  try {
-    const made = applyVersions(root, plan, { tag: false });
-    git(root, ["push", "-q", "-f", remote, `${VERSION_BRANCH}:${VERSION_BRANCH}`]);
-    const body = versionPrBody(plan.map(describePlan));
-    if (a.action === "update") {
-      exec(root, vars, "gh", [
-        "pr",
-        "edit",
-        String(a.pr),
-        "--title",
-        VERSION_TITLE,
-        "--body",
-        body,
-      ]);
-      say(`version PR: run (updated #${a.pr}: ${made.length} version commit(s))`);
-    } else {
-      const url = exec(root, vars, "gh", [
-        "pr",
-        "create",
-        "--base",
-        MAIN,
-        "--head",
-        VERSION_BRANCH,
-        "--title",
-        VERSION_TITLE,
-        "--body",
-        body,
-      ]);
-      say(`version PR: run (opened ${url}: ${made.length} version commit(s))`);
-    }
-  } finally {
-    git(root, ["switch", "-q", MAIN]);
-  }
+  // Counted again after tagging: a fix committed on the PR after its version step is in the tag.
+  if (a.action === "none")
+    return say(
+      `version PR: no-op: ${pending > 0 ? `${pending} bump(s) pending; the next ceremony versions them on its PR` : "nothing to version"}`,
+    );
+  exec(root, vars, "gh", [
+    "pr",
+    "close",
+    String(a.pr),
+    "--delete-branch",
+    "--comment",
+    "The ceremony versions on its own PR now (one release run per ceremony); closed by vibes-publish ci. Its bumps ride the next ceremony.",
+  ]);
+  say(`version PR: run (closed #${a.pr}: the next ceremony versions on its PR)`);
 }

@@ -2,11 +2,11 @@ import type { Gate } from "./release-facts.ts";
 import { MAIN } from "./release-facts.ts";
 
 /**
- * The version PR's branch: one fixed name, so every run on `main` updates the same PR. CI
- * rewrites it from `main` each time (force-push), so nothing on it is kept but the bumps.
+ * The version PR's branch, from before the ceremony versioned on its own PR (2026-12-06): CI on
+ * `main` opened one per ceremony and rewrote it from `main`. Nothing opens it now; a run on
+ * `main` that finds one open closes it, and `vibes-flow land` still merges one left from before.
  */
 export const VERSION_BRANCH = "chore/version-packages";
-export const VERSION_TITLE = "chore(version): version packages";
 
 /** What the release workflow's step on `main` reads before it does anything (`ci.ts`). */
 export interface CiInputs {
@@ -16,23 +16,21 @@ export interface CiInputs {
   readonly github: Gate;
   /** The registry step's gate (`strategy: "registry"` and a `release:destinations` script). */
   readonly registry: Gate;
-  /** `<folder>@<version>` for each version with no tag yet: a merged version PR left these. */
+  /** `<folder>@<version>` for each version with no tag yet: a merged PR versioned these. */
   readonly untagged: readonly string[];
   /** One line per package git history on `main` would bump (`describePlan`). */
   readonly pending: readonly string[];
-  /** The open version PR's number, if there is one. */
+  /** A version PR left open from before (closed: the ceremony versions on its own PR). */
   readonly versionPr?: number;
   /** A run by hand (`workflow_dispatch`): publish again even with nothing new to tag. */
   readonly dispatch: boolean;
 }
 
 export type VersionPrAction =
-  | { readonly action: "open" }
-  | { readonly action: "update"; readonly pr: number }
   | { readonly action: "close"; readonly pr: number }
   | { readonly action: "none"; readonly reason: string };
 
-/** What the step does, in its order: tag, publish, push the tags, then the version PR. */
+/** What the step does, in its order: tag, publish, push the tags, then close a leftover version PR. */
 export interface CiPlan {
   readonly tag: Gate;
   readonly publish: Gate;
@@ -43,10 +41,11 @@ const yes: Gate = { run: true };
 const no = (reason: string): Gate => ({ run: false, reason });
 
 /**
- * The decisions, pure. Untagged versions mean a version PR merged: tag them and publish (the tags
- * are pushed only after the registry step, so a failed publish is retried by a rerun). Pending
- * bumps open the version PR, or update the open one; with nothing pending an open one is
- * closed. Both can happen in one run (a feature merged right behind the version PR).
+ * The decisions, pure. Untagged versions mean a PR that versioned (the ceremony's version step,
+ * on the PR) merged: tag them and publish (the tags are pushed only after the registry step, so a
+ * failed publish is retried by a rerun). Bumps still pending on `main` (a PR merged without a
+ * ceremony, e.g. Dependabot's) wait for the next ceremony, which versions them on its PR: one
+ * release run per ceremony, no version PR. A version PR left open from before is closed.
  */
 export function decideCi(i: CiInputs): CiPlan {
   if (i.branch !== MAIN) throw new Error(`vibes-publish ci runs on ${MAIN}, not ${i.branch}`);
@@ -61,27 +60,14 @@ export function decideCi(i: CiInputs): CiPlan {
       ? yes
       : no("nothing new to tag (run the workflow by hand to publish again)");
   const versionPr: VersionPrAction =
-    i.pending.length > 0
-      ? i.versionPr === undefined
-        ? { action: "open" }
-        : { action: "update", pr: i.versionPr }
-      : i.versionPr === undefined
-        ? { action: "none", reason: "nothing to version" }
-        : { action: "close", pr: i.versionPr };
+    i.versionPr !== undefined
+      ? { action: "close", pr: i.versionPr }
+      : {
+          action: "none",
+          reason:
+            i.pending.length > 0
+              ? `${i.pending.length} bump(s) pending; the next ceremony versions them on its PR`
+              : "nothing to version",
+        };
   return { tag, publish, versionPr };
-}
-
-/** The version PR's description: what it bumps, and what merging it does. */
-export function versionPrBody(pending: readonly string[]): string {
-  return [
-    "Versions from the commits on `main` (and any `.changeset/` override files), made by `vibes-publish ci`.",
-    "Merging it releases: CI tags each `<folder>@<version>` on its version commit and publishes.",
-    "",
-    ...pending.map((line) => `- ${line}`),
-    "",
-    "The workflow's token opened this PR, so CI does not run on it; the bumps are deterministic.",
-    "`vibes-flow land` merges it (or `gh pr merge --merge`). CI rewrites this branch on every push",
-    "to `main` while bumps are pending.",
-    "",
-  ].join("\n");
 }

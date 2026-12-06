@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ci, type CiInputs, decideCi, releaseNotes, VERSION_BRANCH } from "../src/index.ts";
+import {
+  applyVersions,
+  ci,
+  type CiInputs,
+  decideCi,
+  planVersions,
+  releaseNotes,
+  VERSION_BRANCH,
+} from "../src/index.ts";
 import { commit, remoteRepo, sh, stubGh, write } from "./fixtures.ts";
 
 const run = { run: true } as const;
@@ -13,7 +21,7 @@ const base: CiInputs = {
 };
 
 describe("the CI decisions", () => {
-  it("tags and publishes what a merged version PR left untagged", () => {
+  it("tags and publishes what a merged PR versioned", () => {
     expect(decideCi({ ...base, untagged: ["web@0.1.0"] })).toEqual({
       tag: run,
       publish: run,
@@ -21,21 +29,20 @@ describe("the CI decisions", () => {
     });
   });
 
-  it("opens the version PR for pending changesets, or updates the open one", () => {
+  it("leaves pending bumps for the next ceremony and opens no version PR", () => {
     expect(decideCi({ ...base, pending: ["web 0.0.0 -> 0.1.0"] }).versionPr).toEqual({
-      action: "open",
-    });
-    expect(decideCi({ ...base, pending: ["web 0.0.0 -> 0.1.0"], versionPr: 7 }).versionPr).toEqual({
-      action: "update",
-      pr: 7,
+      action: "none",
+      reason: "1 bump(s) pending; the next ceremony versions them on its PR",
     });
   });
 
-  it("closes an open version PR when nothing is pending, and does nothing else", () => {
-    const p = decideCi({ ...base, versionPr: 7 });
-    expect(p.versionPr).toEqual({ action: "close", pr: 7 });
-    expect(p.tag.run).toBe(false);
-    expect(p.publish).toMatchObject({ run: false, reason: expect.stringContaining("by hand") });
+  it("closes a version PR left open from before, and does nothing else", () => {
+    for (const pending of [[], ["web 0.0.0 -> 0.1.0"]]) {
+      const p = decideCi({ ...base, pending, versionPr: 7 });
+      expect(p.versionPr).toEqual({ action: "close", pr: 7 });
+      expect(p.tag.run).toBe(false);
+      expect(p.publish).toMatchObject({ run: false, reason: expect.stringContaining("by hand") });
+    }
   });
 
   it("publishes again when run by hand, and follows the registry and github gates", () => {
@@ -79,43 +86,26 @@ function githubRepo(strategy = "tags") {
 const quiet = (vars: Record<string, string | undefined>) => ({ vars });
 
 describe("vibes-publish ci, against a bare remote and a stub gh", () => {
-  it("rewrites the version branch from main and opens its PR; main and the tags are untouched", () => {
+  it("with bumps pending on main: opens no version PR, pushes no branch, tags nothing", () => {
     const { root, bare } = githubRepo();
     commit(root, "packages/web/a.ts", "a", "feat(web): add a");
     sh(root, "push", "-q", "origin", "main");
     const before = sh(root, "rev-parse", "HEAD");
     const gh = stubGh();
-    const lines = ci(root, quiet(gh.vars));
-    expect(lines).toEqual([
+    expect(ci(root, quiet(gh.vars))).toEqual([
       "tag: no-op: every version is tagged",
       "publish: no-op: publish.strategy is tags",
       "push tags: no-op: nothing was tagged",
       "releases: no-op: nothing was tagged",
-      "version PR: run (opened https://github.com/demo/demo/pull/1: 1 version commit(s))",
+      "version PR: no-op: 1 bump(s) pending; the next ceremony versions them on its PR",
     ]);
-    expect(sh(root, "branch", "--show-current")).toBe("main");
     expect(sh(root, "rev-parse", "HEAD")).toBe(before);
-    expect(sh(bare, "log", "-1", "--format=%s", VERSION_BRANCH)).toBe("chore(version): web@0.1.0");
+    expect(sh(bare, "branch", "--list", VERSION_BRANCH)).toBe("");
     expect(sh(bare, "tag", "--list")).toBe("");
-    expect(sh(root, "tag", "--list")).toBe("");
-    const create = gh.calls().find((c) => c.startsWith("pr create"));
-    expect(create).toContain(`--head ${VERSION_BRANCH}`);
-    expect(create).toContain("--base main");
-  });
-
-  it("updates the open version PR rather than opening another", () => {
-    const { root, bare } = githubRepo();
-    commit(root, "packages/web/a.ts", "a", "feat(web): add a");
-    const gh = stubGh({ prList: "7\n" });
-    expect(ci(root, quiet(gh.vars)).at(-1)).toBe(
-      "version PR: run (updated #7: 1 version commit(s))",
-    );
     expect(gh.calls().some((c) => c.startsWith("pr create"))).toBe(false);
-    expect(gh.calls().some((c) => c.startsWith("pr edit 7"))).toBe(true);
-    expect(sh(bare, "log", "-1", "--format=%s", VERSION_BRANCH)).toBe("chore(version): web@0.1.0");
   });
 
-  it("once the version PR merged: tags the version commit, publishes, pushes the tags", () => {
+  it("once a PR that versioned merged: tags its merge commit, publishes, pushes the tags", () => {
     const { root, bare } = githubRepo("registry");
     write(
       root,
@@ -124,24 +114,27 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
     );
     sh(root, "add", ".");
     sh(root, "commit", "-q", "-m", "chore(repo): destinations");
+    sh(root, "push", "-q", "origin", "main");
+    // The ceremony versions on the PR (no tags), and a fix lands on the PR after that.
+    sh(root, "switch", "-q", "-c", "feat/a");
     commit(root, "packages/web/a.ts", "a", "feat(web): add a");
+    applyVersions(root, planVersions(root), { tag: false });
+    commit(root, "packages/web/a.ts", "a2", "fix(web): fix a");
+    sh(root, "switch", "-q", "main");
+    sh(root, "merge", "-q", "--no-ff", "-m", "Merge PR", "feat/a");
     sh(root, "push", "-q", "origin", "main");
-    ci(root, quiet(stubGh().vars));
-    // The owner merges the version PR (a merge commit, as gh pr merge --merge makes).
-    sh(root, "fetch", "-q", "origin");
-    sh(root, "merge", "-q", "--no-ff", "-m", "Merge version PR", `origin/${VERSION_BRANCH}`);
-    sh(root, "push", "-q", "origin", "main");
-    const versionCommit = sh(root, "rev-parse", "HEAD^2");
+    const merge = sh(root, "rev-parse", "HEAD");
     const gh = stubGh();
-    const lines = ci(root, quiet(gh.vars));
-    expect(lines).toEqual([
-      `tag: run (web@0.1.0 at ${versionCommit.slice(0, 7)})`,
+    expect(ci(root, quiet(gh.vars))).toEqual([
+      `tag: run (web@0.1.0 at ${merge.slice(0, 7)})`,
       "publish: run (release:destinations)",
       "push tags: run (web@0.1.0 to origin)",
       "releases: run (web@0.1.0 created)",
       "version PR: no-op: nothing to version",
     ]);
-    expect(sh(bare, "rev-parse", "web@0.1.0^{commit}")).toBe(versionCommit);
+    // On the merge commit: the fix after the version step is in the tag, and counts toward no bump.
+    expect(sh(bare, "rev-parse", "web@0.1.0^{commit}")).toBe(merge);
+    expect(planVersions(root)).toEqual([]);
     expect(gh.calls()).toContain("yarn release:destinations");
     const log = gh.calls().join("\n");
     expect(log).toContain(
@@ -159,10 +152,7 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
     const { root } = githubRepo("tags");
     commit(root, "packages/web/a.ts", "a", "feat(web): add a");
     commit(root, "packages/store/b.py", "b", "fix(store): fix b");
-    sh(root, "push", "-q", "origin", "main");
-    ci(root, quiet(stubGh().vars));
-    sh(root, "fetch", "-q", "origin");
-    sh(root, "merge", "-q", "--no-ff", "-m", "Merge version PR", `origin/${VERSION_BRANCH}`);
+    applyVersions(root, planVersions(root), { tag: false });
     sh(root, "push", "-q", "origin", "main");
     const first = stubGh();
     ci(root, quiet(first.vars));
@@ -204,10 +194,12 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
     expect(releaseNotes("# x\n", "1.2.0")).toBeUndefined();
   });
 
-  it("closes a version PR left open with nothing pending", () => {
+  it("closes a version PR left open from before", () => {
     const { root } = githubRepo();
     const gh = stubGh({ prList: "7\n" });
-    expect(ci(root, quiet(gh.vars)).at(-1)).toBe("version PR: run (closed #7: nothing to version)");
+    expect(ci(root, quiet(gh.vars)).at(-1)).toBe(
+      "version PR: run (closed #7: the next ceremony versions on its PR)",
+    );
     expect(gh.calls().some((c) => c.startsWith("pr close 7 --delete-branch"))).toBe(true);
   });
 
@@ -218,7 +210,7 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
     expect(ci(root, { ...quiet(gh.vars), dryRun: true })).toEqual([
       "tag: no-op: every version is tagged",
       "publish: no-op: publish.strategy is tags",
-      "version PR: run (open it)",
+      "version PR: no-op: 1 bump(s) pending; the next ceremony versions them on its PR",
     ]);
     expect(sh(bare, "branch", "--list", VERSION_BRANCH)).toBe("");
   });

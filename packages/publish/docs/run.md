@@ -10,7 +10,7 @@ version (cli-feature skill). The `publish` skill says when to run which.
 | `changeset`                          | the old name of `status` (kept changesets are gone, [history.md](history.md)); says so on stderr |
 | `version [--dry-run] [--no-commit] [--no-tag]` | version from git history ([version.md](version.md)); `--dry-run` is `status`. Refuses before writing anything on a shared folder name or an existing tag, naming each |
 | `release [--push \| --no-push]`      | the stages: local, github (with an upstream), web host (CI deploys), each run or no-op ([release.md](release.md)) |
-| `ci [--dry-run]`                     | the release workflow's step on `main`, GitHub mode: tag and publish what a merged version PR brought, then open, update or close the version PR ([ci.md](ci.md)); `--dry-run` says what it would do |
+| `ci [--dry-run]`                     | the release workflow's step on `main`, GitHub mode: tag (on the merge commit) and publish what a merged PR versioned, close a version PR left open from before ([ci.md](ci.md)); `--dry-run` says what it would do |
 
 - **stdout:** one line per thing done or planned. **stderr:** `vibes-publish: <why>`.
 - **Exit codes:** 0 done, 1 a failure (not in a git repo, a dirty tree, a failed destination),
