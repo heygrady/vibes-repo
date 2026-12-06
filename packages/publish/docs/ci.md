@@ -37,7 +37,7 @@ step writes one per bump, so a merge that versioned nothing starts no run) and b
    a tag with a release is skipped. A run by hand also covers every package's current tag, so a
    release a failed run left out is made and none is made twice. A no-op outside GitHub mode and
    when `publish.strategy` is `none`. Python and TS packages alike (each reads its own
-   `CHANGELOG.md`). `GH_TOKEN` (the release App's token, below) with `contents: write`.
+   `CHANGELOG.md`). `GH_TOKEN` (the workflow's `GITHUB_TOKEN`, below) with `contents: write`.
 6. **version PR:** a version PR left open from before is closed (`gh pr close --delete-branch`,
    with a comment); its bumps ride the next ceremony. Otherwise a no-op that says how many bumps
    are still pending on `main` (counted after tagging): a PR merged outside a ceremony (e.g.
@@ -64,16 +64,15 @@ step writes one per bump, so a merge that versioned nothing starts no run) and b
   merges `main` in and versions again. That is rare with one hot branch per repo (ADR 0004,
   Consequences).
 
-The workflow needs the App token first (`actions/create-github-app-token` with
-`app-id: ${{ vars.RELEASE_APP_ID }}`, `private-key: ${{ secrets.RELEASE_APP_KEY }}`,
-`permission-contents: write`, `permission-pull-requests: write`), passed to `actions/checkout` as
-`token` (the tag pushes) and to this step as `GH_TOKEN` (the `gh` calls: releases, closing a
-leftover version PR); `GITHUB_TOKEN` with `contents: read` and `packages: write` as
-`YARN_NPM_AUTH_TOKEN` (publishing); a bot identity for the tags (the `GIT_AUTHOR_*`/`GIT_COMMITTER_*`
-variables), `fetch-depth: 0`, and uv without a cache (`enable-cache: false`). The `ci-workflow`
-rule flags a `release.yml` without the token, without the path filter, or saving a uv cache.
-Whether the App is still needed now that there is no version PR (`GITHUB_TOKEN` can push tags) is
-open: ADR 0004, Consequences.
+The workflow runs on its own `GITHUB_TOKEN`, with job permissions `contents: write` (the tag
+push, the Releases), `packages: write` (`YARN_NPM_AUTH_TOKEN`, publishing) and `pull-requests:
+write` (closing a leftover version PR), passed to this step as `GH_TOKEN`; a bot identity for the
+tags (the `GIT_AUTHOR_*`/`GIT_COMMITTER_*` variables), `fetch-depth: 0`, and uv without a cache
+(`enable-cache: false`). No GitHub App: its token was there so the version PR's CI would run, and
+there is no version PR, and no workflow runs on a tag, so a tag pushed with `GITHUB_TOKEN` (which
+starts no workflow) misses nothing (ADR 0004, Consequences; owner, 2026-12-06: "If that's the
+better setup. That's fine."). The `ci-workflow` rule flags a `release.yml` that still mints the
+App token or lacks `contents: write`, has no path filter, or saves a uv cache.
 
 ## Tests (`tests/ci.test.ts`)
 
