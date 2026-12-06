@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.19 (2026-12-06)
+
+### Docs
+
+- docs(gh-repo): pipe repo secrets from the keychain, never through ! (9697080)
+- docs(delegate): tell background delegates to prefix cd <repo> && (3627252)
+- docs(commit-everything): plan files go in the scratchpad, not /tmp (870db80)
+
 ## 0.16.18 (2026-12-06)
 
 ### Docs
