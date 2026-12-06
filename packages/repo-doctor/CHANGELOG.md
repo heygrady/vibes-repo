@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.20.0 (2026-12-06)
+
+### Features
+
+- feat(repo-doctor): pin a Python package in one step, pick compatible tags (ef8a902)
+
 ## 0.19.0 (2026-12-06)
 
 ### Features

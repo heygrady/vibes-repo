@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.18 (2026-12-06)
+
+### Docs
+
+- docs(toolchain): document compatible tags and the CI git token (fc72fef)
+- docs(gh-repo): describe the CI git token step (a34b242)
+- docs(cross-repo): first pin and compatible tags (eb29216)
+
 ## 0.16.17 (2026-12-06)
 
 ### Docs

@@ -1,5 +1,12 @@
 import { define } from "gunshi";
-import { findLinks, pinLatest, pinNamed, STANDARD_ROOT, withDrift } from "../links/index.ts";
+import {
+  findLinks,
+  PROJECTS,
+  pinLatest,
+  pinNamed,
+  STANDARD_ROOT,
+  withDrift,
+} from "../links/index.ts";
 import { report, sync } from "./sync.ts";
 
 export default define({
@@ -35,6 +42,7 @@ export default define({
     const root = process.cwd();
     if (values.latest && values.tag) return usage("--latest and --tag do not go together");
     if (values.latest && !values.name) {
+      for (const line of skippedLines(root)) console.log(line);
       const results = pinLatest(root);
       if (typeof results === "string") return refuse(results);
       if (results.length === 0) console.log("every pinned package is at its host's newest tag");
@@ -44,6 +52,7 @@ export default define({
     if (!values.name) return usage("a package name is required (or --latest for every one)");
     let tag = values.tag;
     if (values.latest) {
+      for (const line of skippedLines(root, values.name)) console.log(line);
       const latest = findLatest(root, values.name);
       if (!latest) {
         console.log(`${values.name}: already at its host's newest tag (or no checkout here)`);
@@ -75,9 +84,21 @@ function refuse(why: string): void {
   process.exitCode = 1;
 }
 
-/** The newer tag for one pinned package, from the host's local checkout. */
+function drifted(root: string) {
+  return withDrift(
+    findLinks(root, STANDARD_ROOT, { standingPins: true }),
+    PROJECTS,
+    STANDARD_ROOT,
+    root,
+  );
+}
+
+/** The newer tag for one pinned package, from the host's local checkout (Python: one its requires-python admits). */
 function findLatest(root: string, name: string): string | undefined {
-  return withDrift(findLinks(root, STANDARD_ROOT, { standingPins: true })).find(
-    (l) => l.name === name && l.state === "pinned" && l.latest,
-  )?.latest;
+  return drifted(root).find((l) => l.name === name && l.state === "pinned" && l.latest)?.latest;
+}
+
+/** The newer tags `--latest` passes over, and why (their requires-python leaves out this repo's Python). */
+function skippedLines(root: string, name?: string): string[] {
+  return drifted(root).flatMap((l) => (l.skipped && (!name || l.name === name) ? [l.skipped] : []));
 }

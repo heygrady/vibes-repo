@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { pinLatest } from "../../src/links/index.ts";
+import { findLinks, pinLatest, withDrift } from "../../src/links/index.ts";
 import { repo } from "../fixtures.ts";
 import { pinnedAt, setHost } from "./hosts.ts";
 import { tempDir } from "../temp.ts";
@@ -76,5 +76,46 @@ describe("pin --latest", () => {
     const toml = readFileSync(join(root, "pyproject.toml"), "utf8");
     expect(toml).toContain(pinnedAt("match-core", "rig-core@0.1.0"));
     expect(toml).toContain(pinnedAt("rig-core", "rig-core@0.1.0"));
+  });
+
+  it("takes the newest tag whose requires-python admits the repo's Python, and says which it skipped", () => {
+    const dir = tempDir("pin-latest-python-");
+    const host = join(dir, "hostrepo");
+    mkdirSync(join(host, "packages/lib"), { recursive: true });
+    const manifest = join(host, "packages/lib/pyproject.toml");
+    git(host, "init", "-q", "-b", "main");
+    for (const [tag, requires] of [
+      ["lib@0.1.0", ">=3.11"],
+      ["lib@0.2.0", ">=3.11"],
+      ["lib@0.3.0", ">=3.13"],
+    ] as const) {
+      writeFileSync(manifest, `[project]\nname = "lib"\nrequires-python = "${requires}"\n`);
+      git(host, "add", ".");
+      git(host, "commit", "-q", "--allow-empty", "-m", tag);
+      git(host, "tag", "-a", tag, "-m", "x");
+    }
+    const standard = tempDir("no-standard-");
+    const on312 = repo({
+      "pyproject.toml": SOURCE("lib@0.1.0").replace(
+        'name = "c"',
+        'name = "c"\nrequires-python = ">=3.12"',
+      ),
+    });
+    expect(withDrift(findLinks(on312), dir, standard, on312)).toEqual([
+      expect.objectContaining({
+        latest: "lib@0.2.0",
+        skipped: expect.stringContaining("lib@0.3.0 (requires-python >=3.13)"),
+      }),
+    ]);
+    expect(typeof pinLatest(on312, dir, standard)).not.toBe("string");
+    expect(readFileSync(join(on312, "pyproject.toml"), "utf8")).toContain('tag = "lib@0.2.0"');
+    const on313 = repo({
+      "pyproject.toml": SOURCE("lib@0.1.0").replace(
+        'name = "c"',
+        'name = "c"\nrequires-python = ">=3.13"',
+      ),
+    });
+    expect(typeof pinLatest(on313, dir, standard)).not.toBe("string");
+    expect(readFileSync(join(on313, "pyproject.toml"), "utf8")).toContain('tag = "lib@0.3.0"');
   });
 });

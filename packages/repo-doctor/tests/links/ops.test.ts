@@ -1,8 +1,10 @@
+import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { findLinks, link, pin, pinNamed } from "../../src/links/index.ts";
 import { ROOT_PYPROJECT } from "../fixtures.ts";
 import { ALPHA, consumer, host, pinnedAt, pkg, read, setConsumer, setHost } from "./hosts.ts";
+import { tempDir } from "../temp.ts";
 
 describe("link", () => {
   it("links a TS package the way yarn link does: a portal in the root resolutions", () => {
@@ -88,6 +90,28 @@ describe("link", () => {
 });
 
 describe("pin", () => {
+  it("pins a package neither linked nor pinned in one step, found by name in the checkouts", () => {
+    const projects = tempDir("first-pin-");
+    symlinkSync(host({ remote: "git@github.com:heygrady/rig.git" }), join(projects, "rig"));
+    const standard = tempDir("no-standard-");
+    // Nothing declares it: the root's dev group takes it as tooling, the source beside it.
+    const root = consumer({ declares: false });
+    const done = pin(root, "rig-core", {}, projects, standard);
+    expect(done).toMatchObject({ language: "py", name: "rig-core" });
+    const toml = read(root, "pyproject.toml");
+    expect(toml).toContain(
+      'rig-core = { git = "ssh://git@github.com/heygrady/rig.git", tag = "rig-core@0.2.0", subdirectory = "packages/rig-core" }',
+    );
+    expect(toml).toMatch(/dev = \[[^\]]*"rig-core"/);
+    // One member declares it: the source goes there, as link would put it.
+    const used = consumer();
+    expect(typeof pin(used, "rig-core", {}, projects, standard)).not.toBe("string");
+    expect(read(used, ALPHA)).toContain('tag = "rig-core@0.2.0"');
+    expect(read(used, "pyproject.toml")).not.toContain("rig-core");
+    // No checkout has it: says so, and changes nothing.
+    expect(pin(consumer(), "nowhere-core", {}, projects, standard)).toContain("no checkout under");
+  });
+
   it("pins a linked Python package to the host's newest tag, from its remote", () => {
     const from = host({ remote: "git@github.com:heygrady/rig.git" });
     const root = consumer();

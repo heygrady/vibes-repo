@@ -40,7 +40,7 @@ command after a `moved:` line.
 | Command | TypeScript | Python |
 | --- | --- | --- |
 | `yarn repo-doctor link <path to the package> [--to <workspace>]` | a `portal:` in the root `resolutions`, as `yarn link` writes | an editable path source in the `[tool.uv.sources]` of the member that declares it (`--to` names it when none does yet) |
-| `yarn repo-doctor pin <name>` (or `unlink`) | the portal dropped; `^<version>` from GitHub Packages | a git source at the host's newest `<folder>@<version>` tag |
+| `yarn repo-doctor pin <name>` (or `unlink`) | the portal dropped; `^<version>` from GitHub Packages | a git source at the host's newest `<folder>@<version>` tag whose `requires-python` admits this repo's Python (it names any newer one skipped). The first pin of a package never linked here is this one command too: the host is found by name in `~/projects`, and nothing declaring it, the root's dev group takes it as tooling (a member's library: `link --to <member>`, then `pin`) |
 | `yarn repo-doctor pin <name> --tag <folder>@<version>` | that version | that tag: the bump |
 | `yarn repo-doctor links` | linked and pinned packages from other repos, both languages | |
 | `yarn pkg-doctor skills [--add <name>]` | `.agents/skills/<name>` linked relatively into `@heygrady/vibes-repo-skills` (pinned like a tool): the core skills, plus `--add` optional ones; repairs absolute links | — |

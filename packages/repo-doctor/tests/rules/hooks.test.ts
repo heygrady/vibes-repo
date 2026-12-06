@@ -32,4 +32,11 @@ describe("checkHooks: core.hooksPath", () => {
     git(root, "config", "core.hooksPath", ".githooks");
     expect(checkHooks(root)).toEqual([]);
   });
+
+  it("is quiet for an absolute core.hooksPath that names this checkout's .githooks", () => {
+    const root = repo({});
+    git(root, "init", "-q");
+    git(root, "config", "core.hooksPath", `${root}/.githooks/`);
+    expect(checkHooks(root)).toEqual([]);
+  });
 });

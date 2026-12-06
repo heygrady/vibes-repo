@@ -17,14 +17,16 @@ function levelFinding(name: string, users: readonly string[], where: string, fix
     path: ".",
     key: `level ${name}`,
     fixable: false,
-    message: `${name} is a root ${where}, but ${who}. Packages own their deps and sources; the root holds tooling and members (toolchain dependencies.md).`,
+    message: `${name} is a root ${where}, but ${who}. Packages own their deps and sources; the root holds tooling (its dev group: devDependencies, \`[dependency-groups]\`) and members (toolchain dependencies.md).`,
   };
 }
 
 /**
  * `dependency-level` for uv: a root `[project].dependencies` entry that is not a member, or a
  * root `[tool.uv.sources]` entry that is not `{ workspace = true }`, used by one member or none.
- * Used by two or more, a root source is the shared line (one place for many members).
+ * Used by two or more, a root source is the shared line (one place for many members). A source
+ * for the root's own dev-group tool (`vibes-test-impacted`, run over the whole workspace) is
+ * root tooling, where it belongs.
  */
 export function pyLevel(
   root: string,
@@ -44,6 +46,7 @@ export function pyLevel(
   const out: Finding[] = [];
   const seen = new Set<string>();
   const deps = (stringArray(toml, "project", "dependencies")?.items ?? []).map(requirementName);
+  const tooling = pyDeclared(toml).dev;
   for (const name of deps) {
     if (memberNames.has(normalize(name))) continue;
     const who = users(name);
@@ -54,7 +57,7 @@ export function pyLevel(
     );
   }
   for (const name of externalSources(toml)) {
-    if (seen.has(normalize(name))) continue;
+    if (seen.has(normalize(name)) || tooling.has(normalize(name))) continue;
     const who = users(name);
     if (who.length > 1 || excepted(exceptions, "dependency-level", name, ".")) continue;
     out.push(
