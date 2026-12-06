@@ -59,6 +59,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
 | a classic token (`ghp_`) | the keychain, named in `~/.yarnrc.yml` `npmRegistries` as `${GITHUB_PACKAGES_TOKEN:-}` (below; user level, never a repo) | install (`read:packages`) and publish (`write:packages`, plus `repo` for a package linked to a private repo) | fine-grained tokens do not work for npm on GitHub Packages |
 | the workflow's `GITHUB_TOKEN` | Actions, `YARN_NPM_AUTH_TOKEN` in the job's `env` | install and publish **this repo's** packages (`permissions: packages: write` to publish); in `release.yml`, also push the tags and make the Releases (`contents: write`) and close a leftover version PR (`pull-requests: write`) | another repo's private package, unless that package grants this repo Actions access |
 | a repo secret holding a classic token | `gh secret set <NAME> -R $R` (the owner's step) | CI reading another repo's private packages (e.g. `HEYGRADY_TOKEN`, `read:packages`) | — |
+| a repo secret holding a fine-grained token | the same | CI fetching a private repo's Python git source: `VIBES_REPO_GIT_TOKEN`, Contents: read on each host repo (vibes-repo for `vibes-test-impacted`), through the `insteadOf` step below | npm packages |
 
 - **An npm 403 "does not match expected scopes": read the token's scopes first**, without
   printing it: `curl -sI -H "Authorization: token $T" https://api.github.com/user | grep -i
@@ -66,7 +67,10 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
   on github.com/settings/tokens and its value stays the same, so nothing local changes.
 - **A uv git source from another private repo** (CI) needs git to authenticate to it: a git
   `url.<base>.insteadOf` rewrite that puts a fine-grained token (`contents: read` on the host
-  repos) in the https URL, set in the job from a secret, plus the registry token above for TS.
+  repos) in the https URL, set in the job from the secret `VIBES_REPO_GIT_TOKEN`
+  (`git config --global url."https://x-access-token:${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"`,
+  toolchain `references/ci.md`; `repo-doctor check` warns `git-token` without it), plus the
+  registry token above for TS.
   The token must reach every host repo the git sources pin, or `uv sync` gets a 403 (e.g. tecmo
   pinning a football-scans package); `repo-doctor gh secrets` names them.
 - `gh auth refresh -s <scope>` adds scopes to gh's own token only. It never fixes an npm 403.
