@@ -12,6 +12,15 @@ PR #198 (`.github/workflows/ci.yml`, `release.yml`, `docs/workflow.md` there). T
 here, upstream. heygrady (2026-12-06) on two release runs per ceremony: "This seems like a design
 flaw in our current setup. Worth fixing." No self-hosted runner and no GitHub Pro: fix the design.
 
+## Billing (read 2026-12-06, `gh api /users/heygrady/settings/billing/usage`)
+
+The account is on GitHub Pro: 3,000 included Linux minutes a month, shared by every private repo.
+December 1-6 used **2,024** (all still inside the included minutes, net $0): stock-vibes 1,075,
+vibes-repo 689 (425 on Dec 4, 243 on Dec 5), vibes-model 179, vibes-package 39,
+vibes-repo-example 25, football-scans 17. November was 1,464 for the month. Overage is $0.006 a
+minute if a budget allows it; otherwise jobs stop. vibes-repo's own CI needs the same audit
+stock-vibes got (PR #198 there).
+
 ## 1. One release run per ceremony (design flaw)
 
 Today a ceremony costs, on main: the PR merge triggers Release (versions into a version PR), then
