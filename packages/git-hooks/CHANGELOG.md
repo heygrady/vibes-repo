@@ -1,5 +1,15 @@
 # @heygrady/git-hooks
 
+## 0.12.0 (2026-12-06)
+
+### Features
+
+- feat(git-hooks): run yarn test:changed in the pre-commit gate when the root has it (c3bc1fa)
+
+### Notes
+
+- Dependency bumps: publish 0.15.2, repo-doctor 0.19.0
+
 ## 0.11.2 (2026-12-06)
 
 ### Notes
