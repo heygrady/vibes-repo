@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.23.0 (2026-12-06)
+
+### Features
+
+- feat(flow): version the GitHub ceremony on its PR branch and push once (70cb5c9)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.11.1, publish 0.15.0, repo-doctor 0.18.0
+
 ## 0.22.0 (2026-12-05)
 
 ### Features
