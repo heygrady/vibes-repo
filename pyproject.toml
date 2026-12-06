@@ -3,18 +3,26 @@ name = "vibes-repo"
 version = "0.0.0"
 description = "Workspace root for vibes-repo's Python packages"
 requires-python = ">=3.13"
-dependencies = ["vibes-config", "vibes-scheduler", "vibes-store"]
+dependencies = ["vibes-config", "vibes-scheduler", "vibes-store", "vibes-test-impacted"]
 
 [tool.uv]
 package = false
+# Supply-chain age gate, as Yarn's npmMinimalAgeGate: ignore anything uploaded in the last 7 days.
+exclude-newer = "7 days"
 
 [tool.uv.workspace]
-members = ["packages/scheduler", "packages/store", "packages/vibes-config-py"]
+members = [
+  "packages/scheduler",
+  "packages/store",
+  "packages/test-impacted",
+  "packages/vibes-config-py",
+]
 
 [tool.uv.sources]
 vibes-config = { workspace = true }
 vibes-scheduler = { workspace = true }
 vibes-store = { workspace = true }
+vibes-test-impacted = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -36,6 +44,11 @@ select = ["E", "F", "I", "W", "UP", "B"]
 [tool.pytest.ini_options]
 testpaths = ["packages"]
 addopts = ["--import-mode=importlib", "-m", "not slow"]
+# The Python tests a change reaches (`yarn test:py:changed`, packages/test-impacted): the import
+# graph sees imports only, so name each file a test or module reads by path as the code that reads it.
+impacted_map = [
+  "packages/vibes-config/vibes.schema.json=packages/vibes-config-py/tests/test_config.py",
+]
 markers = [
   "slow: needs a real model, real data or a full pipeline (say which); runs in the slow gate (test-doctor skill, tiers)",
 ]
