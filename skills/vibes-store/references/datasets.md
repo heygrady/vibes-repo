@@ -31,7 +31,7 @@ defined once in that repo.
 | **promotion** | a candidate built beside current, checked, then the name moves | write-audit-publish |
 | **pin** | a reader resolves a name once and records the version | version pinning, a lockfile |
 | **view** | a version that admits some rows of a base version, stored as ids plus the base's pin | a view, **not a copy** |
-| **partition** | one physical file of a version | Hive-style partition |
+| **partition** | one physical file of a version ([file-layout.md](file-layout.md)) | Hive-style partition |
 | **subset** | a named selection (a holdout, an id list), stored as ids | a filter |
 | **split** | train, validation, holdout | split |
 | **sample** | a seeded draw | sample |
@@ -68,7 +68,9 @@ by a transform with pinned inputs. Do not force a source into a consumer's key.
 ## Versions and names
 
 - **A version is minted once and never rewritten.** Its identity is the sha256 of each file; a
-  path may also carry a human version (`v14`, `r3`, `block=2024-W23`).
+  path may also carry a human version (`v14`, `r3`, `year=2024`). Where a store tracks small
+  logical units inside files, a unit's identity is a digest of its rows, not of a file
+  ([file-layout.md](file-layout.md#digests-what-each-one-identifies)).
 - **Names move, versions do not.** A name (`current`, `next`) points at one version, and every
   move is a history row with its reason.
 - **Names and version ids are separate namespaces.** A new name never equals a version id; where
@@ -94,8 +96,9 @@ metadata in a catalog rather than a sidecar per data file:
 
 - **A version of several files** (a layer package, a label dataset with splits): a
   `manifest.json` beside them, its sha recorded in the store's catalog.
-- **A version that is one file** among thousands (stock-vibes' weekly blocks): the catalog row is
-  the manifest; the file's sha is its identity. No sidecar per file.
+- **Logical units inside files** (stock-vibes' weekly blocks, rows in a file per year): the
+  catalog row is each unit's manifest, with its content digest and the file that holds it. No
+  sidecar per unit, and never a file per unit ([file-layout.md](file-layout.md)).
 
 Both give the same `Manifest` (the library's `Catalog.manifest`). The shape, as a file:
 
@@ -142,11 +145,12 @@ its manifest until drift says otherwise.
 
 ## Files
 
-- zstd (level 3); sorted by the read key; row groups sized so a typical read touches one or two
-  (football-scans: about 2,048 rows for page reads).
-- Few large files, not many small ones (aim for 100 MB to 1 GB per file where data allows): a
-  version written once gains nothing from fine partitions and gets the small-files problem.
-- Hive-style folders only for columns readers filter on.
+How big each file is, how many, what splits them, compaction, digests and portability:
+[file-layout.md](file-layout.md). In short: zstd (level 3); sorted by the read key; files of
+100 MB to 1 GB (a small dataset is one file); row groups of 100,000 to 1,000,000 rows unless a
+measured point read needs smaller; partitions only by low-cardinality columns readers filter on,
+each holding at least 100 MB; never a file per key or per small logical unit.
+
 - Plain Parquet, so pyarrow, polars, DuckDB, hyparquet and DuckLake (`ducklake_add_data_files`)
   can all read or adopt the files without a rewrite.
 - Verify the data files by the sha list in the manifest; the manifest itself is checked by its own
@@ -176,6 +180,7 @@ defaults to 10 databases).
 ## Anti-patterns
 
 - A view or subset made by copying its base's rows.
+- A file per key or per small logical unit: thousands of tiny files ([file-layout.md](file-layout.md)).
 - Rewriting a published version; reusing a version id; a name in a query.
 - A second format for the same kind of frozen data; a folder copied without a manifest.
 - A per-consumer copy of a subset instead of its ids.
