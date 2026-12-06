@@ -70,8 +70,8 @@ left open in a customer is closed by its next release run.
 
 ## Follow-ups
 
-- [Python tests by package](261206-workflow-python-tests-by-package.md)
-- [Is the release App still needed?](261206-workflow-release-app-still-needed.md)
+- [Python tests by package](../closed/261206-workflow-python-tests-by-package.md) (done)
+- [Is the release App still needed?](../closed/261206-workflow-release-app-still-needed.md) (done: GITHUB_TOKEN)
 - [A hook test times out under load](261206-standards-hook-test-timeout-under-load.md)
 
 ## Log
