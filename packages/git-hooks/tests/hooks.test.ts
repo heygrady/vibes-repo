@@ -46,11 +46,7 @@ describe("pre-commit and post-commit", () => {
 
   it("runs the gates in the ci environment class (VIBES_ENV=ci)", async () => {
     const root = tempRepo();
-    const result = await runGate(
-      root,
-      { name: "env", command: `node -e "console.log(process.env.VIBES_ENV)"` },
-      30,
-    );
+    const result = await runGate(root, { name: "env", command: "echo $VIBES_ENV" }, 30);
     expect(result.output.trim()).toBe("ci");
   });
 
@@ -64,9 +60,7 @@ describe("pre-commit and post-commit", () => {
     const root = tempRepo();
     stage(root, "d.txt", "d\n");
     const failing = config({
-      gates: [
-        { name: "check", command: `node -e "console.log('error: bad thing'); process.exit(1)"` },
-      ],
+      gates: [{ name: "check", command: "echo 'error: bad thing'; exit 1" }],
     });
     const soft = await preCommit(root, failing);
     expect(soft.exitCode).toBe(0);
@@ -79,8 +73,8 @@ describe("pre-commit and post-commit", () => {
     const root = tempRepo();
     stage(root, "f.txt", "f\n");
     const slow = config({
-      timeoutSeconds: 1,
-      gates: [{ name: "test", command: `node -e "setTimeout(() => {}, 20000)"` }],
+      timeoutSeconds: 0.2,
+      gates: [{ name: "test", command: "sleep 20" }],
     });
     const { lines } = await preCommit(root, slow);
     expect(lines[0]).toMatch(/^✗ test: over the time budget/);
@@ -114,7 +108,7 @@ describe("pre-commit and post-commit", () => {
     const runs = join(tempDir("vibes-hooks-runs-"), "runs");
     writeFileSync(runs, "");
     const counting = config({
-      gates: [{ name: "check", command: `node -e "require('fs').appendFileSync('${runs}', 'x')"` }],
+      gates: [{ name: "check", command: `printf x >> '${runs}'` }],
     });
     // The tree as the plan left it: every group's files changed at once.
     const groups = [["packages/web/a.txt"], ["packages/api/b.txt"], ["notes.txt"]];
