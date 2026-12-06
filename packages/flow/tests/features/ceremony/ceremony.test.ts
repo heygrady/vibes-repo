@@ -91,8 +91,15 @@ describe("ceremony", () => {
     // The done line came in with the PR: main is clean and its committed log has the line.
     expect(sh(root, "status", "--porcelain")).toBe("");
     expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "main"));
+    // Committed by the pr step before its push, when the PR had no number yet (ADR 0004).
     expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md")).toContain(
-      "- RELEASE CEREMONY done: feat/x -> main (PR #21). No feature branch open.",
+      "- RELEASE CEREMONY done: feat/x -> main (by PR). No feature branch open.",
+    );
+    // One CI run: the head the PR opened on is the done commit, and it is the head that merged.
+    const merged = sh(root, "rev-parse", "HEAD^{/Merge pull request #21}^2");
+    expect(gh.createdHead()).toBe(merged);
+    expect(sh(root, "log", "-1", "--format=%s", merged)).toBe(
+      "docs(devnotes): mark the feat/x release ceremony done",
     );
     expect(sh(root, "log", "--format=%s", "main")).toContain(
       "docs(devnotes): mark the feat/x release ceremony done",
