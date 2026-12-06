@@ -102,7 +102,7 @@ export function printProgress(
 export function outcome(r: CeremonyResult): string {
   const next = r.next ? `; now on ${r.next}` : "; on an up-to-date main";
   if (r.landed)
-    return `done: ${r.branch} landed as PR #${r.pr}${r.landed.versionPr ? `, version PR #${r.landed.versionPr} merged and published` : ", nothing to version"}${next}`;
+    return `done: ${r.branch} landed as PR #${r.pr}${r.landed.versioned === false ? ", nothing to version" : ", tagged and published"}${next}`;
   const as = r.pr === undefined ? "into main locally (--no-ff)" : `as PR #${r.pr}`;
   if (r.merged) return `done: ${r.branch} merged ${as}${r.next ? `; now on ${r.next}` : ""}`;
   const ready =

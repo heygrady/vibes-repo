@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import "../../git-env.ts";
 import { progressLines } from "../../../src/features/ceremony/progress.ts";
-import {
-  landProgress,
-  pickVersionPr,
-  releaseVerdict,
-  VERSION_BRANCHES,
-} from "../../../src/features/land/steps.ts";
+import { landProgress, releaseVerdict } from "../../../src/features/land/steps.ts";
 
 const run = (status: string, conclusion = "", url = "u", databaseId = 1) => ({
   databaseId,
@@ -48,54 +43,43 @@ describe("the landing's decisions", () => {
     expect(releaseVerdict([cancelled], [run("completed", "failure", "n", 6)]).state).toBe("red");
   });
 
-  it("finds the version PR by its branch: ours, or the changesets action's", () => {
-    expect(VERSION_BRANCHES).toEqual(["chore/version-packages", "changeset-release/main"]);
-    const open = [
-      { number: 3, headRefName: "feat/x" },
-      { number: 4, headRefName: "changeset-release/main" },
-    ];
-    expect(pickVersionPr(open)?.number).toBe(4);
-    expect(pickVersionPr([{ number: 5, headRefName: "chore/version-packages" }])?.number).toBe(5);
-    expect(pickVersionPr([open[0]!])).toBeUndefined();
-  });
-
   it("shows the landing as check boxes with the command beside the first open step", () => {
     expect(landProgress(["ci", "merge"])).toEqual([
       "[x] ci",
       "[x] merge",
       "[ ] release   <- next: yarn vibes-flow land",
-      "[ ] version PR",
-      "[ ] publish",
       "[ ] finish",
     ]);
   });
 
   it("shows the ceremony in GitHub mode with the landing's steps in place of land", () => {
-    const lines = progressLines(["announce", "clean", "pin", "gate", "pr"], "checkpoint", true, [
-      "ci",
-    ]);
+    const lines = progressLines(
+      ["announce", "clean", "pin", "gate", "version", "pr"],
+      "checkpoint",
+      true,
+      ["ci"],
+    );
     expect(lines).toEqual([
       "[x] announce",
       "[x] clean",
       "[x] pin",
       "[x] gate",
+      "[x] version",
       "[x] pr",
-      "--- lands on green: merge, CI versions on main, the version PR, publish",
+      "--- lands on green: merge, then CI tags and publishes what the PR versioned",
       "[x] ci",
       "[ ] merge     <- next: yarn vibes-flow ceremony",
       "[ ] release",
-      "[ ] version PR",
-      "[ ] publish",
       "[ ] finish",
       "[ ] next",
     ]);
     // Once the land step is done, every landing box is checked from the ceremony's record.
     const landed = progressLines(
-      ["announce", "clean", "pin", "gate", "pr", "land"],
+      ["announce", "clean", "pin", "gate", "version", "pr", "land"],
       "checkpoint",
       true,
     );
     expect(landed.at(-1)).toBe("[ ] next      <- next: yarn vibes-flow ceremony");
-    expect(landed.filter((l) => l.startsWith("[x]"))).toHaveLength(11);
+    expect(landed.filter((l) => l.startsWith("[x]"))).toHaveLength(10);
   });
 });

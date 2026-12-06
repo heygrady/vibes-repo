@@ -44,12 +44,12 @@ export function refuseUnversionable(root: string): void {
  * manifest will not write), what it wrote is undone, exactly that (`undoVersionStep`). Other
  * sessions' uncommitted files (a declared package) are never touched: no `reset --hard`.
  */
-export function versionOrUndo(root: string, plan: Plan): string[] {
+export function versionOrUndo(root: string, plan: Plan, o: { tag?: boolean } = {}): string[] {
   const head = git(root, ["rev-parse", "HEAD"]);
   const tags = new Set(localTags(root));
   const dirty = new Set(changedFiles(root).map((c) => c.path));
   try {
-    return applyVersions(root, plan);
+    return applyVersions(root, plan, o);
   } catch (error) {
     undoVersionStep(root, head, tags, dirty);
     const why = error instanceof Error ? error.message : String(error);

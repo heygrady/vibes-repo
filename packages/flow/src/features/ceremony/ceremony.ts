@@ -52,9 +52,9 @@ export interface CeremonyResult {
 }
 
 /**
- * The release ceremony (docs/run.md). In GitHub mode, after the PR it lands it
- * (`vibes-flow land`: CI, merge, the version PR CI opens, publish, finish) and cuts `next`; it
- * versions nothing itself, CI on `main` does. Outside GitHub mode it versions on the branch, waits
+ * The release ceremony (docs/run.md). In GitHub mode it versions on the branch without tags,
+ * commits the done line and pushes once (the PR's one CI run), then lands it (`vibes-flow land`:
+ * CI, merge, the release run that tags and publishes, finish) and cuts `next`. Outside GitHub mode it versions on the branch, waits
  * for CI and merges (the default, `"through"`); `mode: "checkpoint"` (`--checkpoint`, or
  * `publish.checkpoint` in vibes.json) stops at the ready-to-merge checkpoint and `"merge"` goes on
  * from there. Each step is recorded in
@@ -110,7 +110,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
   // Every refusal that needs no network comes before anything is written or committed, on a
   // resume too (until the merge: after it the tree is main's).
   if (!merged()) refuseDirty(root);
-  if (!github && o.version !== false && !merged() && todo("version")) refuseUnversionable(root);
+  if (o.version !== false && !merged() && todo("version")) refuseUnversionable(root);
   if (todo("announce")) {
     const holds = openState(readEvents(root)).holds;
     if (holds.length > 0) throw new RefusalError(["hold"], holds.map((h) => h.text).join("; "));
@@ -165,15 +165,16 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
 
   // Version after the gate: a gate failure and resume re-pins, and tags cut before it would keep
   // the old pins (football-scans embeddings@0.1.0 held rig-core@0.3.0 that way). In GitHub mode
-  // CI versions on main (the version PR) from the branch's commits; the PR body shows the plan.
-  if (!github && todo("version")) {
+  // the versions ride the PR untagged: CI on main tags them on the merge commit and publishes, one
+  // release run per ceremony (publish docs/ci.md).
+  if (todo("version")) {
     const plan = planVersions(root);
     if (plan.length === 0) say("version: nothing pending");
     else if (o.version === false)
       say(
         `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --skip-version to version them)`,
       );
-    else for (const line of versionOrUndo(root, plan)) say(`version: ${line}`);
+    else for (const line of versionOrUndo(root, plan, { tag: !github })) say(`version: ${line}`);
     save({}, "version");
   }
 
@@ -181,7 +182,8 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
     say("pr: no-op: local-only (no remote): no PR, the merge is local");
     save({}, "pr");
   }
-  if (todo("pr")) save({ pr: prStep(root, branch, record.pinned, o.env, (l) => say(l)) }, "pr");
+  if (todo("pr"))
+    save({ pr: prStep(root, branch, record.pinned, o.env, (l) => say(l), github, now) }, "pr");
 
   // GitHub mode: land it (CI, merge, the version PR, publish, finish), then `next`.
   let landed: LandResult | undefined;

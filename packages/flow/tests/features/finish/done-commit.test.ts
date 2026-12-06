@@ -83,7 +83,7 @@ describe("the done line in the PR", () => {
     expect(readFileSync(logFile(root), "utf8")).not.toContain("RELEASE CEREMONY done");
     expect(readLandRecord(root)?.done).toEqual(["ci"]);
     const r = landPr(root, { env: landing(bare).env, now, wait: fast, watch });
-    expect(r.steps).toEqual(["merge", "release", "version-pr", "publish", "finish"]);
+    expect(r.steps).toEqual(["merge", "release", "finish"]);
     expect(sh(root, "status", "--porcelain")).toBe("");
     const log = sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md");
     expect(log.match(/RELEASE CEREMONY done: feat\/x/g)).toHaveLength(1);
@@ -139,7 +139,11 @@ describe("the done line in the PR", () => {
     expect(sh(root, "status", "--porcelain")).toBe("");
     const mine = sh(root, "show", "HEAD:.devnotes/log/2026-11-08-alice.md");
     expect(mine).toContain("- RELEASE CEREMONY: feat/x, 16:00");
-    expect(mine).toContain("- RELEASE CEREMONY done: feat/x -> main (PR #21).");
+    // The pr step commits the done line (the PR is open here, so it has a number) and does not
+    // pass the ceremony's `now` on: it lands in the operator's file for the real day.
+    const closed = sh(root, "grep", "-l", "RELEASE CEREMONY done", "HEAD", "--", ".devnotes/log");
+    expect(closed).toMatch(/-alice\.md$/);
+    expect(sh(root, "show", closed)).toContain("- RELEASE CEREMONY done: feat/x -> main (PR #21).");
   });
 });
 

@@ -14,24 +14,23 @@ beforeAll(() => {
 });
 
 describe("vibes-flow land, through the stub gh", () => {
-  it("waits for CI, merges, watches, merges the version PR, watches, then finishes clean", () => {
+  it("waits for CI, merges, watches the release run on the merge, then finishes clean", () => {
     const { root, bare } = githubWork();
     const gh = landing(bare);
     const said: string[] = [];
     const r = landPr(root, { env: gh.env, now, wait: fast, watch, say: (l) => said.push(l) });
-    expect(r.steps).toEqual(["ci", "merge", "release", "version-pr", "publish", "finish"]);
-    expect(r).toMatchObject({ branch: "feat/x", pr: 21, versionPr: 22 });
-    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge", "pr merge 22 --merge"]);
+    expect(r.steps).toEqual(["ci", "merge", "release", "finish"]);
+    expect(r).toMatchObject({ branch: "feat/x", pr: 21, versioned: true });
+    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
     expect(gh.calls().join("\n")).not.toMatch(/--admin|--auto/);
     expect(said).toContain("[x] ci: checks green on PR #21");
     expect(gh.calls()).toContain(
       `run list --workflow release.yml --commit ${r.mergeCommit} --json databaseId,status,conclusion,url,workflowName --limit 20`,
     );
-    expect(said.find((l) => l.startsWith("[x] version PR"))).toMatch(/#22 merged at \w{7}/);
-    // An up-to-date main holding both merges; the branch gone here and on origin.
+    // An up-to-date main holding the merge; the branch gone here and on origin.
     expect(sh(root, "branch", "--show-current")).toBe("main");
     expect(sh(root, "rev-parse", "HEAD")).toBe(sh(bare, "rev-parse", "main"));
-    expect(sh(root, "log", "-1", "--format=%s")).toBe("Merge pull request #22");
+    expect(sh(root, "log", "-1", "--format=%s")).toBe("Merge pull request #21");
     expect(sh(root, "branch", "--list", "feat/x")).toBe("");
     expect(sh(bare, "branch", "--list", "feat/x")).toBe("");
     // The done line came in with PR #21; nothing is written on main, so it is clean.
@@ -40,7 +39,7 @@ describe("vibes-flow land, through the stub gh", () => {
       "- RELEASE CEREMONY done: feat/x -> main (PR #21). No feature branch open.",
     );
     expect(said).toContain("finish: log: the done line came in with PR #21; main is clean");
-    expect(said.find((l) => l.startsWith("finish: pull:"))).toContain("(version PR #22)");
+    expect(said.find((l) => l.startsWith("finish: pull:"))).not.toContain("version PR");
     expect(readLandRecord(root)).toBeUndefined();
   });
 
@@ -50,7 +49,7 @@ describe("vibes-flow land, through the stub gh", () => {
     const r = landPr(root, { env: gh.env, now, wait: fast, watch });
     expect(r.steps).toContain("merge");
     // The ruleset never refused: the one merge attempt came after the run on the done commit.
-    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge", "pr merge 22 --merge"]);
+    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
     // Seen: the PR's head as pushed (its run superseded) and the done commit, which merged.
     expect(gh.runs()).toHaveLength(2);
     expect(sh(root, "rev-parse", "HEAD^{/Merge pull request #21}^2")).toBe(gh.runs()[1]);
@@ -66,7 +65,7 @@ describe("vibes-flow land, through the stub gh", () => {
     const gh = landing(bare, { required: { reads: 2 } });
     const said: string[] = [];
     landPr(root, { env: gh.env, now, wait: fast, watch, say: (l) => said.push(l) });
-    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge", "pr merge 22 --merge"]);
+    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
     expect(said.join("\n")).not.toMatch(/reverted/);
     expect(gh.runs()).toHaveLength(2);
   });
@@ -110,8 +109,8 @@ describe("vibes-flow land, through the stub gh", () => {
     gh.set("runs", [ok("https://github.com/o/r/actions/runs/7")]);
     sh(root, "switch", "-q", "main");
     const r = landPr(root, { env: gh.env, now, wait: fast, watch });
-    expect(r.steps).toEqual(["release", "version-pr", "publish", "finish"]);
-    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge", "pr merge 22 --merge"]);
+    expect(r.steps).toEqual(["release", "finish"]);
+    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
     expect(sh(root, "branch", "--list", "feat/x")).toBe("");
   });
 
@@ -140,18 +139,24 @@ describe("vibes-flow land, through the stub gh", () => {
     expect(said.find((l) => l.startsWith("[x] release"))).toMatch(
       /superseded by https:\/\/github.com\/o\/r\/actions\/runs\/6/,
     );
-    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge", "pr merge 22 --merge"]);
+    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
   });
 
-  it("with no version PR (nothing pending), finishes after the release run", () => {
+  it("skips the release watch when the PR changes no CHANGELOG.md: nothing was versioned", () => {
     const { root, bare } = githubWork();
-    const gh = landing(bare, { open: [] });
+    sh(root, "rm", "-q", "packages/a/CHANGELOG.md");
+    sh(root, "commit", "-q", "-m", "chore: drop the changelog");
+    sh(root, "push", "-q", "origin", "feat/x");
+    const gh = landing(bare);
     const said: string[] = [];
     const r = landPr(root, { env: gh.env, now, wait: fast, watch, say: (l) => said.push(l) });
-    expect(r.versionPr).toBeUndefined();
-    expect(said).toContain("[x] version PR: none open (nothing to version)");
-    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
+    expect(r).toMatchObject({ versioned: false, steps: ["ci", "merge", "release", "finish"] });
+    expect(gh.calls().some((c) => c.startsWith("run list --workflow release.yml"))).toBe(false);
+    expect(said).toContain(
+      "[x] release: nothing versioned: no release run to watch (release.yml runs on a CHANGELOG change)",
+    );
     expect(sh(root, "branch", "--show-current")).toBe("main");
+    expect(readLandRecord(root)).toBeUndefined();
   });
 
   it("refuses to merge past an open hold", () => {
@@ -183,55 +188,20 @@ describe("vibes-flow land, through the stub gh", () => {
     expect(merges(draft.calls())).toEqual([]);
   });
 
-  it("waits for the version PR's checks: merges on green, refuses red or pending unmerged", () => {
-    const view = (rollup: object[]) => ({
-      22: { state: "OPEN", number: 22, mergeable: "MERGEABLE", statusCheckRollup: rollup },
-    });
-    const { root, bare } = githubWork();
-    const red = landing(bare, {
-      views: view([{ status: "COMPLETED", conclusion: "FAILURE", detailsUrl: "https://ci/22" }]),
-    });
-    expect(() => landPr(root, { env: red.env, now, wait: fast, watch })).toThrow(
-      /refused \(red-ci\)[\s\S]*https:\/\/ci\/22/,
-    );
-    expect(merges(red.calls())).toEqual(["pr merge 21 --merge"]);
-    expect(readLandRecord(root)).toMatchObject({ done: ["ci", "merge", "release"], versionPr: 22 });
-    // Read by number: the wait never looks at a local ref for the version branch.
-    expect(red.calls()).toContain(
-      "pr view 22 --json state,mergeable,statusCheckRollup,number,url,headRefOid,mergeCommit,isDraft",
-    );
-
-    const pending = landing(bare, { views: view([{ status: "IN_PROGRESS" }]) });
-    expect(() => landPr(root, { env: pending.env, now, wait: fast, watch })).toThrow(
-      /refused \(ci-timeout\)/,
-    );
-    expect(merges(pending.calls())).toEqual([]);
-
-    const ok22 = { status: "COMPLETED", conclusion: "SUCCESS", name: "check-test" };
-    const greenNow = landing(bare, { views: view([ok22]) });
-    const said: string[] = [];
-    const r = landPr(root, { env: greenNow.env, now, wait: fast, watch, say: (l) => said.push(l) });
-    expect(r.steps).toEqual(["version-pr", "publish", "finish"]);
-    expect(merges(greenNow.calls())).toEqual(["pr merge 22 --merge"]);
-    expect(said.find((l) => l.startsWith("[x] version PR"))).toMatch(
-      /#22 merged at \w{7}, checks green/,
-    );
-  });
-
-  it("from main with no landing open, lands an open version PR; with none, does nothing", () => {
+  it("from main with no landing open, does nothing", () => {
     const { root, bare } = githubWork();
     sh(root, "switch", "-q", "main");
     const gh = landing(bare);
-    const r = landPr(root, { env: gh.env, wait: fast, watch });
-    expect(r.steps).toEqual(["version-pr", "publish", "finish"]);
-    expect(merges(gh.calls())).toEqual(["pr merge 22 --merge"]);
-    const none = landing(bare, { open: [] });
-    expect(landPr(root, { env: none.env, wait: fast, watch }).steps).toEqual([]);
+    const said: string[] = [];
+    const r = landPr(root, { env: gh.env, wait: fast, watch, say: (l) => said.push(l) });
+    expect(r.steps).toEqual([]);
+    expect(said).toContain("nothing to land: no landing is open");
+    expect(merges(gh.calls())).toEqual([]);
   });
 });
 
 describe("the ceremony in GitHub mode", () => {
-  it("versions nothing on the branch and lands the PR in the same run", () => {
+  it("versions on the branch (commits, no tags), pushes one head for CI, and lands the PR in the same run", () => {
     const { root, bare } = withPending();
     write(
       root,
@@ -262,15 +232,25 @@ describe("the ceremony in GitHub mode", () => {
       watch,
       say: (l) => said.push(l),
     });
-    expect(r.steps).toEqual(["announce", "clean", "pin", "gate", "pr", "land", "next"]);
+    expect(r.steps).toEqual(["announce", "clean", "pin", "gate", "version", "pr", "land", "next"]);
     expect(r).toMatchObject({ merged: true, pr: 21, landed: { steps: expect.any(Array) } });
-    expect(sh(root, "log", "--format=%s", "main").includes("chore(version)")).toBe(false);
-    expect(said.some((l) => l.startsWith("version:"))).toBe(false);
+    // Versioned on the branch (so main has the commits through the merge), but not tagged: CI tags.
+    expect(sh(root, "log", "--format=%s", "main")).toContain("chore(version)");
+    expect(sh(root, "tag", "--list")).toBe("");
+    expect(sh(bare, "tag", "--list")).toBe("");
+    expect(said.some((l) => l.startsWith("version:"))).toBe(true);
     expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
     expect(sh(root, "branch", "--show-current")).toBe("main");
     expect(sh(root, "status", "--porcelain")).toBe("");
-    expect(sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md")).toContain(
-      "- RELEASE CEREMONY done: feat/x -> main (PR #21).",
+    // (The pr step does not pass the ceremony's `now` on, so the line sits in the real day's log.)
+    expect(
+      sh(root, "grep", "-h", "RELEASE CEREMONY done", "HEAD", "--", ".devnotes/log"),
+    ).toContain("- RELEASE CEREMONY done: feat/x -> main (by PR). No feature branch open.");
+    // CI economy: the head pushed when the PR opened is the done commit, the one that merged.
+    const merged = sh(root, "rev-parse", "HEAD^{/Merge pull request #21}^2");
+    expect(gh.createdHead()).toBe(merged);
+    expect(sh(root, "log", "-1", "--format=%s", merged)).toBe(
+      "docs(devnotes): mark the feat/x release ceremony done",
     );
     expect(readRecord(root)).toBeUndefined();
   });

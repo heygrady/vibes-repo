@@ -89,9 +89,9 @@ describe("the ceremony from a linked worktree, in GitHub mode", () => {
     expect(sh(wt, "log", "--format=%s", "origin/main..HEAD")).not.toContain("chore(version)");
     // The ceremony's record is the worktree's own, and it is cleared.
     expect(readRecord(wt)).toBeUndefined();
-    expect(readFileSync(join(wt, ".devnotes/log/2026-11-08.md"), "utf8")).toContain(
-      "RELEASE CEREMONY done: feat/x",
-    );
+    expect(
+      sh(wt, "grep", "-h", "RELEASE CEREMONY done", "origin/main", "--", ".devnotes/log"),
+    ).toContain("RELEASE CEREMONY done: feat/x");
   });
 
   it("without --next leaves the worktree on a detached origin/main, nothing lost", () => {

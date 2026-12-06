@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
-import { type OpenPr, RELEASE_WORKFLOW, releaseVerdict, type WorkflowRun } from "./steps.ts";
+import { RELEASE_WORKFLOW, releaseVerdict, type WorkflowRun } from "./steps.ts";
 
 type Env = NodeJS.ProcessEnv;
 
@@ -56,16 +56,6 @@ export function releaseRuns(root: string, sha?: string, env?: Env): WorkflowRun[
   return parse<WorkflowRun[]>(out, "gh run list") ?? [];
 }
 
-/** The repo's open PRs (to find the version PR among them). */
-export function openPrs(root: string, env?: Env): OpenPr[] {
-  const out = gh(
-    root,
-    ["pr", "list", "--state", "open", "--json", "number,headRefName,url", "--limit", "100"],
-    env,
-  );
-  return parse<OpenPr[]>(out, "gh pr list") ?? [];
-}
-
 export interface WatchOptions {
   readonly env?: Env;
   /** Seconds between looks (default 15) and looks before giving up (default 120: 30 minutes). */
@@ -90,7 +80,7 @@ export interface Watched {
  * `ci-timeout`, the workflow never started) and finish green, or be superseded by a newer run on
  * `main` that did. Red refuses (`workflow-failed`) with the run's URL. A repo without
  * `.github/workflows/release.yml` has nothing to watch. Other workflows on `sha` (CI) are not
- * waited for: the release run is what opens the version PR and publishes.
+ * waited for: the release run is what tags and publishes.
  */
 export function watchRelease(root: string, sha: string, o: WatchOptions = {}): Watched {
   const short = sha.slice(0, 7);

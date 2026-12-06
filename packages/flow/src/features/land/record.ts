@@ -4,13 +4,17 @@ import type { LandStep } from "./steps.ts";
 
 /** How far a landing got, so a rerun (from the branch or from `main`) resumes where it stopped. */
 export interface LandRecord {
-  /** The feature branch and its PR; both unset when the landing is only an open version PR. */
+  /** The feature branch and its PR. */
   readonly branch?: string;
   readonly pr?: number;
   readonly done: readonly LandStep[];
   readonly mergeCommit?: string;
-  readonly versionPr?: number;
-  readonly versionMerge?: string;
+  /**
+   * Whether the PR brings versions with no tag yet (the ceremony's version step), read on the
+   * branch before the merge: only then does `release.yml` run (on a CHANGELOG change) and get
+   * watched. Unset (a landing resumed from before, or begun off the branch): watched.
+   */
+  readonly versioned?: boolean;
 }
 
 const file = (root: string): string => gitDirFile(root, "vibes-flow-land.json");

@@ -28,9 +28,7 @@ export default define({
 /** The last line, on stdout. */
 export function landOutcome(r: LandResult): string {
   if (r.steps.length === 0) return "nothing to land";
-  const what = r.branch ? `${r.branch} landed as PR #${r.pr}` : "the version PR landed";
-  const version = r.versionPr
-    ? `, version PR #${r.versionPr} merged and published`
-    : ", nothing to version";
-  return `done: ${what}${r.branch ? version : ""}; on an up-to-date main. Next: yarn vibes-flow branch <type>/<slug> "<what>"`;
+  const what = `${r.branch} landed as PR #${r.pr}`;
+  const version = r.versioned === false ? ", nothing to version" : ", tagged and published";
+  return `done: ${what}${version}; on an up-to-date main. Next: yarn vibes-flow branch <type>/<slug> "<what>"`;
 }

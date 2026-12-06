@@ -1,17 +1,14 @@
-import { VERSION_BRANCH } from "@heygrady/publish";
-
 /**
  * The landing's steps, in order (`vibes-flow land`, docs/run.md): wait for the feature PR's CI,
- * merge it, watch the release workflow's run on the merge (it opens the version PR), merge the
- * version PR, watch the release run on that merge (it tags and publishes), then finish locally.
+ * merge it, watch the release workflow's run on the merge when the PR brings versions (it tags
+ * and publishes them), then finish locally. One release run per ceremony: the ceremony versions
+ * on the PR, so there is no version PR (publish `docs/ci.md`).
  */
-export const LAND_STEPS = ["ci", "merge", "release", "version-pr", "publish", "finish"] as const;
+export const LAND_STEPS = ["ci", "merge", "release", "finish"] as const;
 
 export type LandStep = (typeof LAND_STEPS)[number];
 
-const LABEL: Readonly<Partial<Record<LandStep, string>>> = { "version-pr": "version PR" };
-
-export const landLabel = (step: LandStep): string => LABEL[step] ?? step;
+export const landLabel = (step: LandStep): string => step;
 
 /**
  * The landing as check boxes: `[x]` done, `[ ]` to do, the command that goes on beside the first
@@ -81,22 +78,4 @@ export function releaseVerdict(
     if (newer.some((r) => lower(r.status) !== "completed")) return { state: "pending", url };
   }
   return BAD.has(conclusion) ? { state: "red", url, conclusion } : { state: "green", url };
-}
-
-/** An open PR as `gh pr list --json number,headRefName,url` prints it. */
-export interface OpenPr {
-  readonly number: number;
-  readonly headRefName: string;
-  readonly url?: string;
-}
-
-/**
- * The version PR's branch: `vibes-publish ci`'s (`chore/version-packages`), or the changesets
- * action's (`changeset-release/main`) in a repo that runs it.
- */
-export const VERSION_BRANCHES: readonly string[] = [VERSION_BRANCH, "changeset-release/main"];
-
-/** The open version PR, if CI opened one. */
-export function pickVersionPr(prs: readonly OpenPr[]): OpenPr | undefined {
-  return prs.find((p) => VERSION_BRANCHES.includes(p.headRefName));
 }
