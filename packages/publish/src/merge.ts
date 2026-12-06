@@ -43,15 +43,20 @@ export function onRemote(root: string, branch: string, remote = "origin"): boole
 
 /**
  * Delete a merged branch locally (`git branch -d`: the merge is already in `main`) and on the
- * remote, check with `git ls-remote --heads` that the remote no longer has it, then prune.
+ * remote, check with `git ls-remote --heads` that the remote no longer has it, and drop its
+ * tracking ref. The delete's own push drops `<remote>/<branch>`; when the branch was already gone
+ * from the remote (GitHub deleted it on the merge) and its tracking ref is still here, a
+ * `fetch --prune` drops it.
  * A branch already gone from one place is fine; one that survives the delete is an error.
  */
 export function deleteMergedBranch(root: string, branch: string, o: MergeOptions = {}): void {
   const remote = o.remote ?? "origin";
   if (tryGit(root, ["rev-parse", "-q", "--verify", `refs/heads/${branch}`]))
     git(root, ["branch", "-q", "-d", branch]);
-  if (onRemote(root, branch, remote)) git(root, ["push", "-q", remote, "--delete", branch]);
+  const pushed = onRemote(root, branch, remote);
+  if (pushed) git(root, ["push", "-q", remote, "--delete", branch]);
   if (onRemote(root, branch, remote))
     throw new Error(`${branch} is still on ${remote} after the delete`);
-  git(root, ["fetch", "-q", "--prune", remote]);
+  if (!pushed && tryGit(root, ["rev-parse", "-q", "--verify", `refs/remotes/${remote}/${branch}`]))
+    git(root, ["fetch", "-q", "--prune", remote]);
 }
