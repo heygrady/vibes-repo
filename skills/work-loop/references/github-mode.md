@@ -34,8 +34,8 @@ With `vibes-flow` linked (`yarn vibes-flow --help`), the steps below are command
   (flow's own commit, trailer `Vibes-Flow: open <branch>`) and pushes
 - `commit --plan` / `--apply <plan>`: the commit pass
 - `hold` / `unhold`: a known snag blocks the merge
-- `land`: merge and release in code (the PR on green, the version PR CI opens, publish, the
-  finish; `finish` is the same in GitHub mode)
+- `land`: merge and release in code (the PR on green, the release run when the PR versioned,
+  the finish; `finish` is the same in GitHub mode)
 - `ceremony`: the release ceremony, ending with `land`
 
 The hand steps stay as the fallback and as the description of what the tool does.
@@ -104,16 +104,16 @@ through a delegate when slow ([test-doctor](../../test-doctor/SKILL.md), Tiers).
 ## The release ceremony
 
 **With `vibes-flow`, one command, all of it in code.** `yarn vibes-flow ceremony [--next
-<type>/<slug> "<what>"]` does steps 1, 3, and 5 and opens the PR, then lands it in the same run
-(`vibes-flow land`): it waits for the PR's CI, merges it with `gh` (a merge commit), watches the
-release workflow on `main`, merges the version PR that workflow opened, watches the publish, and
+<type>/<slug> "<what>"]` does steps 1, 3, 4 and 5, commits the done line and opens the PR with one push, then lands it in
+the same run (`vibes-flow land`): it waits for the PR's CI, merges it with `gh` (a merge commit),
+watches the release run when the PR versioned something (CI tags and publishes on the merge), and
 finishes on an up-to-date `main` with the branch deleted everywhere (step 7). It hands back only on
 red CI, a conflict, a hold, a failed workflow, or a timeout, with the URL; fix the cause and rerun
 the same command (from the branch or from `main`): it resumes at the step that stopped. Every stop
-prints the steps as check boxes with the next command on the first open one. Nothing versions on
-the branch: CI on `main` does (step 4), so bumps are reviewable as their own PR and the branch
-carries only its work (hand-written overrides in `.changeset/` aside). (Outside GitHub mode `vibes-flow ceremony` still versions
-on the branch, then goes through to the merge; only a repo that sets `publish.checkpoint` in
+prints the steps as check boxes with the next command on the first open one. The ceremony versions on
+the PR without tags (step 4), so the PR shows the exact versions it sets; there is no version PR
+([ADR 0004](../../../docs/decisions/0004-lean-ci-one-release-run.md)). (Outside GitHub mode
+`vibes-flow ceremony` versions on the branch too, with tags, then goes through to the merge; only a repo that sets `publish.checkpoint` in
 `vibes.json`, or a run with `--checkpoint`, stops ready to merge and waits for `--merge`.)
 
 The agent whose work reaches a milestone (a version to hand to a consumer, or the feature done)
@@ -131,25 +131,25 @@ starts it. It is a repo job; the steps below are the hand fallback:
 3. **Pin** every cross-repo link: `yarn repo-doctor links`, then `yarn repo-doctor pin <name>` for
    each, commit as `chore(repo): pin <name>`. `main` never holds a link; `vibes-publish release`
    refuses a PR branch that does.
-4. **Version in CI**, never on the branch: no kept files ride the PR: its body lists the pending versions (the ceremony
-   writes it from `vibes-publish status`), and the release workflow on `main` (`vibes-publish ci`)
-   turns the commits into one version PR after the merge.
-   Merging that PR releases: the same workflow tags `<folder>@<version>` and publishes
-   ([publish](../../publish/SKILL.md)).
+4. **Version on the PR, without tags**: `vibes-publish version` writes the bumps, the CHANGELOG
+   sections and one `chore(version): <folder>@<version>` commit each; the PR body lists them.
+   After the merge, `release.yml` (`vibes-publish ci`, on a CHANGELOG change) tags each on the
+   merge commit and publishes ([publish](../../publish/SKILL.md)). `--skip-version` leaves the
+   bumps pending for the next ceremony.
 5. **PR description** from the template, `yarn check` and `yarn test` green locally.
 6. **Land**: `yarn vibes-flow land` (or by hand, the commands under Finish below): wait for the
-   PR's checks, merge with a merge commit, watch the release workflow, merge the version PR it
-   opened, watch the publish, switch the tree to the new `main` and pull, delete the branch. Red
+   PR's checks, merge with a merge commit, watch the release run when the PR versioned,
+   switch the tree to the new `main` and pull, delete the branch. Red
    CI: fix the cause on the branch, push, and run it again.
 7. **Recycle.** The done line, `- RELEASE CEREMONY done: <branch> -> main (PR #N)`, rides in the
-   PR: `land` commits it on the branch right before the merge (and reverts it if the merge fails),
-   so the tree ends on a clean new `main`. By hand, commit it on the branch before merging. The next feature branch is
+   PR: the ceremony's `pr` step commits it before its one push, so CI runs once (`land` run alone
+   commits it right before the merge, and reverts it if the merge fails), and the tree ends on a
+   clean new `main`. By hand, commit it on the branch before merging. The next feature branch is
    opened from `main` (`git switch -c <type>/<slug>`) by whoever has the next change; **re-link**
    what is hot (`repo-doctor link`). Agents holding resume on it.
 
 **Merge without asking.** A green PR with no known issues is merged at once, never offered to the
-owner as a question; `land` merges it the moment CI is green, and merges the version PR the same
-way. Red CI or a known snag holds it: a `HOLD` line stops `land` before the merge; document it in
+owner as a question; `land` merges it the moment CI is green, the same way. Red CI or a known snag holds it: a `HOLD` line stops `land` before the merge; document it in
 the PR and fix it. If the merge step itself is blocked by a permission prompt, say so in one line
 with the command and stop.
 
@@ -176,8 +176,7 @@ Then, in place of the local merge (6) and the backup push (8):
    git push -u origin HEAD && gh pr create --fill   # then write the description
    until [ "$(gh pr checks <n> | wc -l)" -gt 0 ]; do sleep 5; done
    gh pr checks <n> --watch --interval 15 && gh pr merge <n> --merge
-   gh run list --commit <merge-sha>                  # watch the release workflow, then
-   gh pr list --head chore/version-packages          # merge the version PR it opened
+   gh run list --commit <merge-sha>                  # watch the release run, if the PR versioned
    ```
 
    Run a wait in the background; do not switch the tree to `main` until the PR merges, or the
@@ -189,7 +188,7 @@ Then, in place of the local merge (6) and the backup push (8):
    agents merge their own green PRs. Post the link.
 4. **CI red:** read the logs and fix the cause. Re-running is almost never the fix.
 5. **Worktree, if any:** clean up per [worktree.md](worktree.md).
-6. **Releases happen on `main`**: the release workflow opens a version PR from the commits since each tag; merging it releases ([publish](../../publish/SKILL.md)). `land` merges it as part of
+6. **Releases happen on `main`**: the release workflow runs when a merge changes a CHANGELOG.md and tags and publishes what the PR versioned ([publish](../../publish/SKILL.md)). `land` watches it as part of
    the landing.
 
 ## Issues, coordination, and approval
@@ -212,10 +211,9 @@ Then, in place of the local merge (6) and the backup push (8):
   settings, Actions secrets. Others depend on it.
 - **Hooks surface; CI gates the merge.** The commit hooks stay non-blocking (`vibes-hooks.json`
   `block: false`), so a red commit on a branch is reported and fixed before the PR. The merge waits
-  for CI green because `land` waits for it, on the feature PR and the version PR; `main`
-  requires `check-test` once `release.yml` opens the version PR with the release App's token
-  ([gh-repo](../../gh-repo/SKILL.md), Settings by mode, The release App), and none before (a
-  `GITHUB_TOKEN` PR runs no CI). The ruleset requires a PR and has no bypass actors. A cheap, hard-to-undo check
+  for CI green because `land` waits for it on the feature PR; `main`
+  requires `check-test` once `release.yml` mints the release App's token
+  ([gh-repo](../../gh-repo/SKILL.md), Settings by mode, The release App), and none before. The ruleset requires a PR and has no bypass actors. A cheap, hard-to-undo check
   (a file too big to commit) may block in its own hook; the commit message does by default (the
   commit-msg hook, strict Conventional Commits).
 
@@ -237,8 +235,9 @@ stock-vibes' `docs/accounts.md`). The usual set:
 ### Setting a repo up
 
 - `vibes.json` `publish`: `strategy`, `push: true`, `remote: "origin"`, `prs: true`.
-- `.github/workflows/ci.yml` runs the CI contract on PRs and on `main`; `release.yml` runs
-  `yarn vibes-publish ci` on every push to `main` (vibes-repo `packages/publish/docs/ci.md`).
+- `.github/workflows/ci.yml` runs the CI contract on PRs only (lean: `toolchain` skill,
+  `references/ci.md`); `release.yml` runs `yarn vibes-publish ci` on a push to `main` that changes a
+  `CHANGELOG.md` (vibes-repo `packages/publish/docs/ci.md`).
 - `.github/pull_request_template.md` with the handoff's sections.
 - The "main by PR only" ruleset (no deletion, no force push, PR required with 0 approvals, no
   bypass actors, `check-test` required once the release App token is in `release.yml`):
