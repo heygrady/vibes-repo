@@ -23,8 +23,7 @@ When there is something to hand to a consumer: a model, a corpus version, a pack
 repo pins. There is no schedule; the owner's word ("ready to release") is the moment. Not every
 finish publishes. Versions iterate only here and at a release ceremony, and a ceremony versions
 whatever the commits compute, one package or six (owner, 2026-11-08: "Not a problem", about a
-ceremony versioning six packages). In GitHub mode the moment is the merge: CI versions whatever
-landed, and the version PR's merge releases it (GitHub mode, below).
+ceremony versioning six packages). In GitHub mode the moment is the ceremony: it versions on the PR, and the merge releases it (GitHub mode, below).
 
 ## The happy path (local)
 
@@ -81,27 +80,28 @@ opts a repo out of GitHub fully, even with a remote (by default repos use GitHub
 orchestration). In CI (`vibes-publish ci`) the waits and the resync are no-ops: it does not
 wait on itself. A red CI run stops the release after the push, with `gh`'s message.
 
-**GitHub mode** (`publish.prs: true`; work-loop `references/github-mode.md`): nothing versions
-on a branch. The PR body lists the pending versions (`vibes-flow ceremony` writes it from `vibes-publish
-status`); **CI on `main` versions** (owner, 2026-11-09; ADR 0003 dropped the kept files):
+**GitHub mode** (`publish.prs: true`; work-loop `references/github-mode.md`): there is no version
+PR ([ADR 0004](../../docs/decisions/0004-lean-ci-one-release-run.md), which replaced 0001's).
+The ceremony versions on its PR branch with no tags (`vibes-publish version`: one
+`chore(version): <folder>@<version>` commit per bump), so the PR shows the exact versions it sets
+and its CI runs once:
 
-1. `yarn vibes-flow land` (the ceremony ends with it) waits for the PR's CI and merges it with
-   `gh` (a merge commit).
-2. The release workflow on `main` runs `vibes-publish ci`: versions pending, it rewrites the
-   branch `chore/version-packages` with `vibes-publish version` (no tags) and opens or updates its
-   one PR with the release GitHub App's token (gh-repo skill, The release App), so CI runs on it.
-3. `land` waits for the version PR's CI and merges it with the owner's `gh` login; `main`
-   requires `check-test` (gh-repo skill, Settings by mode). A repo still opening it with
-   `GITHUB_TOKEN` gets no CI there (a `GITHUB_TOKEN` PR starts no workflow) and requires no check.
-4. That merge is a user push, so the release workflow runs again: it tags each
-   `<folder>@<version>` on its version commit, publishes (`release:destinations`), then pushes the
-   tags, then makes a GitHub Release per pushed tag with that version's CHANGELOG section as the
-   notes (skipped when one exists, so a rerun is safe; none outside GitHub mode or with strategy
-   `none`). Publishing happens in that job because no workflow runs on a tag push.
-5. `land` watches it, then finishes: `main` pulled, the branch deleted locally and on origin.
+1. `yarn vibes-flow ceremony` versions, commits the done line, pushes once and opens the PR, then
+   lands it: `land` waits for the PR's CI and merges it with `gh` (a merge commit).
+2. The merge changes a `CHANGELOG.md`, so `release.yml` runs (its `paths` filter; a merge that
+   versioned nothing starts no run). It runs `vibes-publish ci`: tags each untagged
+   `<folder>@<version>` on the merge commit that brought it to `main`, publishes
+   (`release:destinations`), pushes the tags, then makes a GitHub Release per pushed tag with that
+   version's CHANGELOG section as the notes (skipped when one exists, so a rerun is safe; none
+   outside GitHub mode or with strategy `none`). Publishing happens in that job because no
+   workflow runs on a tag push.
+3. `land` watches that run when the PR changed a `CHANGELOG.md`, then finishes: `main` pulled, the
+   branch deleted locally and on origin.
 
-The workflow, its permissions (`contents`, `pull-requests` and `packages: write`; Actions allowed
-to create PRs) and the decisions: vibes-repo `packages/publish/docs/ci.md`. The changesets CLI and `changesets/action` are not used. Outside GitHub mode the ceremony versions on the branch and runs
+Bumps a PR merged outside a ceremony left pending on `main` (Dependabot's, say) wait for the next
+ceremony; a version PR left open from before is closed.
+
+The workflow, its permissions and the decisions: vibes-repo `packages/publish/docs/ci.md`. The changesets CLI and `changesets/action` are not used. Outside GitHub mode the ceremony versions on the branch and runs
 `release` after the merge (work-loop `references/github-mode.md`).
 
 ## Good to know

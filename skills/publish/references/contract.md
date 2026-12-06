@@ -84,13 +84,11 @@ not finished.
 **Before a big release** (the first one, or many packages at once), from the branch:
 `yarn vibes-publish version --dry-run` (what will bump), `yarn build`, and
 `yarn workspaces foreach -A --no-private npm publish --dry-run` (what each package would
-upload). In GitHub mode `vibes-flow land` merges the version PR and watches the release run; a
-red run hands back with its URL (step 1 above).
+upload). In GitHub mode `vibes-flow land` merges the PR and watches the release run when the PR
+versioned something; a red run hands back with its URL (step 1 above).
 
-**The version PR's own CI.** GitHub does not start workflows for a PR opened with the
-workflow's `GITHUB_TOKEN`, so `release.yml` opens the version PR (`vibes-publish ci`'s "version
-packages") with the release GitHub App's token instead (owner, 2026-12-04; gh-repo skill, The
-release App). CI runs on it, `main` requires `check-test`, and `vibes-flow land` waits for its
-checks before merging it. A repo that still opens it with `GITHUB_TOKEN` gets no checks there and
-so has **no required status check** on `main`. Never a bypass step or `--admin` to get past a
-required check.
+**No version PR.** The ceremony versions on its PR, so its CI is the feature PR's, `main` requires
+`check-test` where `release.yml` mints the release GitHub App's token (gh-repo skill, The release
+App), and CI never runs again on `main`
+([ADR 0004](../../../docs/decisions/0004-lean-ci-one-release-run.md)). Never a bypass step or
+`--admin` to get past a required check.
