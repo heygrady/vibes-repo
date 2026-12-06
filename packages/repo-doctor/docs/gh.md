@@ -32,10 +32,10 @@ approve. Secrets are listed by name; no token or value is read or printed. The t
 | `repo settings` | visibility matches `vibes.json`; merge commits only | the merge rules in GitHub mode |
 | `delete on merge` | `delete_branch_on_merge` on; fix `gh api -X PATCH repos/<r> -F delete_branch_on_merge=true` | GitHub mode |
 | `main ruleset` | active rulesets on `main` forbid deletion and force push (the PR rule comes from `gh protect`) | both |
-| `required checks` | `check-test` on `main` when a workflow runs that job on PRs and, where a version PR comes (GitHub mode, or a workflow runs `changesets/action`), a workflow mints a GitHub App token for it (`src/gh/checks.ts`, `wantedChecks`); missing is the warning, fix `yarn repo-doctor gh protect --apply`. Where a version PR comes without that token, CI opens it with `GITHUB_TOKEN`, its checks never run, and a required one would block it for good: present is the warning, naming the checks; fix `gh protect --apply` (it removes the rule) or remove it at `github.com/<r>/rules`. Otherwise other checks are listed, not judged | both |
+| `required checks` | `check-test` on `main` when a workflow runs that job on PRs and, in GitHub mode (or where a workflow runs `changesets/action`), a workflow mints a GitHub App token (`src/gh/checks.ts`, `wantedChecks`; the rule dates from the version PR, which no longer exists, and still keys on the token); missing is the warning, fix `yarn repo-doctor gh protect --apply`. Without that token a PR opened with `GITHUB_TOKEN` runs no checks, and a required one would block it for good: present is the warning, naming the checks; fix `gh protect --apply` (it removes the rule) or remove it at `github.com/<r>/rules`. Otherwise other checks are listed, not judged | both |
 | `classic protection` | none (rulesets replace it) | both |
 | `actions` | default token `read` | repos with workflows |
-| `actions PRs` | "Allow GitHub Actions to create and approve pull requests" on (`can_approve_pull_request_reviews`), since CI opens the version PR; fix `gh api -X PUT repos/<r>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true` | GitHub mode, or `changesets/action` |
+| `actions PRs` | "Allow GitHub Actions to create and approve pull requests" on (`can_approve_pull_request_reviews`), for a repo whose CI opens a PR (a leftover from the version PR; GitHub mode still asks); fix `gh api -X PUT repos/<r>/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true` | GitHub mode, or `changesets/action` |
 | `actions secrets`, `dependabot secrets` | every `secrets.NAME` in `.github/workflows` (Actions) or `.github/dependabot.yml` (Dependabot) is in its store; `GITHUB_TOKEN` is the runner's and skipped; a secret nothing reads is noted | both |
 | `collaborators` | listed, never judged: one human with CI is a fine GitHub-mode repo | both |
 | `packages` | the repo's npm packages are as private as the repo | `registry` |
@@ -80,10 +80,10 @@ ruleset "main by PR only": target `branch`, include `~DEFAULT_BRANCH`, rules `de
 never merge with `--admin`. **`check-test` required** (owner, 2026-12-04, ticket
 261204-gh-app-token-ci-gate), not strict, when the working folder's workflows earn it
 (`wantedChecks`, `src/gh/checks.ts`): a workflow runs a `check-test` job on pull requests and,
-where a version PR comes, a workflow mints a GitHub App token (`actions/create-github-app-token`),
-so the version PR runs CI (gh-repo skill, The release App). Otherwise it requires none, prints
+in GitHub mode a workflow mints a GitHub App token (`actions/create-github-app-token`)
+(gh-repo skill, The release App; kept from the version PR, [ADR 0004](../../../docs/decisions/0004-lean-ci-one-release-run.md)). Otherwise it requires none, prints
 why, and a `required_status_checks` rule on the same-named ruleset is a difference `--apply`
-removes: a version PR opened with `GITHUB_TOKEN` never runs its checks, so a required one would
+removes: a PR opened with `GITHUB_TOKEN` never runs its checks, so a required one would
 block it (the 2026-11-09 rule). Run it from the repo's clone.
 
 - **Dry run (default):** reads `repos/<r>/rulesets` and says `in place`, `missing`, or `differs`

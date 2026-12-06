@@ -22,6 +22,13 @@ README table lists them with the package layer's, each with its layer, severity 
 - **`pkg-doctor check`, `fix` and `baseline`** call these and merge the package layer's findings
   after them: one list, one output format (`formatFindings`), one baseline file.
 
+**`ci-workflow`** (warning; `src/rules/ci-workflow.ts`): the workflows stay lean
+([ADR 0004](../../../docs/decisions/0004-lean-ci-one-release-run.md); toolchain skill,
+`references/ci.md`, Lean CI). Keys: `pr-only` (`ci.yml` runs on a push), `timeout` (no
+`timeout-minutes`), `release-paths` (a `release.yml` that runs `vibes-publish ci` without a
+`paths` filter on `CHANGELOG.md`), `uv-cache` (its `setup-uv` saves a cache), besides `build`,
+`summary`, `fetch-depth` and `app-token` (pkg-doctor's README table).
+
 **`repo-doctor-missing`** (warning; `src/rules/repo-doctor-dep.ts`): the root declares
 `@heygrady/pkg-doctor` but not `@heygrady/repo-doctor`. Yarn exposes only direct dependencies'
 bins, so `yarn repo-doctor <command>` does not run, and pkg-doctor's aliases for the moved

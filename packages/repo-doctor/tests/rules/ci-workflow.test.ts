@@ -3,8 +3,12 @@ import { checkCiWorkflow } from "../../src/rules/ci-workflow.ts";
 import { repo, VIBES_JSON } from "../fixtures.ts";
 
 const WORKFLOW = `name: CI
+on:
+  pull_request:
+  workflow_dispatch:
 jobs:
   check-test:
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -51,6 +55,19 @@ describe("checkCiWorkflow", () => {
     ]);
   });
 
+  it("flags CI on a push to main and a job with no timeout", () => {
+    const ci = WORKFLOW.replace("  workflow_dispatch:", "  push:\n    branches: [main]").replace(
+      /\n\s+timeout-minutes: 10/,
+      "",
+    );
+    const found = checkCiWorkflow(repo({ "package.json": BUILD, ".github/workflows/ci.yml": ci }));
+    expect(found.map((f) => f.key)).toEqual(["pr-only", "timeout"]);
+    expect(found[0]?.message).toContain("pull_request");
+    // A step named push (a git push in a run line) is not a trigger.
+    const step = `${WORKFLOW}      - run: git push origin HEAD\n`;
+    expect(keys(repo({ "package.json": BUILD, ".github/workflows/ci.yml": step }))).toEqual([]);
+  });
+
   it("asks nothing of the summary when publish.strategy is none or there is no vibes.json", () => {
     const ci = without(/vibes-publish status|fetch-depth/);
     const none = JSON.stringify({ ...JSON.parse(VIBES_JSON), publish: { strategy: "none" } });
@@ -65,6 +82,11 @@ describe("checkCiWorkflow", () => {
 
 describe("checkCiWorkflow: release.yml's App token", () => {
   const RELEASE = `name: Release
+on:
+  push:
+    branches: [main]
+    paths: ["**/CHANGELOG.md"]
+  workflow_dispatch:
 jobs:
   release:
     steps:
@@ -76,6 +98,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           token: \${{ steps.app-token.outputs.token }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
       - run: yarn vibes-publish ci
         env:
           GH_TOKEN: \${{ steps.app-token.outputs.token }}
@@ -89,6 +114,9 @@ jobs:
 
   it("flags a release.yml that opens the version PR with GITHUB_TOKEN", () => {
     const plain = `name: Release
+on:
+  push:
+    paths: ["**/CHANGELOG.md"]
 env:
   GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
 jobs:
@@ -116,6 +144,20 @@ jobs:
     expect(found(noGh)[0]?.message).toMatch(/but GH_TOKEN is not it/);
     const neither = noGh.replace(/ {10}token: .*\n/, "");
     expect(found(neither)[0]?.message).toMatch(/but checkout's token and GH_TOKEN are not it/);
+  });
+
+  it("flags a release.yml that runs on every push to main, and one that saves a uv cache", () => {
+    const every = RELEASE.replace(/\n\s+paths: .*/, "").replace(
+      "enable-cache: false",
+      "enable-cache: true",
+    );
+    const got = found(every);
+    expect(got.map((f) => f.key)).toEqual(["release-paths", "uv-cache"]);
+    expect(got[0]?.message).toContain("CHANGELOG.md");
+    // setup-uv's default caches on GitHub's runners: no `with` is flagged too.
+    expect(
+      found(RELEASE.replace(/\n\s+with:\n\s+enable-cache: false/, "")).map((f) => f.key),
+    ).toEqual(["uv-cache"]);
   });
 
   it("asks nothing of a release.yml that does not run vibes-publish ci", () => {
