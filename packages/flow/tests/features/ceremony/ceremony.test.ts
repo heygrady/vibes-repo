@@ -32,6 +32,7 @@ describe("the version step", () => {
       now,
       wait: fast,
       version: false,
+      mode: "checkpoint",
       say: (l) => said.push(l),
     });
     expect(said.find((l) => l.startsWith("version:"))).toBe(
@@ -49,6 +50,7 @@ describe("the version step", () => {
       now,
       wait: fast,
       version: true,
+      mode: "checkpoint",
       say: (l) => said.push(l),
     });
     expect(said.find((l) => l.startsWith("version:"))).toContain("chore(version): a@0.2.0");
@@ -65,9 +67,10 @@ describe("ceremony", () => {
       shell: passing,
       now,
       wait: fast,
-      mode: "through",
       say: (l) => said.push(l),
     });
+    // Through by default: no checkpoint, no stop before the merge.
+    expect(r).toMatchObject({ checkpoint: false, merged: true });
     expect(r.steps).toEqual([
       "announce",
       "clean",

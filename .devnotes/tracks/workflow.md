@@ -10,6 +10,7 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
 
 ## Now
 
+- Slow tests out of the fast tier, 2026-12-06 ([ticket](../tickets/open/261206-workflow-slow-tests-fast-tier.md)) on `test/fast-tier`: one real sleep, fixture rebuilds and merged ceremony runs fixed; the hook timeout ticket closed in it. Left: flow's git calls per landing.
 - Lean CI, 2026-12-06 ([ticket](../tickets/open/261206-workflow-lean-ci-one-release.md), [ADR 0004](../../docs/decisions/0004-lean-ci-one-release-run.md)): one release run per ceremony, PR-only CI with a light mode, the guide and repo-doctor rules done on `feat/lean-ci`. Next: move the customers (stock-vibes, vibes-model, vibes-package, vibes-repo-example); follow-ups [python tests by package](../tickets/open/261206-workflow-python-tests-by-package.md) and [release App still needed](../tickets/open/261206-workflow-release-app-still-needed.md).
 - Git practices closed 2026-12-04 (the burndown landed; follow-ups parked): [261204-workflow-git-practices](../tickets/closed/261204-workflow-git-practices.md), [project 08](../projects/08-git-practices/README.md).
 

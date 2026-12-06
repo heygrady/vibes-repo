@@ -1,13 +1,12 @@
-import { chmodSync, existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { planVersions, tagName } from "@heygrady/publish";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
-import { versionOrUndo } from "../../../src/features/ceremony/version-step.ts";
 import { readRecord } from "../../../src/features/ceremony/resume.ts";
 import { githubMode } from "../../../src/features/land/mode.ts";
 import { inLinkedWorktree } from "../../../src/git.ts";
-import { commit, sh, stubGh, templated, tempRepo, write } from "../../fixtures.ts";
+import { sh, stubGh, templated, tempRepo, write } from "../../fixtures.ts";
 import { tempDir } from "../../temp.ts";
 import { branchWork, fast, green, logFile, now, passing, withPending } from "./work.ts";
 
@@ -134,30 +133,5 @@ describe("the ceremony refuses before changing anything", () => {
     expect(sh(root, "tag", "--list")).toBe(taken);
     expect(readFileSync(logFile(root), "utf8")).not.toContain("RELEASE CEREMONY");
     expect(readRecord(root)).toBeUndefined();
-  });
-});
-
-describe("a failed version step is undone", () => {
-  it("deletes the tags and drops the version commits the step made before it failed", () => {
-    const { root } = withPending();
-    // A second pending package whose manifest cannot be written: the step fails after the first.
-    write(root, "packages/b/package.json", `{ "name": "@d/b", "version": "0.1.0" }\n`);
-    sh(root, "add", ".");
-    sh(root, "commit", "-q", "-m", "chore: init b");
-    commit(root, "packages/b/y.ts", "y", "feat(b): add y");
-    const plan = planVersions(root);
-    expect(plan.map((v) => v.pkg.folder).toSorted()).toEqual(["a", "b"]);
-    const second = plan.map((v) => v.pkg.folder).toSorted()[1]!;
-    chmodSync(join(root, "packages", second, "package.json"), 0o444);
-    const head = sh(root, "rev-parse", "HEAD");
-    const tags = sh(root, "tag", "--list");
-    try {
-      expect(() => versionOrUndo(root, plan)).toThrow(/the version step was undone/);
-    } finally {
-      chmodSync(join(root, "packages", second, "package.json"), 0o644);
-    }
-    expect(sh(root, "rev-parse", "HEAD")).toBe(head);
-    expect(sh(root, "tag", "--list")).toBe(tags);
-    expect(sh(root, "status", "--porcelain")).toBe("");
   });
 });

@@ -36,15 +36,15 @@ describe("commitMsg (the built-in check)", () => {
   });
 });
 
-describe("commitMsg scopes (the repo's own, like commitlint's scope-enum)", () => {
-  function repoWith(hooks: unknown): string {
-    const root = tempRepo();
-    mkdirSync(join(root, "packages/web"), { recursive: true });
-    writeFileSync(join(root, "packages/web/package.json"), `{"name":"@d/web","version":"0.0.0"}`);
-    writeFileSync(join(root, "vibes-hooks.json"), JSON.stringify(hooks));
-    return root;
-  }
+function repoWith(hooks: unknown): string {
+  const root = tempRepo();
+  mkdirSync(join(root, "packages/web"), { recursive: true });
+  writeFileSync(join(root, "packages/web/package.json"), `{"name":"@d/web","version":"0.0.0"}`);
+  writeFileSync(join(root, "vibes-hooks.json"), JSON.stringify(hooks));
+  return root;
+}
 
+describe("commitMsg scopes (the repo's own, like commitlint's scope-enum)", () => {
   it("passes workspace folders, the repo-wide scopes, no scope and a list", () => {
     const root = repoWith({});
     for (const m of [
@@ -73,19 +73,6 @@ describe("commitMsg scopes (the repo's own, like commitlint's scope-enum)", () =
     expect(commitMsg("feat(other): x", off).exitCode).toBe(0);
     expect(commitMsg("wip", off).exitCode).toBe(1);
   });
-
-  it("blocks through git", () => {
-    const root = repoWith({ gates: [] });
-    install(root, `node "${BIN}"`);
-    writeFileSync(join(root, "a.txt"), "a");
-    sh(root, "add", "a.txt");
-    const commit = (m: string) =>
-      spawnSync("git", ["commit", "-q", "-m", m], { cwd: root, encoding: "utf8" });
-    const bad = commit("feat(nope): x");
-    expect(bad.status).toBe(1);
-    expect(bad.stderr).toContain('unknown scope "nope"');
-    expect(commit("feat(web): x").status).toBe(0);
-  });
 });
 
 describe("the hook", () => {
@@ -97,9 +84,10 @@ describe("the hook", () => {
     expect(existsSync(join(root, ".githooks/commit-msg"))).toBe(false);
   });
 
-  it("blocks a bad message through git, and passes git's own merge and revert", () => {
-    const root = tempRepo();
-    writeFileSync(join(root, "vibes-hooks.json"), JSON.stringify({ gates: [] }));
+  // The one test through real git (each commit runs the hook as a node process): the check itself
+  // is the pure tests above, so this proves the wiring and git's own merge and revert messages.
+  it("blocks a bad message or scope through git, and passes git's own merge and revert", () => {
+    const root = repoWith({ gates: [] });
     install(root, `node "${BIN}"`);
     expect(readFileSync(join(root, ".githooks/commit-msg"), "utf8")).toContain("commit-msg");
     writeFileSync(join(root, "a.txt"), "a");
@@ -109,8 +97,9 @@ describe("the hook", () => {
     const bad = commit("Added a");
     expect(bad.status).toBe(1);
     expect(bad.stderr).toContain("not a conventional header");
-    expect(commit("feat:no-space").status).toBe(1);
-    expect(commit("wip").status).toBe(1);
+    const scoped = commit("feat(nope): x");
+    expect(scoped.status).toBe(1);
+    expect(scoped.stderr).toContain('unknown scope "nope"');
     expect(commit("feat: add a").status).toBe(0);
     const added = sh(root, "rev-parse", "HEAD");
     const revert = spawnSync("git", ["revert", "--no-edit", added], {

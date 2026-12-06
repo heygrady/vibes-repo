@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { planVersions } from "@heygrady/publish";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { openBranch } from "../../../src/features/branch/open.ts";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
 import { versionOrUndo } from "../../../src/features/ceremony/version-step.ts";
@@ -11,7 +11,7 @@ import { lockPath } from "../../../src/features/ceremony/lock.ts";
 import { finish } from "../../../src/features/finish/finish.ts";
 import { declareWorking } from "../../../src/features/working/working.ts";
 import { status } from "../../../src/status.ts";
-import { buildLocalRepo, commit, sh, stubGh, write } from "../../fixtures.ts";
+import { buildLocalRepo, commit, sh, stubGh, templatedLocal, write } from "../../fixtures.ts";
 import { now, passing } from "./work.ts";
 
 const log = (root: string) => join(root, ".devnotes/log/2026-11-08.md");
@@ -29,18 +29,24 @@ const ALL = [
 ];
 
 /** A local-only repo on feat/x (cut by `vibes-flow branch`) with a feature commit in `@d/a`. */
-function onBranch(): string {
+const onBranch = templatedLocal(() => {
   const root = buildLocalRepo();
   openBranch(root, "feat/x", "make the thing", now);
   commit(root, "packages/a/x.ts", "x", "feat(a): add x");
   return root;
-}
+});
+const fresh = templatedLocal(buildLocalRepo);
+
+beforeAll(() => {
+  onBranch.warm();
+  fresh.warm();
+});
 
 const branches = (root: string) => sh(root, "branch", "--format=%(refname:short)").split("\n");
 
 describe("branch in a local-only repo", () => {
   it("cuts <type>/<slug> from local main with its BRANCH OPEN commit: no fetch, no push", () => {
-    const root = buildLocalRepo();
+    const root = fresh();
     const main = sh(root, "rev-parse", "main");
     const r = openBranch(root, "feat/thing", "do the thing", now);
     expect(r).toMatchObject({ action: "opened", branch: "feat/thing", carried: 0 });
@@ -84,13 +90,6 @@ describe("ceremony in a local-only repo", () => {
     expect(sh(root, "remote")).toBe("");
   });
 
-  it("goes through by default, with no checkpoint", () => {
-    const root = onBranch();
-    const r = ceremony(root, { shell: passing, now });
-    expect(r).toMatchObject({ checkpoint: false, merged: true });
-    expect(sh(root, "branch", "--show-current")).toBe("main");
-  });
-
   it("stops at the checkpoint when asked; --merge goes on from there", () => {
     const root = onBranch();
     const first = ceremony(root, { shell: passing, now, mode: "checkpoint" });
@@ -109,8 +108,9 @@ describe("ceremony in a local-only repo", () => {
     declareWorking(root, "packages/b", 120, "261204-x: holding wip", new Date());
     sh(root, "add", ".devnotes");
     sh(root, "commit", "-q", "-m", "docs(devnotes): working b");
-    const r = ceremony(root, { shell: passing, now, mode: "through" });
-    expect(r.merged).toBe(true);
+    // Through by default: no checkpoint.
+    const r = ceremony(root, { shell: passing, now });
+    expect(r).toMatchObject({ checkpoint: false, merged: true });
     expect(sh(root, "branch", "--show-current")).toBe("main");
     expect(sh(root, "status", "--porcelain")).toBe("?? packages/b/wip.ts");
     expect(readFileSync(join(root, "packages/b/wip.ts"), "utf8")).toBe("wip");

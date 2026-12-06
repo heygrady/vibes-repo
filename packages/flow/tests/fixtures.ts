@@ -91,6 +91,23 @@ export function buildLocalRepo(): string {
   return root;
 }
 
+/**
+ * A local-only repo (no remote, so nothing in it names its own path) built once per test file by
+ * `build`, handed to each test as its own copy.
+ */
+export function templatedLocal(build: () => string): (() => string) & { warm: () => void } {
+  let template: string | undefined;
+  const get = () => (template ??= build());
+  return Object.assign(
+    () => {
+      const root = tempDir("vibes-flow-local-");
+      cpSync(get(), root, { recursive: true });
+      return root;
+    },
+    { warm: () => void get() },
+  );
+}
+
 export function commit(root: string, path: string, text: string, message: string): void {
   write(root, path, text);
   sh(root, "add", path);

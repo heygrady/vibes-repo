@@ -178,15 +178,21 @@ const sleep = (seconds: number) =>
  * Wait until GitHub has caught up with the push: the PR's head is the pushed commit and its
  * mergeability is no longer `UNKNOWN`. Right after a push GitHub may still answer for the old head
  * (MERGEABLE), then recompute, and a merge in that window is refused (seen 2026-12-03, PR #99).
- * Bounded; on giving up the merge runs anyway and GitHub's own refusal is reported.
+ * Bounded; on giving up the merge runs anyway and GitHub's own refusal is reported. A read every
+ * `pauseSeconds` (2); tests pass 0.
  */
-export function waitSettled(read: () => PrView, sha: string, settleSeconds = 60): void {
+export function waitSettled(
+  read: () => PrView,
+  sha: string,
+  settleSeconds = 60,
+  pauseSeconds = 2,
+): void {
   const until = Date.now() + settleSeconds * 1000;
   for (;;) {
     const pr = read();
     if (pr.head === sha && pr.mergeable !== "UNKNOWN") return;
     if (Date.now() >= until) return;
-    sleep(2);
+    sleep(pauseSeconds);
   }
 }
 

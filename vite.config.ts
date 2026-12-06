@@ -34,6 +34,9 @@ export default defineConfig({
     : {
         include: ["packages/*/tests/**/*.test.ts"],
         exclude: ["**/node_modules/**", "**/*.slow.test.ts"],
+        // A fast test is milliseconds of work; the limit is for a machine stalled by other suites
+        // (a 114 ms test once took 9 s), not a budget. Real waits are injected, not waited out.
+        testTimeout: 15_000,
         // `--changed <ref>` (CI on a PR) runs only the tests the changed files reach; a change to
         // one of these runs them all. Not the manifests (vitest's default): the ceremony's version
         // step changes them on every PR that versions, and a dependency change moves yarn.lock.

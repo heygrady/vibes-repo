@@ -34,8 +34,10 @@ export function config(overrides: Partial<HookConfig> = {}): HookConfig {
   return {
     format: [{ pattern: String.raw`\.txt$`, command: ["node", "fmt.mjs"] }],
     gates: [
-      { name: "check", command: `node -e "console.log('code rules: 0 error(s), 2 warning(s)')"` },
-      { name: "test", command: `node -e "console.log('3 passed')"` },
+      // `echo`, not `node -e`: a gate's command is ours to fake, and a node boot per gate is what
+      // made these tests lean on the machine's load.
+      { name: "check", command: "echo 'code rules: 0 error(s), 2 warning(s)'" },
+      { name: "test", command: "echo '3 passed'" },
     ],
     timeoutSeconds: 10,
     block: false,
