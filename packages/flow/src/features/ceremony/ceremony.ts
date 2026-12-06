@@ -1,6 +1,6 @@
 import { planVersions, releaseAfterMerge } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, flowRemote, git, inLinkedWorktree } from "../../git.ts";
+import { currentBranch, flowRemote, git, inLinkedWorktree, withGitMemo } from "../../git.ts";
 import { dirtyGroups, formatDirty, undeclared } from "../finish/dirty.ts";
 import { openBranch } from "../branch/open.ts";
 import { finish } from "../finish/finish.ts";
@@ -66,15 +66,18 @@ export interface CeremonyResult {
  * and `finish` a local `--no-ff` merge into `main`; nothing is pushed.
  */
 export function ceremony(root: string, o: CeremonyOptions = {}): CeremonyResult {
-  const branch = readRecord(root)?.branch ?? currentBranch(root);
-  return withLock(root, "ceremony", branch, () => runCeremony(root, o));
+  return withGitMemo(() => {
+    const here = currentBranch(root);
+    const branch = readRecord(root)?.branch ?? here;
+    return withLock(root, "ceremony", branch, () => runCeremony(root, o, here));
+  });
 }
 
-function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
+/** `here`: the branch the tree was on when the run began, read once before the lock. */
+function runCeremony(root: string, o: CeremonyOptions, here: string | undefined): CeremonyResult {
   const say = o.say ?? (() => {});
   const shell = o.shell ?? realShell(o.env);
   const now = o.now ?? new Date();
-  const here = currentBranch(root);
   const local = flowRemote(root) === undefined;
   const github = !local && githubMode(root);
   const mode = o.mode ?? defaultMode(root);
@@ -183,7 +186,7 @@ function runCeremony(root: string, o: CeremonyOptions): CeremonyResult {
     save({}, "pr");
   }
   if (todo("pr"))
-    save({ pr: prStep(root, branch, record.pinned, o.env, (l) => say(l), github, now) }, "pr");
+    save({ pr: prStep(root, branch, record.pinned, o.env, (l) => say(l), now) }, "pr");
 
   // GitHub mode: land it (CI, merge, the version PR, publish, finish), then `next`.
   let landed: LandResult | undefined;

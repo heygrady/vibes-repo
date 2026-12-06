@@ -1,5 +1,5 @@
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, git, mainRef, tryGit, unpushedCount } from "../../git.ts";
+import { currentBranch, git, mainRef, tryGit, unpushedCount, withGitMemo } from "../../git.ts";
 import { crossRepoLinks } from "../../links.ts";
 import { withLock } from "../ceremony/lock.ts";
 import { readEvents } from "../ceremony/log.ts";
@@ -45,8 +45,11 @@ const prByNumber = (root: string, n: number, env?: NodeJS.ProcessEnv): PrFacts =
 };
 
 /** Where the landing starts: the record, the given branch and PR, or the current branch's PR. */
-function startRecord(root: string, o: LandOptions): LandRecord | undefined {
-  const here = currentBranch(root);
+function startRecord(
+  root: string,
+  o: LandOptions,
+  here: string | undefined,
+): LandRecord | undefined {
   const record = readLandRecord(root);
   if (record) {
     if (here !== undefined && here !== "main" && record.branch && here !== record.branch)
@@ -72,8 +75,7 @@ function startRecord(root: string, o: LandOptions): LandRecord | undefined {
  * commits refuse; so does a PR GitHub says conflicts with `main`. Uncommitted files do not: they
  * are not in the merge, and the finish carries them to `main` (`finish/to-main.ts`).
  */
-function gate(root: string, branch: string, pr: PrFacts): void {
-  const here = currentBranch(root) === branch;
+function gate(root: string, branch: string, pr: PrFacts, here: boolean): void {
   const found = blockers({
     branch,
     dirty: 0,
@@ -118,16 +120,22 @@ function watched(w: Watched, sha: string): string {
  * tree's lock while it runs (`ceremony/lock.ts`); inside a ceremony, the ceremony's.
  */
 export function landPr(root: string, o: LandOptions = {}): LandResult {
-  const here = currentBranch(root);
-  const branch =
-    o.start?.branch ?? readLandRecord(root)?.branch ?? (here === "main" ? undefined : here);
-  return withLock(root, "land", branch, () => runLand(root, o));
+  return withGitMemo(() => {
+    const here = currentBranch(root);
+    const branch =
+      o.start?.branch ?? readLandRecord(root)?.branch ?? (here === "main" ? undefined : here);
+    return withLock(root, "land", branch, () => runLand(root, o, here));
+  });
 }
 
-function runLand(root: string, o: LandOptions): LandResult {
+/**
+ * `here`: the branch the tree was on when the run began, read once before the lock. Each later
+ * step reads it again: a CI or release wait is minutes long, and the tree may move meanwhile.
+ */
+function runLand(root: string, o: LandOptions, here: string | undefined): LandResult {
   const say = o.say ?? (() => {});
   const env = o.env;
-  let record = startRecord(root, o);
+  let record = startRecord(root, o, here);
   const steps: LandStep[] = [];
   if (!record) {
     say("nothing to land: no landing is open");
@@ -162,7 +170,7 @@ function runLand(root: string, o: LandOptions): LandResult {
     // run per landing even under a required check (the push cancels the older run). Red reverts it.
     let pr: PrFacts;
     if (currentBranch(root) === branch) {
-      gate(root, branch, prByNumber(root, record.pr!, env));
+      gate(root, branch, prByNumber(root, record.pr!, env), true);
       save({ versioned: bringsVersions(root) });
       pr = withDoneLine(root, branch, record.pr, wait, {
         now: o.now,
@@ -176,12 +184,13 @@ function runLand(root: string, o: LandOptions): LandResult {
   if (todo("merge")) {
     const branch = record.branch!;
     const n = record.pr!;
-    gate(root, branch, prByNumber(root, n, env));
+    const onTree = currentBranch(root);
+    gate(root, branch, prByNumber(root, n, env), onTree === branch);
     // The done line goes into the PR, so it is committed on the branch: never switched to here.
-    if (currentBranch(root) !== branch)
+    if (onTree !== branch)
       throw new RefusalError(
         ["ceremony-state"],
-        `the merge commits the done line on ${branch}, but the tree is on ${currentBranch(root) ?? "a detached HEAD"}: switch to ${branch} and rerun`,
+        `the merge commits the done line on ${branch}, but the tree is on ${onTree ?? "a detached HEAD"}: switch to ${branch} and rerun`,
       );
     const got: { facts?: PrFacts } = {};
     const read = (): PrFacts => (got.facts = prByNumber(root, n, env));

@@ -1,5 +1,19 @@
 # @heygrady/flow
 
+## 0.24.1 (2026-12-06)
+
+### Fixes
+
+- fix(flow): commit the done line before the ceremony's one push in every mode (e1a2beb)
+
+### Performance
+
+- perf(flow): memoize fixed git facts per run and read the branch once (3bb6985)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.11.2, publish 0.15.1
+
 ## 0.24.0 (2026-12-06)
 
 ### Features

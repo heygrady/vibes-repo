@@ -1,6 +1,6 @@
 import { deleteMergedBranch } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
-import { currentBranch, flowRemote, git, inLinkedWorktree } from "../../git.ts";
+import { currentBranch, flowRemote, git, inLinkedWorktree, withGitMemo } from "../../git.ts";
 import { withLock } from "../ceremony/lock.ts";
 import { mergePr } from "../land/github.ts";
 import { status } from "../../status.ts";
@@ -45,8 +45,10 @@ export interface FinishOptions {
  * the ceremony does: refused while another process's ceremony or landing runs.
  */
 export function finish(root: string, options: FinishOptions = {}): FinishResult {
-  return withLock(root, "ceremony", currentBranch(root), () =>
-    flowRemote(root) ? finishPr(root, options) : finishLocal(root, options),
+  return withGitMemo(() =>
+    withLock(root, "ceremony", currentBranch(root), () =>
+      flowRemote(root) ? finishPr(root, options) : finishLocal(root, options),
+    ),
   );
 }
 

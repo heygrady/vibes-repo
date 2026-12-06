@@ -10,7 +10,7 @@ function setup() {
   sh(root, "switch", "-q", "-c", "feat/x");
   commit(root, "a.txt", "a", "feat: a");
   sh(root, "push", "-q", "-u", "origin", "feat/x");
-  return { root, ...stubGh({ merge: { bare, branch: "feat/x" } }) };
+  return { root, bare, ...stubGh({ merge: { bare, branch: "feat/x" } }) };
 }
 
 describe("merge and clean up", () => {
@@ -38,6 +38,15 @@ describe("merge and clean up", () => {
     mergePullRequest(root, "feat/x", { vars });
     sh(root, "push", "-q", "origin", "--delete", "feat/x");
     expect(() => deleteMergedBranch(root, "feat/x", { vars })).not.toThrow();
+  });
+
+  it("prunes a tracking ref left by a branch the remote deleted itself", () => {
+    const { root, bare, vars } = setup();
+    mergePullRequest(root, "feat/x", { vars });
+    sh(bare, "branch", "-q", "-D", "feat/x");
+    expect(sh(root, "branch", "-r", "--list", "origin/feat/x")).not.toBe("");
+    deleteMergedBranch(root, "feat/x", { vars });
+    expect(sh(root, "branch", "-r", "--list", "origin/feat/x")).toBe("");
   });
 
   it("never passes --admin", () => {

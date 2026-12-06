@@ -1,0 +1,5 @@
+#!/bin/sh
+# A counting git for flow's spawn-count tests (spawns.ts countGit): logs its arguments to
+# $FLOW_GIT_LOG, then runs the real git ($FLOW_GIT_REAL). Only on PATH inside countGit.
+echo "$*" >> "$FLOW_GIT_LOG"
+exec "$FLOW_GIT_REAL" "$@"

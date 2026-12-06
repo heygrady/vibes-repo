@@ -32,7 +32,8 @@ already set to zero except one.
       stops a 0.2 s budget on `sleep 20` (was 1 s on a node timer).
 - [x] Nothing moved to the slow tier: no test has a need the skill allows.
 - [x] `yarn check` and `yarn test` green.
-- [ ] Left for later (see the last log line): per-landing git count in `packages/flow/src`.
+- [x] Per-landing git count in `packages/flow/src`: a run-scoped cache of fixed lookups, branch
+      facts passed through, one fetch per run (branch `perf/flow-git-lookups`, see the log).
 
 ## Log
 
@@ -57,3 +58,35 @@ already set to zero except one.
 - 2026-12-06: not done: flow's per-landing cost is src (rev-parse, branch --show-current and
   fetch repeated across steps). A landing test is ~60 git processes, ~0.5 to 1 s alone, 2 s under
   load. Counting and de-duplicating git calls in `packages/flow/src` is its own change.
+- 2026-12-06: per-run git counts (`perf/flow-git-lookups`). Owner: "Seems like our tools need some
+  smart caching for those hot lookups." Measured with a logging `git` on PATH
+  (`tests/spawns.ts` `countGit`) around one call, fixtures and stub gh built outside it:
+
+  | Command (test fixture)                    | git before | git after | gh  | network fetches before → after |
+  | ----------------------------------------- | ---------- | --------- | --- | ------------------------------ |
+  | `status` (feature branch, GitHub mode)    | 12         | 10        | 1   | 0 → 0                          |
+  | `branch` (open from main)                 | 17         | 16        | 0   | 1 → 1                          |
+  | `land` (full: ci, merge, release, finish) | 51         | 40        | 10  | 4 → 1                          |
+  | `ceremony` (remote, not GitHub mode)      | 80         | 56        | 7   | 4 → 1                          |
+  | `ceremony` (GitHub mode, versions, lands) | 107        | 90        | 11  | 4 → 1                          |
+
+  Before, the top repeats: `remote get-url origin` 16x in one ceremony (`localOnly`/`flowRemote`/
+  `mainRef`), `branch --show-current` 7 to 11x, `rev-parse refs/remotes/origin/21` 5x (`readPr` by
+  PR number looking up a tracking ref that cannot exist), `fetch origin` + `fetch origin main:main`
+  + `pull --ff-only` + `fetch --prune` per finish. Done: `withGitMemo` (flow `src/git.ts`) caches
+  only fixed facts for a run (git dirs and paths, toplevel, remote URL, `core.*` config); moving
+  facts (branch, HEAD, refs) are never memoized, the branch is read once before the lock and
+  passed in; `toMain` fetches once with `--prune` and fast-forwards locally; publish's
+  `deleteMergedBranch` prunes only for a stale tracking ref its own push did not drop. The land
+  and GitHub-mode ceremony tests now pin: no fixed fact twice, one fetch, a ceiling (44, 99).
+  Left: publish's version planning reads (`log -G version`, tag lookups) repeat 4x in a GitHub-mode
+  ceremony across steps with commits between (the pin step can change a package's history), so
+  not shared; the second `push` of the done commit is kept on purpose (it re-checks the remote
+  after the CI wait).
+- 2026-12-06: same branch, a bug from vibes-repo-example (flow 0.24.0, not GitHub mode, with a
+  remote): its ceremony opened PR #9, then committed the done line after the PR opened (announce
+  6cb4bb7, done cd5c590 at 19:56:34, PR created 19:55:29), so pull_request CI ran twice. Fixed:
+  the `pr` step (`ceremony/pr-step.ts`) commits the done line before its push in every mode with
+  a remote, not only GitHub mode (ADR 0004); the finish finds it at HEAD and its push carries
+  nothing new. `ceremony.test.ts`'s every-step run now asserts the PR's created head is the done
+  commit and the merged head; its done line reads `(by PR)` (was `(PR #21)`).

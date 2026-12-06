@@ -27,6 +27,7 @@ import {
   hasUpstream,
   tryGit,
   unpushedCount,
+  withGitMemo,
 } from "./git.ts";
 
 export interface StatusReport {
@@ -75,6 +76,10 @@ export interface StatusOptions {
 
 /** Read the state of the work in `root`. Touches nothing. */
 export function status(root: string, options: StatusOptions = {}): StatusReport {
+  return withGitMemo(() => readStatus(root, options));
+}
+
+function readStatus(root: string, options: StatusOptions): StatusReport {
   const branch = currentBranch(root);
   const log = openState(readEvents(root));
   const onFeature = branch !== undefined && branch !== "main";
@@ -90,7 +95,8 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
   const record = readRecord(root);
   const linked = all.filter((l) => l.state === "linked");
   const now = options.now ?? new Date();
-  const dirtyPaths = dirtyGroups(root, now);
+  const carried = carriedDoneLine(root, branch);
+  const dirtyPaths = dirtyGroups(root, now, () => carried);
   const facts: FlowFacts = {
     branch,
     dirty: undeclared(dirtyPaths).reduce((n, g) => n + g.paths.length, 0),
@@ -109,7 +115,7 @@ export function status(root: string, options: StatusOptions = {}): StatusReport 
     upstream: hasUpstream(root),
     dirty: facts.dirty,
     dirtyPaths,
-    carried: carriedDoneLine(root) ?? null,
+    carried: carried ?? null,
     unpushed: facts.unpushed,
     openBranches: log.branches,
     openCeremonies: log.ceremonies,

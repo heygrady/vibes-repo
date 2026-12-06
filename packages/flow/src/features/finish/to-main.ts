@@ -14,14 +14,16 @@ import { currentBranch, flowRemote, git, inLinkedWorktree, tryGit } from "../../
 export function toMain(root: string): void {
   const remote = flowRemote(root);
   const main = remote ? `${remote}/main` : "main";
-  if (remote) git(root, ["fetch", "-q", remote]);
+  // The run's one fetch of the remote; it prunes, so a branch GitHub already deleted is gone here.
+  // What follows is local: `main` is brought up to the `<remote>/main` this fetch read.
+  if (remote) git(root, ["fetch", "-q", "--prune", remote]);
   if (inLinkedWorktree(root)) return carry(root, ["switch", "-q", "--detach", main]);
   if (currentBranch(root) !== "main") {
-    // Fails harmlessly when local main has diverged; the pull below then says why.
-    if (remote) tryGit(root, ["fetch", "-q", remote, "main:main"]);
+    // Fast-forward only; fails harmlessly when local main has diverged: the merge below says why.
+    if (remote) tryGit(root, ["fetch", "-q", ".", `refs/remotes/${main}:refs/heads/main`]);
     carry(root, ["switch", "-q", "main"]);
   }
-  if (remote) git(root, ["pull", "-q", "--ff-only", remote, "main"]);
+  if (remote) git(root, ["merge", "-q", "--ff-only", main]);
 }
 
 /**

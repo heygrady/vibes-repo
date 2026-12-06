@@ -2,10 +2,55 @@ import { spawnSync } from "node:child_process";
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { RefusalError } from "./errors.ts";
 
+/**
+ * The run's memo of fixed facts (docs/run.md, "The lookup cache"): open while a command runs
+ * (`withGitMemo`), undefined outside one, when every lookup goes to git.
+ */
+let memo: Map<string, string | undefined> | undefined;
+
+/**
+ * Run `body` as one run: the fixed facts it reads (`isFixedFact`) are asked of git once and
+ * remembered until it returns. Nested runs share the outer run's memo. A run is one command, so
+ * the next command (or the next test) asks git again.
+ */
+export function withGitMemo<T>(body: () => T): T {
+  if (memo) return body();
+  memo = new Map();
+  try {
+    return body();
+  } finally {
+    memo = undefined;
+  }
+}
+
+/**
+ * A lookup no step of a run changes: the work tree's top and its git dirs and paths, a remote's
+ * URL, `core.*` config. Flow and publish never add a remote, move a work tree or set `core.*`, so
+ * these stay true for the whole run and are never invalidated. Anything a commit, merge, switch,
+ * fetch, push or branch delete can change (the branch, a sha, a ref, `branch.*` config, the
+ * status of the tree) is not here: it is read fresh, or read once and passed along by the caller.
+ */
+export function isFixedFact(args: readonly string[]): boolean {
+  const [cmd, ...rest] = args;
+  if (cmd === "remote") return rest.length === 2 && rest[0] === "get-url";
+  if (cmd === "config") return rest.length === 2 && rest[0] === "--get" && /^core\./.test(rest[1]!);
+  if (cmd !== "rev-parse") return false;
+  const flags = rest.filter((a) => a !== "--path-format=absolute");
+  return (
+    (flags.length === 1 &&
+      ["--show-toplevel", "--git-dir", "--git-common-dir"].includes(flags[0]!)) ||
+    (flags.length === 2 && flags[0] === "--git-path")
+  );
+}
+
 /** Run git in `root`; undefined when it exits non-zero (read-only questions, no throws). */
 export function tryGit(root: string, args: readonly string[]): string | undefined {
+  const key = memo && isFixedFact(args) ? `${root}\0${args.join("\0")}` : undefined;
+  if (key !== undefined && memo!.has(key)) return memo!.get(key);
   const done = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-  return done.status === 0 ? done.stdout.trim() : undefined;
+  const out = done.status === 0 ? done.stdout.trim() : undefined;
+  if (key !== undefined) memo!.set(key, out);
+  return out;
 }
 
 /** Run git in `root` and return stdout exactly as printed (no trimming), or undefined on failure. */
@@ -22,6 +67,10 @@ export interface GitOptions {
 
 /** Run git in `root` and return its output; throw with git's message when it fails. */
 export function git(root: string, args: readonly string[], o: GitOptions = {}): string {
+  if (!o.env && o.input === undefined && memo && isFixedFact(args)) {
+    const known = tryGit(root, args);
+    if (known !== undefined) return known;
+  }
   const done = spawnSync("git", args, {
     cwd: root,
     encoding: "utf8",

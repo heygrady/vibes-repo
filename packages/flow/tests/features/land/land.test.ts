@@ -6,6 +6,7 @@ import { landPr } from "../../../src/features/land/land-pr.ts";
 import { readLandRecord, writeLandRecord } from "../../../src/features/land/record.ts";
 import { commit, sh, stubGh, write } from "../../fixtures.ts";
 import { fast, green, logFile, now, passing, withPending } from "../ceremony/work.ts";
+import { countGit, remoteFetches, repeatedFacts } from "../../spawns.ts";
 import { githubWork, landing, merges, ok, watch } from "./github-work.ts";
 
 beforeAll(() => {
@@ -18,8 +19,15 @@ describe("vibes-flow land, through the stub gh", () => {
     const { root, bare } = githubWork();
     const gh = landing(bare);
     const said: string[] = [];
-    const r = landPr(root, { env: gh.env, now, wait: fast, watch, say: (l) => said.push(l) });
+    const { result: r, calls } = countGit(() =>
+      landPr(root, { env: gh.env, now, wait: fast, watch, say: (l) => said.push(l) }),
+    );
     expect(r.steps).toEqual(["ci", "merge", "release", "finish"]);
+    // The lookup cache (docs/run.md): each fixed fact asked once, one fetch, and a ceiling on the
+    // git processes (40 when written, 51 before the cache) so a repeated lookup shows.
+    expect(repeatedFacts(calls)).toEqual([]);
+    expect(remoteFetches(calls)).toEqual(["fetch -q --prune origin"]);
+    expect(calls.length).toBeLessThanOrEqual(44);
     expect(r).toMatchObject({ branch: "feat/x", pr: 21, versioned: true });
     expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
     expect(gh.calls().join("\n")).not.toMatch(/--admin|--auto/);
@@ -221,15 +229,22 @@ describe("the ceremony in GitHub mode", () => {
       runs: [ok("https://github.com/o/r/actions/runs/1")],
     });
     const said: string[] = [];
-    const r = ceremony(root, {
-      env: gh.env,
-      shell: passing,
-      now,
-      wait: fast,
-      watch,
-      say: (l) => said.push(l),
-    });
+    const { result: r, calls } = countGit(() =>
+      ceremony(root, {
+        env: gh.env,
+        shell: passing,
+        now,
+        wait: fast,
+        watch,
+        say: (l) => said.push(l),
+      }),
+    );
     expect(r.steps).toEqual(["announce", "clean", "pin", "gate", "version", "pr", "land", "next"]);
+    // The lookup cache, across the ceremony and the landing inside it (90 git processes when
+    // written, 107 before the cache).
+    expect(repeatedFacts(calls)).toEqual([]);
+    expect(remoteFetches(calls)).toEqual(["fetch -q --prune origin"]);
+    expect(calls.length).toBeLessThanOrEqual(99);
     expect(r).toMatchObject({ merged: true, pr: 21, landed: { steps: expect.any(Array) } });
     // Versioned on the branch (so main has the commits through the merge), but not tagged: CI tags.
     expect(sh(root, "log", "--format=%s", "main")).toContain("chore(version)");

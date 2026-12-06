@@ -5,7 +5,7 @@ import { loadConfig, type RanGate, recordGates, recordSlowTests } from "@heygrad
 import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { join } from "node:path";
 import { RefusalError } from "../../errors.ts";
-import { configuredRemote, currentBranch, git, tryGit } from "../../git.ts";
+import { configuredRemote, currentBranch, git, tryGit, withGitMemo } from "../../git.ts";
 import { respectLock } from "../ceremony/lock.ts";
 import { realShell, type Shell, tail } from "../ceremony/shell.ts";
 import {
@@ -83,6 +83,10 @@ const CI = { VIBES_ENV: "ci" } as const;
  * Without `paths`, the packages someone declared work in (`vibes-flow working`) are left out.
  */
 export function makePlan(root: string, o: PlanOptions = {}): CommitPlan {
+  return withGitMemo(() => planCommits(root, o));
+}
+
+function planCommits(root: string, o: PlanOptions): CommitPlan {
   refuseMidOperation(root);
   respectLock(root, { wait: o.wait, pollSeconds: o.pollSeconds, say: o.say });
   const shell = o.shell ?? realShell(o.env);
@@ -261,6 +265,10 @@ export interface ApplyResult {
  * when the push would strand the commits (`push-guard.ts`).
  */
 export function applyPlan(root: string, plan: CommitPlan, o: ApplyOptions = {}): ApplyResult {
+  return withGitMemo(() => applyCommits(root, plan, o));
+}
+
+function applyCommits(root: string, plan: CommitPlan, o: ApplyOptions): ApplyResult {
   refuseMidOperation(root);
   respectLock(root, {
     fix: "plan again once it ends: vibes-flow commit --plan --wait (the tree may be on another branch then)",

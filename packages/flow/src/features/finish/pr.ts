@@ -126,6 +126,8 @@ export function readPr(
   try {
     const raw = JSON.parse(done.stdout) as GhPr;
     const facts = prFromGh(raw);
+    // A PR asked for by number (`land`) has no tracking ref to compare: only a branch does.
+    if (/^\d+$/.test(branch)) return facts;
     const pushed = rawGit(root, [
       "rev-parse",
       "--verify",
