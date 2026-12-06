@@ -1,5 +1,11 @@
 # @heygrady/publish
 
+## 0.15.1 (2026-12-06)
+
+### Performance
+
+- perf(publish): drop the redundant fetch --prune in deleteMergedBranch (addd660)
+
 ## 0.15.0 (2026-12-06)
 
 ### Features
