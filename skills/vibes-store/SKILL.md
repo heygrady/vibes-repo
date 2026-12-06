@@ -1,6 +1,6 @@
 ---
 name: vibes-store
-description: How a vibes-style repo manages its data - every dataset declared, typed, versioned and owned, and a tool per job (Parquet for datasets at rest, DuckDB to query and transform them, Arrow in memory and pyarrow for measured hot paths, SQLite for working stores, Neon Postgres for app data and shared registries), where each store fits (local, archive, R2, Hugging Face, workers), the manifest, versions and names, as-of timestamps, append-only writes, publishing and sharing classes, secrets for DuckDB and budgets, with recipes verified against the pinned DuckDB. Use when adding or changing a dataset, choosing a format or a store, writing code that reads or writes Parquet, SQLite, Postgres, R2 or Hugging Face data, handing data to a worker, publishing data, adding DuckDB to a repo, or when data is kept as JSONL, CSV, pickle or an ad-hoc SQLite file and should not be.
+description: How a vibes-style repo manages its data - every dataset declared, typed, versioned and owned, and a tool per job (Parquet for datasets at rest, DuckDB to query and transform them, Arrow in memory and pyarrow for measured hot paths, SQLite for working stores, Neon Postgres for app data and shared registries), where each store fits (local, archive, R2, Hugging Face, workers), the manifest, versions and names, as-of timestamps, append-only writes, the file layout (file sizes, partitioning, no small files, compaction, content digests, portability), publishing and sharing classes, secrets for DuckDB and budgets, with recipes verified against the pinned DuckDB. Use when adding or changing a dataset, choosing a format or a store, writing code that reads or writes Parquet, SQLite, Postgres, R2 or Hugging Face data, handing data to a worker, publishing data, adding DuckDB to a repo, deciding how to partition or size files, when a store holds thousands of small files, or when data is kept as JSONL, CSV, pickle or an ad-hoc SQLite file and should not be.
 ---
 
 # vibes-store
@@ -53,11 +53,14 @@ A dataset is any table a second step, a second person or a later run reads. Each
    (`asset.json`, `disk-upkeep`).
 4. **Versions that never change**: a fix is a new version; identity is the file's sha256; a
    `manifest.json` says what a version is made of ([datasets.md](references/datasets.md)).
-5. **Time it can be read as of**, where a replay, backtest or model reads it at a point in time:
+5. **A file layout on policy**: files of 100 MB to 1 GB, a small dataset in one file, tens of
+   files not thousands, partitions only by coarse time or a key range that size demands, empty
+   units in the catalog not on disk ([file-layout.md](references/file-layout.md)).
+6. **Time it can be read as of**, where a replay, backtest or model reads it at a point in time:
    `event_at` and `available_at`, both required ([datasets.md](references/datasets.md#timestamps)).
-6. **A sharing class** that decides where its bytes may go: `shared`, `personal`, `excluded`
+7. **A sharing class** that decides where its bytes may go: `shared`, `personal`, `excluded`
    ([moving.md](references/moving.md)).
-7. **Pinned tools**: the exact DuckDB version, through the repo's dependency age gate.
+8. **Pinned tools**: the exact DuckDB version, through the repo's dependency age gate.
 
 ## A tool per job
 
