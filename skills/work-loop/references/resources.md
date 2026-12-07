@@ -33,6 +33,21 @@ batch of reviewer calls), write its plan in the ticket. It takes four lines:
 input under `/usr/bin/time -l` (macOS max resident size) or `tracemalloc`, read the code for
 anything that grows with the data, and only then schedule.
 
+## Plan the work before the resources
+
+For a costly pipeline run, name the delivery and map the affected stages: inputs, model or code,
+outputs, and dependencies. Separate evaluation on a small representative sample from a delivery
+run. Prove fixes small and bank compatible fixes; when an in-flight fix is expected within about a
+day, include it in the batch unless a delivery need justifies going sooner.
+
+Use existing receipts and layer-store's audit and carry to find valid products. Check their input
+identity, integrity, contract and coverage; unknown provenance needs investigation. Print each
+stage's reuse or rerun decision and why, including estimates, before launch. A downstream change
+need not rerun unchanged upstream stages. If the path cannot reuse a valid product, make that
+capability available before the expensive delivery. Give stages durable interfaces and receipts in
+their owning packages so the next agent can use them without reconstructing a one-off command.
+For training versus inference, see model-package's stacks and versions guidance.
+
 ## Per machine
 
 | Machine | Memory | Disk | Booking |
