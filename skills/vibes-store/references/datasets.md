@@ -78,6 +78,12 @@ by a transform with pinned inputs. Do not force a source into a consumer's key.
 - **Readers resolve a name once and pin the version**; a run records what it read (stock-vibes'
   `MarketPin`, a block id to its digest). A version id in a query is a pin; a name in a query is
   a bug.
+- **Reuse and staleness keys read declared versions and data digests, never a hash of our own
+  source.** A hash of imported source files is a false-alarm machine: any unrelated edit reruns
+  unchanged work. Record code identity (commit, dirty flag) as provenance only.
+- **The author of a change that alters output bumps the producer's declared version** (package
+  semver or step `code_version`), visible in the diff and changelog. Downstream staleness follows
+  from upstream versions, the way Yarn and uv resolve pins across a dependency graph.
 - **Every derived row carries its input hash and code version**, so staleness is found by
   comparing hashes, never by date.
 - **Publish what is frozen in practice; guard the rest.** Data still being written stays in the
