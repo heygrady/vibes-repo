@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.20 (2026-12-06)
+
+### Docs
+
+- docs(work-loop): keep the done commit on red CI; commit the fix and rerun (4820696)
+
 ## 0.16.19 (2026-12-06)
 
 ### Docs
