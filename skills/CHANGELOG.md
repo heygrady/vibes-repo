@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.21 (2026-12-07)
+
+### Docs
+
+- docs(vibes-store): declare versions and data digests over source-code hashes (04c4223)
+- docs(work-loop): add versioning rules and four-decision checklist to resources (fd897b5)
+- docs(work-loop): plan reuse before expensive runs (2d73d98)
+
 ## 0.16.20 (2026-12-06)
 
 ### Docs
