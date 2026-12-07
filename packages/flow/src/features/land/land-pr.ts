@@ -4,7 +4,7 @@ import { crossRepoLinks } from "../../links.ts";
 import { withLock } from "../ceremony/lock.ts";
 import { readEvents } from "../ceremony/log.ts";
 import { openState } from "../ceremony/state.ts";
-import { mergeWithDoneLine, withDoneLine } from "../finish/done-commit.ts";
+import { commitDoneLine, doneSaid, mergeWithDoneLine } from "../finish/done-commit.ts";
 import { land } from "../finish/land.ts";
 import { toMain } from "../finish/to-main.ts";
 import { blockers } from "../finish/next-step.ts";
@@ -112,8 +112,8 @@ function watched(w: Watched, sha: string): string {
  * Land a PR in GitHub mode (docs/run.md, `land`): wait for its CI, merge it with a merge commit,
  * watch the release workflow's run on the merge commit when the PR brings versions (it tags and
  * publishes them; the ceremony versioned on the PR), then finish: `main` pulled, the
- * branch deleted locally and on origin, pruned. The done line is committed into the PR right
- * before its merge (`finish/done-commit.ts`, reverted if the merge fails); nothing is written on `main`. Each step is recorded in
+ * branch deleted locally and on origin, pruned. The done line is committed into the PR before
+ * the CI wait (`finish/done-commit.ts`; it stays on red CI, and is reverted if the merge fails); nothing is written on `main`. Each step is recorded in
  * `.git/vibes-flow-land.json` as it succeeds; a refusal (red CI, a conflict, a failed workflow, a
  * timeout) stops with the record in place, and a rerun, from the branch or from `main`, resumes.
  * A step already done on GitHub (the PR merged meanwhile) is read, not done again. It holds the
@@ -165,19 +165,23 @@ function runLand(root: string, o: LandOptions, here: string | undefined): LandRe
 
   if (todo("ci")) {
     const branch = record.branch!;
-    const wait = () => waitForChecks(root, branch, { env, ...o.wait });
+    const wait = () =>
+      waitForChecks(root, branch, {
+        env,
+        ...o.wait,
+        redHint: `the done commit stays on ${branch}: commit the fix and rerun (it pushes once, then waits); after a re-run of the failed job on GitHub, rerun to wait on it`,
+      });
     // The done line is pushed before the wait, so the run waited on is the final head's: one CI
-    // run per landing even under a required check (the push cancels the older run). Red reverts it.
-    let pr: PrFacts;
+    // run per landing even under a required check (the push cancels the older run). A resume
+    // finds the line in place and pushes only what is new (a fix), or nothing: then it waits on
+    // the head's runs as they are, a re-run in progress included. Red leaves the line in place.
     if (currentBranch(root) === branch) {
-      gate(root, branch, prByNumber(root, record.pr!, env), true);
+      // Unpushed commits are no refusal here: the done line's push sends them, once.
+      gate(root, branch, prByNumber(root, record.pr!, env), false);
       save({ versioned: bringsVersions(root) });
-      pr = withDoneLine(root, branch, record.pr, wait, {
-        now: o.now,
-        say,
-        stopped: "CI did not pass",
-      }).value!;
-    } else pr = wait();
+      say(doneSaid(branch, record.pr, commitDoneLine(root, branch, record.pr, o.now)));
+    }
+    const pr = wait();
     save({}, "ci", `checks green on PR #${pr.number}`);
   }
 

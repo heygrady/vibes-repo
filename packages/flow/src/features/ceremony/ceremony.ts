@@ -4,6 +4,7 @@ import { currentBranch, flowRemote, git, inLinkedWorktree, withGitMemo } from ".
 import { dirtyGroups, formatDirty, undeclared } from "../finish/dirty.ts";
 import { openBranch } from "../branch/open.ts";
 import { finish } from "../finish/finish.ts";
+import { syncBranch } from "../finish/sync.ts";
 import { waitForChecks, type WaitOptions } from "../finish/wait.ts";
 import type { WatchOptions } from "../land/github.ts";
 import { landPr, type LandResult } from "../land/land-pr.ts";
@@ -207,7 +208,18 @@ function runCeremony(root: string, o: CeremonyOptions, here: string | undefined)
     save({}, "wait");
   }
   if (!github && todo("wait")) {
-    const pr = waitForChecks(root, branch, { env: o.env, ...o.wait });
+    // A resume after red CI: the fix committed since is pushed once (an identical head never is),
+    // so the wait reads the run for the head that merges. The done line stays where it is.
+    if (currentBranch(root) === branch) {
+      const synced = syncBranch(root, branch);
+      if (synced === "pushed") say("wait: pushed the branch's new commits, once");
+      if (synced === "pulled") say("wait: fast-forwarded to the remote's head");
+    }
+    const pr = waitForChecks(root, branch, {
+      env: o.env,
+      ...o.wait,
+      redHint: `the done commit stays on ${branch}: commit the fix and rerun the ceremony (it pushes once, then waits)`,
+    });
     say(`wait: checks green on #${pr.number}`);
     save({ pr: pr.number }, "wait");
   }

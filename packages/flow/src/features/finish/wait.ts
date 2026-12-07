@@ -17,6 +17,8 @@ export interface WaitOptions {
   readonly emptyPolls?: number;
   /** Seconds to let GitHub settle after the done-line push before and while merging (default 60). */
   readonly settleSeconds?: number;
+  /** Said after the failing checks on red: how to fix and resume (the landing's). */
+  readonly redHint?: string;
 }
 
 const sleep = (seconds: number) =>
@@ -47,7 +49,10 @@ export function waitForChecks(root: string, branch: string, o: WaitOptions = {})
       continue;
     }
     if (pr.state === "open-red")
-      throw new RefusalError(["red-ci"], `failing: ${(pr.failing ?? []).join(", ")}`);
+      throw new RefusalError(
+        ["red-ci"],
+        `failing: ${(pr.failing ?? []).join(", ")}${o.redHint ? `; ${o.redHint}` : ""}`,
+      );
     if (pr.state === "merged" || pr.state === "closed" || pr.state === "none")
       throw new Error(`the PR for ${branch} is ${pr.state}, not open`);
     if (

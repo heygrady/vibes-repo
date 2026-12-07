@@ -63,7 +63,7 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
   "red-ci": {
     id: "red-ci",
     message: "a required check is red; red CI blocks the merge",
-    fix: "fix the cause on the branch and push; the merge goes ahead when the checks are green",
+    fix: "fix the cause on the branch and commit, then rerun the command that stopped (it pushes once and waits; a re-run of the failed job is waited on too); the merge goes ahead when the checks are green",
   },
   "pending-ci": {
     id: "pending-ci",

@@ -3,10 +3,12 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
 import { readRecord } from "../../../src/features/ceremony/resume.ts";
 import type { Shell } from "../../../src/features/ceremony/shell.ts";
-import { sh, write } from "../../fixtures.ts";
+import { commit, sh, write } from "../../fixtures.ts";
+import { countGit } from "../../spawns.ts";
 import {
   branchWork,
   fast,
+  green,
   logFile,
   merging,
   now,
@@ -15,6 +17,9 @@ import {
   stub,
   withPending,
 } from "./work.ts";
+
+const pushes = (calls: readonly string[]) =>
+  calls.filter((c) => /^push\b/.test(c) && !c.includes("--delete"));
 
 beforeAll(() => {
   branchWork.warm();
@@ -144,6 +149,38 @@ describe("ceremony", () => {
     const r = ceremony(root, { env: gh.env, shell, now, wait: fast, mode: "checkpoint" });
     expect(r.steps).toEqual(["gate", "version", "pr", "wait"]);
     expect(readFileSync(logFile(root), "utf8").match(/RELEASE CEREMONY: feat\/x/g)).toHaveLength(1);
+  });
+
+  it("red CI at the wait keeps the done line; a fix is pushed once at the resume, and the merge writes no second line", () => {
+    const { root, bare } = branchWork();
+    const base = sh(root, "rev-parse", "main");
+    const redPr = {
+      ...green,
+      statusCheckRollup: [
+        { status: "COMPLETED", conclusion: "FAILURE", detailsUrl: "https://ci/1" },
+      ],
+    };
+    const run = (env: NodeJS.ProcessEnv, mode: "checkpoint" | "merge") =>
+      countGit(() => ceremony(root, { env, shell: passing, now, wait: fast, mode }));
+    expect(() => run(stub(bare, { created: redPr }).env, "checkpoint")).toThrow(
+      /red-ci[\s\S]*the done commit stays on feat\/x/,
+    );
+    expect(readRecord(root)?.done).toContain("pr");
+    commit(root, "a.txt", "fixed", "fix(a): the red check");
+    const fix = sh(root, "rev-parse", "HEAD");
+    const env = merging(bare).env;
+    const stopped = run(env, "checkpoint");
+    expect(stopped.result).toMatchObject({ checkpoint: true, steps: ["wait"] });
+    expect(pushes(stopped.calls)).toEqual(["push -q origin feat/x"]);
+    expect(sh(bare, "rev-parse", "feat/x")).toBe(fix);
+    const merged = run(env, "merge");
+    expect(merged.result.merged).toBe(true);
+    expect(pushes(merged.calls)).toEqual([]);
+    const tip = sh(root, "rev-parse", "HEAD^{/Merge pull request #21}^2");
+    expect(tip).toBe(fix);
+    const subjects = sh(root, "log", "--format=%s", `${base}..${tip}`);
+    expect(subjects.match(/release ceremony done/g)).toHaveLength(1);
+    expect(subjects).not.toMatch(/revert/);
   });
 
   it("refuses a dirty tree before the announce, and before a resume goes on", () => {

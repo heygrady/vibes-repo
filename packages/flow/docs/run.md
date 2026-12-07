@@ -195,7 +195,9 @@ hold (`hold`). A refused start leaves no announce commit and no record.
    not yet the commit last pushed to `origin/<branch>` (`staleHead`), the PR reads as pending and
    the older run is never read, so a fix pushed after a red run is not refused `red-ci`. The wait
    for the head to catch up is bounded like the first-check wait (12 looks), then `ci-timeout`.
-   `land`, `finish` and `status` read the PR the same way.
+   `land`, `finish` and `status` read the PR the same way. Before the wait the branch is brought
+   to one head with its remote (`syncBranch`, below): a fix committed since a red run is pushed
+   once, a fix someone else pushed is fast-forwarded to, and an identical head is never pushed.
 8. **finish** (outside GitHub mode, the `--merge` half): the `finish` command's merge above, with
    the done line in the PR (below).
 9. **release** (outside GitHub mode): publish's tail for a merged PR (`releaseAfterMerge`): tag
@@ -206,10 +208,17 @@ hold (`hold`). A refused start leaves no announce commit and no record.
 
 **The done line goes in the PR.** In every mode with a remote the ceremony's `pr` step commits it
 before its single push, so the PR's CI runs once, on the final head; the line says `(by PR)` when the PR is
-not open yet and `(PR #N)` when it is, and `land` (or `finish`) finds that commit at HEAD and only
-pushes it again, which carries nothing new and starts no CI run (it re-checks that the remote
-still takes the head after the CI wait, and sends the commit if a stopped run never pushed it). Run
-alone, `land` (and `finish`) commit it right before the merge, after the gate: the ceremony appends `- RELEASE CEREMONY done: <branch> -> main (PR #N). No feature
+not open yet and `(PR #N)` when it is. `land` (or `finish`) finds that commit on the branch
+(`doneCommitInPlace`: the newest done commit since `main`, at HEAD or under fixes committed on top
+of it, unless a `revert-done` came after it) and writes no second one. A `(by PR)` line is left
+as it is: it was pushed with the PR's first head, so rewriting it would be a new commit and a new
+CI run, and the PR links it anyway. Then the branch and its remote are brought to one head
+(`syncBranch`, `finish/sync.ts`): the remote's head is asked with `ls-remote`; the same head is
+not pushed again (a push starts a run, and cancels a re-run of a failed job in progress); a branch
+ahead (a fix committed after red CI, or a repo with `publish.push: false`) is pushed once, never
+forced; a branch behind (a fix someone else pushed) is fetched and fast-forwarded; a branch that
+diverged is `unpushed`, to pull by hand. Run alone, `land` (and `finish`) commit it right before
+the merge, after the gate: the ceremony appends `- RELEASE CEREMONY done: <branch> -> main (PR #N). No feature
 branch open.` to the operator's day log (`<date>.md`, or `<date>-<login>.md` per person), commits
 it alone on the branch (flow's own commit, below), pushes (never forced), waits for the PR's
 checks on that head (`waitForChecks`) and merges. It names the PR, not the merge commit: that is not
@@ -223,7 +232,12 @@ not `UNKNOWN` (`waitSettled`), then retries those two refusals only (`mergeRetry
 bounded at 60 s.
 A failed merge (GitHub does not show the PR merged) reverts the commit on
 the branch and pushes the revert, so the log claims no merge that did not happen, then stops as
-before. After the merge nothing is written: `main` is clean (`src/features/finish/done-commit.ts`).
+before; a rerun commits the line again. **Red CI does not revert it** (`red-ci` or `ci-timeout`
+from a CI wait, `isCiRefusal`): a red PR never merges, so the line on the unmerged branch claims
+nothing, and an abandoned PR is closed by the finish. The refusal says to commit the fix and
+rerun. Through flow 0.24.3 the red path reverted too, and each resume committed the line again: a
+`mark ... done` / `revert ... done line` pair per attempt, each push a new CI run that cancelled a
+`gh run rerun` in progress (tecmo-super-bowl PR #9, football-scans PR #18, 2026-12-06). After the merge nothing is written: `main` is clean (`src/features/finish/done-commit.ts`).
 A PR merged elsewhere (by hand on GitHub) has no done line: `finish` says so, and `log close`
 writes it on the next branch. Logs from vibes-flow before 2026-12-03 may still hold a done line
 left uncommitted on `main`: `status` reports it as `carried:` and the next `vibes-flow branch`
@@ -261,10 +275,14 @@ ceremony versioned on the PR. tone-studio's `release-workflow` skill (`merge-and
 the policy in code. Each step prints its check box as it finishes (`[x] ci: checks green on PR
 #43`), and every stop prints all four.
 
-1. **ci:** on the branch, the merge gate (below), then the done line (already committed and
-   pushed by the ceremony's `pr` step, which `land` finds at HEAD; committed and pushed here when
-   `land` runs alone), then the CI wait above (`finish/wait.ts`) on that head. Red is `red-ci`
-   with each failing check's URL, and red or a timeout reverts the done commit;
+1. **ci:** on the branch, the merge gate (below; unpushed commits are no refusal here, the step
+   pushes them), then the done line (already committed and pushed by the ceremony's `pr` step,
+   which `land` finds on the branch; committed here when `land` runs alone), the branch in step
+   with its remote (`syncBranch`: one push when ahead, none when not), then the CI wait above
+   (`finish/wait.ts`) on that head. Red is `red-ci` with each failing check's URL; red or a
+   timeout leaves the done commit in place, and the refusal says to commit the fix and rerun. The
+   resume pushes the fix once and waits on its run; with nothing new it pushes nothing and waits
+   on the head's runs as they are (a re-run of the failed job included);
    a draft PR is `draft` before this step, and on a resume before the merge.
 2. **merge:** the merge gate first (an open hold, a hot link, and on the branch unpushed commits; a PR GitHub says conflicts is `not-mergeable`: `blockers` in
    `finish/next-step.ts`), then the done line in the PR (pushed by the ci step, or committed and pushed again) (above; the merge
@@ -468,7 +486,10 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
 - `tests/features/land/land.test.ts`: through the stub `gh` and a bare remote, `land` merges with
   `--merge` only (never `--admin` or `--auto`), finishes on an
   up-to-date, clean `main` with the branch gone everywhere and the done line in its committed log;
-  red CI and an open hold refuse with nothing merged; a failed workflow hands back and a rerun from `main` resumes without merging again; a PR that
+  red CI and an open hold refuse with nothing merged; red CI (or a timeout) keeps the done commit,
+  a fix committed on top is pushed once at the resume and merges under the one done commit with
+  no revert, a resume with nothing new pushes nothing and waits on the head's runs (a re-run),
+  and a fix pushed from elsewhere is fast-forwarded to; a failed workflow hands back and a rerun from `main` resumes without merging again; a PR that
   versioned nothing watches no release run; from `main` with no landing it does nothing; the
   GitHub-mode ceremony versions on the branch, commits the done line before its one push, and
   lands in the same run.
@@ -477,7 +498,7 @@ Tests drive the code against temp repos with a bare remote and a stub `gh` first
   `main` is refused before anything is written; per-person day logs get the announce and the done
   line, committed, with `main` left clean; the done and revert commits carry their trailers; the
   done commit is found by its trailer whatever the subject, and by the older subjects without one.
-- `tests/features/ceremony/ceremony.test.ts`: every step runs against temp repos with a bare remote and a stub `gh`; a failing step stops with the record and a rerun resumes at it; red CI names the failing URL; the merge leaves a clean `main` holding the done line; the next branch starts with its BRANCH OPEN.
+- `tests/features/ceremony/ceremony.test.ts`: every step runs against temp repos with a bare remote and a stub `gh`; a failing step stops with the record and a rerun resumes at it; red CI names the failing URL; outside GitHub mode red CI at the wait keeps the done line, the checkpoint resume pushes the fix once and `--merge` writes no second line; the merge leaves a clean `main` holding the done line; the next branch starts with its BRANCH OPEN.
 - `tests/features/ceremony/local.test.ts`: local-only, in a temp repo with no remote at all and `publish.remote: "none"`: `branch` cuts from local `main`; `ceremony --through --next` gates, versions and tags, merges `--no-ff` with the done line, deletes the branch and cuts the next one, calling no `gh`; the default goes through, `--checkpoint` (or `publish.checkpoint`) stops at the checkpoint and `--merge` goes on; a declared package's uncommitted files ride through, and one whose manifest the version step would write refuses first; a version step that fails half way puts back only what it wrote (others' staged, modified and untracked files stay); `finish` is refused under another process's lock and otherwise merges locally.
 - `tests/features/ceremony/pin.test.ts`: the same-tag rule picks the depending package's tag; one batch and one install for Python links; a refused pin (no remote, no tag) leaves the tree as it was; standing links are hot only with `prs`; an upstream with unreleased code refuses early, its own pin and relink edits do not. `tests/features/finish/pr.test.ts` also covers the stale head.
 - `tests/features/ceremony/lock.test.ts`: a commit pass, `branch` and a second ceremony are
