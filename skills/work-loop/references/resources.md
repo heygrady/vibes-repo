@@ -35,18 +35,27 @@ anything that grows with the data, and only then schedule.
 
 ## Plan the work before the resources
 
-For a costly pipeline run, name the delivery and map the affected stages: inputs, model or code,
-outputs, and dependencies. Separate evaluation on a small representative sample from a delivery
-run. Prove fixes small and bank compatible fixes; when an in-flight fix is expected within about a
-day, include it in the batch unless a delivery need justifies going sooner.
+For a costly pipeline run, separate four decisions: **retrain weights**, **rerun inference**,
+**evaluate** (small representative sample or saved rows), and **deliver** (full corpus run).
+Name the delivery and map the stage graph: inputs, model or producer version, outputs, and
+dependencies, identifying the first changed dependency and what it truly invalidates. Prove fixes
+small and bank compatible fixes; when an in-flight fix is expected within about a day, wait and
+include it in the batch unless a delivery need justifies going sooner.
 
-Use existing receipts and layer-store's audit and carry to find valid products. Check their input
-identity, integrity, contract and coverage; unknown provenance needs investigation. Print each
-stage's reuse or rerun decision and why, including estimates, before launch. A downstream change
-need not rerun unchanged upstream stages. If the path cannot reuse a valid product, make that
-capability available before the expensive delivery. Give stages durable interfaces and receipts in
-their owning packages so the next agent can use them without reconstructing a one-off command.
-For training versus inference, see model-package's stacks and versions guidance.
+Use existing receipts and layer-store's audit and carry to find valid products:
+
+- **Key on declared versions and data digests, never source-code hashes** (`vibes-store`
+  `references/datasets.md`). Check input versions and digests, model and declared producer versions,
+  config, schema, integrity, and coverage. Code identity (commit, dirty flag) is provenance only.
+- **Missing provenance is unverified**, never a cache hit; investigate or rebuild the affected
+  stage. Comparing products across different file formats (e.g. JSONL vs Parquet) requires a
+  row-level semantic comparison, not a byte comparison.
+- **Print the plan before launch:** each stage's reuse or rerun decision, the reason, estimates
+  (time, compute, storage), and the product delivered. If every stage reuses, do not launch. If the
+  launcher cannot reuse a valid unchanged stage, build that capability before the expensive run.
+- **Keep durable interfaces and receipts in owning packages** so the next agent can reuse them
+  without reconstructing a one-off command. For training versus inference, seed variance, and
+  ensembles, see model-package's stacks and versions guidance.
 
 ## Per machine
 
