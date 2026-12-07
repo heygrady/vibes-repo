@@ -24,8 +24,9 @@ Friction collected from the lean CI upgrade round across the customer repos.
   a scratchpad path. The reported `--check` positional-plan example is not in the current text; its
   `--check` examples already use `--apply <plan> --check`.
 - **A repo with `publish.push: false` never pushes in commit passes**, so a resumed ceremony
-  re-read the old red CI run until a manual push. Ticket:
-  `.devnotes/tickets/open/261206-workflow-ceremony-push-before-wait.md`.
+  re-read the old red CI run until a manual push. Fixed (fix/ceremony-red-ci-resume): the CI wait
+  pushes an unpushed head once first; ticket closed,
+  `.devnotes/tickets/closed/261206-workflow-ceremony-push-before-wait.md`.
 - **`data-labelling-skill` is a symlink to vibes-model**, so repo lists show it twice. Repo lists
   (repo-doctor, board, cross-repo scans) should dedupe by realpath. Not yet fixed or ticketed.
 
