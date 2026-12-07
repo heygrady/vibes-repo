@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.24.4 (2026-12-06)
+
+### Fixes
+
+- fix(flow): resume a red-CI ceremony without done-line churn (613cbae)
+
 ## 0.24.3 (2026-12-06)
 
 ### Notes

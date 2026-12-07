@@ -109,7 +109,10 @@ the same run (`vibes-flow land`): it waits for the PR's CI, merges it with `gh` 
 watches the release run when the PR versioned something (CI tags and publishes on the merge), and
 finishes on an up-to-date `main` with the branch deleted everywhere (step 7). It hands back only on
 red CI, a conflict, a hold, a failed workflow, or a timeout, with the URL; fix the cause and rerun
-the same command (from the branch or from `main`): it resumes at the step that stopped. Every stop
+the same command (from the branch or from `main`): it resumes at the step that stopped. On red CI
+the done commit stays on the branch: commit the fix and rerun, and the ceremony pushes it once
+(also when commit passes do not push) and waits on that run; after a re-run of the failed job on
+GitHub, rerun with nothing new and it pushes nothing, only waits. Every stop
 prints the steps as check boxes with the next command on the first open one. The ceremony versions on
 the PR without tags (step 4), so the PR shows the exact versions it sets; there is no version PR
 ([ADR 0004](../../../docs/decisions/0004-lean-ci-one-release-run.md)). (Outside GitHub mode
@@ -140,10 +143,11 @@ starts it. It is a repo job; the steps below are the hand fallback:
 6. **Land**: `yarn vibes-flow land` (or by hand, the commands under Finish below): wait for the
    PR's checks, merge with a merge commit, watch the release run when the PR versioned,
    switch the tree to the new `main` and pull, delete the branch. Red
-   CI: fix the cause on the branch, push, and run it again.
+   CI: fix the cause on the branch, commit, and run it again (it pushes an unpushed head once
+   before it waits, and never pushes an identical one).
 7. **Recycle.** The done line, `- RELEASE CEREMONY done: <branch> -> main (PR #N)`, rides in the
    PR: the ceremony's `pr` step commits it before its one push, so CI runs once (`land` run alone
-   commits it right before the merge, and reverts it if the merge fails), and the tree ends on a
+   commits it right before the merge, and reverts it if the merge fails; red CI leaves it in place), and the tree ends on a
    clean new `main`. By hand, commit it on the branch before merging. The next feature branch is
    opened from `main` (`git switch -c <type>/<slug>`) by whoever has the next change; **re-link**
    what is hot (`repo-doctor link`). Agents holding resume on it.

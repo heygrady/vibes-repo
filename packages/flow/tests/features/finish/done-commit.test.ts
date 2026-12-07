@@ -1,12 +1,8 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
-import {
-  doneCommitMessage,
-  isDoneCommit,
-  mergeRetrying,
-  waitSettled,
-} from "../../../src/features/finish/done-commit.ts";
+import { doneCommitMessage, isDoneCommit } from "../../../src/features/finish/done-commit.ts";
+import { mergeRetrying, waitSettled } from "../../../src/features/finish/settle.ts";
 import { landPr } from "../../../src/features/land/land-pr.ts";
 import { readLandRecord, writeLandRecord } from "../../../src/features/land/record.ts";
 import { commit, sh, stubGh, tempRepo, write } from "../../fixtures.ts";

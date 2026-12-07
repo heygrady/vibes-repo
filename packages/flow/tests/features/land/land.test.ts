@@ -9,6 +9,13 @@ import { fast, green, logFile, now, passing, withPending } from "../ceremony/wor
 import { countGit, remoteFetches, repeatedFacts } from "../../spawns.ts";
 import { githubWork, landing, merges, ok, watch } from "./github-work.ts";
 
+const redPr = {
+  ...green,
+  statusCheckRollup: [{ status: "COMPLETED", conclusion: "FAILURE", detailsUrl: "https://ci/1" }],
+};
+const pushes = (calls: readonly string[]) =>
+  calls.filter((c) => /^push\b/.test(c) && !c.includes("--delete"));
+
 beforeAll(() => {
   githubWork.warm();
   withPending.warm();
@@ -78,13 +85,13 @@ describe("vibes-flow land, through the stub gh", () => {
     expect(gh.runs()).toHaveLength(2);
   });
 
-  it("under a required check, red CI on the done commit reverts it and merges nothing", () => {
+  it("under a required check, a CI timeout on the done commit keeps it and merges nothing", () => {
     const { root, bare } = githubWork();
     const gh = landing(bare, { required: { reads: 99 } });
     expect(() => landPr(root, { env: gh.env, now, wait: fast, watch })).toThrow(/ci-timeout/);
     expect(merges(gh.calls())).toEqual([]);
-    expect(sh(root, "log", "-1", "--format=%s")).toMatch(
-      /revert the feat\/x release ceremony done/,
+    expect(sh(root, "log", "-1", "--format=%s")).toBe(
+      "docs(devnotes): mark the feat/x release ceremony done",
     );
     expect(sh(bare, "rev-parse", "feat/x")).toBe(sh(root, "rev-parse", "HEAD"));
   });
@@ -103,6 +110,82 @@ describe("vibes-flow land, through the stub gh", () => {
     );
     expect(merges(gh.calls())).toEqual([]);
     expect(readLandRecord(root)).toMatchObject({ branch: "feat/x", pr: 21, done: [] });
+  });
+
+  it("red CI keeps the done commit; a fix committed on top is pushed once and lands, no done-line churn", () => {
+    const { root, bare } = githubWork();
+    const base = sh(root, "rev-parse", "HEAD");
+    const said: string[] = [];
+    const red = stubGh(redPr, { merge: { branch: "feat/x", bare } });
+    expect(() => landPr(root, { env: red.env, now, wait: fast, watch })).toThrow(
+      /refused \(red-ci\)[\s\S]*the done commit stays on feat\/x: commit the fix and rerun/,
+    );
+    const done = sh(root, "rev-parse", "HEAD");
+    expect(sh(bare, "rev-parse", "feat/x")).toBe(done);
+    expect(readLandRecord(root)?.done).toEqual([]);
+    // The fix, committed and not pushed (a repo with publish.push false): the resume sends it.
+    commit(root, "a.txt", "fixed", "fix(a): the red check");
+    const fix = sh(root, "rev-parse", "HEAD");
+    const gh = landing(bare, { required: { reads: 1 } });
+    const { result: r, calls } = countGit(() =>
+      landPr(root, { env: gh.env, now, wait: fast, watch, say: (l) => said.push(l) }),
+    );
+    expect(r.steps).toEqual(["ci", "merge", "release", "finish"]);
+    expect(pushes(calls)).toEqual(["push -q origin feat/x"]);
+    expect(said).toContain(
+      "log: RELEASE CEREMONY done already on feat/x and pushed; it lands with PR #21",
+    );
+    // What merged: the fix on top of the one done commit; no revert, no second done commit.
+    const merged = sh(root, "rev-parse", "HEAD^{/Merge pull request #21}^2");
+    expect(merged).toBe(fix);
+    expect(sh(root, "log", "--format=%s", `${base}..${merged}`).split("\n")).toEqual([
+      "fix(a): the red check",
+      "docs(devnotes): mark the feat/x release ceremony done",
+    ]);
+    expect(sh(root, "rev-parse", `${merged}^`)).toBe(done);
+    // CI ran on the fix's head; the done head read once at the gate, before the push.
+    expect(gh.runs().at(-1)).toBe(fix);
+    const log = sh(root, "show", "HEAD:.devnotes/log/2026-11-08.md");
+    expect(log.match(/RELEASE CEREMONY done: feat\/x/g)).toHaveLength(1);
+  });
+
+  it("a resume with nothing new pushes nothing: it waits on the head's runs, a re-run included", () => {
+    const { root, bare } = githubWork();
+    const red = stubGh(redPr, { merge: { branch: "feat/x", bare } });
+    expect(() => landPr(root, { env: red.env, now, wait: fast, watch })).toThrow(/red-ci/);
+    const done = sh(root, "rev-parse", "HEAD");
+    // Rerun while still red: refused again, nothing committed, nothing pushed.
+    const again = countGit(() =>
+      expect(() => landPr(root, { env: red.env, now, wait: fast, watch })).toThrow(/red-ci/),
+    );
+    expect(pushes(again.calls)).toEqual([]);
+    expect(sh(root, "rev-parse", "HEAD")).toBe(done);
+    // The owner re-ran the failed job: pending on the same head for a look, then green.
+    const gh = landing(bare, { required: { reads: 1 } });
+    const { calls } = countGit(() => landPr(root, { env: gh.env, now, wait: fast, watch }));
+    expect(pushes(calls)).toEqual([]);
+    expect(gh.runs()).toEqual([done]);
+    expect(merges(gh.calls())).toEqual(["pr merge 21 --merge"]);
+    expect(sh(root, "rev-parse", "HEAD^{/Merge pull request #21}^2")).toBe(done);
+  });
+
+  it("a resume after someone else pushed the fix fast-forwards and waits on their head", () => {
+    const { root, bare } = githubWork();
+    const red = stubGh(redPr, { merge: { branch: "feat/x", bare } });
+    expect(() => landPr(root, { env: red.env, now, wait: fast, watch })).toThrow(/red-ci/);
+    // Another clone pushes the fix on top of the done commit.
+    const other = sh(root, "rev-parse", "HEAD");
+    sh(root, "switch", "-q", "-c", "elsewhere");
+    commit(root, "a.txt", "fixed elsewhere", "fix(a): their fix");
+    sh(root, "push", "-q", "origin", "elsewhere:feat/x");
+    const theirs = sh(root, "rev-parse", "HEAD");
+    sh(root, "switch", "-q", "feat/x");
+    sh(root, "branch", "-q", "-D", "elsewhere");
+    expect(sh(root, "rev-parse", "HEAD")).toBe(other);
+    const gh = landing(bare, { required: { reads: 1 } });
+    const { calls } = countGit(() => landPr(root, { env: gh.env, now, wait: fast, watch }));
+    expect(pushes(calls)).toEqual([]);
+    expect(sh(root, "rev-parse", "HEAD^{/Merge pull request #21}^2")).toBe(theirs);
   });
 
   it("hands back at the release watch (no run, a failed run), then resumes from main without merging again", () => {
