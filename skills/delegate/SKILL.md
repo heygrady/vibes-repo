@@ -39,7 +39,10 @@ rig, effort and what to do on an unlisted rig. In short:
 
 Prefer the lowest tier that suits and low effort; medium effort when the task is known to
 benefit, never high on the low tier. Frontier models (fable, astra, carbon) are avoided; Gemini
-3.x and argon are deprecated.
+3.x and argon are deprecated. On **agy**, always delegate through the `swarm` tool
+(`action: "add"`, e.g. `model: "gemini-4-hydrogen-low"`), never the deprecated `invoke_subagent`
+tool (which only exposes deprecated `flash`/`flash_lite`, not hydrogen;
+[references/adapters.md](references/adapters.md)).
 
 ## Lanes
 
