@@ -1,5 +1,14 @@
 # @heygrady/vibes-repo-skills
 
+## 0.16.22 (2026-12-09)
+
+### Docs
+
+- docs(work-loop): add Monitor running jobs policy (0fd4526)
+- docs(work-loop): add mixed domain and post-milestone domain check (15f483b)
+- docs(work-loop): codify pipeline-reuse dependency and digest isolation rules (23306ec)
+- docs(delegate): clarify agy delegates via swarm (8cbf3f5)
+
 ## 0.16.21 (2026-12-07)
 
 ### Docs
