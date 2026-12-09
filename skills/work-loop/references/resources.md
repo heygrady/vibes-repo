@@ -50,6 +50,14 @@ Use existing receipts and layer-store's audit and carry to find valid products:
 - **Missing provenance is unverified**, never a cache hit; investigate or rebuild the affected
   stage. Comparing products across different file formats (e.g. JSONL vs Parquet) requires a
   row-level semantic comparison, not a byte comparison.
+- **Declare dependency edges from real inputs, never execution order.** Wiring a step `after` its
+  predecessor in a script couples independent branches (e.g. a stats-only model retraining on every
+  text refresh). Parameterize edges by mode or control when a flag changes what a step reads.
+- **Verify reused outputs and isolate shared work folders.** A matching input receipt is not
+  enough: verify that prior outputs still exist and match their recorded digests before reusing
+  (and hash weight directories, not only path strings). Never let a reused work folder carry
+  symlinks or side-files planted for a different step; each consuming step links its own fresh
+  inputs and excludes downstream-owned files from upstream output digests.
 - **Print the plan before launch:** each stage's reuse or rerun decision, the reason, estimates
   (time, compute, storage), and the product delivered. If every stage reuses, do not launch. If the
   launcher cannot reuse a valid unchanged stage, build that capability before the expensive run.
@@ -98,3 +106,19 @@ on the Mac. A job without a plan runs nowhere.
 Before scheduling, read your own job the way a reviewer would. What grows with the data? What is
 held across the loop? What runs N times in parallel? Where does the output go? If you can't answer
 these, you aren't ready to schedule it.
+
+## Monitor running jobs
+
+Owner, 2026-12-09: never fire and forget a local or remote job, and never let a slow or
+misconfigured job keep burning time because of sunk cost.
+
+- **Check cadence (using timers, never poll loops):**
+  1. **Early check (2–5 minutes):** catch startup failures, bad paths, missing data, or wrong
+     resource utilization immediately.
+  2. **Mid-run check:** at the predicted halfway point (or every ~20 minutes until the process is
+     proven and trusted; every 1–2 hours thereafter for long runs).
+  3. **Expected finish:** verify completion, receipts, and resource stats (`sacct` / RSS / wall).
+- **Stop and fix when off spec:** if a job is running longer than expected, under-utilizing CPU/GPU,
+  spiking memory/sys time, or fighting data access patterns, **cancel it, fix the bottleneck, and
+  relaunch** (preserving any reusable outputs). Letting a bad process grind to completion is a
+  mistake; fixing performance and relaunching is always the right call.

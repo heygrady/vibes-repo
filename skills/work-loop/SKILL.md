@@ -153,11 +153,15 @@ the focused test instead.
   message template. Say plainly what is red; a visible red gets fixed, a hidden one bites someone
   later.
 
-## 4. Rework (optional)
+## 4. Rework and domain check (optional)
 
 Read your own diff the way a reviewer would: names in the domain's words, code in the package that
 owns it, no leftover debugging, no shims. Use `/simplify` or `/code-review` when the change is big
-enough to deserve it. A bug found is a bug fixed. Skip this for small changes.
+enough to deserve it. A bug found is a bug fixed. After a milestone — or before the next ticket in
+a multi-step sequence — do a quick mixed, hidden and shadow domain check (`code-organization`
+`references/hidden-and-shadow-domains.md`): if the work exposed a compromise, undeclared coupling
+or missing shared contract, ticket it and adjust the plan order before building on top of it. Skip
+this for small changes.
 
 ## 5. Operator check-in (optional)
 
