@@ -106,3 +106,19 @@ on the Mac. A job without a plan runs nowhere.
 Before scheduling, read your own job the way a reviewer would. What grows with the data? What is
 held across the loop? What runs N times in parallel? Where does the output go? If you can't answer
 these, you aren't ready to schedule it.
+
+## Monitor running jobs
+
+Owner, 2026-12-09: never fire and forget a local or remote job, and never let a slow or
+misconfigured job keep burning time because of sunk cost.
+
+- **Check cadence (using timers, never poll loops):**
+  1. **Early check (2–5 minutes):** catch startup failures, bad paths, missing data, or wrong
+     resource utilization immediately.
+  2. **Mid-run check:** at the predicted halfway point (or every ~20 minutes until the process is
+     proven and trusted; every 1–2 hours thereafter for long runs).
+  3. **Expected finish:** verify completion, receipts, and resource stats (`sacct` / RSS / wall).
+- **Stop and fix when off spec:** if a job is running longer than expected, under-utilizing CPU/GPU,
+  spiking memory/sys time, or fighting data access patterns, **cancel it, fix the bottleneck, and
+  relaunch** (preserving any reusable outputs). Letting a bad process grind to completion is a
+  mistake; fixing performance and relaunching is always the right call.
