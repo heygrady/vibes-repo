@@ -140,6 +140,9 @@ function history(root: string): void {
   );
 }
 
+/** A changelog entry's short sha: it follows the committer's identity, which the hooks' env may set. */
+const shortShas = (text: string) => text.replace(/\(([0-9a-f]{7,12})\)/g, "(<sha>)");
+
 /** The plan, every file under the packages and .changeset after the version step, the tags. */
 function snapshot(root: string, tag: boolean): Record<string, string> {
   const out: Record<string, string> = {};
@@ -150,10 +153,10 @@ function snapshot(root: string, tag: boolean): Record<string, string> {
     .join("\n");
   for (const dir of ["packages/core", "packages/web", "packages/app", "packages/skills"])
     for (const f of ["package.json", "CHANGELOG.md"])
-      if (existsSync(join(root, dir, f))) out[`${dir}/${f}`] = read(root, `${dir}/${f}`);
+      if (existsSync(join(root, dir, f))) out[`${dir}/${f}`] = shortShas(read(root, `${dir}/${f}`));
   for (const dir of ["packages/store", "packages/client", "packages/quiet"])
     for (const f of ["pyproject.toml", "CHANGELOG.md"])
-      if (existsSync(join(root, dir, f))) out[`${dir}/${f}`] = read(root, `${dir}/${f}`);
+      if (existsSync(join(root, dir, f))) out[`${dir}/${f}`] = shortShas(read(root, `${dir}/${f}`));
   out[".changeset"] = readdirSync(join(root, ".changeset"), { recursive: true, encoding: "utf8" })
     .toSorted()
     .join("\n");
@@ -162,7 +165,8 @@ function snapshot(root: string, tag: boolean): Record<string, string> {
   return out;
 }
 
-// Both tests start from the same ~25-commit history (fixed dates, so the same shas): build it
+// Both tests start from the same ~25-commit history (fixed dates; the shas still follow the
+// committer identity, so the snapshot hides them): build it
 // once and give each test a copy.
 let built: string | undefined;
 function historyRepo(): string {

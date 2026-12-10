@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.5 (2026-12-10)
+
+### Docs
+
+- docs(toolchain): what ci installs (no cuda stack, no agent clis) (47181ba)
+
 ## 0.17.4 (2026-12-10)
 
 ### Docs

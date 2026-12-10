@@ -195,4 +195,31 @@ jobs:
     const files = { "package.json": NO_BUILD, "pyproject.toml": uv };
     expect(keys(repo({ ...files, ".github/workflows/ci.yml": WORKFLOW }))).toEqual([]);
   });
+
+  it("flags a lock with the CUDA stack or the agents' CLIs that CI installs in full (uv-install)", () => {
+    const sync = WORKFLOW.replace(
+      "      - run: yarn test\n",
+      "      - run: uv sync --locked\n      - run: yarn test\n",
+    );
+    const cuda = 'name = "torch"\nversion = "2.13.0"\n\n[[package]]\nname = "nvidia-cublas"\n';
+    const clis = '[[package]]\nname = "openai-codex-cli-bin"\n';
+    const found = checkCiWorkflow(
+      repo({ "package.json": BUILD, "uv.lock": cuda + clis, ".github/workflows/ci.yml": sync }),
+    );
+    expect(found.map((f) => f.key)).toEqual(["uv-install"]);
+    expect(found[0]?.message).toMatch(/CUDA build of torch.*agents' CLIs/);
+    const script = sync.replace("uv sync --locked", ".github/scripts/uv-sync-ci.sh");
+    expect(
+      keys(repo({ "package.json": BUILD, "uv.lock": cuda, ".github/workflows/ci.yml": script })),
+    ).toEqual([]);
+    expect(
+      keys(
+        repo({
+          "package.json": BUILD,
+          "uv.lock": 'name = "numpy"\n',
+          ".github/workflows/ci.yml": sync,
+        }),
+      ),
+    ).toEqual([]);
+  });
 });
