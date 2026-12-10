@@ -27,9 +27,10 @@ versions moved), but that is a second step.
 - [x] A member `pyproject.toml` change runs that member's and its dependents' tests; root files
       still force a full run; tests and `docs/selection.md` say so (`manifests.py`: the graph from
       `[project]` dependencies, extras and dependency groups).
-- [ ] Released; tecmo and football-scans pick it up with their next pin.
+- [ ] Released (0.3.0 with the lock step); every repo pins it.
 
 ## Log
 
 - 2026-12-10: filed from tecmo's CI speed work (Deno exit session).
 - 2026-12-10: built (`manifests.py`, 4 new or changed tests, 22 green). A new member now reaches its own tests instead of everything. A `uv.lock` change still runs everything (the ticket's second step).
+- 2026-12-10: second step built (`lockfile.py`): a lock change reaches the members using what moved; root-only tooling, lock settings or an unreadable lock run everything. Checked on tecmo's history: rig-core 0.21.0 bump -> 14 of 19 members; stage-receipts -> 3; test-impacted bump and member-list changes -> everything.
