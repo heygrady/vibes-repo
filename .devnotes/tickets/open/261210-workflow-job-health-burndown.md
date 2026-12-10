@@ -206,6 +206,18 @@ sweep.
 Done when: items 1-5 for the stage path, the two dry-run plans in the ticket, and the ratings path
 items ticketed against Milestone B.
 
+**Status 2026-12-10:** items 1-2 done (tecmo `cc5e3939`, `e6e90b5f`); item 5 done for the stage
+side (`57b5b5f7`..`6cab915c`: per-source resume markers in `stage-receipts.source_resume`, links,
+links-all, mentions, chain-questions, chain-groups, all reporting `Progress`); item 4's spec is
+written (`tools/rented-gpu/jobs/stage-path.json`, `MODE=backfill|dry-run|run`, `vibes-scheduler
+doctor` ok, `99550cf4`) but has not run. **Item 3 grew a step:** the overnight run's
+`stage-path.json` has no receipt on any of its 13 steps, so the backfill (`MODE=backfill`) is what
+actually closes the hole for the next delivery; versions alone reuse nothing without it. Item 3 is
+one host trip: snapshot (needs a clean code tree in tecmo; the other session's ratings and TS-test
+migration is in flight, so the trip waits for a quiet moment there) → backfill → dry-run all-reuse
+→ dry-run with one bump. Left: item 3 and 4's run, stage `claims` resume (manifest-row count, no
+input key), item 6.
+
 ### Wave 3 — Size every GPU job on free VRAM (tecmo, football-scans)
 
 - tecmo: `map_sources` callers pass `vram_share` or call `host_core.gpu_parallelism`
@@ -292,3 +304,13 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   sample`, `--envelope-out`, `--baseline`). Loose ends, each with a home: tecmo AGENTS.md fixed
   (`d8f36eca`); a `-n auto` flake in tecmo's stanza chunk cache test logged for tecmo
   `261210-ci-speed`; tecmo hook file-size errors belong to the session editing those files.
+- 2026-12-10 (wave 2, learnings that move the plan): (a) the overnight stage-path run holds no
+  receipts, so backfill is a required step of item 3, not optional; (b) the per-source resume could
+  not use the manifest-row skip the survey proposed: the products live in recipe-named corpus
+  folders shared across runs and two manifests carry no input shas, so a row skip would reuse
+  another run's output; a keyed marker (`source_resume`) is the shared mechanism now, and it is the
+  candidate for host-core/rig-core's resume primitive once a second repo needs it (wave 5, with
+  `261207-cascade-planning-shared-tooling`); (c) the stage-path spec reserves the GPU in every
+  mode, though backfill and dry-run are CPU minutes: the scheduler has no per-mode resources, a
+  small S5 (run modes) gap to fold into wave 4; (d) tecmo's `steps-resume` ticket named the wrong
+  package for the fills (person-claims, not scouting-report-mining); corrected there.
