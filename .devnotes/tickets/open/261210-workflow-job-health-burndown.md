@@ -84,8 +84,15 @@ contracts that pushed us toward the hacks; they are why wave 1 exists.
   own cascade reuse. Home undecided by design: vibes-model `261207-cascade-planning-shared-tooling`
   compares first. Wave 5.
 - **H3 Monorepo pins by one tag.** Both repos pin rig-core, match-core and host-core at the
-  `rig-core@X` tag: an informal "one vibes-model commit" convention. `repo-doctor pin --latest`
-  moves each package to its own newest tag. Wave 0 settles it (below).
+  `rig-core@X` tag. Settled in wave 0: it is a written rule (`cross-repo`
+  `linking-and-pinning.md`, workspace siblings pin together or uv refuses two URLs) and
+  `repo-doctor` keeps it, but `pin --latest` refuses a set rather than moving it, and `pin <name>`
+  missed a member: [261210-standards-repo-doctor-pin-sets](261210-standards-repo-doctor-pin-sets.md).
+- **H4 A published package pinning a third repo.** Found in wave 0: football-scans' `block-store`
+  and `embeddings` named their own vibes-model tag, and uv honours a git dependency's sources, so
+  tecmo could not move its vibes-model pins until football-scans released. Fixed at the source
+  (both name no tag, football-scans pins vibes-model once at its root) and written into the
+  `cross-repo` skill ("A published package names no tag for a third repo's package").
 
 **Mixed (two things coupled that should be two plus a declared integration):**
 
@@ -121,10 +128,19 @@ bank fixes, run once" already asks for this; the waves make it mechanical).
 
 Done when: both repos green on the new pins, pushed; this ticket's log says how H3 went.
 
+Status (2026-12-10): items 1, 2, 4 and 5 done; football-scans is on rig-core@0.20.2 (host-core
+0.6.0, after wave 1). Item 3 is half done: tecmo has the skills and tools
+(`chore/job-health-wave-0`); its vibes-model repin waits on football-scans' next release ceremony
+(it publishes block-store and embeddings without their own tags, H4), then one step: bump those two
+tags and `repo-doctor pin match-core`. tecmo needs host-core 0.6.0 only when its jobs first run
+under the sampler (wave 2's smoke), so nothing waits on it before then. tecmo's AGENTS.md still says
+Python 3.12 and rig-core 0.15.0 (left alone: another session had it open).
+
 ### Wave 1 — The job contracts (host-core, vibes-model): unlocks waves 2-4
 
-Ticket: vibes-model `261210-host-core-job-telemetry` (filed when the wave starts), a follow-up
-of `261130-host-core`.
+Ticket: vibes-model `261210-host-core-job-telemetry`, a follow-up of `261130-host-core`.
+**Released 2026-12-10 as host-core@0.6.0** (rig-core@0.20.2, vibes-model PR #98); open there: the
+first live run of the Linux readers on the 5090.
 
 - `host_core.telemetry`: the `telemetry.jsonl` row schema written down in host-core's docs (the
   `Sample` fields plus `pid` and `rss`), a sampler (`host-core sample --out DIR -- CMD...`, stdlib:
@@ -222,3 +238,12 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   had no contract, so they move ahead of reuse as wave 1; job identity and run modes (S4, S5) are
   named for the scheduler wave; the one-tag pin convention (H3) is settled in wave 0. Waves
   renumbered 0-5.
+- 2026-12-10: wave 0. vibes-repo PR #214 (skills 0.17.1: job-health codes, `rig_core.bounded`);
+  football-scans on skills 0.17.1 and rig-core@0.20.2, green; tecmo on skills 0.17.1, vibes-model
+  repin waiting on football-scans' next release (H4). Both ceremonies first stopped on a GitHub
+  `gh pr create` failure (GraphQL and REST, about 17:15Z, status page green); a retry a minute
+  later worked. vibes-flow behaved: its "done" line before the PR is ADR 0004, and it exits 1 on
+  the failure (an exit 0 seen here was a `| tail` in the lead's own command).
+- 2026-12-10: wave 1 released (host-core@0.6.0). Two findings in the wave 0 read went into it:
+  "sustained" was a sample count (6 s on tecmo's 2 s samplers) and the CLI could not take a
+  baseline.
