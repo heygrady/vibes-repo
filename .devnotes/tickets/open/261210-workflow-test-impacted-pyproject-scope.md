@@ -27,7 +27,7 @@ versions moved), but that is a second step.
 - [x] A member `pyproject.toml` change runs that member's and its dependents' tests; root files
       still force a full run; tests and `docs/selection.md` say so (`manifests.py`: the graph from
       `[project]` dependencies, extras and dependency groups).
-- [ ] Released (0.3.0 with the lock step); every repo pins it.
+- [ ] Released with the lock step; every repo pins it.
 
 ## Log
 
