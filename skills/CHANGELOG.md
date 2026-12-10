@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.2 (2026-12-10)
+
+### Docs
+
+- docs(toolchain): zed project settings standard (2c95c20)
+
 ## 0.17.1 (2026-12-10)
 
 ### Fixes
