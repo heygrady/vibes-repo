@@ -68,6 +68,33 @@ function ciUnneededWheels(root: string): string[] {
   return found;
 }
 
+/** The install caches a workflow saves: Yarn's (`setup-node` `cache: yarn`) and uv's (`setup-uv` `enable-cache: true`). */
+function installCaches(text: string): Set<string> {
+  const caches = new Set<string>();
+  if (/cache:\s*yarn\b/.test(text)) caches.add("yarn");
+  if (/enable-cache:\s*true\b/.test(text)) caches.add("uv");
+  return caches;
+}
+
+/**
+ * Every install cache `ci.yml` uses is saved by a workflow that runs on a push to main and
+ * installs. A release.yml that installs Yarn but turns uv's cache off warms Yarn only.
+ */
+function warmsOnMain(root: string, needed: Set<string>): boolean {
+  const dir = join(root, ".github/workflows");
+  if (!existsSync(dir)) return false;
+  const warmed = new Set<string>();
+  for (const f of readdirSync(dir)) {
+    if (!/\.ya?ml$/.test(f) || `.github/workflows/${f}` === CI_WORKFLOW) continue;
+    const text = stripComments(readFileSync(join(dir, f), "utf8"));
+    if (!/^\s+push:/m.test(triggers(text))) continue;
+    const caches = installCaches(text);
+    if (caches.has("yarn") && /yarn install/.test(text)) warmed.add("yarn");
+    if (caches.has("uv") && /uv sync|uv-sync-ci\.sh/.test(text)) warmed.add("uv");
+  }
+  return [...needed].every((c) => warmed.has(c));
+}
+
 function rootHasBuild(root: string): boolean {
   const path = join(root, "package.json");
   if (!existsSync(path)) return false;
@@ -92,7 +119,8 @@ function rootHasBuild(root: string): boolean {
  * A uv git source on GitHub over https needs a token for git in the job (key `git-token`: the
  * `insteadOf` step), since every repo on the standard is private. A repo without a `ci.yml` is
  * not this rule's business. A lock with the CUDA stack or the agents' CLIs installs through
- * `uv-sync-ci.sh` (key `uv-install`). A `release.yml` that runs
+ * `uv-sync-ci.sh` (key `uv-install`). A PR-only ci.yml that caches its installs has a workflow that
+ * warms those caches on main (key `cache-warm`). A `release.yml` that runs
  * `vibes-publish ci` uses GITHUB_TOKEN with `contents: write`, not the release App (`checkReleaseToken`).
  */
 export function checkCiWorkflow(root: string): Finding[] {
@@ -210,6 +238,14 @@ function checkCi(root: string): Finding[] {
       warn(
         "git-token",
         `uv fetches ${hosts.join(", ")} by git over https, but ci.yml gives git no token: \`uv sync\` fails on a private repo. Before the install, add a step \`run: git config --global url."https://x-access-token:\${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"\` with \`env: VIBES_REPO_GIT_TOKEN: \${{ secrets.VIBES_REPO_GIT_TOKEN }}\`, a fine-grained token with Contents: read on every host repo (gh-repo skill; \`yarn repo-doctor gh secrets\` sets it).`,
+      ),
+    );
+  const caches = installCaches(text);
+  if (!/^\s+push:/m.test(triggers(text)) && caches.size > 0 && !warmsOnMain(root, caches))
+    out.push(
+      warn(
+        "cache-warm",
+        "ci.yml runs on pull requests only and caches its installs, but nothing saves those caches on main, so every new PR starts cold (a PR's caches are visible to that PR and to main, never to another PR). Add the template's .github/workflows/cache-warm.yml (installs only, on a push to main, with ci.yml's cache steps) and give ci.yml's setup-uv `save-cache: false` (toolchain skill, references/ci.md, Caching).",
       ),
     );
   const heavy = ciUnneededWheels(root);
