@@ -94,6 +94,18 @@ contracts that pushed us toward the hacks; they are why wave 1 exists.
   (both name no tag, football-scans pins vibes-model once at its root) and written into the
   `cross-repo` skill ("A published package names no tag for a third repo's package").
 
+- **H5 tecmo `resource_admission.py`** (3,743 lines in `tools/corpus-build-snapshot`): a
+  fail-closed admission and process-guard system for production corpus stages on the Mac, beside
+  host-core's `admit`, `pool_size` and process proofs. Found 2026-12-10 while looking for the stage
+  path's sampler. Not job health's to move now (it works, and moving it is a repo job); named so
+  wave 5 and tecmo `261130-receipts-and-reuse-domain` / `261130-model-packages-compliance` weigh it
+  against host-core instead of growing it.
+- **H6 Corpus deliveries launched by hand.** The stage path and ratings path run on the 5090 from
+  hand-made sbatch scripts in `~/gpu-jobs/...` (Slurm 1998, 2002), not from a checked-in
+  vibes-scheduler job spec, while 15 of tecmo's smaller jobs have specs. The scheduler cannot
+  watch, gate or trust a run it does not launch, so the exit test needs these two specs (wave 2
+  for the stage path).
+
 **Mixed (two things coupled that should be two plus a declared integration):**
 
 - **M1 Job scripts** mix the job's work with sampling, admission and DONE markers. After waves 1
@@ -165,17 +177,34 @@ Tickets: tecmo `261207-stage-and-ratings-path-reuse-unchanged-steps`,
 `261207-steps-resume-finished-work`, with `261130-receipts-and-reuse-domain` for the code-hash
 sweep.
 
-- S3: every producer in `stage_path_reuse.READS` declares a `version`; `--rerun-from` goes away.
-- Stage path first. tecmo's active `feat/ratings-v6-tsb-generator` session retires
-  `packages/production-ratings` and the legacy cascade (tecmo
-  `261210-tsb-ratings-model-package-and-legacy-retirement`, pass 5), so the ratings path gets
-  versions only on the steps that survive it; ask that session which, rather than versioning code
-  about to be deleted. Declare the work on the track's Now before editing the reuse files.
-- Resume: per-source skip in links, mentions, chain-groups, chain-questions, packets; retire
-  `FRESH`; the "kill at 90%, rerun" fixture proof. The steps it touches report progress (S2).
-- Done when: `--dry-run` at head says "all reused" for the stage path (and the surviving ratings
-  steps); bumping one step's version plans only that step and its downstream; the kill-and-rerun
-  proof is logged.
+1. **Versions that do not move keys (S3).** The engine (`stage-receipts/step_reuse.py`) puts a
+   declared `version` into the step key. Declaring versions on every step at once would change
+   every key and rerun everything once: the hole this wave closes, opened by its own fix (found
+   2026-12-10 reading the engine). So version `"1"` is every step's version before it declared
+   one and stays out of the key; the first bump is `"2"`. A test proves the keys of a READS table
+   with `"1"` everywhere equal the keys without it.
+2. **Stage path declares.** Every step in `stage_path_reuse.READS` gets `"version": "1"`; the rule
+   (a commit that changes what a step writes bumps its version, next to its reads) goes in the
+   module docstring and the README; `--rerun-from` leaves the stage path. Output digests already
+   catch a missing or changed product, so no override is lost.
+3. **Proof on the real run.** On the 5090, `--reuse-from` the last stage-path run with `--dry-run`:
+   "all reused". Then the same with one step's version bumped: only it and its downstream run.
+   Both plans go in the tecmo ticket.
+4. **The stage path runs from a checked-in job spec under the sampler (H6, moved up from wave 4).**
+   tecmo's 15 job scripts sample with `nvidia-smi` loops (`gpu-samples.txt`, one or two fields)
+   that `job-doctor` cannot read, so nothing can judge a tecmo job today; waiting for the scheduler
+   wave leaves wave 2 and 3 runs unjudged. A vibes-scheduler job spec for the stage path wraps it
+   in `host-core sample`; the per-source steps call `Progress`. Its first 5090 smoke is the first
+   live check of host-core's Linux readers (vibes-model `261210-host-core-job-telemetry`).
+5. **Resume.** Per-source skip in links, mentions, chain-groups, chain-questions, packets; the
+   "kill at 90%, rerun" fixture proof.
+6. **Ratings path after Milestone B says what survives.** tecmo's ratings-v6 session retires
+   `packages/production-ratings` and the legacy cascade (tecmo
+   `261210-tsb-ratings-model-package-and-legacy-retirement`, pass 5): versions, `FRESH`'s
+   retirement and the ratings job spec go on the steps that survive it, not on code about to go.
+
+Done when: items 1-5 for the stage path, the two dry-run plans in the ticket, and the ratings path
+items ticketed against Milestone B.
 
 ### Wave 3 — Size every GPU job on free VRAM (tecmo, football-scans)
 
@@ -195,8 +224,9 @@ sweep.
 
 Ticket: vibes-repo `261210-standards-scheduler-job-health` (filed when the wave starts).
 
-- `run` wraps the job command in `host-core sample` (the job spec may name another sampler or
-  `"telemetry": false` with a reason); retires the `gpu-samples.txt` loops in tecmo's
+- `run` wraps every job command in `host-core sample` by default (the job spec may name another
+  sampler or `"telemetry": false` with a reason), so the per-job wrapping waves 2 and 3 do by hand
+  becomes the default; retires the `gpu-samples.txt` loops left in tecmo's
   `tools/rented-gpu/jobs/*.sh` and football-scans' equivalents (M1).
 - `status` runs `host-core job-doctor` on the pulled-or-remote telemetry; a sustained signature
   makes it red and names the recovery row. `pull` runs it at finish and keeps the report.
@@ -251,3 +281,14 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   with no vibes-model tags), then tecmo repinned in one step (`a2bf7e3a`, rig-core@0.20.2, host-core
   0.6.0). `repo-doctor pin --latest` could not see the new football-scans tags (named them with
   `--tag`) and missed `article-corpus` again; both in 261210-standards-repo-doctor-pin-sets.
+- 2026-12-10: what waves 0-1 changed in the plan. (a) Telemetry adoption moves up: tecmo's job
+  samplers write a format `job-doctor` cannot read, so wave 2 wraps the stage path in
+  `host-core sample` through a checked-in job spec (H6) rather than waiting for wave 4, which now
+  makes the wrapper the default. (b) Version adoption must not move keys (wave 2 item 1). (c) New
+  hidden domains H5 (`resource_admission.py`) and H6 (hand-launched deliveries). (d) Cross-repo
+  release order: a vibes-model bump flows vibes-model → football-scans release → tecmo; H4 removed
+  the forced coupling for block-store and embeddings, but tecmo's football-scans pins still move
+  only when football-scans releases. (e) `job-health.md` now names the commands (`host-core
+  sample`, `--envelope-out`, `--baseline`). Loose ends, each with a home: tecmo AGENTS.md fixed
+  (`d8f36eca`); a `-n auto` flake in tecmo's stanza chunk cache test logged for tecmo
+  `261210-ci-speed`; tecmo hook file-size errors belong to the session editing those files.
