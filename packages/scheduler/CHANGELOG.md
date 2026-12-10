@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.8.0 (2026-12-10)
+
+### Features
+
+- feat(scheduler): gpu jobs cannot crash the wsl host: no requeue, open files, card log, vram ceiling (92157f2)
+
 ## 0.7.2 (2026-12-10)
 
 ### Fixes

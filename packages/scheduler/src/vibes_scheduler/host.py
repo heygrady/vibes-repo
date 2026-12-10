@@ -173,6 +173,17 @@ def preflight(c: Ctx) -> None:
         die(f"{c.name}: the resource plan is incomplete, missing {', '.join(gaps)} (docs/spec.md)")
     if gaps:
         say(f"{c.name}: warning: resource plan fields not stated: {', '.join(gaps)}")
+    texts = {
+        str(c.job[key]): (c.repo.root / c.job[key]).read_text()
+        for key in ("setup_script", "run_script")
+        if c.job.get(key) and (c.repo.root / c.job[key]).is_file()
+    }
+    broken = spec.script_problems(c.job, texts) + [p for p in [spec.vram_problem(c.job)] if p]
+    if broken:
+        die(f"{c.name}: {'; '.join(broken)}")
+    vram = spec.vram_warning(c.job)
+    if vram:
+        say(f"{c.name}: {vram}")
     tight = spec.headroom_problem(c.job)
     if tight and not (c.job.get("plan") or {}).get("tight"):
         die(f"{c.name}: {tight}")

@@ -32,6 +32,36 @@ SETUP_KEY = (
 )
 
 
+# The GPU host is an RTX 5090 under WSL (GPU-PV), where a job can take the whole card down
+# (primer: zelda-characters `.devnotes/primers/5090-wsl-cuda-jobs.md`, 2026-12-10). The driver
+# gives every job three of its four rules; the fourth (no `expandable_segments`) is checked at
+# submit (`spec.script_problems`).
+# - A job Slurm requeued after a node failure does not run again: Dec 8 a job that crashed the
+#   host ran again after each reboot, five times. `--no-requeue` (sbatch_args) is the first
+#   guard; this is the second, for a host that still requeues.
+# - The open-file limit is raised to the hard limit: CUDA under WSL holds descriptors and jobs
+#   inherited 1,024 (run 4: out of file descriptors at 886).
+# - The card is logged every 5 s into `gpu.csv` beside run.log, and the peak is printed at the
+#   end, so a job's `plan.vram_gib` comes from a measurement.
+GPU_GUARDS = """if [ "${SLURM_RESTART_COUNT:-0}" -gt 0 ]; then
+  echo "[driver] requeued after a node failure (restart ${SLURM_RESTART_COUNT}): not running again"
+  echo 3 > DONE.tmp; mv DONE.tmp DONE
+  exit 3
+fi
+ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
+gpu_log=
+if [ -n "${CUDA_VISIBLE_DEVICES:-}" ] && command -v nvidia-smi >/dev/null 2>&1; then
+  nvidia-smi --query-gpu=timestamp,memory.used,memory.total,power.draw,utilization.gpu \\
+    --format=csv,noheader,nounits -l 5 > gpu.csv 2>/dev/null &
+  gpu_log=$!
+fi"""
+GPU_PEAK = """if [ -n "$gpu_log" ]; then
+  kill "$gpu_log" 2>/dev/null
+  peak=$(awk -F', *' '$2+0 > m {m = $2+0} END {print m+0}' gpu.csv 2>/dev/null)
+  echo "[driver] gpu peak ${peak:-0} MiB used on the card (gpu.csv)"
+fi"""
+
+
 def rewrite(obj: Any, root: str, name: str) -> Any:
     """Pod paths to host paths: `/workspace/job` is this job's run folder, the rest of
     `/workspace` is shared between jobs (hf, uv-cache)."""
@@ -115,8 +145,7 @@ def driver(
   rc=$?
 fi"""
     else:
-        body = f"""export PATH={":".join(path)}:$PATH
-rc=0
+        body = f"""rc=0
 {SETUP_KEY} || rc=1
 if [ $rc = 0 ] && [ "$(cat SETUP_OK 2>/dev/null)" != "$setup_key" ]; then
   echo "[driver] setup $(date -u +%FT%TZ) (key $setup_key)"
@@ -127,12 +156,15 @@ if [ $rc = 0 ]; then
   {bound} bash run.sh
   rc=$?
 fi"""
+    lead = f"export PATH={':'.join(path)}:$PATH\n" if path else ""
     return f"""#!/bin/bash
 cd {remote}
 exec >> run.log 2>&1
-set -a; . ./job.env; set +a
+{lead}set -a; . ./job.env; set +a
 echo "[driver] slurm job ${{SLURM_JOB_ID:-none}}: gpu ${{CUDA_VISIBLE_DEVICES:-none}}, $(nproc) cpu"
+{GPU_GUARDS}
 {body}
+{GPU_PEAK}
 echo $rc > DONE.tmp; mv DONE.tmp DONE
 exit $rc
 """
@@ -143,7 +175,14 @@ def sbatch_args(
 ) -> list[str]:
     # past the driver's own bound, so DONE is always written
     minutes = int(req.get("time_minutes") or int(max_hours * 60) + 15)
-    args = ["sbatch", "--parsable", f"--job-name={name}", f"--cpus-per-task={req['cpus']}"]
+    # --no-requeue: a job that crashed the host must not run again after its reboot (GPU_GUARDS)
+    args = [
+        "sbatch",
+        "--parsable",
+        "--no-requeue",
+        f"--job-name={name}",
+        f"--cpus-per-task={req['cpus']}",
+    ]
     if nice:
         args.append(f"--nice={nice}")
     if req["gpus"]:

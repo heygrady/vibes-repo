@@ -92,6 +92,18 @@ is a warning; `${VAR}` paths are skipped.
 - **Headroom.** `host.mem_gb` is at least 1.25x `plan.memory_gib` (`spec.HEADROOM`), or the job
   is refused: a job a little over its peak hours in is killed at its memory limit and loses its
   unsaved work. `"plan": {"tight": "<why>"}` runs a tighter request with a warning.
+- **The GPU host cannot be crashed by a job** (the RTX 5090 under WSL GPU-PV, 2026-12-10: 15 host
+  crashes from Nov 5; zelda-characters `.devnotes/primers/5090-wsl-cuda-jobs.md`). Every job is
+  submitted with `--no-requeue`, and the driver refuses a run Slurm restarted anyway
+  (`SLURM_RESTART_COUNT`, exit 3): Dec 8 a job that crashed the host ran again after each reboot,
+  five times. The driver raises the open-file limit to the hard limit (CUDA under WSL holds
+  descriptors; jobs inherited 1,024) and logs the card every 5 s to `gpu.csv` in the run folder,
+  printing `gpu peak N MiB` at the end. A GPU job states its card peak in `plan.vram_gib`,
+  measured from that log: missing is a warning, over `spec.VRAM_CEILING_GIB` (28 of 32) is refused,
+  since Windows pages the overflow through the host instead of failing. `expandable_segments:True`
+  in a job's env or its setup or run script is refused (broken under WSL: the same job failed with
+  it and completed without). `doctor` reports the same findings. Python that may overshoot (a
+  batch-size sweep) caps itself with `torch.cuda.set_per_process_memory_fraction(28 / 32)`.
 - **A failed run says so.** The batch script exits with the run script's code, so Slurm records
   FAILED (not COMPLETED), `DONE` holds the code, and `run`, `pull` and `status` print
   `FAILED: <name> exited with code N` or `FAILED exit N` and `pull` exits 1.
