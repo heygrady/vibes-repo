@@ -74,6 +74,18 @@ one module per command, `--help` and `--version` for free, strict flags, exit co
 `pkg-doctor new ts-cli|py-cli` scaffolds one. Why these two, and the shape: the `cli-feature`
 skill.
 
+## Codemods: ast-grep
+
+Structural search and rewrite go through **ast-grep** (`ast-grep`, alias `sg`; TS, TSX, Python and
+more), not regex `sed`: patterns match syntax, so comments, strings and formatting do not fool
+them. A rewrite is a dry run first (`ast-grep run -l ts -p 'Deno.test($NAME, $FN)' -r 'test($NAME,
+$FN)' <paths>` prints the diff), then `-U` applies it; `--json=stream | wc -l` counts matches.
+Ad hoc, the machine's install is fine (`brew install ast-grep`); a repeatable migration commits its
+rules (`sgconfig.yml` and a rules folder, or the commands in a script) beside the code that owns
+the migration and adds `@ast-grep/cli` as a root devDependency, so it runs as `yarn ast-grep` in
+any clone. Rewrites that need types or cross-file context (what a symbol resolves to) use the
+compiler API (ts-morph) instead. Format after either (`yarn fmt`).
+
 ## Python: uv, ruff, ty, pytest
 
 - **Python version** (owner, 2026-12-04): new repos start on the newest bugfix release (3.15);
