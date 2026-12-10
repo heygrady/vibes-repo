@@ -1,5 +1,11 @@
 # vibes-test-impacted
 
+## 0.3.0 (2026-12-10)
+
+### Features
+
+- feat(test-impacted): a uv.lock change runs the tests of the members that use what moved (917bdc7)
+
 ## 0.2.0 (2026-12-10)
 
 ### Features
