@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.21.0 (2026-12-10)
+
+### Features
+
+- feat(repo-doctor): warn when ci installs gpu wheels or agent clis (4094b91)
+
 ## 0.20.0 (2026-12-06)
 
 ### Features
