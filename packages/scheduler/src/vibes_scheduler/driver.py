@@ -34,32 +34,19 @@ SETUP_KEY = (
 
 # The GPU host is an RTX 5090 under WSL (GPU-PV), where a job can take the whole card down
 # (primer: zelda-characters `.devnotes/primers/5090-wsl-cuda-jobs.md`, 2026-12-10). The driver
-# gives every job three of its four rules; the fourth (no `expandable_segments`) is checked at
-# submit (`spec.script_problems`).
+# gives every job two of its rules; the third (no `expandable_segments`) is checked at submit
+# (`spec.script_problems`). The host's own fix is HAGS off (owner, on the box).
 # - A job Slurm requeued after a node failure does not run again: Dec 8 a job that crashed the
 #   host ran again after each reboot, five times. `--no-requeue` (sbatch_args) is the first
 #   guard; this is the second, for a host that still requeues.
 # - The open-file limit is raised to the hard limit: CUDA under WSL holds descriptors and jobs
 #   inherited 1,024 (run 4: out of file descriptors at 886).
-# - The card is logged every 5 s into `gpu.csv` beside run.log, and the peak is printed at the
-#   end, so a job's `plan.vram_gib` comes from a measurement.
 GPU_GUARDS = """if [ "${SLURM_RESTART_COUNT:-0}" -gt 0 ]; then
   echo "[driver] requeued after a node failure (restart ${SLURM_RESTART_COUNT}): not running again"
   echo 3 > DONE.tmp; mv DONE.tmp DONE
   exit 3
 fi
-ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
-gpu_log=
-if [ -n "${CUDA_VISIBLE_DEVICES:-}" ] && command -v nvidia-smi >/dev/null 2>&1; then
-  nvidia-smi --query-gpu=timestamp,memory.used,memory.total,power.draw,utilization.gpu \\
-    --format=csv,noheader,nounits -l 5 > gpu.csv 2>/dev/null &
-  gpu_log=$!
-fi"""
-GPU_PEAK = """if [ -n "$gpu_log" ]; then
-  kill "$gpu_log" 2>/dev/null
-  peak=$(awk -F', *' '$2+0 > m {m = $2+0} END {print m+0}' gpu.csv 2>/dev/null)
-  echo "[driver] gpu peak ${peak:-0} MiB used on the card (gpu.csv)"
-fi"""
+ulimit -n "$(ulimit -Hn)" 2>/dev/null || true"""
 
 
 def rewrite(obj: Any, root: str, name: str) -> Any:
@@ -164,7 +151,6 @@ exec >> run.log 2>&1
 echo "[driver] slurm job ${{SLURM_JOB_ID:-none}}: gpu ${{CUDA_VISIBLE_DEVICES:-none}}, $(nproc) cpu"
 {GPU_GUARDS}
 {body}
-{GPU_PEAK}
 echo $rc > DONE.tmp; mv DONE.tmp DONE
 exit $rc
 """
