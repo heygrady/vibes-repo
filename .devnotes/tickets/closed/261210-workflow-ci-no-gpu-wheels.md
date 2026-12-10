@@ -1,6 +1,6 @@
 ---
 title: "CI installs CPU torch and no agent CLIs: 2.4-3.5 GB of wheels a CPU runner never uses"
-status: open
+status: closed
 track: workflow
 created: 2026-12-10
 updated: 2026-12-10
@@ -48,10 +48,11 @@ does not; `sharp` is a small prebuilt).
 
 ## Done when
 
-- [x] tecmo proves it (PR #19): uv cache 2,992 -> 762 MB, cold Install 119 -> 59 s, the PR run 2m05s; the torch tests on Linux CPU torch still to be seen in a full Python run.
-- [ ] Template and toolchain reference carry it; repo-doctor checks it.
-- [ ] Each repo in the table rolled out, its CI cache under 1 GB.
+- [x] tecmo proves it (PR #19): uv cache 2,992 -> 762 MB, cold Install 119 -> 59 s, the PR run 2m05s; the full Python run on Linux CPU torch passed in PR #20 (9,436 passed, 56 skipped; the run 4m24s).
+- [x] Template and toolchain reference carry it (vibes-repo-example PR #12, toolchain references/ci.md); repo-doctor checks it (`uv-install`, 0.21.0).
+- [x] Each repo rolled out: tecmo (PR #20), football-scans (PR #23), vibes-model (PR #101), stock-vibes (PR #207), zelda-characters (local main; no remote, so no CI). tecmo's uv cache is 762 MB with CPU torch and no agent CLIs.
 
 ## Log
 
 - 2026-12-10: tecmo proved step 1 with `.github/scripts/uv-sync-cpu-torch.sh` (reads the CUDA stack from `uv.lock`, syncs without it, installs the CPU wheel of the locked torch; `UV_NO_SYNC=1` for later `uv run`). That script is the starting point for the template and the repo-doctor helper.
+- 2026-12-10: closed. Step 2 landed as vibes-model `261210-rig-core-agents-extra` (rig-core 0.21.0); football-scans re-released block-store 0.7.2, documents-reader 0.5.1 and embeddings 0.3.4 so tecmo could pin them beside it.
