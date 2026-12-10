@@ -88,7 +88,12 @@ def select(root: Path, base: str | None = None) -> Selection:
     member_dirs = workspace.members(root)
     if reason := changes.full_run_reason(root, change, member_dirs):
         return Selection(full=True, reason=reason)
+    reason, locked = changes.lock_reach(root, change)
+    if reason:
+        return Selection(full=True, reason=reason)
     found: set[str] = set()
+    for member in locked:
+        found.update(manifests.member_tests(root, member))
     if touched := changes.changed_manifests(root, change, member_dirs):
         _, deps = manifests.graph(root, member_dirs)
         for member in manifests.dependents(touched, deps):

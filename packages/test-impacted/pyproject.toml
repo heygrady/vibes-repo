@@ -1,6 +1,6 @@
 [project]
 name = "vibes-test-impacted"
-version = "0.2.0"
+version = "0.3.0"
 description = "Pick the Python tests a change reaches: pytest-impacted over a uv workspace"
 readme = "README.md"
 requires-python = ">=3.11"
