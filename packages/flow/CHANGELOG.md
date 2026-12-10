@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.24.6 (2026-12-10)
+
+### Fixes
+
+- fix(flow): the gate's whole output goes to a log the refusal names; quotes skip node warnings (576159a)
+
 ## 0.24.5 (2026-12-10)
 
 ### Notes

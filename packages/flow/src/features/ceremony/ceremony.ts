@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { planVersions, releaseAfterMerge } from "@heygrady/publish";
 import { RefusalError } from "../../errors.ts";
 import { currentBranch, flowRemote, git, inLinkedWorktree, withGitMemo } from "../../git.ts";
@@ -15,7 +16,7 @@ import { withLock } from "./lock.ts";
 import { hotLinks, pinAll, relinkAll } from "./pin.ts";
 import type { CeremonyMode } from "./progress.ts";
 import { prStep } from "./pr-step.ts";
-import { type CeremonyRecord, clearRecord, readRecord, writeRecord } from "./resume.ts";
+import { type CeremonyRecord, clearRecord, gitDirFile, readRecord, writeRecord } from "./resume.ts";
 import { realShell, type Shell, tail } from "./shell.ts";
 import { ceremonyOpen, openState } from "./state.ts";
 import { refuseUnversionable, versionOrUndo } from "./version-step.ts";
@@ -151,12 +152,14 @@ function runCeremony(root: string, o: CeremonyOptions, here: string | undefined)
   }
 
   if (todo("gate")) {
+    const log = gitDirFile(root, "vibes-flow-gate.log");
     for (const args of [["check"], ["test"]]) {
       const done = shell(root, "yarn", args);
+      writeFileSync(log, done.output);
       if (done.status !== 0)
         throw new RefusalError(
           ["gate-failed"],
-          `yarn ${args.join(" ")}:\n${tail(done.output)}${
+          `yarn ${args.join(" ")} (exit ${done.status}; the whole output: ${log}):\n${tail(done.output)}${
             record.pinned.length > 0
               ? `\nLinks were pinned (${record.pinned.map((p) => p.name).join(", ")}). If the failure is a pinned tag lacking code this branch uses, release that repo first (its ceremony), then rerun: a rerun pins again at the newest tag.`
               : ""

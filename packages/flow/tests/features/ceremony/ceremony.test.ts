@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
-import { readRecord } from "../../../src/features/ceremony/resume.ts";
-import type { Shell } from "../../../src/features/ceremony/shell.ts";
+import { gitDirFile, readRecord } from "../../../src/features/ceremony/resume.ts";
+import { type Shell, tail } from "../../../src/features/ceremony/shell.ts";
 import { commit, sh, write } from "../../fixtures.ts";
 import { countGit } from "../../spawns.ts";
 import {
@@ -137,10 +137,18 @@ describe("ceremony", () => {
     const { root, bare } = branchWork();
     const gh = stub(bare);
     let broken = true;
+    const warn = "(node:7) ExperimentalWarning: SQLite is an experimental feature";
     const shell: Shell = (_r, _c, args) =>
-      broken && args[0] === "test" ? { status: 1, output: "1 failed" } : { status: 0, output: "" };
+      broken && args[0] === "test"
+        ? { status: 1, output: `x.test.ts > y FAILED\n1 failed\n${warn}\n${warn}` }
+        : { status: 0, output: "" };
     expect(() => ceremony(root, { env: gh.env, shell, now, wait: fast })).toThrow(
-      /gate-failed[\s\S]*1 failed/,
+      /gate-failed[\s\S]*vibes-flow-gate\.log[\s\S]*1 failed/,
+    );
+    // The whole output is in the log; the quote ends at the failure, not at Node's warnings.
+    expect(readFileSync(gitDirFile(root, "vibes-flow-gate.log"), "utf8")).toContain("y FAILED");
+    expect(tail(`a\n1 failed\n${warn}\n(Use \`node --trace-warnings ...\` to show where)`)).toBe(
+      "a\n1 failed",
     );
     // Nothing is versioned or tagged before the gate, so a resume's re-pin lands in the tags.
     expect(readRecord(root)?.done).toEqual(["announce", "clean", "pin"]);
