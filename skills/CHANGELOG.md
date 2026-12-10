@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.0 (2026-12-09)
+
+### Features
+
+- feat(work-loop): add job health, performance review and trust ladder reference (d3bacda)
+
 ## 0.16.22 (2026-12-09)
 
 ### Docs

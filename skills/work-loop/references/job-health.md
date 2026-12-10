@@ -1,0 +1,67 @@
+# Job health, performance review, and the trust ladder
+
+Every long-running or GPU job earns the right to run unattended for hours by passing four stages:
+a code-and-policy review, a small-sample smoke test, a time-boxed burn-in on the real full
+dataset, and monitored graduation along the trust ladder. See [resources.md](resources.md) for the
+resource plan, per-machine rules, and reuse/receipt policy.
+
+## Stage 0 — Code review for organization & performance policy
+
+Before launching any run, review the job code against these rules:
+
+- **Autoscale to available hardware:**
+  - Size CPU/RAM worker pools with `host_core.pool_size` rather than hardcoding counts or using
+    `os.cpu_count()`.
+  - Size GPU workers with `host_core.gpu_parallelism` against **free** VRAM minus a **4 GiB WSL2
+    spillover reserve**, and cap each worker with `cap_cuda_memory(gpu_memory_fraction(...))`.
+- **Data access & caching:**
+  - Read only needed columns and files (column projection, targeted row groups, no full-table loads).
+  - Release and stream per source; verify flat memory across sources with `bounded.assert_flat`.
+  - Keep hot reads in a `.local` stale-while-revalidate (SWR) cache with a long no-check TTL and
+    an even longer SWR TTL instead of hammering cold `.archive` storage.
+- **Reuse & `--dry-run`:**
+  - Verify `--dry-run` before any multi-hour run: confirm stage reuse/skip decisions, receipt
+    digests, and estimated compute/disk match expectations.
+
+## Stage 1 — Small-sample end-to-end smoke (~2–5 min)
+
+Run the full pipeline end-to-end on a **~5–10% legitimate sample** (real inputs, not synthetic
+mocks) for **~2–5 minutes**:
+
+- Proves the full pipeline executes cleanly from input read to final output write.
+- Proves receipts are written and resume/stage-reuse works when re-invoked.
+- Proves `host-core job-doctor` passes green with no resource or hygiene warnings.
+
+## Stage 2 — Full-dataset time-boxed burn-in (~5–10 min wall-clock cap)
+
+Run against the **real full dataset** with a **~5–10 minute wall-clock cap** before committing
+hours:
+
+- Proves cold-start warm-up, worker scaling, and data-loader throughput on the actual dataset shape.
+- Proves VRAM headroom stays above the 4 GiB WSL2 spillover reserve and host memory stays flat
+  (`bounded.assert_flat`) under real batch sizes and file counts.
+- Establishes the baseline envelope (`vram_gib`, `gpu_util_floor`, `ram_gib`, `swap_ceiling`,
+  `unit_rate_floor`) used to monitor Stage 3.
+
+## Stage 3 — Full delivery run & trust ladder
+
+Monitor the full delivery run against its Stage 2 baseline envelope (`vram_gib`, `gpu_util_floor`,
+`ram_gib`, `swap_ceiling`, `unit_rate_floor`). Use **sustained (≥3 min) triggers** before alerting
+or aborting so transient batch boundaries, GC pauses, and checkpoint writes cause zero false alarms.
+
+| Trust level | When it applies | Check cadence & promotion |
+| --- | --- | --- |
+| `untrusted` | New or recently changed job | Early check (2–5 min), then every ~20 min; promotes to `provisional` after passing Stage 1 + Stage 2 and holding inside its envelope |
+| `provisional` | Passed smoke + burn-in, first full runs | Check every ~1–2 hours; promotes to `trusted` after clean full deliveries with consistent receipts and flat memory |
+| `trusted` | Proven across multiple clean deliveries | Standard start, mid-run, and expected-finish checks; demotes back to `untrusted` on any code/config change or envelope breach |
+
+## The 6 aberrant-job signatures & recovery
+
+| Signature | Symptoms | Root cause | Recovery |
+| --- | --- | --- | --- |
+| **VRAM spillover / thrash on WSL2** | Free VRAM drops below the 4 GiB reserve; GPU util collapses while host RAM spikes and step time jumps 5–20x | Uncapped allocator or too many GPU workers spilling into shared host RAM | Cancel job; lower `host_core.gpu_parallelism`, enforce `cap_cuda_memory(gpu_memory_fraction(...))`, reduce batch size, and re-verify in Stage 2 |
+| **Swap thrash** | Host RAM exceeds `ram_gib`, swap climbs past `swap_ceiling`, and sys CPU% spikes | Too many CPU workers, retained per-source buffers, or unbounded in-memory cache | Cancel job; size workers with `host_core.pool_size`, enforce `bounded.assert_flat` per source, and cap LRU cache bytes |
+| **Starved / underutilized GPU** | GPU util stays below `gpu_util_floor` for ≥3 min while CPU or I/O waits | Data-loader bottleneck, tiny batches, or synchronous per-item reads | Cancel job; stage hot reads in `.local` SWR cache, project only needed columns, and tune prefetch/workers within RAM budget |
+| **Disk hammering / cold re-reads** | High read IOPS/latency on `.archive` and `unit_rate` below `unit_rate_floor` | Repeatedly scanning cold `.archive` files or reading whole files instead of caching hot inputs | Cancel job; move hot reads to `.local` SWR cache (long no-check + longer SWR TTL) and read only needed columns/files |
+| **Memory creep / leak** | RSS climbs steadily across sources or epochs instead of staying flat | Objects, tensors, or file handles retained across loop iterations | Cancel job; isolate per-source state, release/stream per source, and gate with `bounded.assert_flat` in Stage 1/2 |
+| **Stall / zombie** | `unit_rate` drops near 0 for ≥3 min, no log/receipt progress, or orphaned children after exit | Deadlocked worker pool, hung IPC/network call, or un-reaped child processes | Kill process group and reap orphans; fix timeouts/shutdown, then verify resume from last receipt in Stage 1 |
