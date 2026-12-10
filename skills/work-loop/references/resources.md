@@ -109,6 +109,9 @@ these, you aren't ready to schedule it.
 
 ## Monitor running jobs
 
+For the full 4-stage qualification gate (code review, smoke, time-boxed burn-in, trust ladder) and
+the 6 aberrant-job signatures with recovery steps, see [job-health.md](job-health.md).
+
 Owner, 2026-12-09: never fire and forget a local or remote job, and never let a slow or
 misconfigured job keep burning time because of sunk cost.
 
