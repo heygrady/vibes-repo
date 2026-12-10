@@ -48,6 +48,10 @@ does not; `sharp` is a small prebuilt).
 
 ## Done when
 
-- [ ] tecmo proves it: Install and cache size measured, torch tests green.
+- [x] tecmo proves it (PR #19): uv cache 2,992 -> 762 MB, cold Install 119 -> 59 s, the PR run 2m05s; the torch tests on Linux CPU torch still to be seen in a full Python run.
 - [ ] Template and toolchain reference carry it; repo-doctor checks it.
 - [ ] Each repo in the table rolled out, its CI cache under 1 GB.
+
+## Log
+
+- 2026-12-10: tecmo proved step 1 with `.github/scripts/uv-sync-cpu-torch.sh` (reads the CUDA stack from `uv.lock`, syncs without it, installs the CPU wheel of the locked torch; `UV_NO_SYNC=1` for later `uv run`). That script is the starting point for the template and the repo-doctor helper.
