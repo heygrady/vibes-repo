@@ -16,7 +16,7 @@ Before launching any run, review the job code against these rules:
     spillover reserve**, and cap each worker with `cap_cuda_memory(gpu_memory_fraction(...))`.
 - **Data access & caching:**
   - Read only needed columns and files (column projection, targeted row groups, no full-table loads).
-  - Release and stream per source; verify flat memory across sources with `bounded.assert_flat`.
+  - Release and stream per source; verify flat memory across sources with `rig_core.bounded.assert_flat`.
   - Keep hot reads in a `.local` stale-while-revalidate (SWR) cache with a long no-check TTL and
     an even longer SWR TTL instead of hammering cold `.archive` storage.
 - **Reuse & `--dry-run`:**
@@ -39,7 +39,7 @@ hours:
 
 - Proves cold-start warm-up, worker scaling, and data-loader throughput on the actual dataset shape.
 - Proves VRAM headroom stays above the 4 GiB WSL2 spillover reserve and host memory stays flat
-  (`bounded.assert_flat`) under real batch sizes and file counts.
+  (`rig_core.bounded.assert_flat`) under real batch sizes and file counts.
 - Establishes the baseline envelope (`vram_gib`, `gpu_util_floor`, `ram_gib`, `swap_ceiling`,
   `unit_rate_floor`) used to monitor Stage 3.
 
@@ -57,11 +57,15 @@ or aborting so transient batch boundaries, GC pauses, and checkpoint writes caus
 
 ## The 6 aberrant-job signatures & recovery
 
-| Signature | Symptoms | Root cause | Recovery |
-| --- | --- | --- | --- |
-| **VRAM spillover / thrash on WSL2** | Free VRAM drops below the 4 GiB reserve; GPU util collapses while host RAM spikes and step time jumps 5–20x | Uncapped allocator or too many GPU workers spilling into shared host RAM | Cancel job; lower `host_core.gpu_parallelism`, enforce `cap_cuda_memory(gpu_memory_fraction(...))`, reduce batch size, and re-verify in Stage 2 |
-| **Swap thrash** | Host RAM exceeds `ram_gib`, swap climbs past `swap_ceiling`, and sys CPU% spikes | Too many CPU workers, retained per-source buffers, or unbounded in-memory cache | Cancel job; size workers with `host_core.pool_size`, enforce `bounded.assert_flat` per source, and cap LRU cache bytes |
-| **Starved / underutilized GPU** | GPU util stays below `gpu_util_floor` for ≥3 min while CPU or I/O waits | Data-loader bottleneck, tiny batches, or synchronous per-item reads | Cancel job; stage hot reads in `.local` SWR cache, project only needed columns, and tune prefetch/workers within RAM budget |
-| **Disk hammering / cold re-reads** | High read IOPS/latency on `.archive` and `unit_rate` below `unit_rate_floor` | Repeatedly scanning cold `.archive` files or reading whole files instead of caching hot inputs | Cancel job; move hot reads to `.local` SWR cache (long no-check + longer SWR TTL) and read only needed columns/files |
-| **Memory creep / leak** | RSS climbs steadily across sources or epochs instead of staying flat | Objects, tensors, or file handles retained across loop iterations | Cancel job; isolate per-source state, release/stream per source, and gate with `bounded.assert_flat` in Stage 1/2 |
-| **Stall / zombie** | `unit_rate` drops near 0 for ≥3 min, no log/receipt progress, or orphaned children after exit | Deadlocked worker pool, hung IPC/network call, or un-reaped child processes | Kill process group and reap orphans; fix timeouts/shutdown, then verify resume from last receipt in Stage 1 |
+`host-core job-doctor <telemetry.jsonl>` reports each signature by its code once it holds for the
+streak (sustained, never a single sample). The rate and starvation checks need the job's progress
+in the telemetry (`unit_rate`); without it a stalled job looks busy.
+
+| Code | Signature | Symptoms | Root cause | Recovery |
+| --- | --- | --- | --- | --- |
+| `vram_spillover` | **VRAM spillover / thrash on WSL2** | Free VRAM drops below the 4 GiB reserve; GPU util collapses while host RAM spikes and step time jumps 5–20x | Uncapped allocator or too many GPU workers spilling into shared host RAM | Cancel job; lower `host_core.gpu_parallelism`, enforce `cap_cuda_memory(gpu_memory_fraction(...))`, reduce batch size, and re-verify in Stage 2 |
+| `swap_thrash` | **Swap thrash** | Host RAM exceeds `ram_gib`, swap climbs past `swap_ceiling`, and sys CPU% spikes | Too many CPU workers, retained per-source buffers, or unbounded in-memory cache | Cancel job; size workers with `host_core.pool_size`, enforce `rig_core.bounded.assert_flat` per source, and cap LRU cache bytes |
+| `gpu_starved` | **Starved / underutilized GPU** | GPU util stays below `gpu_util_floor` for ≥3 min while CPU or I/O waits | Data-loader bottleneck, tiny batches, or synchronous per-item reads | Cancel job; stage hot reads in `.local` SWR cache, project only needed columns, and tune prefetch/workers within RAM budget |
+| `disk_hammering` | **Disk hammering / cold re-reads** | High read IOPS/latency on `.archive` and `unit_rate` below `unit_rate_floor` | Repeatedly scanning cold `.archive` files or reading whole files instead of caching hot inputs | Cancel job; move hot reads to `.local` SWR cache (long no-check + longer SWR TTL) and read only needed columns/files |
+| `memory_creep` | **Memory creep / leak** | RSS climbs steadily across sources or epochs instead of staying flat | Objects, tensors, or file handles retained across loop iterations | Cancel job; isolate per-source state, release/stream per source, and gate with `rig_core.bounded.assert_flat` in Stage 1/2 |
+| `rate_regression` | **Stall / zombie / throughput regression** | `unit_rate` drops near 0 (or under a third of `unit_rate_floor`) for ≥3 min, no log/receipt progress, or orphaned children after exit | Deadlocked worker pool, hung IPC/network call, or un-reaped child processes | Kill process group and reap orphans; fix timeouts/shutdown, then verify resume from last receipt in Stage 1 |
