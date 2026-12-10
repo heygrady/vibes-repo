@@ -3,6 +3,7 @@ rewritten, the run bounded, setup once, failures recorded in DONE, a Containerfi
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -124,3 +125,39 @@ def test_setup_reruns_when_an_uploaded_lock_changes_and_only_then(tmp_path: Path
     assert drive() == 1  # same dependencies: setup is kept
     (tmp_path / "repo" / "uv.lock").write_text("lock 2\n")
     assert drive() == 2  # a new lock: setup runs again
+
+
+def test_every_job_is_submitted_without_requeue(tmp_path: Path) -> None:
+    args = sbatch_args("n", "/r/runs/n", request({}, tmp_path, "r"), 1)
+    assert "--no-requeue" in args
+
+
+def test_a_requeued_job_refuses_to_run_again(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("SLURM_RESTART_COUNT", "1")
+    _drive(tmp_path, "true\n", "touch RAN\n")
+    assert (tmp_path / "DONE").read_text().strip() == "3"
+    assert not (tmp_path / "RAN").exists()
+    assert "not running again" in (tmp_path / "run.log").read_text()
+
+
+def test_the_run_gets_the_hard_open_file_limit(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("SLURM_RESTART_COUNT", raising=False)
+    _drive(tmp_path, "true\n", "ulimit -n > soft; ulimit -Hn > hard\n")
+    assert (tmp_path / "soft").read_text() == (tmp_path / "hard").read_text()
+
+
+def test_the_card_is_logged_and_its_peak_printed(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("SLURM_RESTART_COUNT", raising=False)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    smi = fake / "nvidia-smi"
+    smi.write_text(
+        '#!/bin/bash\necho "2026/12/10 12:00:00.000, 1200, 32607, 80.1, 5"\n'
+        'echo "2026/12/10 12:00:05.000, 27100, 32607, 450.2, 99"\nexec sleep 30\n'
+    )
+    smi.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake}:{os.environ['PATH']}")
+    _drive(tmp_path, "true\n", "sleep 1\n")
+    assert "gpu peak 27100 MiB" in (tmp_path / "run.log").read_text()
+    assert (tmp_path / "gpu.csv").read_text().count("\n") == 2

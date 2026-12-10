@@ -96,3 +96,30 @@ def test_preflight_refuses_a_tight_request_and_warns_on_a_declared_one(world, ca
     assert "under 1.25x" in capsys.readouterr().err
     preflight(world.ctx(world.job(plan={**plan, "tight": "measured flat, one phase"})))
     assert "declared tight: measured flat" in capsys.readouterr().out
+
+
+def test_a_gpu_job_over_the_card_ceiling_is_refused() -> None:
+    job = {"plan": {"vram_gib": 30.3}}
+    assert "over the card ceiling 28" in (spec.vram_problem(job) or "")
+    assert spec.vram_problem({"plan": {"vram_gib": 24}}) is None
+    assert spec.vram_problem({"host": {"gpus": 0}, "plan": {"vram_gib": 40}}) is None
+
+
+def test_a_gpu_job_without_a_card_peak_is_warned() -> None:
+    assert "plan.vram_gib not stated" in (spec.vram_warning({"plan": {}}) or "")
+    assert spec.vram_warning({"plan": {"vram_gib": 12}}) is None
+    assert spec.vram_warning({"host": {"gpus": 0}}) is None
+
+
+def test_expandable_segments_is_refused_in_env_and_scripts() -> None:
+    job = {"env": {"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}}
+    texts = {
+        "jobs/a_run.sh": "export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True\npython x.py\n",
+        "jobs/a_setup.sh": "uv sync\n",
+    }
+    found = spec.script_problems(job, texts)
+    assert len(found) == 2
+    assert found[0].startswith("env PYTORCH_CUDA_ALLOC_CONF") and found[1].startswith(
+        "jobs/a_run.sh"
+    )
+    assert spec.script_problems({}, {"jobs/b_run.sh": "python x.py\n"}) == []
