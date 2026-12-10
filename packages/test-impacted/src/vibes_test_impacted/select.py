@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from vibes_test_impacted import changes, workspace
+from vibes_test_impacted import changes, manifests, workspace
 
 
 @dataclass
@@ -88,10 +88,14 @@ def select(root: Path, base: str | None = None) -> Selection:
     member_dirs = workspace.members(root)
     if reason := changes.full_run_reason(root, change, member_dirs):
         return Selection(full=True, reason=reason)
+    found: set[str] = set()
+    if touched := changes.changed_manifests(root, change, member_dirs):
+        _, deps = manifests.graph(root, member_dirs)
+        for member in manifests.dependents(touched, deps):
+            found.update(manifests.member_tests(root, member))
     mappings = workspace.impacted_map(root)
     analysed = modules_to_analyse(root, change.files, member_dirs, mappings)
     trees = workspace.trees(root, member_dirs)
-    found: set[str] = set()
     with tempfile.TemporaryDirectory() as folder:
         ini = workspace.write_import_roots(root, member_dirs, Path(folder))
         runs = [(module, tree) for module in analysed for tree in trees]

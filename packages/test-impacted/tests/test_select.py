@@ -38,6 +38,44 @@ def test_a_version_bump_in_a_manifest_and_the_lockfile_selects_nothing(ws):
     assert (selection.full, selection.tests) == (False, [])
 
 
+def test_a_member_manifest_reaches_its_tests_and_its_dependents_tests(ws):
+    # b depends on a (declared); c depends on b through a dependency group: both reach a's change.
+    ws.write(
+        "packages/b/pyproject.toml",
+        '[project]\nname = "ws-b"\nversion = "0.1.0"\ndependencies = ["ws-a>=0.1"]\n',
+    )
+    ws.write(
+        "packages/c/pyproject.toml",
+        '[project]\nname = "ws-c"\nversion = "0.1.0"\n\n[dependency-groups]\ndev = ["ws_b"]\n',
+    )
+    ws.commit("declare")
+    ws.write(
+        "packages/a/pyproject.toml",
+        '[project]\nname = "ws-a"\nversion = "0.1.0"\ndependencies = ["numpy"]\n',
+    )
+    selection = select(ws.root, ws.commit())
+    assert (selection.full, selection.tests) == (
+        False,
+        ["packages/a/tests/test_a.py", "packages/b/tests/test_b.py", "packages/c/tests/test_c.py"],
+    )
+
+
+def test_a_member_manifest_with_no_dependents_reaches_only_its_own_tests(ws):
+    ws.write(
+        "packages/c/pyproject.toml",
+        '[project]\nname = "ws-c"\nversion = "0.1.0"\ndependencies = ["numpy"]\n',
+    )
+    selection = select(ws.root, ws.commit())
+    assert (selection.full, selection.tests) == (False, ["packages/c/tests/test_c.py"])
+
+
+def test_the_root_manifest_still_runs_everything(ws):
+    root = (ws.root / "pyproject.toml").read_text()
+    ws.write("pyproject.toml", root + '\n[dependency-groups]\ndev = ["pytest"]\n')
+    selection = select(ws.root, ws.commit())
+    assert selection.full and selection.reason == "pyproject.toml changed"
+
+
 def test_any_other_manifest_or_lockfile_change_runs_everything(ws):
     ws.write("uv.lock", 'version = 1\n\n[[package]]\nname = "ws-a"\nversion = "0.1.0"\n#\n')
     selection = select(ws.root, ws.commit())
@@ -69,11 +107,13 @@ def test_a_clean_tree_reaches_nothing(ws):
     assert (selection.full, selection.tests) == (False, [])
 
 
-def test_an_uncommitted_version_bump_selects_nothing_but_a_new_manifest_runs_everything(ws):
+def test_an_uncommitted_version_bump_selects_nothing_and_a_new_member_reaches_its_own_tests(ws):
     ws.write("packages/a/pyproject.toml", '[project]\nname = "ws-a"\nversion = "0.2.0"\n')
     assert select(ws.root).full is False
     ws.write("packages/d/pyproject.toml", '[project]\nname = "ws-d"\nversion = "0.1.0"\n')
-    assert select(ws.root).full
+    ws.write("packages/d/tests/test_d.py", "def test_d():\n    assert True\n")
+    selection = select(ws.root)
+    assert (selection.full, selection.tests) == (False, ["packages/d/tests/test_d.py"])
 
 
 def test_a_repo_with_no_commit_runs_everything(tmp_path):
