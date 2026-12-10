@@ -22,7 +22,7 @@ lines plus setting up Node and uv:
 
 ```sh
 yarn install --immutable        # fails if yarn.lock would change (locks are never stale: dependencies.md)
-uv sync --locked                # fails if uv.lock is stale; --frozen would skip that check
+.github/scripts/uv-sync-ci.sh   # uv sync --locked (fails if uv.lock is stale), minus GPU wheels and agent CLIs (below)
 yarn fmt:check                  # format check, fixes nothing
 yarn lint                       # linters, fixes nothing (vp lint also reports TS type errors)
 yarn check                      # the gate: adds types (ty) and the repo rules
@@ -41,11 +41,29 @@ A repo with e2e tests installs the browsers after the installs, one line per app
 app's Playwright `webServer` builds and serves the app itself.
 
 `fmt:check` and `lint` run on their own first so a red job names what failed; `check` repeats them,
-which costs seconds. A repo drops the lines it has no tool for (no Python: no `uv sync`; no build:
+which costs seconds. A repo drops the lines it has no tool for (no Python: no `uv-sync-ci.sh`; no build:
 no `build`) and adds none. Extra checks a repo has (e.g. a `check:workspaces` over each workspace's
 own `check`) go inside its `check`, not as CI lines. The release workflow is not CI: it is the
 publish skill's `vibes-publish ci`, and `release:destinations` is the one root script outside this
 table that the contract allows (the registry step).
+
+## What CI installs
+
+A CPU runner gets the lock minus what only a GPU host or a reviewer rig uses. The template's
+`.github/scripts/uv-sync-ci.sh` is the Python install line, copied as is:
+
+- **No CUDA stack.** A lock may hold CUDA torch on purpose (GPU hosts sync from it), and with it
+  `triton`, `nvidia-*` and `cuda-*`: about 2.4 GB of wheels a CPU runner never uses. The script
+  syncs without them and installs the CPU wheel of the locked torch from the PyTorch CPU index.
+  The workflow sets `UV_NO_SYNC: "1"` so `uv run` does not sync CUDA torch back in.
+- **No agent CLIs.** A root `agents` dependency group (`rig-core[agents]`: the Claude and Codex
+  SDKs and Codex's CLI binary, about 335 MB) is in `default-groups` for local syncs; the script
+  leaves it out.
+
+In tecmo-super-bowl this took the uv cache from 2,992 MB to 762 MB and a cold install from 119 s
+to 59 s (2026-12-10). With neither in the lock the script is a plain `uv sync --locked`.
+`repo-doctor check` warns (`ci-workflow`) when the lock holds either and CI installs with a plain
+`uv sync`.
 
 ## Lean CI
 
