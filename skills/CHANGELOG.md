@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.6 (2026-12-10)
+
+### Docs
+
+- docs(toolchain): ci caches are saved on main, prs restore them (0cdba96)
+
 ## 0.17.5 (2026-12-10)
 
 ### Docs
