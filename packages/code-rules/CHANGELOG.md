@@ -1,5 +1,11 @@
 # @heygrady/code-rules
 
+## 0.5.0 (2026-12-10)
+
+### Features
+
+- feat(code-rules): python packages declare public modules in [tool.vibes] exports (d830a6b)
+
 ## 0.4.2 (2026-12-10)
 
 ### Fixes
