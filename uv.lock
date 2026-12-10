@@ -456,7 +456,7 @@ provides-extras = ["postgres", "parquet", "s3"]
 
 [[package]]
 name = "vibes-test-impacted"
-version = "0.1.1"
+version = "0.2.0"
 source = { editable = "packages/test-impacted" }
 dependencies = [
     { name = "cyclopts" },
