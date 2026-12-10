@@ -133,6 +133,24 @@ shadow it on the surface: give it its own name (`place_in_row`). Everywhere else
 module that owns a thing rather than re-exporting it (`import { x }; export { x }` included): that
 keeps the import graph readable.
 
+**A package may also make whole modules public, and says so in its manifest.** In TS that is
+`package.json` `exports` (`"./join": "./src/join.ts"`). In Python it is `[tool.vibes] exports` in
+`pyproject.toml`: the modules other workspaces may import directly, as Python libraries do
+(`from tecmo_player_identity.teams import ...`, like `os.path`):
+
+```toml
+[tool.vibes]
+exports = ["names", "teams", "roster_tables.*"]   # x.* = the subpackage x and all under it
+```
+
+Declare the modules that are the package's API (topical modules callers are meant to use), never
+a wildcard over the whole package and never a module named with a leading `_` (Python's private
+convention, private whatever the list says). An import into anything not listed is a deep import:
+the caller is reaching into the package's internals, which usually means the thing it needs
+belongs elsewhere (a hidden domain) or the package holds more than one domain (a mixed one). Fix
+that, do not list the module to quiet the finding. `code-rules` checks both sides: undeclared
+deep imports, and listed modules that are private or no longer exist.
+
 **Runtime and adapter splits need real differences.** Two adapters with the same behavior share one
 module. A file that only renames another module is a re-export.
 
