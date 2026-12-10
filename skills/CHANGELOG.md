@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.1 (2026-12-10)
+
+### Fixes
+
+- fix(skills): name job-doctor codes and rig_core.bounded in job-health (d955b73)
+
 ## 0.17.0 (2026-12-09)
 
 ### Features

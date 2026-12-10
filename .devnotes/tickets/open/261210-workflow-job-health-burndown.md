@@ -1,0 +1,224 @@
+---
+title: "Job-health burndown: no needless runs, no wasteful runs, across four repos"
+status: open
+track: workflow
+created: 2026-12-10
+updated: 2026-12-10
+---
+
+Owner (2026-12-10): "Get this organized and let's plan out how we will burn this down
+systematically. We don't want to lurch ahead and we don't want to stop short. [...] recent work
+lost more than 48 hours of wasted time due to model jobs that ran when they didn't need to or used
+resources inefficiently."
+
+Owner (2026-12-10, second pass): "Let's start on Wave 0. [...] make sure we're not stopping
+short." Asked for the plan to be read for mixed, hidden and shadow domains, and for anything that
+unlocks the later waves to move first.
+
+This is the umbrella. It holds the order, the domain map and the exit test; each wave's work lives
+in the ticket named for it, in the repo that owns the code (`cross-repo` skill). Consumers carry a
+pointer here.
+
+## Where the 48 hours went (tecmo logs, 2026-12-05 to 12-09)
+
+1. **Ran when it didn't need to.** A rebuild recomputed about 14 h of unchanged finder and linker
+   work. `--reuse-from`, `--dry-run` and the generic engine (`stage-receipts/step_reuse.py`) landed
+   after, but no producer declares a step version yet, `--rerun-from` is still the escape hatch,
+   and `FRESH` in `ratings_path_steps.py` still deletes train and hybrid output.
+2. **Ran inefficiently.** VRAM spillover on WSL2 (GPU workers sized on total, not free, VRAM),
+   a fill thrashing inside its 16G cgroup for 10 min before a human cancelled it, and GPU steps
+   below 70% utilization (`261207-batched-inference-by-default`).
+3. **Noticed late.** Nothing samples a job or reads its health automatically: tecmo's job
+   scripts each write their own `gpu-samples.txt` (`memory.used` every 2 s, no time stamp, no
+   RAM, swap or progress); `host-core job-doctor` exists but nothing calls it.
+
+## What exists (verified 2026-12-10)
+
+- Policy: `skills/work-loop/references/job-health.md` (stages 0-3, trust ladder, six signatures),
+  in `@heygrady/vibes-repo-skills@0.17.0`.
+- `host-core@0.5.0` (vibes-model, same commit as `rig-core@0.20.1`, `b132e3a6`):
+  `gpu_parallelism`, `gpu_memory_fraction`, `cap_cuda_memory`, `pool_size`, `job_doctor` and its
+  CLI. `job_doctor` reads `telemetry.jsonl` rows shaped like its `Sample` dataclass (ts, vram,
+  GPU util, RAM, swap, CPU, disk MB/s, `unit_rate`) or legacy `samples.txt`.
+  `bounded.assert_flat` is in rig-core, not host-core.
+- `vibes-scheduler@0.7.1`: run, pull, stop, clean, status, booking, health. No telemetry, no
+  job-doctor, no trust record, no run modes.
+- Pins: football-scans skills `^0.16.21`, tecmo `^0.16.17`. Every vibes-model git pin in both
+  repos (rig-core, match-core, and tecmo's eight direct host-core pins) rides the one tag
+  `rig-core@0.20.0` (`8b0bad1e`, host-core 0.4.1). football-scans gets host-core only through
+  rig-core. Both repos are on Python 3.13 (football-scans' AGENTS.md still says 3.12).
+
+## Domain map (mixed, hidden, shadow)
+
+Read 2026-12-10 against the `code-organization` vocabulary. Shadow domains are the missing
+contracts that pushed us toward the hacks; they are why wave 1 exists.
+
+**Shadow (missing contract, now named):**
+
+- **S1 Job telemetry.** No declared record of what a running job looks like. Each job script
+  invents a sampler; `job_doctor` guesses between two formats. Home: host-core owns both sides
+  (the `telemetry.jsonl` schema, its writer and its reader), so the analyzer and the sampler
+  cannot drift. Wave 1.
+- **S2 Job progress.** `rate_regression` and `gpu_starved` need a unit rate and nothing reports
+  one; a stalled job looks like a busy one. Home: host-core, a tiny API a job calls
+  (`progress.advance(n)` writing `progress.jsonl` atomically) that the sampler folds into
+  `unit_rate`. Wave 1; jobs adopt it as waves 2 and 3 touch them.
+- **S3 Step version (staleness).** What makes a step's output stale was never declared, so we
+  got code-hash keys, `--rerun-from` and `FRESH` deletion lists. The engine already compares a
+  declared `version`; the contract is: a step's version changes in the same commit that changes
+  what it writes, and `--dry-run` is the review. Wave 2.
+- **S4 Job identity.** The trust ladder needs "the same job" across runs; nothing defines it.
+  Contract: a job is its spec file path; its trust resets when the spec digest or its declared
+  code version changes. Wave 4.
+- **S5 Run modes.** Stage 1 needs a real 5-10% sample and Stage 2 a wall-clock cap; no job
+  declares how to run small. Contract: the job spec declares `modes.smoke` (the `--set` values
+  that pick the sample) and the scheduler supplies `modes.burnin` (the time cap) generically.
+  Wave 4.
+
+**Hidden (engulfed copies of a domain that has a home):**
+
+- **H1 GPU admission** lives in tecmo `stage-receipts/source_pool.py` (`vram_share`),
+  football-scans `tools/rented-gpu/jobs/gpu_vram.py`, and `nvidia-smi` arithmetic in bash job
+  scripts. Home: host-core `gpu_parallelism`. Wave 3.
+- **H2 Generic step reuse** lives in tecmo `stage-receipts/step_reuse.py`; football-scans has its
+  own cascade reuse. Home undecided by design: vibes-model `261207-cascade-planning-shared-tooling`
+  compares first. Wave 5.
+- **H3 Monorepo pins by one tag.** Both repos pin rig-core, match-core and host-core at the
+  `rig-core@X` tag: an informal "one vibes-model commit" convention. `repo-doctor pin --latest`
+  moves each package to its own newest tag. Wave 0 settles it (below).
+
+**Mixed (two things coupled that should be two plus a declared integration):**
+
+- **M1 Job scripts** mix the job's work with sampling, admission and DONE markers. After waves 1
+  and 4 the script does the work; host-core samples and admits; the scheduler wraps and judges.
+- **M2 tecmo `stage-receipts`** mixes tecmo's product receipts with a generic source pool and the
+  GPU share. H1 and H2 pull the generic parts out; receipts stay.
+
+## The waves
+
+Each wave ends green and released before the next one leans on it. A wave may overlap the next
+only where it touches different code. Interim rule until wave 4 ships: no corpus run without its
+`--dry-run` reuse plan pasted in the ticket and a Stage 1 smoke logged (AGENTS.md "Prove small,
+bank fixes, run once" already asks for this; the waves make it mechanical).
+
+### Wave 0 — Policy and pins current (today)
+
+1. vibes-repo (this branch): fix `job-health.md` — `rig_core.bounded.assert_flat`; a code column
+   on the signature table naming the analyzer's codes (`vram_spillover`, `swap_thrash`,
+   `gpu_starved`, `disk_hammering`, `memory_creep`, `rate_regression`, which is the stall row);
+   say the rate and starvation checks need progress telemetry (S2). Land by `vibes-flow
+   ceremony` so the consumers upgrade once, to the fixed skills.
+2. football-scans: `yarn vibes:upgrade` (skills, `@heygrady/*` tools, vibes-model pins to
+   latest), then `yarn repo-doctor check`, `yarn check`, `yarn test`; AGENTS.md says Python 3.13.
+3. tecmo: the same. Check `vibes-flow status` for holds first; the ratings-v6 session owns
+   ratings code, not pins.
+4. H3: after the upgrade every vibes-model pin is either one tag or several tags at one commit.
+   If uv refuses two URLs for host-core (its own tag beside the one rig-core implies), pin all
+   vibes-model packages at one tag and write the convention into the `cross-repo` skill; if uv
+   accepts it, record that each package pins its own tag.
+5. Verify in both repos: `uv run host-core job-doctor --help` and `host-core gpu-parallelism
+   --help` run; `.agents/skills/work-loop/references/job-health.md` is the fixed text.
+
+Done when: both repos green on the new pins, pushed; this ticket's log says how H3 went.
+
+### Wave 1 — The job contracts (host-core, vibes-model): unlocks waves 2-4
+
+Ticket: vibes-model `261210-host-core-job-telemetry` (filed when the wave starts), a follow-up
+of `261130-host-core`.
+
+- `host_core.telemetry`: the `telemetry.jsonl` row schema written down in host-core's docs (the
+  `Sample` fields plus `pid` and `rss`), a sampler (`host-core sample --out DIR -- CMD...`, stdlib:
+  `nvidia-smi`, `/proc`, `vm_stat` on the Mac) that runs the command, writes a row every 30 s,
+  and exits with the command's code. job_doctor reads what it writes, by test.
+- `host_core.progress`: `Progress(dir).advance(n, total=...)`, atomic `progress.jsonl`; the
+  sampler turns it into `unit_rate`.
+- `job_doctor` fixes found in the wave 0 read: "sustained" is a sample count (`min_streak=3`),
+  which is 6 s on tecmo's 2 s samplers and 90 s at 30 s; the policy says ≥3 min, so the streak
+  becomes a duration over row time stamps. The CLI cannot take the Stage 2 baseline envelope
+  (`diagnose` accepts one, `cli.py` never passes it): add `--baseline envelope.json`, and
+  `--envelope-out` to derive the envelope (`vram_gib`, `gpu_util_floor`, `ram_gib`,
+  `swap_ceiling`, `unit_rate_floor`) from a burn-in's telemetry. That envelope file is the Stage
+  2 → Stage 3 handoff the scheduler keeps (wave 4).
+- Release host-core; bump both consumers (`repo-doctor pin --latest`).
+- Done when: a fixture job under `host-core sample` with a forced stall makes `job-doctor` report
+  `rate_regression`, and a clean one reports green.
+
+### Wave 2 — Never recompute an unchanged step (the 14-hour hole; tecmo)
+
+Tickets: tecmo `261207-stage-and-ratings-path-reuse-unchanged-steps`,
+`261207-steps-resume-finished-work`, with `261130-receipts-and-reuse-domain` for the code-hash
+sweep.
+
+- S3: every producer in `stage_path_reuse.READS` declares a `version`; `--rerun-from` goes away.
+- Stage path first. tecmo's active `feat/ratings-v6-tsb-generator` session retires
+  `packages/production-ratings` and the legacy cascade (tecmo
+  `261210-tsb-ratings-model-package-and-legacy-retirement`, pass 5), so the ratings path gets
+  versions only on the steps that survive it; ask that session which, rather than versioning code
+  about to be deleted. Declare the work on the track's Now before editing the reuse files.
+- Resume: per-source skip in links, mentions, chain-groups, chain-questions, packets; retire
+  `FRESH`; the "kill at 90%, rerun" fixture proof. The steps it touches report progress (S2).
+- Done when: `--dry-run` at head says "all reused" for the stage path (and the surviving ratings
+  steps); bumping one step's version plans only that step and its downstream; the kill-and-rerun
+  proof is logged.
+
+### Wave 3 — Size every GPU job on free VRAM (tecmo, football-scans)
+
+- tecmo: `map_sources` callers pass `vram_share` or call `host_core.gpu_parallelism`
+  (`span-models/item_linker/serve.py`, `chain-model/annotator/decide.py`,
+  `scouting-report-mining/stage_c/identity_fill.py`); `maverick_coref_run.sh:11` reads
+  `memory.free` (it reads `memory.total`); `linker_stage_d_build14_run.sh` gets the free-VRAM
+  check; `source_pool.vram_share` calls host-core rather than doing its own arithmetic (H1).
+- football-scans: replace `tools/rented-gpu/jobs/gpu_vram.py` and the bash check in
+  `region_v23_train_run.sh` with `host-core gpu-parallelism` (rented-gpu declares host-core);
+  close `261120-rented-gpu-oom-beside-region-job` if admission covers it (a chunk waits rather
+  than OOMs).
+- Done when: no job launcher in either repo reads `memory.total` or hard-codes a GPU worker
+  count without a comment saying why.
+
+### Wave 4 — The scheduler watches every run (vibes-repo `packages/scheduler`)
+
+Ticket: vibes-repo `261210-standards-scheduler-job-health` (filed when the wave starts).
+
+- `run` wraps the job command in `host-core sample` (the job spec may name another sampler or
+  `"telemetry": false` with a reason); retires the `gpu-samples.txt` loops in tecmo's
+  `tools/rented-gpu/jobs/*.sh` and football-scans' equivalents (M1).
+- `status` runs `host-core job-doctor` on the pulled-or-remote telemetry; a sustained signature
+  makes it red and names the recovery row. `pull` runs it at finish and keeps the report.
+- S4 and S5: `job-trust.json` per job spec (`untrusted` → `provisional` → `trusted`, reset by
+  spec digest or declared code version); `run --mode smoke|burnin|full`; a full run of an
+  `untrusted` job needs smoke and burn-in records, or `--skip-ladder "<reason>"`, which is
+  written into the run. *Provisional (lead, 2026-12-10): a hard gate with a recorded override,
+  not a warning; warnings are what we had. Correct it if it proves fussy.*
+- Release the scheduler (the changelog picks the version) and bump both consumers.
+- Done when: one real football-scans job and one tecmo job each run smoke, burn-in and full
+  through `vibes-scheduler`, with telemetry, job-doctor green at finish and a trust record.
+
+### Wave 5 — The long tail, by value (after the exit test)
+
+- `.local` SWR hot-cache helper (host-core: plumbing), then the cold `.archive` readers that
+  `disk_hammering` flags move onto it.
+- Throughput: tecmo `261207-batched-inference-by-default` and `261207-parallel-sources-by-default`
+  (GPU ≥ 70% on stage and ratings steps); the telemetry from wave 4 is the measurement.
+- Launcher: tecmo `261116-gpu-host-tecmo-jobs` S-1/S-2 remainders; football-scans
+  `261120-rented-gpu-share-weights-across-chunks`.
+- H2: vibes-model `261207-cascade-planning-shared-tooling` (waits on wave 2 by its own terms).
+- Data releases and model compliance (not job health; stay on their own tracks, listed so nothing
+  is lost): tecmo `261130-model-packages-compliance`, `261206-label-datasets-off-the-archive`;
+  football-scans `261204-block-store-vibes-store-adoption`; vibes-model
+  `261205-model-package-data-releases`, `261130-host-core` follow-ups; vibes-repo
+  `261205-skills-vibes-store-data-releases`.
+
+## Exit test (when this umbrella closes)
+
+The next real tecmo corpus delivery (stage path or ratings path) runs through `vibes-scheduler`
+with: its `--dry-run` reuse plan in the ticket showing only changed steps, smoke and burn-in
+records, telemetry with progress, job-doctor green at finish, and GPU steps admitted on free VRAM.
+Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
+
+## Log
+
+- 2026-12-10: filed from the owner's handoff notes; state verified against the code (lead).
+- 2026-12-10: domain pass (owner's mixed/hidden/shadow ask): job telemetry and progress (S1, S2)
+  had no contract, so they move ahead of reuse as wave 1; job identity and run modes (S4, S5) are
+  named for the scheduler wave; the one-tag pin convention (H3) is settled in wave 0. Waves
+  renumbered 0-5.
