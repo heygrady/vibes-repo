@@ -1,5 +1,11 @@
 # vibes-test-impacted
 
+## 0.2.0 (2026-12-10)
+
+### Features
+
+- feat(test-impacted): a member's pyproject reaches its tests and its dependents', not every test (f5b21c8)
+
 ## 0.1.1 (2026-12-06)
 
 ### Fixes
