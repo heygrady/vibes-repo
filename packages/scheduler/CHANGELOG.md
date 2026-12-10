@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.7.2 (2026-12-10)
+
+### Fixes
+
+- fix(scheduler): health idle never goes negative across a second boundary (07cfdb1)
+
 ## 0.7.1 (2026-12-05)
 
 ### Fixes
