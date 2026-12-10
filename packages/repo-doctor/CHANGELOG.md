@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.22.0 (2026-12-10)
+
+### Features
+
+- feat(repo-doctor): warn when nothing warms a pr-only ci's caches on main (ddaa30c)
+
 ## 0.21.0 (2026-12-10)
 
 ### Features

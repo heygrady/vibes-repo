@@ -177,6 +177,17 @@ cache costs time, never correctness. Measured on one repo's CI (stock-vibes, 202
 | uv's wheels and its Python                               | `setup-uv` with `enable-cache: true` (keyed on `uv.lock`)       | the downloads                                         |
 | the installed `node_modules` and `.yarn/install-state.gz` | `actions/cache`, keyed on `.node-version`, `.yarnrc.yml`, `yarn.lock` | Yarn's link step: about 5 s, minus about 4 s to restore |
 
+**The caches are saved on `main`, and PRs only restore them.** A PR's Actions caches are visible
+to that PR and to `main`, never to another PR, and lean CI never runs on `main`: so without help
+every new PR starts cold (tecmo-super-bowl: "yarn cache is not found" and no uv cache on every PR).
+The template's `.github/workflows/cache-warm.yml` installs, and only installs, on each push to
+`main`, which saves the caches there for every later PR. Its cache steps must match `ci.yml`'s
+exactly (same actions and inputs), or the keys differ and nothing hits. `ci.yml`'s `setup-uv`
+sets `save-cache: false` (a PR's own copy was 3 GB in tecmo, took 97 s to upload, and filled the
+repo's 10 GB cache cap) and both set `prune-cache: false` (the default prune drops the downloaded
+wheels before the save, so they were downloaded again on every run). `repo-doctor check` warns
+(`ci-workflow`, key `cache-warm`) when `ci.yml` is PR-only and no workflow warms the caches.
+
 The `.venv` is not cached: uv builds it from its cache in well under a second. What is left after
 caching is the work itself (e.g. a pytest suite that takes 7 s on 14 cores and 30-50 s on the
 runner's 4): make the fast tier fast (test-doctor skill) rather than reach for more caches.

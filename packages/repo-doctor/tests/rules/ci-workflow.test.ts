@@ -222,4 +222,31 @@ jobs:
       ),
     ).toEqual([]);
   });
+
+  it("flags a PR-only ci.yml that caches its installs when nothing warms them on main (cache-warm)", () => {
+    const cached = WORKFLOW.replace(
+      "      - run: yarn test\n",
+      "      - uses: actions/setup-node@v7\n        with:\n          cache: yarn\n      - run: yarn test\n",
+    );
+    const files = { "package.json": BUILD, ".github/workflows/ci.yml": cached };
+    expect(keys(repo(files))).toEqual(["cache-warm"]);
+    const setupNode = "      - uses: actions/setup-node@v7\n        with:\n          cache: yarn\n";
+    const onMain = "on:\n  push:\n    branches: [main]\njobs:\n  j:\n    steps:\n";
+    const warm = `name: Cache warm\n${onMain}${setupNode}      - run: yarn install --immutable\n`;
+    expect(keys(repo({ ...files, ".github/workflows/cache-warm.yml": warm }))).toEqual([]);
+    // A release.yml that installs Yarn with its cache warms Yarn: enough when ci.yml caches only that,
+    const release = `name: Release\n${onMain}${setupNode}      - run: yarn install --immutable\n      - run: yarn release\n`;
+    expect(keys(repo({ ...files, ".github/workflows/release.yml": release }))).toEqual([]);
+    // but not when ci.yml caches uv too.
+    const both = cached.replace(
+      "      - run: yarn test\n",
+      "      - uses: astral-sh/setup-uv@v10\n        with:\n          enable-cache: true\n      - run: yarn test\n",
+    );
+    const withUv = {
+      ...files,
+      ".github/workflows/ci.yml": both,
+      ".github/workflows/release.yml": release,
+    };
+    expect(keys(repo(withUv))).toEqual(["cache-warm"]);
+  });
 });
