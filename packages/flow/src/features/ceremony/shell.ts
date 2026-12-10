@@ -25,10 +25,24 @@ export const realShell =
     });
     return {
       status: done.status ?? 1,
-      output: `${done.stdout ?? ""}${done.stderr ?? ""}${done.error ? done.error.message : ""}`,
+      output: `${done.stdout ?? ""}${done.stderr ?? ""}${done.error ? done.error.message : ""}${
+        done.signal ? `\n(killed by ${done.signal})` : ""
+      }`,
     };
   };
 
-/** The last lines of a command's output: what a refusal quotes. */
+/** Node's runtime warnings (`ExperimentalWarning` and its `--trace-warnings` hint): never the failure. */
+const NODE_WARNING = /^(?:\(node:\d+\) \w*Warning: |\(Use `node --trace-warnings)/;
+
+/**
+ * The last lines of a command's output: what a refusal quotes. Node's warning lines are left out:
+ * a test run's workers print them last, where they pushed the failing test out of the quote
+ * (tecmo-super-bowl, 2026-12-10).
+ */
 export const tail = (text: string, lines = 15): string =>
-  text.trim().split("\n").slice(-lines).join("\n");
+  text
+    .trim()
+    .split("\n")
+    .filter((line) => !NODE_WARNING.test(line))
+    .slice(-lines)
+    .join("\n");
