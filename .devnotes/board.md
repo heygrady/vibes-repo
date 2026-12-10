@@ -85,7 +85,10 @@ track's Now or a ticket, then run it again). It is not committed.
 
 ## workflow
 
-None open.
+| Ticket | Title |
+| --- | --- |
+| [261210-workflow-ci-cache-warm-on-main](tickets/open/261210-workflow-ci-cache-warm-on-main.md) | CI caches never hit on a new PR: warm them on main in every repo with PR-only CI |
+| [261210-workflow-test-impacted-pyproject-scope](tickets/open/261210-workflow-test-impacted-pyproject-scope.md) | test-impacted: a member's pyproject.toml change runs every test; scope it to the member and its dependents |
 
 ## standards
 
