@@ -34,6 +34,14 @@ Each of these failed a first pin:
   (e.g. `rig-core`'s `match-core`) cannot be resolved by a consumer, so pin both together:
   `repo-doctor pin <each> --no-sync`, then run one install. Pinning one at a time fails with
   "conflicting URLs" (`uv`) or "Workspace not found" (Yarn, tools still on a `portal:`).
+- **A published package names no tag for a third repo's package:** uv honours a git dependency's
+  own `[tool.uv.sources]`, so a package published for other repos that pins, say, `match-core` at
+  `rig-core@X` forces that tag on every consumer, and the consumer's own newer pin fails with
+  "conflicting URLs" until the publisher releases again (football-scans' `block-store` held tecmo's
+  vibes-model pins back, 2026-12-10). Such a package declares the dependency without a source; the
+  host repo pins it once in its root `pyproject.toml` `[tool.uv.sources]` (uv applies root sources
+  to every member, and `repo-doctor` tracks them there). football-scans' `documents-reader`,
+  `block-store` and `embeddings` follow this.
 - **0.x carets and behind pins:** A caret on a 0.x version (`^0.1.0`) never reaches the next minor,
   and the lock holds whatever was installed: nothing moves until a bump. `repo-doctor links` marks a
   pin `behind:` its host checkout's newest tag, and `repo-doctor pin --latest` bumps every one that
