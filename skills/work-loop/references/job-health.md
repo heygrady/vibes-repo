@@ -23,6 +23,15 @@ Before launching any run, review the job code against these rules:
   - Verify `--dry-run` before any multi-hour run: confirm stage reuse/skip decisions, receipt
     digests, and estimated compute/disk match expectations.
 
+## Telemetry: every stage runs under the sampler
+
+Run the job's command under `host-core sample --out RUN -- CMD...` (host-core 0.6+): it writes
+`RUN/telemetry.jsonl` every 30 s (GPU, RAM, swap, CPU, disk, the job's RSS) and passes the exit
+code through. The job reports its units with `host_core.Progress(total=N).advance(n)` (a no-op
+outside the sampler), which gives the analyzer a unit rate; without it a stall looks busy.
+`host-core job-doctor RUN/telemetry.jsonl` reads the file at any point. A hand-rolled
+`nvidia-smi` loop is not telemetry: `job-doctor` cannot read it.
+
 ## Stage 1 — Small-sample end-to-end smoke (~2–5 min)
 
 Run the full pipeline end-to-end on a **~5–10% legitimate sample** (real inputs, not synthetic
@@ -41,12 +50,14 @@ hours:
 - Proves VRAM headroom stays above the 4 GiB WSL2 spillover reserve and host memory stays flat
   (`rig_core.bounded.assert_flat`) under real batch sizes and file counts.
 - Establishes the baseline envelope (`vram_gib`, `gpu_util_floor`, `ram_gib`, `swap_ceiling`,
-  `unit_rate_floor`) used to monitor Stage 3.
+  `unit_rate_floor`) used to monitor Stage 3: `host-core job-doctor RUN/telemetry.jsonl
+  --envelope-out envelope.json`, kept beside the job spec.
 
 ## Stage 3 — Full delivery run & trust ladder
 
 Monitor the full delivery run against its Stage 2 baseline envelope (`vram_gib`, `gpu_util_floor`,
-`ram_gib`, `swap_ceiling`, `unit_rate_floor`). Use **sustained (≥3 min) triggers** before alerting
+`ram_gib`, `swap_ceiling`, `unit_rate_floor`): `host-core job-doctor RUN/telemetry.jsonl
+--baseline envelope.json`. Use **sustained (≥3 min) triggers** before alerting
 or aborting so transient batch boundaries, GC pauses, and checkpoint writes cause zero false alarms.
 
 | Trust level | When it applies | Check cadence & promotion |
