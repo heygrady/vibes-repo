@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.4 (2026-12-10)
+
+### Docs
+
+- docs(code-organization): python public modules, declared and checked (90556b8)
+
 ## 0.17.3 (2026-12-10)
 
 ### Fixes

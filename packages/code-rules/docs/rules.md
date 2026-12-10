@@ -16,7 +16,11 @@ The [README](../README.md) lists what errors and what warns. The config details:
   exports `./join`; any other subpath is a deep import); `mod.ts` counts as an entry file; it
   declares no dependencies, so it is never "undeclared", and what it imports is its dependency
   list for `dependency-direction`. A Python workspace with a `deno.json` is imported from TS by
-  the Deno name. A folder with no manifest gets the per-file rules (size, entry files, folders,
+  the Deno name. A Python workspace's public surface is its top package (`__init__.py`) plus the
+  modules its pyproject lists in `[tool.vibes] exports` (`"names"`, or `"tables.*"` for a
+  subpackage and everything under it); a module with a `_`-prefixed part is never public. Any
+  other submodule import from outside is a deep import, and a listed module that is private or
+  missing is an `import-boundary` error on the pyproject (`export-private` / `export-missing`). A folder with no manifest gets the per-file rules (size, entry files, folders,
   relative imports out of it). Files git ignores (build output) are skipped; outside a git work
   tree every file counts.
 - **Entry files** (`re-exports`, `src/rules/entry-files.ts`): an `index.ts` or `__init__.py` that

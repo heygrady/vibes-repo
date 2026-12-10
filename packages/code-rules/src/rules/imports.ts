@@ -1,4 +1,5 @@
-import { posix } from "node:path";
+import { existsSync } from "node:fs";
+import { join, posix } from "node:path";
 import { extension, type SourceFile } from "../sources.ts";
 import { pyImportModules, stripPyComments, tsImportSpecifiers } from "../syntax.ts";
 import type { Violation } from "../violation.ts";
@@ -23,6 +24,23 @@ function tsOwner(spec: string, workspaces: readonly Workspace[]): Workspace | un
     const name = specifierOf(w);
     return spec === name || spec.startsWith(`${name}/`);
   });
+}
+
+/**
+ * `demo_db.names` is public when `demo_db`'s pyproject `[tool.vibes] exports` lists `names` (or
+ * `names.*`, or a parent `x.*`); the top package itself always is. A `_`-prefixed part is private
+ * whatever the list says (Python's own convention).
+ */
+export function isPyPublic(module: string, owner: Workspace): boolean {
+  const [top, ...rest] = module.split(".");
+  if (rest.length === 0 || top !== owner.module) return rest.length === 0;
+  if (rest.some((part) => part.startsWith("_"))) return false;
+  const path = rest.join(".");
+  return (owner.pyExports ?? []).some((entry) =>
+    entry.endsWith(".*")
+      ? path === entry.slice(0, -2) || path.startsWith(entry.slice(0, -1))
+      : path === entry,
+  );
 }
 
 function pyOwner(module: string, workspaces: readonly Workspace[]): Workspace | undefined {
@@ -69,12 +87,14 @@ function checkPyImports(file: SourceFile, workspaces: readonly Workspace[]): Vio
     const owner = pyOwner(module, workspaces);
     if (!owner || owner.dir === own.dir) continue;
     const top = module.split(".")[0];
-    if (module !== top) {
+    if (!isPyPublic(module, owner)) {
       violations.push({
         rule: "import-boundary",
         severity: "error",
         path: file.path,
-        message: `"${module}" is a deep import; use "${top}" (its __init__ is the public surface).`,
+        message:
+          `"${module}" is a deep import; use "${top}" or a module ${owner.dir}/pyproject.toml ` +
+          "lists in [tool.vibes] exports (its public surface).",
         key: `deep ${module}`,
       });
     }
@@ -130,4 +150,50 @@ export function withImportedDependencies(
     const extra = imported.get(w.dir);
     return extra ? { ...w, dependsOn: [...new Set([...w.dependsOn, ...extra])].toSorted() } : w;
   });
+}
+
+/**
+ * Each Python workspace's `[tool.vibes] exports` names a real module (`x.py`, `x/__init__.py`, or
+ * for `x.*` the folder `x/`) under its import package, in the src layout or flat, and never a
+ * `_`-prefixed one: a stale or private entry is an error, so the list stays the true surface.
+ */
+export function checkPyExports(root: string, workspaces: readonly Workspace[]): Violation[] {
+  const violations: Violation[] = [];
+  for (const w of workspaces) {
+    if (!w.pyExports || !w.module) continue;
+    const bases = [join(root, w.dir, "src", w.module), join(root, w.dir, w.module)];
+    const base = bases.find((b) => existsSync(b));
+    for (const entry of w.pyExports) {
+      const wild = entry.endsWith(".*");
+      const parts = (wild ? entry.slice(0, -2) : entry).split(".");
+      const v = (message: string, key: string): void => {
+        violations.push({
+          rule: "import-boundary",
+          severity: "error",
+          path: `${w.dir}/pyproject.toml`,
+          message,
+          key,
+        });
+      };
+      if (parts.some((part) => part === "" || part.startsWith("_"))) {
+        v(
+          `[tool.vibes] exports lists "${entry}": a private or empty module part is never public.`,
+          `export-private ${entry}`,
+        );
+        continue;
+      }
+      const path = base ? join(base, ...parts) : undefined;
+      const found =
+        path !== undefined &&
+        (wild
+          ? existsSync(path)
+          : existsSync(`${path}.py`) || existsSync(join(path, "__init__.py")));
+      if (!found)
+        v(
+          `[tool.vibes] exports lists "${entry}", but ${w.module} has no such module.`,
+          `export-missing ${entry}`,
+        );
+    }
+  }
+  return violations;
 }

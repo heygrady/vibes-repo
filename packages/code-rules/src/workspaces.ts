@@ -27,6 +27,13 @@ export interface Workspace {
    * `packages/x/join.ts`). `.` is the entry; any other key is a public subpath, not a deep import.
    */
   readonly exports?: Readonly<Record<string, string>>;
+  /**
+   * A Python workspace's public modules, from pyproject `[tool.vibes] exports`: module paths
+   * under its import name (`names`, `roster_tables.values`), or `x.*` for the subpackage `x` and
+   * everything under it. Its `__init__` is always public; any other submodule is a deep import,
+   * and a module with a `_`-prefixed part is never public. The Python twin of `exports` above.
+   */
+  readonly pyExports?: readonly string[];
   /** The manifests found in the folder. */
   readonly manifests?: readonly string[];
   /** Names of the other workspaces it declares as dependencies. */
@@ -125,16 +132,27 @@ function nodeWorkspace(dir: string, kind: WorkspaceKind, root: string): Workspac
   };
 }
 
+function vibesTable(toml: string): string {
+  return /^\[tool\.vibes\][ \t]*$([\s\S]*?)(?=^\[|$(?![\s\S]))/m.exec(toml)?.[1] ?? "";
+}
+
 /** `[tool.vibes] kind = "..."`, the kind a pyproject records. */
 export function pyprojectKind(toml: string): string | undefined {
-  const table = /^\[tool\.vibes\][ \t]*$([\s\S]*?)(?=^\[|$(?![\s\S]))/m.exec(toml)?.[1] ?? "";
-  return /^kind\s*=\s*"([^"]*)"/m.exec(table)?.[1];
+  return /^kind\s*=\s*"([^"]*)"/m.exec(vibesTable(toml))?.[1];
+}
+
+/** `[tool.vibes] exports = ["names", "roster_tables.*"]`, the public modules a pyproject declares. */
+export function pyprojectExports(toml: string): string[] | undefined {
+  const list = /^exports\s*=\s*\[([\s\S]*?)\]/m.exec(vibesTable(toml))?.[1];
+  if (list === undefined) return undefined;
+  return [...list.replaceAll(/#.*$/gm, "").matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? "");
 }
 
 function pythonWorkspace(dir: string, kind: WorkspaceKind, root: string): Workspace {
   const toml = readFileSync(join(root, dir, "pyproject.toml"), "utf8");
   const name = /^name\s*=\s*"([^"]+)"/m.exec(toml)?.[1] ?? dir;
   const packageKind = pyprojectKind(toml);
+  const pyExports = pyprojectExports(toml);
   return {
     dir,
     kind,
@@ -143,6 +161,7 @@ function pythonWorkspace(dir: string, kind: WorkspaceKind, root: string): Worksp
     module: name.replaceAll("-", "_"),
     dependsOn: pyprojectDependencies(toml),
     ...(packageKind && { packageKind }),
+    ...(pyExports && { pyExports }),
   };
 }
 
