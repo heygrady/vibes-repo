@@ -27,13 +27,9 @@ killed by the memory limit and loses its unsaved work (owner 2026-11-29: "Is thi
 accidentally kill a multiple hour job that goes to barely over the limit many hour in and lose
 work?"). `"plan": {"tight": "<why>"}` runs a tighter request with a warning.
 
-**GPU** (the 5090 under WSL; primer `5090-wsl-cuda-jobs.md` in zelda-characters, 2026-12-10): a
-GPU job states its card peak in `plan.vram_gib`, measured (the driver logs `gpu.csv` and prints the
-peak), and it stays at or under `VRAM_CEILING_GIB` (28 of the card's 32): Windows pages GPU memory
-past the card instead of refusing it, and with HAGS on that took the host down. A missing
-`vram_gib` is a warning; one over the ceiling is refused. No job may set
-`expandable_segments:True` (in its env or its setup or run script): it is broken under WSL GPU-PV
-(proven: the same job failed with it and completed without), so it is refused.
+**GPU** (the 5090 under WSL; primer `5090-wsl-cuda-jobs.md` in zelda-characters, 2026-12-10): no
+job may set `expandable_segments:True` (in its env or its setup or run script): it is broken under
+WSL GPU-PV (the same job failed with it and completed without), so it is refused.
 
 **Assets**: `"assets": {"<name>": "<version>"}` names the replicas a job reads. Each becomes
 `$ASSET_<NAME>` in the job's env; the job is refused unless every one is verified on the host.
@@ -188,36 +184,7 @@ def asset_check(job: dict[str, Any], home: str) -> str:
     return "; ".join(parts) or "true"
 
 
-VRAM_CEILING_GIB = 28.0
 WSL_BROKEN = "expandable_segments:True"
-
-
-def wants_gpu(job: dict[str, Any]) -> bool:
-    """A GPU job: `host.gpus` unset (the request defaults to one) or above zero."""
-    return bool((job.get("host") or {}).get("gpus", 1))
-
-
-def vram_problem(job: dict[str, Any]) -> str | None:
-    """The refusal for a GPU job planned over the card ceiling; None when under it or unstated."""
-    peak = (job.get("plan") or {}).get("vram_gib")
-    if not wants_gpu(job) or not isinstance(peak, int | float) or peak <= VRAM_CEILING_GIB:
-        return None
-    return (
-        f"plan.vram_gib {peak:g} is over the card ceiling {VRAM_CEILING_GIB:g} GiB: under WSL the "
-        "overflow pages through the host instead of failing, and has crashed it; size the batch "
-        "from the measured peak (gpu.csv), or cap PyTorch with "
-        "torch.cuda.set_per_process_memory_fraction (docs/spec.md)"
-    )
-
-
-def vram_warning(job: dict[str, Any]) -> str | None:
-    """The warning for a GPU job that does not state its card peak."""
-    if not wants_gpu(job) or "vram_gib" in (job.get("plan") or {}):
-        return None
-    return (
-        f"warning: plan.vram_gib not stated: a GPU job keeps the card under "
-        f"{VRAM_CEILING_GIB:g} GiB, by its measured peak (the driver's gpu.csv)"
-    )
 
 
 def script_problems(job: dict[str, Any], texts: dict[str, str]) -> list[str]:

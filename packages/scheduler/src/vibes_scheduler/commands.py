@@ -254,10 +254,9 @@ def run(
 
 
 def doctor(repo: Repo, job_files: list[Path]) -> int:
-    """Check each job's uploads (read raw) and its GPU rules (spec: no `expandable_segments`, a
-    card peak under the ceiling): a hand list that misses closure members of the
-    packages its scripts sync is a failure (exit 1); an extra absent from the checkout is a
-    warning."""
+    """Check each job's uploads (read raw) and its GPU rule (spec: no `expandable_segments`): a
+    hand list that misses closure members of the packages its scripts sync is a failure (exit 1);
+    an extra absent from the checkout is a warning."""
     bad = 0
     for path in job_files:
         job = json.loads(path.read_text())
@@ -268,8 +267,6 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
             if job.get(key) and (repo.root / job[key]).is_file()
         }
         found = [*found, *spec.script_problems(job, texts)]
-        found += [p for p in [spec.vram_problem(job)] if p]
-        warned = [*warned, *[w for w in [spec.vram_warning(job)] if w]]
         for line in found:
             say(f"FAIL {path.name}: {line}")
         for line in warned:

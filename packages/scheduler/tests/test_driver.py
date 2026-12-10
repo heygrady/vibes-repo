@@ -3,7 +3,6 @@ rewritten, the run bounded, setup once, failures recorded in DONE, a Containerfi
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -144,20 +143,3 @@ def test_the_run_gets_the_hard_open_file_limit(tmp_path: Path, monkeypatch) -> N
     monkeypatch.delenv("SLURM_RESTART_COUNT", raising=False)
     _drive(tmp_path, "true\n", "ulimit -n > soft; ulimit -Hn > hard\n")
     assert (tmp_path / "soft").read_text() == (tmp_path / "hard").read_text()
-
-
-def test_the_card_is_logged_and_its_peak_printed(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.delenv("SLURM_RESTART_COUNT", raising=False)
-    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
-    fake = tmp_path / "fakebin"
-    fake.mkdir()
-    smi = fake / "nvidia-smi"
-    smi.write_text(
-        '#!/bin/bash\necho "2026/12/10 12:00:00.000, 1200, 32607, 80.1, 5"\n'
-        'echo "2026/12/10 12:00:05.000, 27100, 32607, 450.2, 99"\nexec sleep 30\n'
-    )
-    smi.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{fake}:{os.environ['PATH']}")
-    _drive(tmp_path, "true\n", "sleep 1\n")
-    assert "gpu peak 27100 MiB" in (tmp_path / "run.log").read_text()
-    assert (tmp_path / "gpu.csv").read_text().count("\n") == 2

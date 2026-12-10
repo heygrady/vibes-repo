@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.8.1 (2026-12-10)
+
+### Fixes
+
+- fix(scheduler): drop the vram ceiling and card log; the crashes were hags, not headroom (8b0b34b)
+
 ## 0.8.0 (2026-12-10)
 
 ### Features
