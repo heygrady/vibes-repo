@@ -23,8 +23,8 @@ export interface Workspace {
   /** The name TS code imports it by, when it is not `name` (a Python workspace with a `deno.json`). */
   readonly specifier?: string;
   /**
-   * `deno.json` `exports`, subpath -> repo-relative target (`./join` -> `packages/x/join.ts`).
-   * `.` is the entry; any other key is a public subpath, not a deep import.
+   * `package.json` and `deno.json` `exports`, subpath -> repo-relative target (`./join` ->
+   * `packages/x/join.ts`). `.` is the entry; any other key is a public subpath, not a deep import.
    */
   readonly exports?: Readonly<Record<string, string>>;
   /** The manifests found in the folder. */
@@ -71,9 +71,43 @@ export function denoExports(dir: string, deno: DenoJson): Record<string, string>
   );
 }
 
+/**
+ * `package.json` `exports` as subpath -> repo-relative file: a string, a subpath map, or a
+ * conditions object (`import`, then `default`, then the first string found). Keys that are not
+ * subpaths (a top-level conditions map) describe `.`.
+ */
+export function packageExports(dir: string, exports: unknown): Record<string, string> {
+  const target = (value: unknown): string | undefined => {
+    if (typeof value === "string") return value;
+    if (!value || typeof value !== "object") return undefined;
+    const conditions = value as Record<string, unknown>;
+    for (const key of ["import", "default"]) {
+      const found = target(conditions[key]);
+      if (found) return found;
+    }
+    for (const nested of Object.values(conditions)) {
+      const found = target(nested);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  if (exports === undefined || exports === null) return {};
+  const map =
+    typeof exports === "object" && Object.keys(exports).every((key) => key.startsWith("."))
+      ? (exports as Record<string, unknown>)
+      : { ".": exports };
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(map)) {
+    const file = target(value);
+    if (file) out[key] = posix.normalize(posix.join(dir, file));
+  }
+  return out;
+}
+
 function nodeWorkspace(dir: string, kind: WorkspaceKind, root: string): Workspace {
   const pkg = readJson<{
     name: string;
+    exports?: unknown;
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
     peerDependencies?: Record<string, string>;
@@ -81,8 +115,14 @@ function nodeWorkspace(dir: string, kind: WorkspaceKind, root: string): Workspac
   }>(root, `${dir}/package.json`);
   const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
   const packageKind = typeof pkg.vibes?.kind === "string" ? pkg.vibes.kind : undefined;
+  const exports = packageExports(dir, pkg.exports);
   const base = { dir, kind, language: "node" as const, name: pkg.name };
-  return { ...base, dependsOn: Object.keys(deps), ...(packageKind && { packageKind }) };
+  return {
+    ...base,
+    dependsOn: Object.keys(deps),
+    ...(Object.keys(exports).length > 0 && { exports }),
+    ...(packageKind && { packageKind }),
+  };
 }
 
 /** `[tool.vibes] kind = "..."`, the kind a pyproject records. */
@@ -122,7 +162,8 @@ function workspaceAt(dir: string, kind: WorkspaceKind, root: string): Workspace 
         : { dir, kind, language: "none", name: dir, dependsOn: [] };
   if (!deno) return { ...base, manifests };
   const specifier = base.language === "python" && deno.name ? deno.name : undefined;
-  return { ...base, manifests, exports: denoExports(dir, deno), ...(specifier && { specifier }) };
+  const exports = { ...base.exports, ...denoExports(dir, deno) };
+  return { ...base, manifests, exports, ...(specifier && { specifier }) };
 }
 
 export function findWorkspaces(root: string): Workspace[] {

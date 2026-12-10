@@ -50,6 +50,36 @@ describe("Deno workspaces", () => {
     ]);
   });
 
+  it("takes package.json exports as the public surface when there is no deno.json", () => {
+    const root = tempRepo({
+      "AGENTS.md": "`packages/ids` `tools/miner`",
+      "packages/ids/package.json": JSON.stringify({
+        name: "@demo/ids",
+        exports: { ".": "./mod.ts", "./join": { import: "./join.ts" } },
+      }),
+      "packages/ids/mod.ts": "export const id = 1;\n",
+      "packages/ids/join.ts": "export const join = 1;\n",
+      "packages/ids/internal.ts": "export const internal = 1;\n",
+      "tools/miner/package.json": JSON.stringify({
+        name: "@demo/miner",
+        exports: "./mod.ts",
+        dependencies: { "@demo/ids": "workspace:*" },
+      }),
+      "tools/miner/mod.ts": [
+        'import { join } from "@demo/ids/join";',
+        'import { internal } from "@demo/ids/internal.ts";',
+        "export const m = join + internal;",
+      ].join("\n"),
+    });
+    expect(findWorkspaces(root)[0]?.exports).toEqual({
+      ".": "packages/ids/mod.ts",
+      "./join": "packages/ids/join.ts",
+    });
+    expect(found(root).filter((f) => f.startsWith("import-boundary"))).toEqual([
+      'import-boundary tools/miner/mod.ts "@demo/ids/internal.ts" is a deep import; use "@demo/ids" (its index is the public surface).',
+    ]);
+  });
+
   it("takes a Deno member's imports as its dependencies (it declares none)", () => {
     const root = denoRepo({ "packages/ids/uses_tool.ts": 'import { m } from "@demo/miner";\n' });
     expect(found(root).filter((f) => f.startsWith("dependency-direction"))).toEqual([
