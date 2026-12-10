@@ -1,5 +1,16 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.3 (2026-12-10)
+
+### Fixes
+
+- fix(skills): job-health names the telemetry commands (dd068c5)
+- fix(skills): a published package names no tag for a third repo's package (66db0c2)
+
+### Docs
+
+- docs(toolchain): ast-grep for structural codemods (e6ff4e8)
+
 ## 0.17.2 (2026-12-10)
 
 ### Docs

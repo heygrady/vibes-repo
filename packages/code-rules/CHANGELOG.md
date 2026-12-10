@@ -1,5 +1,11 @@
 # @heygrady/code-rules
 
+## 0.4.2 (2026-12-10)
+
+### Fixes
+
+- fix(code-rules): read package.json exports as the public surface (f166c20)
+
 ## 0.4.1 (2026-11-13)
 
 ### Fixes
