@@ -247,3 +247,7 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
 - 2026-12-10: wave 1 released (host-core@0.6.0). Two findings in the wave 0 read went into it:
   "sustained" was a sample count (6 s on tecmo's 2 s samplers) and the CLI could not take a
   baseline.
+- 2026-12-10: wave 0 done. football-scans released (PR #22: block-store 0.7.1, embeddings 0.3.3
+  with no vibes-model tags), then tecmo repinned in one step (`a2bf7e3a`, rig-core@0.20.2, host-core
+  0.6.0). `repo-doctor pin --latest` could not see the new football-scans tags (named them with
+  `--tag`) and missed `article-corpus` again; both in 261210-standards-repo-doctor-pin-sets.
