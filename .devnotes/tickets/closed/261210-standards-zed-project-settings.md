@@ -1,7 +1,7 @@
 # Standardize per-project `.zed/settings.json` across vibes-style repos (disable `detect_venv`, align Vite+ / `oxlint` / `oxfmt` / `ty` / `ruff`)
 
 - **Track:** standards
-- **Status:** open
+- **Status:** closed (2026-12-10)
 - **Opened:** 2026-12-10
 - **Source:** side quest surfaced during multi-repo `agy` / Zed session (`football-scans` + `tecmo-super-bowl`)
 
@@ -44,3 +44,4 @@
 ## Log
 
 - 2026-12-10: Rolled out. football-scans (ec9e5cae, on feat/ia-annuals-2026-12), stock-vibes (terminal block added), tecmo-super-bowl and vibes-repo-example (full copy, Astro kept), vibes-repo (no Astro); toolchain SKILL.md gains an "Editor: Zed" section. tecmo keeps `deno.json` but Zed's Deno LSP is not auto-installed, so `typescript-ls` serves TS there. vibes-model (045881a, on chore/zed-project-settings, no Astro) after its release ceremony ended. Branches to land: vibes-repo, vibes-model, vibes-repo-example `chore/zed-project-settings`. Step 3 (`uv run --no-active`) not taken: `detect_venv: off` removes the cause. Open: the owner's fresh-terminal `VIRTUAL_ENV` check in Zed.
+- 2026-12-10: Done. Landed: vibes-repo PR #215, vibes-model PR #99, vibes-repo-example PR #11; football-scans, tecmo-super-bowl and stock-vibes ride their open branches. Owner verified a fresh Zed terminal in football-scans prints `unset`. Manual `VIRTUAL_ENV` unset advice removed (tecmo AGENTS.md, two football-scans docs); code that spawns `uv run` in another repo from inside `uv run` keeps stripping it, since `uv run` sets it for children.
