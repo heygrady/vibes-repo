@@ -52,6 +52,22 @@ function githubGitSources(root: string): string[] {
   return [...repos].sort();
 }
 
+/**
+ * What a CPU runner does not need from `uv.lock`: the CUDA stack (`nvidia-*` wheels beside a
+ * locked torch, about 2.4 GB) and the reviewer agents' CLI (`openai-codex-cli-bin`, in
+ * `rig-core[agents]`). Key `uv-install`.
+ */
+function ciUnneededWheels(root: string): string[] {
+  const path = join(root, "uv.lock");
+  if (!existsSync(path)) return [];
+  const lock = readFileSync(path, "utf8");
+  const found: string[] = [];
+  if (/^name = "nvidia-/m.test(lock)) found.push("the CUDA build of torch (nvidia-* wheels)");
+  if (/^name = "openai-codex-cli-bin"$/m.test(lock))
+    found.push("the agents' CLIs (rig-core[agents])");
+  return found;
+}
+
 function rootHasBuild(root: string): boolean {
   const path = join(root, "package.json");
   if (!existsSync(path)) return false;
@@ -75,7 +91,8 @@ function rootHasBuild(root: string): boolean {
  * "$GITHUB_STEP_SUMMARY"`) on a full clone (`fetch-depth: 0`: a shallow one has no tags).
  * A uv git source on GitHub over https needs a token for git in the job (key `git-token`: the
  * `insteadOf` step), since every repo on the standard is private. A repo without a `ci.yml` is
- * not this rule's business. A `release.yml` that runs
+ * not this rule's business. A lock with the CUDA stack or the agents' CLIs installs through
+ * `uv-sync-ci.sh` (key `uv-install`). A `release.yml` that runs
  * `vibes-publish ci` uses GITHUB_TOKEN with `contents: write`, not the release App (`checkReleaseToken`).
  */
 export function checkCiWorkflow(root: string): Finding[] {
@@ -193,6 +210,14 @@ function checkCi(root: string): Finding[] {
       warn(
         "git-token",
         `uv fetches ${hosts.join(", ")} by git over https, but ci.yml gives git no token: \`uv sync\` fails on a private repo. Before the install, add a step \`run: git config --global url."https://x-access-token:\${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"\` with \`env: VIBES_REPO_GIT_TOKEN: \${{ secrets.VIBES_REPO_GIT_TOKEN }}\`, a fine-grained token with Contents: read on every host repo (gh-repo skill; \`yarn repo-doctor gh secrets\` sets it).`,
+      ),
+    );
+  const heavy = ciUnneededWheels(root);
+  if (heavy.length > 0 && !/uv-sync-ci\.sh\b/.test(text))
+    out.push(
+      warn(
+        "uv-install",
+        `uv.lock holds ${heavy.join(" and ")}, which a CPU runner never uses, and ci.yml installs them all. Install with the template's \`.github/scripts/uv-sync-ci.sh\` (the CPU wheel of the locked torch, no \`agents\` group) and set \`UV_NO_SYNC: "1"\` (toolchain skill, references/ci.md, "What CI installs").`,
       ),
     );
   const strategy = vibesConfigOrUndefined(root)?.publish.strategy;
