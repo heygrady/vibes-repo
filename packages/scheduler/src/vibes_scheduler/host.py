@@ -129,7 +129,11 @@ class Ctx:
         if rc != 0 or len(words) != 10:
             return None
         pairs = dict(zip(words[::2], words[1::2], strict=True))
-        return {k: int(v) if v.lstrip("-").isdigit() else 0 for k, v in pairs.items()}
+        health = {k: int(v) if v.lstrip("-").isdigit() else 0 for k, v in pairs.items()}
+        # The two clock reads (date, then run.log's mtime or a second date where BSD stat lacks
+        # -c) can straddle a second: idle is never negative.
+        health["idle"] = max(0, health["idle"])
+        return health
 
     def record(self) -> None:
         """Tag the pull folder for the storage policy, when the repo declares one."""
