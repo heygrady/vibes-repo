@@ -80,6 +80,9 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
+          prune-cache: false
+          # Restore the cache cache-warm.yml saves on main; a PR's own copy only it could read.
+          save-cache: false
 
       - name: Install
         run: |
