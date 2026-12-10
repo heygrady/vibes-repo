@@ -10,10 +10,13 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from vibes_test_impacted import lockfile
+
 VERSION_LINE = re.compile(r'^[+-]version = "[^"]*"$')
 # A change to one of these is a change for every test, unless only `version = "..."` lines moved.
 # A workspace member's own `pyproject.toml` is not: it reaches that member and its dependents
-# (`manifests.py`). The root's, or one outside every member, still reaches everything.
+# (`manifests.py`); nor is the workspace `uv.lock`: it reaches the members that use what moved
+# (`lockfile.py`). The root manifest, or one outside every member, still reaches everything.
 FULL_RUN_FILES = ("uv.lock", "pyproject.toml", ".python-version", "pytest.ini")
 
 
@@ -71,6 +74,8 @@ def full_run_reason(root: Path, change: Change, members: list[str]) -> str:
         base = Path(name).name
         if base == "pyproject.toml" and name != base and member_manifest(name, members):
             continue  # a member's own manifest: changed_manifests
+        if name == "uv.lock":
+            continue  # the workspace lock: lock_reach
         if base in FULL_RUN_FILES and not only_version_lines(root, change, name):
             return f"{name} changed"
         if base == "conftest.py" and member_of(name, members) is None:
@@ -98,3 +103,20 @@ def changed_manifests(root: Path, change: Change, members: list[str]) -> set[str
         if member and not only_version_lines(root, change, name):
             found.add(member)
     return found
+
+
+def lock_reach(root: Path, change: Change) -> tuple[str, set[str]]:
+    """What the workspace `uv.lock` change reaches: a reason to run everything, or the members
+    that use what moved (`lockfile.py`), which leaves a member's own version bump out. Nothing
+    when the lock did not change."""
+    if "uv.lock" not in change.files:
+        return "", set()
+    if "uv.lock" in change.untracked:
+        return "uv.lock is new", set()
+    old = git(root, "show", f"{change.revs[0]}:uv.lock")
+    new = (
+        git(root, "show", f"{change.revs[1]}:uv.lock")
+        if len(change.revs) > 1
+        else (root / "uv.lock").read_text()
+    )
+    return lockfile.reach(old, new)

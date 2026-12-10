@@ -76,10 +76,114 @@ def test_the_root_manifest_still_runs_everything(ws):
     assert selection.full and selection.reason == "pyproject.toml changed"
 
 
-def test_any_other_manifest_or_lockfile_change_runs_everything(ws):
-    ws.write("uv.lock", 'version = 1\n\n[[package]]\nname = "ws-a"\nversion = "0.1.0"\n#\n')
+def lock(numpy="2.0.0", pytest="8.4.0", python=">=3.13", orphan="1.0") -> str:
+    """A uv.lock for the fixture: the virtual root uses pytest, a uses numpy, b uses a, c none."""
+    registry = 'source = { registry = "https://pypi.org/simple" }'
+    return f"""version = 1
+requires-python = "{python}"
+
+[manifest]
+members = ["ws", "ws-a", "ws-b", "ws-c"]
+
+[[package]]
+name = "numpy"
+version = "{numpy}"
+{registry}
+
+[[package]]
+name = "orphan"
+version = "{orphan}"
+{registry}
+
+[[package]]
+name = "pytest"
+version = "{pytest}"
+{registry}
+
+[[package]]
+name = "ws"
+version = "0.0.0"
+source = {{ virtual = "." }}
+
+[package.dev-dependencies]
+dev = [{{ name = "pytest" }}]
+
+[[package]]
+name = "ws-a"
+version = "0.1.0"
+source = {{ editable = "packages/a" }}
+dependencies = [{{ name = "numpy" }}]
+
+[[package]]
+name = "ws-b"
+version = "0.1.0"
+source = {{ editable = "packages/b" }}
+dependencies = [{{ name = "ws-a" }}]
+
+[[package]]
+name = "ws-c"
+version = "0.1.0"
+source = {{ editable = "packages/c" }}
+"""
+
+
+def locked(ws, **moved):
+    ws.write("uv.lock", lock())
+    ws.commit("lock")
+    ws.write("uv.lock", lock(**moved))
+    return select(ws.root, ws.commit())
+
+
+def test_a_lock_bump_reaches_the_members_that_use_what_moved(ws):
+    selection = locked(ws, numpy="2.1.0")
+    assert (selection.full, selection.tests) == (False, BOTH)
+
+
+def test_a_lock_bump_of_what_only_the_root_uses_runs_everything(ws):
+    selection = locked(ws, pytest="8.5.0")
+    assert selection.full and "pytest" in selection.reason
+
+
+def test_a_bump_of_what_a_root_without_a_project_uses_runs_everything(ws):
+    # No root package entry: the root's groups are only in the manifest (tecmo's layout).
+    def rootless(**moved):
+        text = lock(**moved).replace('members = ["ws", ', "members = [")
+        start = text.index('[[package]]\nname = "ws"\n')
+        end = text.index("[[package]]", start + 1)
+        text = text[:start] + text[end:]
+        return text
+
+    groups = '\n[manifest.dependency-groups]\ndev = [{ name = "pytest" }]\n'
+    members = 'members = ["ws-a", "ws-b", "ws-c"]\n'
+    base = rootless().replace(members, members + groups)
+    ws.write("uv.lock", base)
+    ws.commit("lock")
+    ws.write("uv.lock", base.replace('version = "8.4.0"', 'version = "8.5.0"'))
     selection = select(ws.root, ws.commit())
-    assert selection.full and "uv.lock" in selection.reason
+    assert selection.full and "pytest" in selection.reason
+
+
+def test_a_lock_setting_change_runs_everything(ws):
+    selection = locked(ws, python=">=3.14")
+    assert selection.full and "requires-python" in selection.reason
+
+
+def test_a_lock_bump_nothing_uses_selects_nothing(ws):
+    assert locked(ws, orphan="2.0").tests == []
+
+
+def test_a_lock_that_cannot_be_read_runs_everything(ws):
+    ws.write("uv.lock", lock())
+    ws.commit("lock")
+    ws.write("uv.lock", lock() + "[[[\n")
+    selection = select(ws.root, ws.commit())
+    assert selection.full and "could not be read" in selection.reason
+
+
+def test_another_manifest_change_runs_everything(ws):
+    ws.write("packages/pytest.ini", "[pytest]\n")
+    selection = select(ws.root, ws.commit())
+    assert selection.full and "pytest.ini" in selection.reason
 
 
 def test_a_conftest_outside_every_member_runs_everything(ws):

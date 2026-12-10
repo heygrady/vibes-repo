@@ -9,16 +9,21 @@ uncommitted work (the commit hooks), a ref for the commits since it (CI on a PR)
 1. The changed files: `git merge-base <base> HEAD` and `git diff` with `--base`; without it,
    `git diff HEAD` plus the untracked files (`changes.py`). No commit to measure from (an unknown
    ref, a shallow clone, a repo with no commit yet) runs every test.
-2. A change to `uv.lock`, the root `pyproject.toml` (or one outside every member),
-   `.python-version` or `pytest.ini` that is more than `version = "..."` lines runs every test,
-   and so does a new one (untracked). A workspace member's own `pyproject.toml` does not: beyond a
-   version line it reaches every test file in that member and in each member that depends on it,
-   directly or through others (`[project]` dependencies, extras and dependency groups;
-   `manifests.py`). A new member reaches its own tests. The release
-   ceremony bumps versions in manifests and the lockfile on every PR that versions;
-   pytest-impacted's own rule (any change to those files) would make every such PR a full run, so
-   it is switched off (`--no-dep-files`) and decided here. A `conftest.py` outside every workspace
-   member also runs every test.
+2. A change to the root `pyproject.toml` (or one outside every member), `.python-version` or
+   `pytest.ini` that is more than `version = "..."` lines runs every test, and so does a new one
+   (untracked). A workspace member's own `pyproject.toml` does not: beyond a version line it
+   reaches every test file in that member and in each member that depends on it, directly or
+   through others (`[project]` dependencies, extras and dependency groups; `manifests.py`). A new
+   member reaches its own tests. Nor does the workspace `uv.lock`: the packages whose version,
+   source or dependencies moved reach every member that uses them, directly or through others,
+   and those members' tests run; a member's own version bump moves nothing. A moved package only
+   the root project uses (pytest, the linters, this tool) runs every test, and so does a change
+   to the lock's settings (the Python range, resolution markers and options, the member list,
+   overrides) or a lock that cannot be read (`lockfile.py`). The release ceremony bumps versions
+   in manifests and the lockfile on every PR that versions; pytest-impacted's own rule (any
+   change to those files) would make every such PR a full run, so it is switched off
+   (`--no-dep-files`) and decided here. A `conftest.py` outside every workspace member also runs
+   every test.
 3. Otherwise, for each top-level module of each member with a changed file under `src/` or
    `tests/` (or a file the `impacted_map` points at), and for each tests tree (the top folders the
    members sit in, plus any plain `testpaths` folder outside them), pytest-impacted lists the test
@@ -85,8 +90,11 @@ They build a three-member workspace in a temp git repo (`conftest.py`) and check
 - a file in `impacted_map` counts as the code that reads it;
 - version-only manifest and lockfile changes select nothing, committed or not; a member's
   manifest reaches its tests and its dependents' (declared or through a dependency group), one
-  with no dependents only its own, a new member its own; the root manifest, the lockfile, a
-  conftest outside the members, an unknown base or a repo with no commit runs everything;
+  with no dependents only its own, a new member its own; a lock bump reaches the members that
+  use what moved, nothing when nothing uses it, everything when only the root uses it (with a
+  root package entry or only the manifest's groups); a lock setting change, an unreadable lock,
+  the root manifest, a conftest outside the members, an unknown base or a repo with no commit
+  runs everything;
 - the uncommitted mode: an edit and an untracked test file are reached, a clean tree reaches none;
 - the command line: help, version, usage errors, the list and its JSON, and `run`'s exit codes
   (nothing reached is a pass, a failing reached test fails).
