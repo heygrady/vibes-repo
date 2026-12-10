@@ -135,6 +135,15 @@ them. Conventional commits decide versions, read from git when `vibes-publish` r
 kept between commits ([ADR 0003](../../docs/decisions/0003-versions-from-git-history.md)). The
 policy, the bump table and the override files: [references/hooks-and-versions.md](references/hooks-and-versions.md).
 
+## Editor: Zed
+
+Every repo commits a per-project `.zed/settings.json`, copied from vibes-repo-example (new repos get
+it from the template). It sets `"terminal": { "detect_venv": "off" }` so a Zed terminal never exports
+a stray `VIRTUAL_ENV` into multi-repo sessions (everything runs through `uv run`), formats and lints
+with `oxfmt` (reading `./vite.config.ts`) and `oxlint`, types TS with `typescript-ls`, and serves
+Python with `ty` and `ruff`; Biome, Prettier, ESLint and the pyright family are off. Drop the `astro`
+extension in repos without Astro.
+
 ## Root commands
 
 Every repo has the same root scripts, with `:ts` and `:py` parts where it has both languages;
