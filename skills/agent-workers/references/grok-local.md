@@ -119,21 +119,24 @@ each declared root that is a repo. Grok's `workspace` profile cannot keep `.git`
 `.git` stays closed. The cost: a turn cannot add a new file at a repo's root; a brief that needs
 one says so and the driver adds it.
 
-## Serving: reserve the GPU for the session
+## Serving: the operator asks for the GPU
 
-The server is a GPU job and is reserved like one. The repo that owns the GPU host provides a
-reservation command with `up` and `down` (worked example: tecmo-super-bowl
+The server is a GPU job and is reserved like one, by the operator. The repo that owns the GPU host
+provides a reservation command with `up`, `down` and `status` (worked example: tecmo-super-bowl
 `tools/rented-gpu/qwen_serve.py` with `jobs/qwen-serve.json`):
 
 - `up` reuses a server that answers, waits for one that is starting, or submits the serve job
-  through vibes-scheduler for N hours (it ends itself then), books the GPU in the main checkout's
-  log, and waits up to 150 seconds for the model (about a minute from cached weights). Queued
-  behind another GPU job, or still loading, it prints `starting: ...` and exits 3, and the relay
-  runs it again until `up: ...`: the same loop as the worker's `wait`, so no foreground command
-  outlives the relay's timeout (a 10-minute wait did, 2026-12-10).
-- `down` stops it and books the GPU free.
+  through vibes-scheduler for N hours (it ends itself then) and books the GPU in the main
+  checkout's log, then waits up to 150 seconds for the model (about a minute from cached
+  weights). Queued behind another GPU job, or still loading, it prints `starting: ...` and exits
+  3: run it again until `up: ...`.
+- `down` stops it and books the GPU free; `status` only reads.
 
-The relay runs `up` before every turn; the agent that sent the work runs `down` at its finish.
+**Process (owner, 2026-12-10):** the operator asks for the server ("start the qwen4 server"),
+and the agent they asked runs `up`, and `down` when they say. An agent about to send qwen4 work
+with no server asks the operator first. The relay only runs `status`. Auto mode refused a relay
+running `up` as a subagent taking shared hardware, allow rule or not (2026-12-10), and that matches
+the GPU's place on the stop list.
 
 ## The relay
 
@@ -141,10 +144,11 @@ Copy `templates/relay-agent.claude.md` to `.claude/agents/qwen4.md`, as for the 
 
 - the description says what it is for (well-specified work: mechanical edits, code mods, checks
   against the code), that it is high by default with `effort: low` or `effort: xhigh` as a
-  brief's first line, and that it reserves the GPU (`down` at the sender's finish);
-- step 2 runs the repo's `up` first, again on `starting: ...` until `up: ...` (anything else:
-  reply with its output and stop), then `rig_core.worker qwen-high` (`qwen-low` / `qwen-xhigh` from the
-  first line; later turns keep the first turn's name);
+  brief's first line, and that it needs the server the operator asks for;
+- step 2 runs the repo's `status` first; when the model is not served it replies
+  `qwen4 server not running: ask the operator to start it (...), then send this again.` and stops.
+  It never runs `up` or `down`. Then `rig_core.worker qwen-high` (`qwen-low` / `qwen-xhigh` from
+  the first line; later turns keep the first turn's name);
 - the settings file named is `.agents/grok-worker.sandbox.toml`; the status line says `qwen4`.
 
 ## Probe
