@@ -542,3 +542,22 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   run, and a refusal when a step to run writes into a recipe-named product that the plan did not
   rename), so the next stale-store case is caught by a tool, not by a reader. Rebase readiness
   keeps S9 (location keys) and H7 (reads doctor); H7 is the general answer to "implicit trust".
+- 2026-12-11 12:00 (lead): **handoff: where the burndown stands.** Waves 0-4 are done and on
+  `main` in all four repos (tecmo PR #34, football-scans #35, vibes-repo #241-#246, vibes-model
+  #107/#109). Every 5090 job is sampled and judged (scheduler 0.11.1, host-core 0.7.0 installed
+  on the host as a uv tool from a wheel built at the tag); tecmo's stage and ratings paths reuse
+  unchanged steps, resume only on matching inputs, and climb the trust ladder (smoke, burn-in,
+  full). **Open, each with its owner and trigger:**
+  1. **Exit test.** One real delivery through specs + ladder + job-doctor. tecmo's half moved off
+     Ratings v7 (owner hold: bank coreference and identity on D.1 and the cascade cleanup, then
+     one delivery); it is that batched delivery, whose agent runs its dry-run first. v7's readiness
+     is banked in tecmo `261211-ratings-v7-delivery-readiness`. football-scans' half is its next
+     new 5090 job after adopting the ladder.
+  2. **football-scans ladder adoption** (scheduler 0.9.0 -> 0.11.x, `modes` on recurring specs):
+     after the palette bulk series (tecmo's appearance-qwen4 session) ends; that session's palette
+     specs need `modes` or `ladder: false` when its worktree merges onto 0.11.x.
+  3. **Wave 5** (throughput, SWR hot cache, launcher remainders, cascade tooling) and **rebase
+     readiness** (reads doctor H7, cross-run source reuse S7, cross-repo cascade S8, location keys
+     S9): by value, rebase items when the Paddle 1.8 rebase is scheduled. Five hidden inputs were
+     found by reading code; the reads doctor is the top rebase item.
+  Nothing needs an agent watching it: no job is running, no hold is open.
