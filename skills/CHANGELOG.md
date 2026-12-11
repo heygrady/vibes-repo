@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.7 (2026-12-10)
+
+### Docs
+
+- docs(test-doctor): the live-data guard enforces no big data in fast tests (54cd58c)
+
 ## 0.17.6 (2026-12-10)
 
 ### Docs
