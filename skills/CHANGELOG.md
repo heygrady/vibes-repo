@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.8 (2026-12-10)
+
+### Docs
+
+- docs(test-doctor): tests never load a Hugging Face model (6d2860d)
+
 ## 0.17.7 (2026-12-10)
 
 ### Docs
