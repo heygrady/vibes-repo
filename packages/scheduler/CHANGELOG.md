@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.11.0 (2026-12-11)
+
+### Features
+
+- feat(scheduler): a spec may declare ladder: false with a reason (utility jobs) (f0fd61c)
+
 ## 0.10.0 (2026-12-11)
 
 ### Features
