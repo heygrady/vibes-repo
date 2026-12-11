@@ -56,7 +56,7 @@ tell a worker to stop by a minute mark. A turn that reaches its limit fails with
 | `hydrogen` | agy low/mid, low             | Rewriting or condensing documents, consistency passes, an audit of one text against another          |
 | `terra`    | Codex mid, low               | Well-specified work: checks against the code, mechanical edits, a second read                        |
 | `sol`      | Codex high, low              | Detailed work with many decisions; `effort: medium` as a brief's first line is the rare exception (it spends the quota fast); never bulk |
-| `qwen4`    | Qwen4 on our GPU, high       | Well-specified work (mechanical edits, code mods, checks against the code) with no quota; `effort: low` or `effort: xhigh` as a brief's first line; it reserves the GPU for the session ([grok-local](references/grok-local.md)) |
+| `qwen4`    | Qwen4 on our GPU, high       | Well-specified work (mechanical edits, code mods, checks against the code) with no quota; `effort: low` or `effort: xhigh` as a brief's first line; it needs the GPU server, which the operator asks for ([grok-local](references/grok-local.md)) |
 | `haiku`, `sonnet`, `opus` | Claude low, mid, high; low | For a Codex or agy driver: Claude as the other vendor ([other-drivers](references/other-drivers.md)) |
 
 Names and models come from one table (`rig_core.reviewers`), always the family's newest release
@@ -68,7 +68,7 @@ Names and models come from one table (`rig_core.reviewers`), always the family's
   under `~/.grok/sessions/`.
 - **Quota:** quota is the plan's, never keys or credits; the floor is read before each turn.
   `hydrogen` low and `terra` low are cheap; `sol` is not. `qwen4` spends no quota but holds the GPU: the
-  relay reserves it (`up`), and the agent that sent the work releases it (`down`) at its finish.
+  operator asks for its server (`up`, then `down`); the relay never reserves it.
 
 ## Briefing
 
