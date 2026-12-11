@@ -48,3 +48,17 @@ the wrapping by hand for two tecmo scripts. The scheduler is the one place every
 ## Log
 
 - 2026-12-11: filed at the start of wave 4 (lead).
+- 2026-12-11 (lead): **W1, W2, W4 landed** (`b8b5563c`; 88 fast tests, 60 shell selftests).
+  Design as built: `host_core` in the hosts.json host entry (path or name on its `path`); none
+  configured or not found = one `[driver] telemetry off` line, never a failed job; the sampler sits
+  outside the `max_hours` bound so a killed run still writes its last row; telemetry under
+  `<outputs_dir>/telemetry` (pulled), a `TELEMETRY` pointer in the run folder for `status`;
+  job-doctor runs **on the host** before the pull (the Mac may lack host-core) and its report is
+  pulled beside the telemetry; a red verdict never changes the exit code. W4's spec field is
+  **`plan_command`** (`plan` was already the resource-plan dict); sentinel `[plan] nothing to run`.
+  Guard fixed on the way: "succeeded but no done marker" passed when any folder was pulled; it now
+  ignores `telemetry/` and `plan/`. **W5 landed**: host-core 0.7.0 `gpu_pool` (vibes-model PR
+  #109); tecmo on `rig-core@0.22.2`, its `gpu_pool` delegates. Adoption left: install host-core on
+  the 5090 from a pinned tag, `host_core` in each repo's hosts.json, tecmo's self-sampling specs
+  `"telemetry": "self"`. Next: W3 (trust ladder; pass the stage-2 envelope to job-doctor on burn-in
+  and full runs).
