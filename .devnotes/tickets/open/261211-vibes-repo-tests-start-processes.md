@@ -78,3 +78,8 @@ that assert the argv and the parse:
   -> `yarn check:scheduler-shell` (+ a `bash -n` pass); `processes.runner` seam + 8 stream unit
   tests. Baseline: scheduler 0 lines; 4 test-impacted lines left (named above). Fast scheduler
   tests 10.2 s -> 0.1 s (67 tests).
+
+- 2026-12-11: down to 4 (PR #240): scheduler and store moved onto runner seams and
+  `check:scheduler-shell`; what is left is 4 test-impacted tests whose subject is git's view of a
+  real repo (package init reach, untracked tests, staged vs HEAD). Next: a git-reader seam for
+  those, or move them to a `check:` command; then close.
