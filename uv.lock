@@ -476,7 +476,7 @@ requires-dist = [
 
 [[package]]
 name = "vibes-test-live-data"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "packages/test-live-data" }
 dependencies = [
     { name = "pytest" },
