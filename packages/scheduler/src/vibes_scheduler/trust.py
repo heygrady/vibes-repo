@@ -194,6 +194,9 @@ def finished(c: Ctx, code: int, verdict: str | None) -> None:
             say(f"trust: warning: an unjudged full run does not make {c.trust_key} trusted")
         else:
             say(f"trust: warning: {c.mode} counted green unjudged (exit 0, no job-doctor verdict)")
+    if spec.ladder_exempt(c.job):  # its level never gates it: say what it is instead
+        say(f"trust: {c.mode} {v}, exit {code}; outside the trust ladder (declared)")
+        return
     say(f"trust: {c.mode} {v}, exit {code}; key {c.trust_key} is {level}")
 
 
