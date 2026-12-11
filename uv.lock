@@ -13,6 +13,7 @@ members = [
     "vibes-scheduler",
     "vibes-store",
     "vibes-test-impacted",
+    "vibes-test-live-data",
 ]
 
 [[package]]
@@ -397,6 +398,7 @@ dependencies = [
     { name = "vibes-scheduler" },
     { name = "vibes-store" },
     { name = "vibes-test-impacted" },
+    { name = "vibes-test-live-data" },
 ]
 
 [package.dev-dependencies]
@@ -414,6 +416,7 @@ requires-dist = [
     { name = "vibes-scheduler", editable = "packages/scheduler" },
     { name = "vibes-store", editable = "packages/store" },
     { name = "vibes-test-impacted", editable = "packages/test-impacted" },
+    { name = "vibes-test-live-data", editable = "packages/test-live-data" },
 ]
 
 [package.metadata.requires-dev]
@@ -470,3 +473,14 @@ requires-dist = [
     { name = "pytest", specifier = ">=8.0.0" },
     { name = "pytest-impacted", specifier = ">=0.44" },
 ]
+
+[[package]]
+name = "vibes-test-live-data"
+version = "0.1.0"
+source = { editable = "packages/test-live-data" }
+dependencies = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pytest", specifier = ">=8.0.0" }]

@@ -3,7 +3,13 @@ name = "vibes-repo"
 version = "0.0.0"
 description = "Workspace root for vibes-repo's Python packages"
 requires-python = ">=3.13"
-dependencies = ["vibes-config", "vibes-scheduler", "vibes-store", "vibes-test-impacted"]
+dependencies = [
+  "vibes-config",
+  "vibes-scheduler",
+  "vibes-store",
+  "vibes-test-impacted",
+  "vibes-test-live-data",
+]
 
 [tool.uv]
 package = false
@@ -15,6 +21,7 @@ members = [
   "packages/scheduler",
   "packages/store",
   "packages/test-impacted",
+  "packages/test-live-data",
   "packages/vibes-config-py",
 ]
 
@@ -23,6 +30,7 @@ vibes-config = { workspace = true }
 vibes-scheduler = { workspace = true }
 vibes-store = { workspace = true }
 vibes-test-impacted = { workspace = true }
+vibes-test-live-data = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -43,7 +51,7 @@ select = ["E", "F", "I", "W", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]
-addopts = ["--import-mode=importlib", "-m", "not slow"]
+addopts = ["--import-mode=importlib", "-m", "not slow", "-p", "pytester"]
 # The Python tests a change reaches (`yarn test:py:changed`, packages/test-impacted): the import
 # graph sees imports only, so name each file a test or module reads by path as the code that reads it.
 impacted_map = [
