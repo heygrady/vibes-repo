@@ -137,6 +137,46 @@ describe("openBranch", () => {
     expect(sh(root, "status", "--porcelain")).toBe(before);
   });
 
+  it("on main: refuses while another session's branch is open on origin, names it, and stays on main", () => {
+    const { root, bare } = tempRepo();
+    const other = tempClone(bare);
+    openBranch(other, "feat/first", "theirs", now);
+    expect(() => openBranch(root, "feat/second", "mine", now)).toThrow(
+      /refused \(branch-open\)[\s\S]*commit there[\s\S]*feat\/first/,
+    );
+    expect(sh(root, "branch", "--show-current")).toBe("main");
+    expect(sh(root, "branch", "--list", "feat/second")).toBe("");
+  });
+
+  it("on main: refuses over a local open branch someone switched away from", () => {
+    const { root } = tempRepo();
+    openBranch(root, "feat/first", "x", now);
+    sh(root, "switch", "-q", "main");
+    expect(() => openBranch(root, "feat/second", "y", now)).toThrow(
+      /branch-open[\s\S]*feat\/first/,
+    );
+    expect(sh(root, "branch", "--show-current")).toBe("main");
+  });
+
+  it("opens a second branch with force, and ignores landed or hand-cut branches", () => {
+    const { root, bare } = tempRepo();
+    const other = tempClone(bare);
+    openBranch(other, "feat/first", "theirs", now);
+    expect(openBranch(root, "feat/second", "mine", now, { force: true })).toMatchObject({
+      action: "opened",
+      branch: "feat/second",
+    });
+    // feat/first lands: merged into main with a merge commit, as the ceremony does.
+    sh(other, "switch", "-q", "main");
+    sh(other, "merge", "-q", "--no-ff", "-m", "Merge feat/first", "feat/first");
+    sh(other, "push", "-q", "origin", "main");
+    sh(root, "switch", "-q", "main");
+    sh(root, "branch", "-q", "-D", "feat/second");
+    sh(root, "push", "-q", "origin", "--delete", "feat/second");
+    sh(root, "branch", "fix/by-hand"); // no open commit: not a hot branch
+    expect(openBranch(root, "feat/third", "z", now)).toMatchObject({ action: "opened" });
+  });
+
   it("refuses an existing branch name, a detached HEAD and a bad name or missing text", () => {
     const { root } = tempRepo();
     sh(root, "branch", "feat/taken");

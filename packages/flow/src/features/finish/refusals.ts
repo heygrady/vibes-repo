@@ -25,6 +25,7 @@ export type RefusalId =
   | "unpushed"
   | "admin"
   | "branch-exists"
+  | "branch-open"
   | "no-hold"
   | "gate-failed"
   | "ci-timeout"
@@ -89,6 +90,11 @@ export const REFUSALS: Readonly<Record<RefusalId, Refusal>> = {
     id: "unpushed",
     message: "commits on this branch are not on origin",
     fix: "git push origin HEAD --follow-tags",
+  },
+  "branch-open": {
+    id: "branch-open",
+    message: "another hot branch is already open (named below); it has not landed",
+    fix: "switch to it and commit there (agents share one hot branch), or rerun with --force for a deliberate second branch",
   },
   "branch-exists": {
     id: "branch-exists",
