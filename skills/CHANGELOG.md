@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.10 (2026-12-10)
+
+### Docs
+
+- docs(skills): test-doctor names the Vitest live-data guard (6f169af)
+
 ## 0.17.9 (2026-12-10)
 
 ### Docs
