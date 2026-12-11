@@ -144,7 +144,15 @@ Running a gate.
   (TS: an in-memory implementation behind the repo's file-system seam, or `memfs`; Python:
   `pyfakefs` or an injected fs). Disk guarantees (atomic rename, fsync, links) are not tested at
   all; error handling is tested with synthetic errors the fake raises (ENOSPC, EACCES, a failed
-  rename).
+  rename). The exception: a native library that opens the file itself (DuckDB, pyarrow, SQLite,
+  sharp) cannot see a fake; those tests keep a tiny real temp folder. Existing real-disk tests
+  burn down slowest first; a new or edited test follows the rule at once.
+- **One seam convention.** A seam is an exported object (`export const search = { offsets: rg }`)
+  or a context (a file system set for the test's async scope); a test replaces it in
+  `beforeAll`/`beforeEach` and puts the real one back in `afterAll`/`afterEach` (pytest: a
+  fixture with `monkeypatch`). Never at module load: fast-tier files share a worker
+  (`isolate: false`), so an unrestored swap leaks into the next file. A test that needs a
+  production constant smaller (a shard size, a batch) gets it from a seam too, not a scale fixture.
 - **Test our side of the boundary; trust theirs.** Owner, 2026-11-13: "We don't need to test
   that externally tested things work unless those items have lost trust in some way ... keep our
   tests focused on the mocked contract." An external thing (a library, a tokenizer, a model, a
