@@ -124,4 +124,5 @@ Deferred; reopening one (moving it to `open/`) makes it work.
 | [261204-flow-local-only-mode](tickets/parked/261204-flow-local-only-mode.md) | workflow | flow: branch and ceremony work in a repo with no remote (publish.remote \"none\") |
 | [261204-publish-language-adapters](tickets/parked/261204-publish-language-adapters.md) | workflow | publish and repo-doctor links: one adapter per language (node, uv, then Cargo) |
 | [261204-repo-vibes-upgrade](tickets/parked/261204-repo-vibes-upgrade.md) | workflow | repo: one command for the consumer upgrade pass (vibes:upgrade), then try Dependabot |
-| [261211-vibes-repo-tests-start-processes](tickets/open/261211-vibes-repo-tests-start-processes.md) | vibes-repo's own fast tests that still start processes: 87 baselined (scheduler 61, test-impacted 25, store 1) | workflow |
+| [261211-vibes-repo-tests-start-processes](tickets/open/261211-vibes-repo-tests-start-processes.md) | vibes-repo's own fast tests that still start processes: 4 baselined (was 87) (scheduler 61, test-impacted 25, store 1) | workflow |
+| [261211-workflow-shared-index-sweeps](tickets/open/261211-workflow-shared-index-sweeps.md) | Commits in a shared tree sweep other sessions' staged files: commit by pathspec, never leave files staged |
