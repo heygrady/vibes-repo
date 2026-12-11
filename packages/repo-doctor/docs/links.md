@@ -77,7 +77,13 @@ When to use which: the cross-repo skill.
   newest tags are different commits cannot share one: refused, naming both tags, asking for
   `--tag`. A package with no tie, or no checkout here (no `~/projects/<repo>` for a pin), is
   pinned alone as before. This is policy, not a guess: the graph is the host's, at the tag.
-  `pin --latest` moves a behind Python package with its set the same way.
+  `pin --latest` moves a behind Python package with its set the same way, and a package whose
+  own newest tag is older than its set's (host-core beside rig-core) takes the set's tag. Every
+  uv member with a source for the package moves, including one with a `package.json` beside its
+  `pyproject.toml`; `pinMany` refuses, restoring everything, when a member is left at another
+  tag (`splitSources`). The root `[tool.uv] override-dependencies` lines for the pinned
+  packages (`"<name> @ git+<url>@<tag with %40>#subdirectory=..."`) move to the same tag
+  (`moveOverrides`, `src/links/py-overrides.ts`); other override lines and comments stay.
 - **The pins a batch leaves must agree** (`disagreement`, `src/links/py-agree.ts`, run by
   `pinMany`, so by `pin`, `pin --latest` and the flow ceremony): refused, changing nothing and
   naming both tags, when (a) a pinned package depends on a host sibling pinned at a tag on

@@ -9,6 +9,7 @@ import { pinPyIndex } from "./index-backend.ts";
 import { linkedPyDir, linkPy, pinPy, sourceManifests } from "./py.ts";
 import { findPyHost } from "./python-compat.ts";
 import { disagreement, pyCheckouts } from "./py-agree.ts";
+import { moveOverrides, splitSources } from "./py-overrides.ts";
 import { pinSet, type PinRequest } from "./py-set.ts";
 import { linkedTsDir, linkTs, pinTs } from "./ts.ts";
 import { tsSiblings } from "./ts-set.ts";
@@ -178,6 +179,13 @@ export function pinMany(
       restore();
       return `${why} Nothing was pinned.`;
     }
+    const names = py.map((r) => r.name);
+    const split = splitSources(root, names);
+    if (split) {
+      restore();
+      return `${split} Nothing was pinned.`;
+    }
+    const overrides = moveOverrides(root, names);
     const out: LinkResult[] = [];
     if (ts.length > 0) {
       const extra = ts.some((r) => r.name.startsWith(`@${OWN_SCOPE}/`)) ? fixYarnrc(root) : [];
@@ -192,7 +200,7 @@ export function pinMany(
       out.push({
         language: "py",
         name: py.map((r) => r.name).join(", "),
-        changed: py.flatMap((r) => r.changed),
+        changed: [...py.flatMap((r) => r.changed), ...overrides],
         sync: [
           ["uv", "lock", ...py.flatMap((r) => ["--upgrade-package", r.name])],
           ["uv", "sync", "--inexact"],
@@ -225,6 +233,8 @@ export function pinLatest(
     root,
   );
   const requests = new Map<string, PinRequest>();
+  // Which requests came from a set of two or more: a set's one tag outranks a package's own newest.
+  const fromSet = new Set<string>();
   for (const l of behind) {
     if (l.state !== "pinned" || !l.latest) continue;
     // A Python package moves with its set, at the set's dependent's newest tag (pinSet); when a
@@ -235,8 +245,13 @@ export function pinLatest(
     for (const r of set) {
       const tag = r.tag ?? l.latest;
       const seen = requests.get(r.name)?.tag;
-      if (seen && seen !== tag)
+      const member = set.length > 1;
+      // Siblings ride one tag (host-core, match-core and rig-core all ride `rig-core@X`): a package
+      // whose own newest tag is older than its set's takes the set's.
+      if (seen && seen !== tag && member === fromSet.has(r.name))
         return `${r.name} would be pinned at both ${seen} and ${tag}: pin its set by name (pin ${l.name}). Nothing was pinned.`;
+      if (seen && !member && fromSet.has(r.name)) continue;
+      if (member) fromSet.add(r.name);
       requests.set(r.name, { name: r.name, tag });
     }
   }
