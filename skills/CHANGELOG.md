@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.11 (2026-12-10)
+
+### Docs
+
+- docs(test-doctor): the slow tier is the skip tier; burn slow tests down to none (00f026b)
+
 ## 0.17.10 (2026-12-10)
 
 ### Docs

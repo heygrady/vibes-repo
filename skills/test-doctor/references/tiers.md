@@ -5,33 +5,24 @@ test at all, how a package declares slow and e2e tests, how a gate runs, and the
 budget. The root scripts that fan out to them are the toolchain skill's
 (`references/commands.md`, Root scripts).
 
-## Slow is a smell
+## The slow tier is the skip tier
 
-**A test skipped by default is nearly worthless.** Nobody sees it fail until a gate runs it, so
-it counts only where a gate does (test-doctor skill, The gates), and even then it fails far from
-the change that broke it. The slow tier is not where a test goes because it is slow; a slow test
-is first a test to fix:
+**Owner, 2026-12-10: slow tests are never normally run, and they are highly suspect.** A test
+skipped by default checks nothing: nobody sees it fail, and a "slow with its need stated" test
+becomes a parking lot (one wiring test here skipped silently for weeks on a stale Python pin).
+There is no "only then mark it slow". For each slow test:
 
 1. **Make it fast.** A smaller fixture (ten rows, one page, one source, not the corpus); a stub at
-   the boundary (the model, the server, the drive); one case instead of fifty; a temp dir
-   instead of a real tree. The real thing is trusted to do what its own tests say.
-2. **Or delete it,** when it checks nothing the fast tier does not already check.
-3. **Only then mark it slow,** and only for one of two needs, each a handful of tests per
-   package at most:
-   - a **contract with a real dependency that has lost trust** (it drifted or bit us before, or
-     its real behavior is undocumented), written in the package's docs: one small input through
-     our adapter, in the shape the fast tests' fake assumes. Never the quality, never business
-     cases. An externally tested dependency in good standing gets no such test (test-doctor
-     skill, Policies, "Test our side of the boundary"); a one-time check of real artifacts is a
-     command, rerun when the dependency's version changes;
-   - a **wiring test** of the full path, when the wiring is the risk and a stub would hide it.
-     Most of these are fast: the real path on ten rows in a temp dir is a fast test.
+   the boundary (the model, the server, the child process, the drive); an in-memory file system
+   with synthetic errors (test-doctor skill, No real file system); one case instead of fifty.
+   The real thing is trusted to do what its own tests say; disk guarantees are not tested.
+2. **Or make it a command,** when what it checks is real data, a real model or a real artifact
+   (below, Not a test).
+3. **Or delete it,** when it checks nothing the fast tier does not already check.
 
-"It takes 40 s" is not a need; it is a bug in the test. Neither is "it is flaky", "it touches
-the network" (stub it), "it needs the real corpus" (see below) or "it was easier". Each slow
-test states its need in one comment line naming the real thing (`# contract: the 1.9 GB layout
-model returns labelled boxes`) and skips cleanly when that thing is absent. A slow test whose
-comment names only a duration is the dumping ground: fix it or delete it.
+"It takes 40 s", "it needs the real corpus", "it needs the real model", "it wires real
+children" are not needs; each is one of the three moves above. Virtually nothing qualifies for
+the live-data opt-out (`slow` + `live_data`); a repo burns its slow tests down to none.
 
 ### Not a test
 
@@ -49,7 +40,7 @@ Each is a command (cli-feature skill), with a home in `docs/run.md`, not a test 
 **CI fit is the filter.** A test that needs a heavy integration (an ML stack such as torch,
 transformers or spacy, a model download, a GPU), an external service or anything else that would
 be expensive or meaningless to run on a CI runner is not a fast test, and usually not a test at
-all: stub the boundary and test the plumbing, or keep it slow-tier with its stated need. CI never
+all: stub the boundary and test the plumbing, or make the real check a command. CI never
 installs ML stacks or models; the type check lists such imports as allowed-unresolved, by module,
 with the reason (owner, 2026-11-08: "a good filter for tests generally"; changeable for a
 compelling reason).
@@ -58,7 +49,7 @@ compelling reason).
 has to pass on any clone. The fix is a small fixture; when the real data is the point, it is a
 validation command (Not a test, above), not a slow test.
 
-## Declaring slow tests
+## Declaring slow tests (legacy, burning down)
 
 - **TypeScript:** name the file `*.slow.test.ts` (the root `vite.config.ts` excludes those unless
   `SLOW_TESTS=1`), and give the package the script that runs them. It runs from the repo root so
@@ -124,8 +115,8 @@ result goes in the ticket's log: `slow gate: 12 passed in 3m40s`.
 
 The fast tier went past the hooks' budget (60 s by default), so the hook stopped it and the commit
 went ahead. Find the slow tests (`uv run pytest --durations=10`,
-`yarn vp test run --reporter=verbose`) and **speed each one up** (Slow is a smell, above); mark one
-slow only for a real need. That is a quick fix: do it as part of the commit or the task you are
+`yarn vp test run --reporter=verbose`) and **speed each one up** (The slow tier is the skip tier,
+above); never move one to the slow tier. That is a quick fix: do it as part of the commit or the task you are
 on. If the slowness is in another track's tests, ticket it on that track (work-loop triage).
 
 The commit pass catches one sooner: `vibes-flow commit --plan` names each test over a second in
