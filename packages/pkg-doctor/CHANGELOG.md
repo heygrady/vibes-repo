@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.20.9 (2026-12-10)
+
+### Notes
+
+- Dependency bumps: code-rules 0.7.0
+
 ## 0.20.8 (2026-12-10)
 
 ### Notes
