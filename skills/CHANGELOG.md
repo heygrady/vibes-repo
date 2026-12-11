@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.13 (2026-12-10)
+
+### Docs
+
+- docs(test-doctor): one seam convention; native-library exception to the no-disk rule (d3401ea)
+
 ## 0.17.12 (2026-12-10)
 
 ### Docs
