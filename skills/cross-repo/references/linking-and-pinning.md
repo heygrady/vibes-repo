@@ -42,6 +42,14 @@ Each of these failed a first pin:
   host repo pins it once in its root `pyproject.toml` `[tool.uv.sources]` (uv applies root sources
   to every member, and `repo-doctor` tracks them there). football-scans' `documents-reader`,
   `block-store` and `embeddings` follow this.
+- **The consumer decides the shared set, by override.** Removing a published package's own sources
+  is not enough: a git package's `workspace = true` siblings resolve through the publishing repo's
+  root, whose `[tool.uv.sources]` names its own tag for the third repo, so every bump of that third
+  repo needs both repos in lockstep (tecmo's move to `rig-core@0.22.1` failed on football-scans'
+  root at `0.21.0`, 2026-12-10). The consumer names the set it runs in root `[tool.uv]`
+  `override-dependencies` (`"match-core @ git+https://...vibes-model.git@rig-core%400.22.1#subdirectory=packages/match-core"`,
+  one line per package, `@` in the tag written `%40`), like yarn `resolutions`; the pins and the
+  overrides move together.
 - **0.x carets and behind pins:** A caret on a 0.x version (`^0.1.0`) never reaches the next minor,
   and the lock holds whatever was installed: nothing moves until a bump. `repo-doctor links` marks a
   pin `behind:` its host checkout's newest tag, and `repo-doctor pin --latest` bumps every one that

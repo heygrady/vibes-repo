@@ -36,3 +36,7 @@ Found in wave 0 of the job-health burndown
 ## Log
 
 - 2026-12-10: filed from the tecmo wave 0 upgrade (lead).
+- 2026-12-11: hit again moving tecmo to `rig-core@0.22.1`: `pin match-core --tag` moved 20 of 21
+  pins and missed `packages/article-corpus` a third time. New need: a repo now names the vibes-model
+  set in root `override-dependencies` too (cross-repo skill, "The consumer decides the shared set"),
+  so `pin` moves those lines with the sources, or the lock refuses.
