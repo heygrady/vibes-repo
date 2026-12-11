@@ -392,3 +392,11 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   Left in wave 2: item 7 (identity fingerprint), the host `external-assets.json` overlay (merge
   the D.1 pins, do not replace), stage `claims` resume, item 6 (ratings path, Milestone B is
   closing now).
+- 2026-12-10 23:25: review quick fixes 1-5 done. tecmo (`chore/job-health-wave-2-proof`): identity
+  keyed on `identity_inputs()` (wave 2 item 7, S6 closed); overlay merges by name and drops a
+  documents-family pin from another stage (M4 closed); delivery profile `profiles/stage-d1.json`
+  read by the job (M3 closed). vibes-repo: the keying rule in job-health.md Stage 0, "test the
+  path the command takes" in test-doctor (H8 closed). Live dry-run: `8 reused, 5 to run`, identity
+  onward rerunning once on its newly declared inputs. Wave 2 left: stage `claims` resume, item 6
+  (ratings path), and moving the documents env overrides into the profile. Next by the plan: the
+  host-core GPU attribution fix, then wave 3.
