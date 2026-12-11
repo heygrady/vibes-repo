@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.10.0 (2026-12-11)
+
+### Features
+
+- feat(scheduler): trust ladder: run --mode smoke|burnin|full, job-trust.json, --skip-ladder (15628f9)
+
 ## 0.9.0 (2026-12-11)
 
 ### Features
