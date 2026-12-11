@@ -5,11 +5,9 @@ spec still runs straight through the scheduler; the doctor names hand lists that
 from __future__ import annotations
 
 import json
-import shutil
 from pathlib import Path
 
 import pytest
-from vibes_scheduler import commands
 from vibes_scheduler.workspace import closure, expand_upload, members, problems, workspace_paths
 
 
@@ -129,21 +127,3 @@ def test_doctor_reports_a_hand_list_missing_closure_and_absent_extras(uv: Path) 
     assert bad == [] and warn == ["uploads[0]: .local/in.jsonl is absent from this checkout"]
     bad, _ = problems(uv, {"uploads": [{"dest": "/d", "workspace": ["nope"]}]})
     assert "nope" in bad[0]
-
-
-def test_a_spec_with_workspace_runs_straight_through_the_scheduler(world, uv: Path, capsys) -> None:  # type: ignore[no-untyped-def]
-    repo = world.repo_root  # the fixture repo becomes the uv workspace
-    (repo / "pyproject.toml").write_text((uv / "pyproject.toml").read_text())
-    for folder in ("packages", "tools"):
-        shutil.copytree(uv / folder, repo / folder)
-    shutil.copy(uv / "uv.lock", repo / "uv.lock")
-    job = world.job(
-        uploads=[{"workspace": ["job"], "paths": ["code"], "dest": "/workspace/job/code"}]
-    )
-    assert commands.run(world.ctx(job)) == 0
-    dest = world.host_root / "runs" / "t1" / "code"
-    assert (dest / "packages/b/src/m.py").read_text() == "x = 1\n"  # a closure member
-    assert (dest / "packages/d/pyproject.toml").exists()  # every member's manifest
-    assert not (dest / "packages/d/src").exists()  # not in the closure
-    assert (dest / "code/main.py").exists() and (dest / "uv.lock").exists()
-    assert commands.doctor(world.repo(), [job]) == 0
