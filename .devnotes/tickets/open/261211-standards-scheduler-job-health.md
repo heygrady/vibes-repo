@@ -62,3 +62,13 @@ the wrapping by hand for two tecmo scripts. The scheduler is the one place every
   the 5090 from a pinned tag, `host_core` in each repo's hosts.json, tecmo's self-sampling specs
   `"telemetry": "self"`. Next: W3 (trust ladder; pass the stage-2 envelope to job-doctor on burn-in
   and full runs).
+- 2026-12-11 09:00 (lead): **released and adopted.** scheduler 0.9.0 (PR #241). The 5090 has no
+  GitHub credentials, so host-core 0.7.0 is installed as a uv tool from a wheel built at the tag
+  (`git archive host-core@0.7.0` -> `uv build` -> scp -> `uv tool install`), at
+  `/home/heygrady/.local/bin/host-core`; a host-core release reinstalls it the same way. Both
+  repos' hosts.json name it; both pin scheduler 0.9.0. tecmo's stage/ratings path specs are
+  `"telemetry": "self"` (they keep their plan unsampled) and lost their own job-doctor tail.
+  **Live:** tecmo `stage-code-snapshot` (Slurm 2223, CPU) sampled by default, judged green at pull
+  (`gpu=none booked, not judged`), telemetry and report pulled and verified. Gap: a job under the
+  30 s interval has one (final) sample, so `ram_peak=n/a`; harmless for minute jobs, noted.
+  W3 (trust ladder) in progress on `feat/scheduler-trust-ladder`.
