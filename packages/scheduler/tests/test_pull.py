@@ -11,7 +11,13 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from vibes_scheduler.pull import manifest_sha, pull_dir, pull_top_files, write_asset_record
+from vibes_scheduler.pull import (
+    manifest_sha,
+    pull_dir,
+    pull_pages,
+    pull_top_files,
+    write_asset_record,
+)
 from vibes_scheduler.repo import PullRecord
 from vibes_scheduler.ssh import Session
 
@@ -80,3 +86,32 @@ def test_top_level_files_are_read_by_cat_and_a_digest_mismatch_stays_on_the_host
     ]
     assert (tmp_path / "home" / "DONE").read_bytes() == good
     assert not (tmp_path / "home" / "job.json").exists()
+
+
+def test_each_page_pull_sends_its_own_list_so_two_pulls_on_one_host_never_share_it(
+    tmp_path: Path, runner
+) -> None:  # type: ignore[no-untyped-def]
+    """Two pulls at once shared /tmp/vibes-scheduler-pull.list and pulled each other's pages."""
+    host = FakeRemote().reply("", 0, "./src/p1\n")  # the host's finished pages
+    lists: list[str] = []
+
+    def answer(argv, stdout, **k):  # type: ignore[no-untyped-def]
+        command = argv[-1]
+        lst = command.split("cat ", 1)[1].split(" ", 1)[0]
+        sha = command.split("> ", 1)[1].split(" ", 1)[0]
+        lists.append(lst)
+        assert f"rm -f {sha} {lst}" in command  # both removed on the host after the stream
+        data = b"page\n"
+        stdout.write(tar_of({"src/p1/DONE": data, sha: f"{digest(data)}  src/p1/DONE\n".encode()}))
+        return 0
+
+    runner(answer)
+    job = {"outputs_dir": "/h/out", "page_marker": "DONE", "page_depth": 2}
+    for n in (1, 2):
+        sess = Session(tmp_path / "state", f"j{n}", host)
+        assert pull_pages(sess, job, tmp_path / f"home{n}") == 1
+        assert (tmp_path / f"home{n}" / "src/p1/DONE").read_text() == "page\n"
+    assert len(set(lists)) == 2 and all(
+        lst.startswith("/tmp/vibes-scheduler-pull.") for lst in lists
+    )
+    assert [c for c in host.calls if c.startswith("cat > ")] == [f"cat > {lst}" for lst in lists]
