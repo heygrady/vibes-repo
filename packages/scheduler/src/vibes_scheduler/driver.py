@@ -15,7 +15,7 @@ from typing import Any
 
 from .log import die
 from .transfer import sha256_file
-from .watch import Watch, plan_lines, sampler_lines
+from .watch import Watch, plan_lines, sampler_lines, timebox_lines
 
 DEFAULT_REQUEST = {"gpus": 1, "cpus": 8, "mem_gb": 32, "container": False}
 
@@ -177,7 +177,7 @@ echo "[driver] slurm job ${{SLURM_JOB_ID:-none}}: gpu ${{CUDA_VISIBLE_DEVICES:-n
 {GPU_GUARDS}
 {sampler}
 {body}
-echo $rc > DONE.tmp; mv DONE.tmp DONE
+{timebox_lines(watch)}echo $rc > DONE.tmp; mv DONE.tmp DONE
 exit $rc
 """
 

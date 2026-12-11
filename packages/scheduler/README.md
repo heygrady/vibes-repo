@@ -11,13 +11,16 @@ launchers (project 05).
 - `vibes-scheduler run|pull|stop|clean|status JOB.json` (and `clean --older-than 7d [--dry-run]` for every old run on a host: deletes only finished runs proven pulled: the run's PULLED marker, or every output folder under its `OUTPUTS` file (default `<run>/out/*/`) holding a matching PULLED marker or covered by the local record; a run whose job declares `outputs_elsewhere` or no `outputs_dir` has nothing to lose; lists the rest with the reason) and `vibes-scheduler assets manifest|push|status`:
   the commands (`vibes_scheduler.cli`).
 - `vibes-scheduler doctor JOB.json...`: uploads that miss uv workspace closure paths.
+- `vibes-scheduler run JOB.json --mode smoke|burnin|full [--skip-ladder REASON]` and
+  `vibes-scheduler trust JOB.json`: the proving ladder ([spec.md](docs/spec.md#the-trust-ladder-smoke-burn-in-full)).
 - `workspace`: `expand_upload`, `closure`, `members`, `problems` (a `workspace` upload entry).
 - `Repo.load(root)` / `Repo.find()`: a repo from its `scheduler.json` (hosts, assets, state).
-- `Ctx(repo, job_file, host, values)` with `commands.run | pull | stop | clean | status`.
+- `Ctx(repo, job_file, host, values, mode=...)` with `commands.run | pull | stop | clean | status`.
 - `spec`: `self_resumes`, `checkpoint_problem`, `held`, `plan_problems`, `resume_problem`, `asset_env`, `asset_check`, `telemetry_mode`, `telemetry_problem`, `plan_command_problem`.
 - `assets`: `make_manifest`, `push`, `status`, `verify_script`.
 - `environment`: `wants_private_git`, `git_env`, `build_environment` (agent-forwarded build).
 - `watch`: job health: `Watch`, `watch_for`, `judge` (job-doctor on the host), `PLAN_SENTINEL`.
+- `trust`: `trust_key`, `standing`, `gate`, `describe` (`job-trust.json` in the state folder).
 - `booking`: `busy_line`, `free_line`, `busy_from_job`, `open_busy`, `is_heavy`.
 - `health`: `health_line`, `ghost_scan` (RUNNING jobs older than the host's boot), `ghost_message`.
 - `ssh.Remote`, `ssh.LocalShell` (tests), `ssh.Session`; `values.subst`.

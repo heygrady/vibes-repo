@@ -62,3 +62,28 @@ the wrapping by hand for two tecmo scripts. The scheduler is the one place every
   the 5090 from a pinned tag, `host_core` in each repo's hosts.json, tecmo's self-sampling specs
   `"telemetry": "self"`. Next: W3 (trust ladder; pass the stage-2 envelope to job-doctor on burn-in
   and full runs).
+- 2026-12-11 09:00 (lead): **released and adopted.** scheduler 0.9.0 (PR #241). The 5090 has no
+  GitHub credentials, so host-core 0.7.0 is installed as a uv tool from a wheel built at the tag
+  (`git archive host-core@0.7.0` -> `uv build` -> scp -> `uv tool install`), at
+  `/home/heygrady/.local/bin/host-core`; a host-core release reinstalls it the same way. Both
+  repos' hosts.json name it; both pin scheduler 0.9.0. tecmo's stage/ratings path specs are
+  `"telemetry": "self"` (they keep their plan unsampled) and lost their own job-doctor tail.
+  **Live:** tecmo `stage-code-snapshot` (Slurm 2223, CPU) sampled by default, judged green at pull
+  (`gpu=none booked, not judged`), telemetry and report pulled and verified. Gap: a job under the
+  30 s interval has one (final) sample, so `ram_peak=n/a`; harmless for minute jobs, noted.
+  W3 (trust ladder) in progress on `feat/scheduler-trust-ladder`.
+- 2026-12-11 (lead): **W3 landed** (115 fast tests, 61 shell selftests). Trust in
+  `<state>/job-trust.json` (local, gitignored, beside the run records; atomic + flock); key =
+  sha256(spec bytes + `code_version`, else + setup/run script bytes)[:16], so any spec edit restarts
+  trust; `run|pull|stop|clean --mode smoke|burnin|full`, `modes.<mode>` merged over the spec, smoke
+  and burn-in as `<name>-smoke`/`<name>-burnin` runs; a burn-in without its own `max_hours` is
+  time-boxed at 10 min (timeout's exit counts as a clean finish); levels untrusted -> provisional
+  (green smoke + burn-in) -> trusted (green judged full after); any yellow/red demotes; a full run
+  of an untrusted key refuses without `--skip-ladder "<reason>"` (never promotes); unjudged smoke or
+  burn-in with exit 0 counts green with a warning, an unjudged full never makes trusted. Burn-in
+  envelope kept locally (`<state>/envelopes/`), staged to full runs as `BASELINE.json` and passed as
+  `--baseline`. `vibes-scheduler trust JOB.json`. **Adoption is a behaviour change:** every existing
+  spec starts untrusted, so a full run needs the ladder or `--skip-ladder`. Bump each consumer when
+  its running series allow (football-scans' palette bulk chunks would refuse mid-series), and give
+  each recurring spec a `modes` block. Done-when's live ladder rides on real work: tecmo's v7
+  readiness dry-run/delivery (`261211-ratings-v7-delivery-readiness`) and football-scans' next new job.

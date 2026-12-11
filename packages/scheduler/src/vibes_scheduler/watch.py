@@ -6,6 +6,9 @@
 - **Judging.** `judge` runs `host-core job-doctor` on the host over that folder's
   `telemetry.jsonl` (the host has host-core whenever it sampled; the Mac may not) and keeps the
   report as `job-doctor.txt` beside it, so the pull carries both. Never fails a job.
+- **The ladder** (trust.py). A burn-in run is time-boxed (`Watch.timebox`: its bound ending the
+  run counts as a clean finish) and judged with `--envelope-out` (`envelope.json` beside the
+  telemetry); a full run whose run folder holds a non-empty `BASELINE.json` is judged against it.
 - **The plan step.** `plan_command` runs before `run.sh`; its stdout is kept as
   `<outputs_dir>/plan/plan.txt`, and the line `PLAN_SENTINEL` ends the job ok without the run.
 """
@@ -27,6 +30,10 @@ REPORT = "job-doctor.txt"
 PLAN = "plan"  # the folder under outputs_dir
 PLAN_FILE = "plan.txt"
 PLAN_SENTINEL = "[plan] nothing to run"
+ENVELOPE = "envelope.json"  # a burn-in's envelope, beside its telemetry (pulled with it)
+BASELINE = "BASELINE.json"  # in the run folder: the envelope a full run is judged against
+MODE_FILE = "MODE"  # in the run folder: smoke, burnin or full (`status` shows it)
+TIMEBOX_CODES = (124, 137)  # `timeout` reached its bound (137: after --kill-after)
 POINTER = "TELEMETRY"  # in the run folder: where its telemetry lives (`status` reads it)
 DRIVER_FOLDERS = (TELEMETRY, PLAN)  # folders the driver writes: never the job's own results
 
@@ -42,6 +49,7 @@ class Watch:
     reason: str = ""
     plan: str | None = None
     plan_dir: str = ""
+    timebox: bool = False  # a burn-in: the bound ending the run is a clean finish
 
 
 def base_dir(job: dict[str, Any], remote: str) -> str:
@@ -53,7 +61,9 @@ def telemetry_dir(job: dict[str, Any], remote: str) -> str:
     return f"{base_dir(job, remote)}/{TELEMETRY}"
 
 
-def watch_for(job: dict[str, Any], remote: str, host_core: str | None) -> Watch:
+def watch_for(
+    job: dict[str, Any], remote: str, host_core: str | None, timebox: bool = False
+) -> Watch:
     """The job's `Watch`, from its spec fields and the host's `host_core`."""
     return Watch(
         telemetry=spec.telemetry_mode(job),
@@ -62,7 +72,20 @@ def watch_for(job: dict[str, Any], remote: str, host_core: str | None) -> Watch:
         reason=" ".join(str(job.get("telemetry_reason") or "").split()),
         plan=job.get("plan_command") or None,
         plan_dir=f"{base_dir(job, remote)}/{PLAN}",
+        timebox=timebox,
     )
+
+
+def timebox_lines(w: Watch | None) -> str:
+    """Shell after the run: a burn-in stopped by its time box finished cleanly (`rc` 0)."""
+    if not (w and w.timebox):
+        return ""
+    codes = " || ".join(f"[ $rc = {code} ]" for code in TIMEBOX_CODES)
+    return f"""if {codes}; then
+  echo "[driver] burn-in time box reached (exit $rc): a clean finish"
+  rc=0
+fi
+"""
 
 
 def sampler_lines(w: Watch) -> str:
@@ -105,26 +128,32 @@ if [ $rc = 0 ] && grep -qxF {shlex.quote(PLAN_SENTINEL)} {d}/{PLAN_FILE}; then
 fi"""
 
 
-def doctor_command(host_core: str, tdir: str) -> str:
+def doctor_command(host_core: str, tdir: str, run_dir: str = "", envelope: bool = False) -> str:
     """The remote command that judges a telemetry folder: `@@none` when it holds no telemetry,
     `@@nohc` when host-core is missing, else `@@<exit code>` then the report (also written to
-    `job-doctor.txt` beside the telemetry)."""
+    `job-doctor.txt` beside the telemetry). A non-empty `BASELINE.json` in `run_dir` is passed as
+    `--baseline`; `envelope` writes the run's envelope to `envelope.json` (`--envelope-out`)."""
     t, hc = shlex.quote(tdir), shlex.quote(host_core)
+    base = shlex.quote(f"{run_dir}/{BASELINE}") if run_dir else ""
+    pick = f"b=; [ -s {base} ] && b={base}; " if base else "b=; "
+    out = f" --envelope-out {t}/{ENVELOPE}" if envelope else ""
     return (
         f"[ -f {t}/{TELEMETRY_FILE} ] || {{ echo @@none; exit 0; }}; "
-        f"command -v {hc} >/dev/null 2>&1 || {{ echo @@nohc; exit 0; }}; "
-        f"{hc} job-doctor {t}/{TELEMETRY_FILE} > {t}/{REPORT}.tmp 2>&1; rc=$?; "
+        f"command -v {hc} >/dev/null 2>&1 || {{ echo @@nohc; exit 0; }}; {pick}"
+        f'{hc} job-doctor {t}/{TELEMETRY_FILE} ${{b:+--baseline "$b"}}{out} '
+        f"> {t}/{REPORT}.tmp 2>&1; rc=$?; "
         f"mv {t}/{REPORT}.tmp {t}/{REPORT}; echo @@$rc; cat {t}/{REPORT}"
     )
 
 
 def judge(
     sh: Callable[[str, float], tuple[int, str]], job: dict[str, Any], remote: str,
-    host_core: str | None,
+    host_core: str | None, envelope: bool = False,
 ) -> str | None:  # fmt: skip
     """Run job-doctor on the host over the job's telemetry and print its verdict (and, when it
     found anything, its findings); return the verdict line, None when nothing was judged. Never
-    raises and never changes an exit code."""
+    raises and never changes an exit code. A full run is judged against the run folder's
+    `BASELINE.json` when it holds one; `envelope` (a burn-in) keeps the run's envelope."""
     mode = spec.telemetry_mode(job)
     if mode == "off":
         say(f"job-doctor: telemetry off (declared): {job.get('telemetry_reason')}")
@@ -133,7 +162,7 @@ def judge(
     if not host_core:
         say("job-doctor: the host entry names no host_core; telemetry not judged")
         return None
-    rc, out = sh(doctor_command(host_core, tdir), 120)
+    rc, out = sh(doctor_command(host_core, tdir, remote, envelope), 120)
     head, _, report = out.partition("\n")
     head = head.strip()
     if rc != 0 or not head.startswith("@@"):
@@ -156,17 +185,20 @@ def judge(
 
 
 def status_snippet(host_core: str | None) -> str:
-    """Shell for `status`'s run loop: appends a running run's job-doctor verdict (`$d` the run
-    folder, `$s` its line) when its `TELEMETRY` pointer names a folder holding telemetry."""
+    """Shell for `status`'s run loop: appends a running run's mode (`MODE`) and job-doctor verdict
+    (`$d` the run folder, `$s` its line) when its `TELEMETRY` pointer names a folder holding
+    telemetry; a full run is judged against its `BASELINE.json` when it has one."""
     if host_core:
         hc = shlex.quote(host_core)
-        report = f'{{ {hc} job-doctor "$t/{TELEMETRY_FILE}" 2>&1; }} | head -1'
-        verdict = f's="$s; job-doctor: $({report})"'
+        pick = f'b=; [ -s "$d/{BASELINE}" ] && b="$d/{BASELINE}"; '
+        doctor = f'{hc} job-doctor "$t/{TELEMETRY_FILE}" ${{b:+--baseline "$b"}}'
+        verdict = f's="$s; job-doctor: $({{ {doctor} 2>&1; }} | head -1)"'
     else:
-        verdict = 's="$s; telemetry kept, not judged (no host_core)"'
+        pick, verdict = "", 's="$s; telemetry kept, not judged (no host_core)"'
     return (
+        f'm=$(cat $d/{MODE_FILE} 2>/dev/null); [ -n "$m" ] && s="$s ($m)"; '
         f"t=$(cat $d/{POINTER} 2>/dev/null); "
-        f'if [ -n "$t" ] && [ -f "$t/{TELEMETRY_FILE}" ]; then {verdict}; '
+        f'if [ -n "$t" ] && [ -f "$t/{TELEMETRY_FILE}" ]; then {pick}{verdict}; '
         'else s="$s; no telemetry"; fi; '
     )
 

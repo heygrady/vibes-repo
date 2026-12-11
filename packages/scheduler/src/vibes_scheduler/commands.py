@@ -11,7 +11,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import spec
+from . import spec, trust
 from .health import ghost_message, ghost_scan, health_tick
 from .host import Ctx, check_requires, preflight, probe, submit
 from .log import die, say
@@ -56,10 +56,11 @@ def pull_finished(c: Ctx) -> None:
         pass
 
 
-def judge_run(c: Ctx) -> None:
+def judge_run(c: Ctx) -> str | None:
     """Judge the run's telemetry with job-doctor on the host, before the pull carries the report
-    home (watch.judge); prints the verdict and never changes the exit code."""
-    judge(c.sh, c.job, c.remote, c.conf.host_core)
+    home (watch.judge; a burn-in keeps its envelope); prints the verdict and returns it (None:
+    unjudged), never changing the exit code."""
+    return judge(c.sh, c.job, c.remote, c.conf.host_core, envelope=c.mode == "burnin")
 
 
 def results_pulled(c: Ctx) -> bool:
@@ -72,7 +73,7 @@ def results_pulled(c: Ctx) -> bool:
 
 
 def pull_all(c: Ctx, code: int) -> int:
-    judge_run(c)
+    verdict = judge_run(c)
     for attempt in range(1, PULL_ATTEMPTS + 1):
         try:
             pull_finished(c)
@@ -95,7 +96,8 @@ def pull_all(c: Ctx, code: int) -> int:
         say(f"{len(missing)} finished page folder(s) on the host were never pulled into "
             f"{c.local_root}: {', '.join(missing[:5])}; rerun `pull` to retry")  # fmt: skip
         code = code or 1
-    if code == 0 and c.job.get("outputs_dir") and not results_pulled(c):
+    burnin = c.mode == "burnin"  # a time-boxed burn-in's result is its telemetry
+    if code == 0 and c.job.get("outputs_dir") and not burnin and not results_pulled(c):
         say(f"the job succeeded but no {c.job['outputs_dir']}/*/ folder held a done marker")
         code = 1
     if not code:
@@ -103,6 +105,7 @@ def pull_all(c: Ctx, code: int) -> int:
     c.sh(f"mkdir -p {c.remote}/logs && cp {c.remote}/run.log {c.remote}/slurm.out {c.remote}/logs/")
     (c.local_root / "_logs" / ".verified").unlink(missing_ok=True)  # logs grow: always re-pull
     pull_dir(c.sess, c.remote + "/logs", c.local_root / "_logs")
+    trust.finished(c, code, verdict)
     return code
 
 
@@ -224,7 +227,7 @@ def signal_yield(c: Ctx) -> None:
 
 def run(
     c: Ctx, rerun: bool = False, do_resume: bool = False, nice: int | None = None,
-    no_follow: bool = False,
+    no_follow: bool = False, skip_ladder: str | None = None,
 ) -> int:  # fmt: skip
     probe(c)
     c.sh(f"mkdir -p {c.remote}")
@@ -247,6 +250,7 @@ def run(
             if not do_resume:
                 forget_pulls(c)  # a fresh run's pages are not the last run's: pull them all
             preflight(c)  # every submit: checkpoint declared, plan stated, assets verified
+            trust.gate(c, skip_ladder)  # a full run needs a proven spec (smoke, then burn-in)
             if finished and do_resume:
                 resume(c)
             elif finished:
@@ -255,6 +259,7 @@ def run(
                 upload(c.sess, c.repo.root, c.remote, up)
             check_requires(c)
             submit(c, nice if nice is not None else int(c.job.get("host", {}).get("nice", 0)))
+            trust.submitted(c, skip_ladder)
             signal_yield(c)
         if no_follow:
             say(f"{c.name} queued; not following (`pull` fetches its finished pages)")
@@ -281,6 +286,7 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
         }
         found = [*found, *spec.script_problems(job, texts)]
         found += [p for p in (spec.telemetry_problem(job), spec.plan_command_problem(job)) if p]
+        found += spec.modes_problems(job)
         for line in found:
             say(f"FAIL {path.name}: {line}")
         for line in warned:
@@ -297,7 +303,7 @@ def pull(c: Ctx) -> int:
     sha-verified; a failed job and a declared output that is missing are said out loud."""
     before = len(c.sess.get("pulled_pages", [])) + len(c.sess.get("synced", []))
     code = host_exit(c)
-    judge_run(c)
+    verdict = judge_run(c)
     pull_finished(c)
     failed = sync_outputs(c.sess, c.job, c.local_root, final=code is not None)
     pull_top_files(c.sess, c.job, c.local_root)
@@ -308,6 +314,8 @@ def pull(c: Ctx) -> int:
         failed += len(missing)
     after = len(c.sess.get("pulled_pages", [])) + len(c.sess.get("synced", []))
     say(f"{after - before} new pages or folders pulled to {c.local_root}")
+    if code is not None and not failed:
+        trust.finished(c, code, verdict)
     if code:
         say(failed_line(c.name, code))
     if failed:
@@ -334,10 +342,17 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
     )
     if rc != 0:
         return f"host {conf.name} does not answer (ssh {rc})"
-    lines = [
-        ghost_message(w[1], w[2]) if len(w := line.split()) >= 3 and w[0] == "ghost" else line
-        for line in out.splitlines()
-    ]
+    levels, runs = trust.run_levels(repo.state), False
+    lines = []
+    for line in out.splitlines():
+        w = line.split()
+        if len(w) >= 3 and w[0] == "ghost":
+            line = ghost_message(w[1], w[2])
+        runs = runs or line == "-- runs"
+        name, _, rest = line.partition(": ")
+        if runs and rest.startswith("slurm ") and name in levels:  # running: its spec's trust
+            line = f"{line}; trust {levels[name]}"
+        lines.append(line)
     return "\n".join(lines)
 
 

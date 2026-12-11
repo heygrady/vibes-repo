@@ -1,0 +1,195 @@
+"""Design goal: a job spec earns a full run by the proving ladder (job-health policy): `--mode`
+merges the spec's `modes` over it as its own run; trust is kept per spec digest (or its
+`code_version`) in the state folder; a full run of an untrusted key is refused unless the ladder
+is skipped with a reason; a burn-in keeps its envelope and a full run is judged against it; a
+sustained finding demotes; an unjudged smoke or burn-in counts green with a warning, an unjudged
+full run never makes a key trusted. No host: FakeRemote."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from vibes_scheduler import cli, commands, spec, trust
+from vibes_scheduler.watch import doctor_command, status_snippet
+
+from .conftest import FakeRemote
+
+SMOKE = {"smoke": {"env": {"SAMPLE": "0.05"}, "max_hours": 0.1}}
+
+
+def test_a_mode_merges_over_the_spec_as_its_own_run() -> None:
+    job = {"name": "j", "download_to": ".local/j", "env": {"A": "1", "SAMPLE": "1"}, "modes": SMOKE}
+    smoke = spec.apply_mode(job, "smoke")
+    assert smoke["name"] == "j-smoke" and smoke["download_to"] == ".local/j-smoke"
+    assert smoke["env"] == {"A": "1", "SAMPLE": "0.05"} and smoke["max_hours"] == 0.1
+    assert "modes" not in smoke
+    burnin = spec.apply_mode(job, "burnin")
+    assert burnin["name"] == "j-burnin" and burnin["max_hours"] == spec.BURNIN_HOURS
+    full = spec.apply_mode(job, "full")
+    assert full["name"] == "j" and full["env"] == job["env"] and "max_hours" not in full
+
+
+@pytest.mark.parametrize(
+    ("job", "mode", "said"),
+    [
+        ({"name": "j"}, "smoke", "needs `modes.smoke`"),
+        ({"name": "j", "modes": {"smoke": {"name": "x"}}}, "smoke", "may not set name"),
+        ({"name": "j", "modes": {"canary": {}}}, "full", "`modes` must map"),
+        ({"name": "j"}, "soak", "not one of"),
+    ],
+)
+def test_a_mode_the_spec_cannot_honour_is_refused(
+    job: dict[str, Any], mode: str, said: str
+) -> None:
+    with pytest.raises(ValueError, match=said):
+        spec.apply_mode(job, mode)
+
+
+def test_the_key_follows_the_scripts_unless_the_spec_declares_a_code_version(world) -> None:  # type: ignore[no-untyped-def]
+    run_sh = world.repo_root / "jobs" / "run.sh"
+    plain = world.job()
+    before = trust.key_for(world.repo_root, plain, {})
+    run_sh.write_text(run_sh.read_text() + "# a routine edit\n")
+    assert trust.key_for(world.repo_root, plain, {}) != before
+    versioned = world.job(code_version="v3")
+    pinned = trust.key_for(world.repo_root, versioned, {})
+    run_sh.write_text(run_sh.read_text() + "# another\n")
+    assert trust.key_for(world.repo_root, versioned, {}) == pinned
+    assert trust.key_for(world.repo_root, world.job(code_version="v4"), {}) != pinned
+
+
+def entry(mode: str, exit_code: int | None = 0, verdict: str | None = "green", **kw: Any) -> dict:
+    return {"run": f"j-{mode}", "slurm_job": "1", "mode": mode, "exit": exit_code,
+            "verdict": verdict, **kw}  # fmt: skip
+
+
+PROVEN = [entry("smoke"), entry("burnin")]
+
+
+@pytest.mark.parametrize(
+    ("runs", "level"),
+    [
+        ([], "untrusted"),
+        ([entry("smoke")], "untrusted"),
+        ([entry("smoke"), entry("burnin")], "provisional"),
+        ([entry("smoke", verdict="unjudged"), entry("burnin", verdict="unjudged")], "provisional"),
+        ([entry("smoke"), entry("burnin", exit_code=1)], "untrusted"),
+        ([entry("smoke"), entry("burnin"), entry("full")], "trusted"),
+        ([entry("smoke"), entry("burnin"), entry("full", verdict="unjudged")], "provisional"),
+        ([entry("smoke"), entry("burnin"), entry("full", exit_code=None)], "provisional"),
+        ([entry("full"), entry("smoke"), entry("burnin")], "provisional"),  # skipped-ladder full
+        ([*PROVEN, entry("full"), entry("full", verdict="red")], "untrusted"),
+        ([*PROVEN, entry("full", exit_code=1, verdict="green")], "provisional"),
+    ],
+)
+def test_the_level_follows_the_ladder(runs: list[dict], level: str) -> None:
+    assert trust.standing(runs).level == level
+
+
+def test_the_baseline_is_the_latest_green_burnins_envelope() -> None:
+    runs = [entry("smoke"), entry("burnin", envelope="envelopes/a.json")]
+    assert trust.standing(runs).envelope == "envelopes/a.json"
+    runs.append(entry("full", verdict="yellow"))  # a finding: start over, no baseline
+    assert trust.standing(runs).envelope is None
+
+
+def test_an_untrusted_full_run_is_refused_unless_the_ladder_is_skipped(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    c = world.ctx(world.job(), remote=FakeRemote())
+    with pytest.raises(SystemExit):
+        trust.gate(c, None)
+    err = capsys.readouterr().err
+    assert "untrusted" in err and "--mode smoke" in err and "--skip-ladder" in err
+    trust.gate(c, "owner 2026-12-11: rerun of a proven job after a typo fix")
+    assert "the ladder skipped: owner" in capsys.readouterr().out
+    smoke = world.ctx(world.job(modes=SMOKE), remote=FakeRemote(), mode="smoke")
+    trust.gate(smoke, None)  # a smoke run is never gated
+    assert smoke.name == "t1-smoke"
+
+
+def test_a_provisional_full_run_is_judged_against_its_burnin_envelope(world) -> None:  # type: ignore[no-untyped-def]
+    c = world.ctx(world.job(), remote=FakeRemote())
+    state = c.repo.state
+    (state / "envelopes").mkdir(parents=True)
+    (state / "envelopes" / "e.json").write_text('{"ram_gib": 3}')
+    with trust.editing(state) as data:
+        data["keys"][c.trust_key] = {
+            "runs": [entry("smoke"), entry("burnin", envelope="envelopes/e.json")]
+        }
+    trust.gate(c, None)
+    assert c.baseline == state / "envelopes" / "e.json"
+
+
+def test_doctor_command_passes_the_baseline_and_keeps_a_burnins_envelope() -> None:
+    full = doctor_command("hc", "/r/out/telemetry", "/r")
+    assert "[ -s /r/BASELINE.json ] && b=/r/BASELINE.json" in full
+    assert '${b:+--baseline "$b"}' in full and "--envelope-out" not in full
+    burnin = doctor_command("hc", "/r/out/telemetry", "/r", envelope=True)
+    assert "--envelope-out /r/out/telemetry/envelope.json" in burnin
+    assert "BASELINE.json" in status_snippet("hc") and "MODE" in status_snippet("hc")
+
+
+def finish(c, code: int, verdict: str | None) -> dict:  # type: ignore[no-untyped-def]
+    c.sess.data["slurm_job"] = "9"
+    trust.submitted(c, None)
+    trust.finished(c, code, verdict)
+    return trust.key_runs(c.repo.state, c.trust_key)[-1]
+
+
+def test_a_green_burnin_keeps_its_envelope_locally(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    host = FakeRemote().reply("envelope.json", 0, '{"ram_gib": 2.5, "samples": 9}')
+    c = world.ctx(world.job(), remote=host, mode="burnin")
+    got = finish(c, 0, "status: green (samples=9)")
+    assert got["verdict"] == "green" and got["exit"] == 0 and got["mode"] == "burnin"
+    assert json.loads((c.repo.state / got["envelope"]).read_text())["ram_gib"] == 2.5
+    assert f"{c.remote}/out/telemetry/envelope.json" in host.calls[0]
+    assert "key" in capsys.readouterr().out
+    assert len(trust.key_runs(c.repo.state, c.trust_key)) == 1  # one entry per run, updated
+
+
+def test_unjudged_runs_say_so_and_skip_ladder_is_recorded(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    smoke = world.ctx(world.job(modes=SMOKE), remote=FakeRemote(), mode="smoke")
+    assert finish(smoke, 0, None)["verdict"] == "unjudged"
+    assert "counted green unjudged" in capsys.readouterr().out
+    full = world.ctx(world.job(modes=SMOKE), remote=FakeRemote())
+    full.sess.data["slurm_job"] = "10"
+    trust.submitted(full, "owner: one-off")
+    trust.finished(full, 0, None)
+    assert "does not make" in capsys.readouterr().out
+    assert trust.key_runs(full.repo.state, full.trust_key)[-1]["skip_ladder"] == "owner: one-off"
+    assert full.sess.get("skip_ladder") == "owner: one-off"
+    text = trust.describe(full.repo.state, full.trust_key, "t1.json")
+    assert "untrusted" in text and "skip-ladder: owner: one-off" in text
+
+
+def test_status_shows_the_trust_level_of_running_jobs(world) -> None:  # type: ignore[no-untyped-def]
+    repo = world.repo()
+    with trust.editing(repo.state) as data:
+        data["keys"]["k"] = {"runs": [entry("smoke"), entry("burnin")]}
+    listing = "gpu\n-- queue\n-- runs\nj-burnin: slurm 7 (burnin)\n"
+    host = FakeRemote().reply("nvidia-smi", 0, listing)
+    text = commands.status(repo, remote=host)
+    assert "j-burnin: slurm 7 (burnin); trust provisional" in text
+
+
+def test_skip_ladder_needs_a_reason_and_a_full_run(world) -> None:  # type: ignore[no-untyped-def]
+    job = str(world.job())
+    with pytest.raises(SystemExit):
+        cli.main(
+            ["--repo", str(world.repo_root), "run", job, "--mode", "burnin", "--skip-ladder", "x"]
+        )
+
+
+def test_trust_prints_the_record(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    job = world.job()
+    assert cli.main(["--repo", str(world.repo_root), "trust", str(job)]) == 0
+    out = capsys.readouterr().out
+    assert f"{Path(job).name}: trust key" in out and "no runs recorded" in out
+
+
+def test_doctor_names_a_mode_the_spec_cannot_honour() -> None:
+    assert spec.modes_problems({"name": "j", "modes": SMOKE}) == []
+    bad = spec.modes_problems({"name": "j", "modes": {"smoke": {"name": "x"}}})
+    assert bad == ["--mode smoke: modes.smoke may not set name"]

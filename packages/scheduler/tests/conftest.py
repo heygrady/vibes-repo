@@ -124,8 +124,10 @@ class World:
         path.write_text(json.dumps(body))
         return path
 
-    def ctx(self, job: Path, host: str | None = None, remote: Remote | None = None) -> Ctx:
-        return Ctx(self.repo(), job, host, remote=remote or LocalShell())
+    def ctx(
+        self, job: Path, host: str | None = None, remote: Remote | None = None, mode: str = "full"
+    ) -> Ctx:
+        return Ctx(self.repo(), job, host, remote=remote or LocalShell(), mode=mode)
 
 
 @pytest.fixture

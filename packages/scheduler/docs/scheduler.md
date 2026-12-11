@@ -18,6 +18,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `host`, `commands` | one job on one host: preflight, stage, submit, follow, pull, stop, clean | below |
 | `driver` | the batch script, the Slurm request, the pod-to-host path rewrite | below |
 | `watch` | job health: the sampler around the run, the plan step, job-doctor at pull and status | [spec.md](spec.md#job-health-sampling-judging-the-plan-step) |
+| `trust` | the proving ladder: run modes' trust key, `job-trust.json`, the full-run gate, burn-in envelopes | [spec.md](spec.md#the-trust-ladder-smoke-burn-in-full) |
 | `environment` | the environment-build step with private git dependencies | [environment.md](environment.md) |
 | `transfer`, `pull` | uploads (tar and sha256-checked parts) and verified pulls | below |
 | `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |
@@ -31,7 +32,9 @@ or running, pulls only when it has finished (`--resume` continues a checkpointed
 finished parts, `--rerun` sets the outputs aside and starts again), and otherwise:
 
 1. **Preflight** (`host.preflight`): not held, checkpoint declared, resource plan stated, every
-   named asset verified on the host. Refusals happen before anything is sent.
+   named asset verified on the host; then the trust gate (`trust.gate`): a full run needs a green
+   smoke and burn-in for its spec, or `--skip-ladder "<reason>"`. Refusals happen before anything
+   is sent. `--mode smoke|burnin` runs a ladder stage as its own run (`<name>-smoke`).
 2. **Upload** (`workspace.expand_upload` turns a `workspace` entry into `paths`; `transfer.upload`): tar for small files, parallel sha256-checked parts for files of
    `chunk_mb` (default 256) or more; a rerun of the same files is skipped.
 3. **Submit** (`host.submit`): `job.env`, `setup.sh`, `run.sh` (paths rewritten), the driver, then
@@ -58,6 +61,8 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
    host with no copy under `download_to` at the end is said out loud and the run is not a success.
    Before the pull, `host-core job-doctor` judges the run's telemetry on the host and its report
    (`telemetry/job-doctor.txt`) comes home with the outputs; the verdict is printed, never fatal.
+   The run's exit and verdict are then recorded in `job-trust.json` under its spec's trust key
+   (a burn-in's envelope kept), and the key's level is said.
 
 Details that matter, each with a test:
 

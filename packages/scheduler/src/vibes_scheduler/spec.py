@@ -234,3 +234,56 @@ def plan_command_problem(job: dict[str, Any]) -> str | None:
     if isinstance(value, str) and value.strip():
         return None
     return "`plan_command` must be a non-empty shell command (docs/spec.md, the plan step)"
+
+
+MODES = ("smoke", "burnin", "full")  # the proving ladder's run modes (trust.py)
+BURNIN_HOURS = 10 / 60  # a burn-in's default time box, when its mode sets no max_hours
+MODE_LOCKED = ("name", "modes")  # fields a mode may not override
+
+
+def apply_mode(job: dict[str, Any], mode: str) -> dict[str, Any]:
+    """The job for one run mode (docs/spec.md, the trust ladder): `modes.<mode>` merged over the
+    spec (a dict field such as `env` or `host` merges key by key, anything else replaces), and
+    `modes` dropped. A smoke or burn-in run is its own run: `name` and `download_to` get
+    `-smoke`/`-burnin` (a mode may set its own `download_to`). A burn-in with no `max_hours` of its
+    own is time-boxed at `BURNIN_HOURS`. Raises ValueError for an unknown mode, a malformed
+    `modes`, or a smoke run whose spec does not say how it samples (`modes.smoke`)."""
+    if mode not in MODES:
+        raise ValueError(f"mode {mode!r} is not one of {', '.join(MODES)}")
+    modes = job.get("modes") or {}
+    if not isinstance(modes, dict) or any(
+        k not in MODES or not isinstance(v, dict) for k, v in modes.items()
+    ):
+        raise ValueError(f"`modes` must map {', '.join(MODES)} to objects of spec fields")
+    over = dict(modes.get(mode) or {})
+    locked = [k for k in MODE_LOCKED if k in over]
+    if locked:
+        raise ValueError(f"modes.{mode} may not set {', '.join(locked)}")
+    if mode == "smoke" and not over:
+        raise ValueError(
+            "a smoke run needs `modes.smoke` saying how it runs a 5-10% sample (env, args)"
+        )
+    out = {k: v for k, v in job.items() if k != "modes"}
+    for key, value in over.items():
+        base = out.get(key)
+        both = isinstance(base, dict) and isinstance(value, dict)
+        out[key] = {**base, **value} if both else value
+    if mode != "full":
+        out["name"] = f"{job['name']}-{mode}"
+        if "download_to" not in over and out.get("download_to"):
+            out["download_to"] = f"{str(out['download_to']).rstrip('/')}-{mode}"
+    if mode == "burnin" and "max_hours" not in over:
+        out["max_hours"] = BURNIN_HOURS
+    return out
+
+
+def modes_problems(job: dict[str, Any]) -> list[str]:
+    """`apply_mode`'s refusal for each mode the spec declares (`doctor` reports them)."""
+    declared = job.get("modes")
+    found = []
+    for mode in ["full", *(declared if isinstance(declared, dict) else [])]:
+        try:
+            apply_mode(job, mode)
+        except ValueError as e:
+            found.append(f"--mode {mode}: {e}")
+    return found
