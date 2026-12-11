@@ -80,7 +80,7 @@ agreement tests, regex self-tests).
 ## Done when
 
 - [x] The rule kind exists with tests and docs.
-- [ ] tecmo's guards are ported (the table above) or have their stated reason to stay a test.
+- [x] tecmo's guards are ported (the table above) or have their stated reason to stay a test (2026-12-10, tecmo `chore/guards-as-pattern-rules`; results below).
 
 ## Log
 
@@ -88,3 +88,10 @@ agreement tests, regex self-tests).
 - 2026-12-10: built the `patterns` rule kind, `--adopt` and `off` `keys` in code-rules
   (`feat/code-rules-patterns`); smoke against tecmo matched two guards exactly; port plan above.
   Waiting on the code-rules release, then the tecmo port (owner runs it).
+- 2026-12-10: tecmo port done (branch `chore/guards-as-pattern-rules`, code-rules 0.7.0). 24 rules replace 23 guard files; for every port the adopted findings equalled the old allowlist exactly (files, or file and key where the guard keyed them), so no stale entry and no pattern fix was needed. Old per-entry reasons and tickets are in tecmo git history at `de8203b97` (the commit before the first port): `label-readers.json`, `direct-readers.json`, `marker_type_readers.json`, `raw_marker_readers.json`, `ad_filter_readers.json`, `guard-allowlist.json` (colleges, teams), `archive_link_literals.json`, `coreference_current_guard.json`.
+  - Ported clean: archive-literal and retired-archive-root, human-label-readers, article-corpus-readers, versioned-coreference-path, college-logic, printed-number-regex and -py, team-text, healed-page-readers (+ -py), ad-viewport-callers, retired-ad-evidence, retired-ad-census, marker-type-readers (+ -py), raw-marker-readers, luna-page-review-readers, deno-spawn, deno-config-file, name-keyed-identity.
+  - Caveats that worked: archive-only-root (one generated 64 KB rule, 3 forms x 213 roots, `localResident` as negative lookaheads, key = root, 30 findings = the old 30 file/root pairs; `archive_only_roots.json` stays as the codemod's data, minus its `files`), printed-name-readers (the 600-char delegate filter as a tempered lookahead that stops at the next def/function: same 10 files), versioned-layout-dataset (the CONTRACT line skip, zero findings), uncollected-python-test (the `testpaths` glob test stays), name-keyed-identity (the conjunction; the audited-sites positive check stays).
+  - Kept as a test: `test_person_evidence_table_guard.py`. The AST test allows a dict or tuple comprehension (`TOKENS: dict[...] = {k: ... for ...}`) and flags a literal; a regex cannot tell them apart, so the rule found 1 false positive in `college.py`, and a baselined presence finding on that file would hide a real new literal.
+  - Time-boxed `off` did not fit: the tickets on the college and page-skip entries were closed (`off` warns "ticket is closed; turn the rule back on"), so those debts went to the baseline. The allowed-by-design modules (ad-mask and healing readers, shims, the owning package) went to `exclude`; the old "an excluded file must still match" staleness check is gone with the guard.
+  - Cost: `code-rules` in tecmo went from about 1.0 s to about 4.4 s wall with 25 pattern rules (each rule re-reads its files; `deno-spawn` over every ts/py/js/sh file costs 0.6 s and `archive-only-root` 0.55 s). The guard tests it replaced were in the fast tier (tecmo `yarn test` stayed about 26 s). A shared file cache across pattern rules in code-rules would take most of it back.
+  - The tests that stayed small: `readers_patterns_test.ts` (the lookaround regexes of article-corpus-readers, read from code-rules.json), `composed_consumers_test.ts` (the four composed-loader consumers), the three agreement tests in `coreference_legacy_guard_test.ts`.
