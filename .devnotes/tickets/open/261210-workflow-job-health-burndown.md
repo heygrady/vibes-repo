@@ -502,3 +502,12 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   receipts on all 13 steps (no backfill needed). Left: the host proof (snapshot, then dry-runs:
   ratings against the overnight ratings run, stage path unchanged), waiting on another session's
   uncommitted root `pyproject.toml`.
+- 2026-12-11 09:10 (lead): **wave 2 done.** Ratings path proven from its checked-in spec
+  (snapshot `14cd45172606`): dry-run against the overnight ratings run `13 reused, 0 to run`;
+  stage path `8 reused, 5 to run` (identity's new inputs, once). The first ratings dry-run caught
+  a real mutation: a hand-written A/B sbatch's `ln -sf` (no `-n`) wrote a link into the frozen
+  combine eval base through a directory link; removed, and the base is read-only on the host.
+  **Lesson (H10, Stage 0):** frozen inputs on a host are read-only (`chmod -R a-w`), so a stray
+  write fails at once rather than showing up later as a changed key; and hand-written job
+  scripts are where it happened, again (the A/B is the next to move onto a checked-in spec).
+  Next: wave 4 (the scheduler samples and judges every run; `gpu_pool` moves to host-core).
