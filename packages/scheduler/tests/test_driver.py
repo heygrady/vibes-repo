@@ -3,7 +3,7 @@ rewritten, the run bounded, setup once, failures recorded in DONE, a Containerfi
 
 from __future__ import annotations
 
-import shutil
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -94,12 +94,9 @@ def test_job_env_quotes_values_and_skips_public_key() -> None:
         {"MAX": 32, "NOTE": "a b; $(rm -rf /) 'q'", "EMPTY": "", "PUBLIC_KEY": "k"}
     )
     assert "PUBLIC_KEY" not in text and text.splitlines()[0] == "export MAX=32"
-    if shutil.which("bash"):
-        out = subprocess.run(
-            ["bash", "-c", f'{text}printf "%s|%s" "$NOTE" "$EMPTY"'],
-            capture_output=True, text=True, check=True,
-        ).stdout  # fmt: skip
-        assert out == "a b; $(rm -rf /) 'q'|"
+    # what the shell assigns, read by a POSIX shell lexer: each line is one `export K=V`
+    assigned = dict(shlex.split(line)[1].split("=", 1) for line in text.splitlines())
+    assert assigned == {"MAX": "32", "NOTE": "a b; $(rm -rf /) 'q'", "EMPTY": ""}
 
 
 def test_setup_reruns_when_an_uploaded_lock_changes_and_only_then(tmp_path: Path) -> None:

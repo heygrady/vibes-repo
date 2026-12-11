@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import json
 import stat
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from vibes_scheduler import Ctx, LocalShell, Repo
+from vibes_scheduler import Ctx, LocalShell, Remote, Repo
 
 STUBS = {
     # runs the batch script at once; the job id is 42 (the last argument is the script)
@@ -26,6 +27,38 @@ STUBS = {
     "nproc": "echo 1\n",
     "nvidia-smi": 'echo "Fake GPU, 0 MiB, 1000 MiB"\n',
 }
+
+
+class FakeRemote(Remote):
+    """A host that answers from a script: `reply(needle, rc, out)` answers every command holding
+    `needle` (the latest matching reply wins); a command nothing answers fails the test. Every
+    command is recorded in `calls`, so a test asserts on what was sent and on how the answer
+    was parsed. No process is started."""
+
+    def __init__(self) -> None:
+        super().__init__("fake")
+        self.replies: list[tuple[str, int, str | Callable[[], str]]] = []
+        self.calls: list[str] = []
+
+    def reply(self, needle: str, rc: int = 0, out: str | Callable[[], str] = "") -> FakeRemote:
+        """`out` may be a function, read at each call, for a host whose state moves."""
+        self.replies.append((needle, rc, out))
+        return self
+
+    def run(
+        self, command: str, timeout: float = 60, *, forward_agent: bool = False
+    ) -> tuple[int, str]:
+        self.calls.append(command)
+        for needle, rc, out in reversed(self.replies):
+            if needle in command:
+                return rc, out if isinstance(out, str) else out()
+        raise AssertionError(f"the fake host has no reply for: {command}")
+
+    def send(self, command: str, data: bytes) -> None:
+        self.calls.append(command)
+
+    def argv(self, command: str | None = None, *, forward_agent: bool = False) -> list[str]:
+        raise AssertionError(f"a fake host is not reached by a process: {command}")
 
 
 @dataclass
@@ -54,8 +87,8 @@ class World:
         path.write_text(json.dumps(body))
         return path
 
-    def ctx(self, job: Path, host: str | None = None) -> Ctx:
-        return Ctx(self.repo(), job, host, remote=LocalShell())
+    def ctx(self, job: Path, host: str | None = None, remote: Remote | None = None) -> Ctx:
+        return Ctx(self.repo(), job, host, remote=remote or LocalShell())
 
 
 @pytest.fixture

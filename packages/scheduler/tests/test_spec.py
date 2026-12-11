@@ -90,11 +90,15 @@ def test_preflight_refuses_a_tight_request_and_warns_on_a_declared_one(world, ca
     import pytest
     from vibes_scheduler.host import preflight
 
+    from .conftest import FakeRemote
+
+    host = FakeRemote().reply("", 0, "")  # the asset check: no replica missing
     plan = {"memory_gib": 1, "memory_driver": "fixture", "disk_gib": 0}
     with pytest.raises(SystemExit):
-        preflight(world.ctx(world.job(plan=plan)))
+        preflight(world.ctx(world.job(plan=plan), remote=host))
     assert "under 1.25x" in capsys.readouterr().err
-    preflight(world.ctx(world.job(plan={**plan, "tight": "measured flat, one phase"})))
+    assert host.calls == []  # refused before the host is asked anything
+    preflight(world.ctx(world.job(plan={**plan, "tight": "measured flat, one phase"}), remote=host))
     assert "declared tight: measured flat" in capsys.readouterr().out
 
 

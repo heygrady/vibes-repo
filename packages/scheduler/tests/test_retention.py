@@ -14,6 +14,8 @@ from vibes_scheduler.pull import PULLED, host_manifest, manifest_sha
 from vibes_scheduler.retention import clean_old, parse_age
 from vibes_scheduler.ssh import Session
 
+from .conftest import FakeRemote
+
 
 def make_run(root: Path, name: str, *, done: bool = True, marker: bool = False, days: float = 10,
              slurm: str | None = None) -> Path:  # fmt: skip
@@ -66,17 +68,19 @@ def test_a_queued_run_is_kept_even_with_done_and_marker(world) -> None:  # type:
 
 
 def test_an_unreadable_queue_deletes_nothing(world) -> None:  # type: ignore[no-untyped-def]
-    run = make_run(world.host_root, "proven", marker=True)
-    (world.bin / "squeue").write_text("#!/bin/bash\nexit 1\n")
+    host = FakeRemote().reply("squeue -h -o %i", 4, "")  # the listing script exits 4
     with pytest.raises(SystemExit):
-        clean_old(world.repo(), "7d", remote=LocalShell())
-    assert run.exists()
+        clean_old(world.repo(), "7d", remote=host)
+    assert len(host.calls) == 1 and "find" in host.calls[0]  # the listing, then nothing
 
 
-def test_dry_run_deletes_nothing(world) -> None:  # type: ignore[no-untyped-def]
-    run = make_run(world.host_root, "proven", marker=True)
-    clean_old(world.repo(), "7d", remote=LocalShell(), dry_run=True)
-    assert run.exists()
+def test_dry_run_deletes_nothing(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    host = FakeRemote().reply("squeue -h -o %i", 0, "proven old marker\n").reply("rm -rf", 0, "")
+    clean_old(world.repo(), "7d", remote=host, dry_run=True)
+    assert not any("rm -rf" in c for c in host.calls)
+    assert "would remove" in capsys.readouterr().out
+    clean_old(world.repo(), "7d", remote=host)
+    assert f"rm -rf -- {world.host_root}/runs/proven" in host.calls[-1]
 
 
 def output(run: Path, name: str, *, marker: bool = False, subs: tuple[str, ...] = ()) -> Path:

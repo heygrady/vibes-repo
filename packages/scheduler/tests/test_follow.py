@@ -7,6 +7,8 @@ import pytest
 from vibes_scheduler import commands
 from vibes_scheduler.commands import GONE_POLLS, gone_verdict
 
+from .conftest import FakeRemote
+
 
 def stub(world, name: str, body: str) -> None:  # type: ignore[no-untyped-def]
     path = world.bin / name
@@ -21,31 +23,39 @@ def with_job_id(world, ctx) -> None:  # type: ignore[no-untyped-def]
 
 
 def test_slurm_state_tells_not_queued_from_a_failed_read(world, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    ctx = world.ctx(world.job())
-    assert ctx.slurm_state() == ""  # no job id on the host: not queued
-    with_job_id(world, ctx)
-    stub(world, "squeue", "echo 'RUNNING None'\n")
+    host = FakeRemote().reply("SLURM_JOB", 0, "@@nojob\n")  # no job id on the host
+    ctx = world.ctx(world.job(), remote=host)
+    assert ctx.slurm_state() == ""  # not queued
+    assert "squeue -h -j $j" in host.calls[-1] and f"{ctx.remote}/SLURM_JOB" in host.calls[-1]
+    host.reply("SLURM_JOB", 0, "RUNNING None\n@@0\n")
     assert ctx.slurm_state() == "RUNNING None"
-    stub(world, "squeue", "exit 1\n")  # squeue no longer knows the id
+    host.reply("SLURM_JOB", 0, "@@1\n")  # squeue no longer knows the id
     assert ctx.slurm_state() == ""
-    monkeypatch.setattr(ctx, "sh", lambda *a, **k: (255, "ssh: connection reset"))
+    host.reply("SLURM_JOB", 255, "ssh: connection reset")
+    assert ctx.slurm_state() is None
+    host.reply("SLURM_JOB", 0, "")  # an answer without the end mark is a failed read
     assert ctx.slurm_state() is None
 
 
 @pytest.mark.parametrize(
     ("sacct", "ended"),
     [
-        ("echo RUNNING", False),
-        ("echo 'CANCELLED by 0'", True),
-        ("echo COMPLETED", True),
-        ("true", None),
+        ("RUNNING\n", False),
+        ("CANCELLED by 0\n", True),
+        ("COMPLETED\n", True),
+        ("", None),
     ],
 )
 def test_slurm_ended_reads_accounting(world, sacct, ended) -> None:  # type: ignore[no-untyped-def]
-    ctx = world.ctx(world.job())
-    with_job_id(world, ctx)
-    stub(world, "sacct", sacct + "\n")
+    host = FakeRemote().reply("sacct", 0, sacct)
+    ctx = world.ctx(world.job(), remote=host)
     assert ctx.slurm_ended() is ended
+    assert "sacct -n -X -P -j $j -o State" in host.calls[-1]
+
+
+def test_slurm_ended_is_unknown_when_the_host_cannot_be_read(world) -> None:  # type: ignore[no-untyped-def]
+    ctx = world.ctx(world.job(), remote=FakeRemote().reply("sacct", 255, "COMPLETED\n"))
+    assert ctx.slurm_ended() is None
 
 
 def test_an_unlisted_job_is_gone_only_on_accounting_or_repeated_misses() -> None:
@@ -56,21 +66,28 @@ def test_an_unlisted_job_is_gone_only_on_accounting_or_repeated_misses() -> None
     ]
 
 
+def follow_host(done: list[str]) -> FakeRemote:
+    """A host whose run.log holds one line and whose DONE holds `done[0]` (empty: not yet)."""
+    host = FakeRemote().reply("tail -n", 0, "working\n").reply("slurm.out", 0, "")
+    host.reply("test -f", 1, "").reply("btime", 0, "")  # no ghost
+    host.reply("wc -l <", 0, lambda: f"{done[0]}@@\n1\n")
+    return host
+
+
 def test_follow_rides_out_a_failed_read_and_a_squeue_blip(world, monkeypatch, capsys) -> None:  # type: ignore[no-untyped-def]
-    ctx = world.ctx(world.job())
-    with_job_id(world, ctx)
-    run = world.host_root / "runs" / ctx.name
-    (run / "run.log").write_text("working\n")
+    done = [""]
+    ctx = world.ctx(world.job(), remote=follow_host(done))
     states = iter([None, "", "RUNNING None"])
 
     def state():  # type: ignore[no-untyped-def]
         s = next(states)
         if s == "RUNNING None":
-            (run / "DONE").write_text("0\n")  # finishes after the blips
+            done[0] = "0\n"  # finishes after the blips
         return s
 
     monkeypatch.setattr(ctx, "slurm_state", state)
     monkeypatch.setattr(ctx, "slurm_ended", lambda: False)
+    monkeypatch.setattr(ctx, "health", lambda: None)
     monkeypatch.setattr(commands.time, "sleep", lambda _s: None)
     monkeypatch.setattr(commands, "POLL_S", 0)
     monkeypatch.setattr(commands, "pull_finished", lambda _c: None)
@@ -80,12 +97,11 @@ def test_follow_rides_out_a_failed_read_and_a_squeue_blip(world, monkeypatch, ca
     out = said.out + said.err
     assert "left the queue without DONE" not in out
     assert "queue read failed; retrying" in out
+    assert "| working" in out
 
 
 def test_follow_fails_a_job_that_stays_unlisted(world, monkeypatch, capsys) -> None:  # type: ignore[no-untyped-def]
-    ctx = world.ctx(world.job())
-    with_job_id(world, ctx)
-    (world.host_root / "runs" / ctx.name / "run.log").write_text("working\n")
+    ctx = world.ctx(world.job(), remote=follow_host([""]))
     monkeypatch.setattr(ctx, "slurm_state", lambda: "")
     monkeypatch.setattr(ctx, "slurm_ended", lambda: None)
     monkeypatch.setattr(commands.time, "sleep", lambda _s: None)
@@ -161,14 +177,15 @@ def test_status_flags_ghost_jobs_and_names_stop_and_resume(world) -> None:  # ty
 
 
 def test_follow_warns_once_about_a_ghost_and_keeps_following(world, monkeypatch, capsys) -> None:  # type: ignore[no-untyped-def]
-    ctx = world.ctx(world.job())
-    with_job_id(world, ctx)
-    (world.host_root / "runs" / ctx.name / "run.log").write_text("working\n")
-    ghost_host(world, BOOT - 3000)
+    host = follow_host([""]).reply("btime", 0, "ghost 42 t1\n")  # the host's ghost scan
+    ctx = world.ctx(world.job(), remote=host)
     polls = iter(["RUNNING None", "RUNNING None", ""])
     monkeypatch.setattr(ctx, "slurm_state", lambda: next(polls))
     monkeypatch.setattr(ctx, "slurm_ended", lambda: True)
+    monkeypatch.setattr(ctx, "health", lambda: None)
     monkeypatch.setattr(commands.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(commands, "pull_finished", lambda _c: None)
+    monkeypatch.setattr(commands, "sync_outputs", lambda *_a: None)
     assert commands.follow(ctx) == 1
     out = capsys.readouterr().out
     assert out.count("GHOST") == 1 and "keeps following" in out

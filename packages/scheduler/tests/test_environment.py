@@ -4,9 +4,8 @@ is never written to the host's git config, with GitHub's host key pinned in the 
 
 from __future__ import annotations
 
-import shutil
-import subprocess
-from pathlib import Path
+import base64
+import hashlib
 
 import pytest
 from vibes_scheduler import commands, environment
@@ -28,12 +27,11 @@ def test_the_git_env_is_environment_config_with_a_pinned_host_key() -> None:
     assert "git config" not in text and "gitconfig" not in text  # nothing written to the host
 
 
-@pytest.mark.skipif(not shutil.which("ssh-keygen"), reason="no ssh-keygen")
-def test_the_pinned_github_host_key_matches_githubs_published_fingerprint(tmp_path: Path) -> None:
-    key = tmp_path / "k"
-    key.write_text(environment.GITHUB_HOST_KEY)
-    out = subprocess.run(["ssh-keygen", "-lf", str(key)], capture_output=True, text=True).stdout
-    assert environment.GITHUB_FINGERPRINT in out
+def test_the_pinned_github_host_key_matches_githubs_published_fingerprint() -> None:
+    # OpenSSH's SHA256 fingerprint: the unpadded base64 of the sha256 of the key blob
+    blob = base64.b64decode(environment.GITHUB_HOST_KEY.split()[2])
+    digest = base64.b64encode(hashlib.sha256(blob).digest()).decode().rstrip("=")
+    assert environment.GITHUB_FINGERPRINT == f"SHA256:{digest}"
 
 
 def private_job(world, **env):  # type: ignore[no-untyped-def]
