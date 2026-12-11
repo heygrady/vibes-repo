@@ -1,0 +1,22 @@
+[project]
+name = "vibes-test-live-data"
+version = "0.0.0"
+description = "A pytest plugin: fast tests never read live data (an archive drive, a live store); a baseline of known offenders burns down"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pytest>=8.0.0"]
+
+[project.entry-points.pytest11]
+live_data = "vibes_test_live_data"
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.vibes]
+kind = "py"
+
+# Consumers on Python 3.11 and 3.12 install it: lint for the floor, not the root's.
+[tool.ruff]
+extend = "../../pyproject.toml"
+target-version = "py311"
