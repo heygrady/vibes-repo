@@ -8,6 +8,8 @@ import json
 import pytest
 from vibes_scheduler import assets
 
+from .conftest import FakeRemote
+
 
 def set_registry(world, entries):  # type: ignore[no-untyped-def]
     path = world.repo_root / "assets.json"
@@ -69,3 +71,41 @@ def test_a_version_folder_keeps_its_manifest_beside_the_snapshot_and_a_family_la
         assets.digest_version("x") == assets.digest_version("x")
         and len(assets.digest_version("x")) == 12
     )
+
+
+def test_push_rsyncs_the_snapshot_to_a_partial_and_verifies_it_by_a_slurm_job(
+    world, runner
+) -> None:  # type: ignore[no-untyped-def]
+    src = world.repo_root / "arch" / "corpus"
+    src.mkdir(parents=True)
+    (src / "a.txt").write_text("a")
+    set_registry(world, {"corpus": {"source": "arch/corpus"}})
+    repo = world.repo()
+    manifest = assets.make_manifest(repo, "corpus", "v1")
+    assert manifest is not None
+    home = str(world.host_root / "assets")
+    partial = f"{home}/corpus/v1.partial"
+    sent: dict[str, bytes] = {}
+
+    def answer(argv, input=None, **kw):  # type: ignore[no-untyped-def]
+        command = argv[-1]
+        if input is not None:
+            sent[command] = input
+        return 0, b"verified\n" if "sbatch --wait" in command else b""
+
+    fake = runner(answer)
+    assets.push(repo, "corpus", "v1", remote=FakeRemote())
+    rsync = next(c for c in fake.calls if c[0] == "rsync")
+    assert rsync[-2:] == [f"{src}/", f"user@box:{partial}/"]
+    assert "--exclude=.DS_Store" in rsync and "--exclude=MANIFEST.sha256" in rsync
+    assert sent[f"cat > {partial}/MANIFEST.sha256"] == manifest.read_bytes()
+    assert sent[f"cat > {partial}.verify.sh"].decode() == assets.verify_script(
+        f"{home}/corpus/v1", partial
+    )
+    assert any("rm -f" in c[-1] and ".verify.sh" in c[-1] for c in fake.calls)  # cleaned up
+
+
+def test_a_failed_remote_command_stops_the_push(runner) -> None:  # type: ignore[no-untyped-def]
+    runner(lambda argv, **kw: 255)
+    with pytest.raises(SystemExit):
+        assets.ssh(FakeRemote(), "true")

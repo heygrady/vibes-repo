@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import json
 import stat
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
-from vibes_scheduler import Ctx, LocalShell, Remote, Repo
+from vibes_scheduler import Ctx, LocalShell, Remote, Repo, processes
 
 STUBS = {
     # runs the batch script at once; the job id is 42 (the last argument is the script)
@@ -58,7 +61,41 @@ class FakeRemote(Remote):
         self.calls.append(command)
 
     def argv(self, command: str | None = None, *, forward_agent: bool = False) -> list[str]:
-        raise AssertionError(f"a fake host is not reached by a process: {command}")
+        return ["ssh", "fake", command or ""]  # what the fake runner sees for a stream
+
+
+class FakeRunner:
+    """`processes.runner` for tests: `answer(argv, **kw)` decides what each process does (write
+    to the `stdout` it is handed, return bytes, an exit code); every argv is recorded."""
+
+    def __init__(self, answer: Callable[..., Any]) -> None:
+        self.answer = answer
+        self.calls: list[list[str]] = []
+        self.sent = bytearray()  # what was written to a popen'd process's stdin
+
+    def run(self, argv: list[str], **kw: Any) -> subprocess.CompletedProcess[Any]:
+        self.calls.append(argv)
+        got = self.answer(argv, **kw)
+        code, out = got if isinstance(got, tuple) else (got, b"")
+        return subprocess.CompletedProcess(argv, code, out, b"")
+
+    def popen(self, argv: list[str], **kw: Any) -> Any:
+        self.calls.append(argv)
+        code = self.answer(argv, **kw)
+        stdin = SimpleNamespace(write=self.sent.extend, close=lambda: None)
+        return SimpleNamespace(stdout=None, stdin=stdin, returncode=code, wait=lambda: code)
+
+
+@pytest.fixture
+def runner(monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[..., Any]], FakeRunner]:
+    """Install a FakeRunner as `processes.runner` for this test; return it."""
+
+    def install(answer: Callable[..., Any]) -> FakeRunner:
+        fake = FakeRunner(answer)
+        monkeypatch.setattr(processes, "runner", fake)
+        return fake
+
+    return install
 
 
 @dataclass
