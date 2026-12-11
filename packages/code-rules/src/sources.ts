@@ -73,6 +73,31 @@ export function gitVisible(root: string): Set<string> | undefined {
   }
 }
 
+function walkAll(root: string, dir: string, out: string[]): void {
+  for (const name of readdirSync(join(root, dir))) {
+    if (SKIPPED_DIRS.has(name) || name.startsWith(".")) continue;
+    const path = dir ? `${dir}/${name}` : name;
+    if (statSync(join(root, path)).isDirectory()) walkAll(root, path, out);
+    else out.push(path);
+  }
+}
+
+/**
+ * Every file in the repo, any extension, that is there now: what git would track (a tracked file
+ * deleted in the working tree is gone), or outside a git work tree everything outside the skipped
+ * and dot folders. Sorted, repo-relative.
+ */
+export function repoFiles(root: string, visible = gitVisible(root)): string[] {
+  if (!visible) {
+    const out: string[] = [];
+    walkAll(root, "", out);
+    return out.toSorted();
+  }
+  return [...visible]
+    .filter((path) => statSync(join(root, path), { throwIfNoEntry: false })?.isFile() ?? false)
+    .toSorted();
+}
+
 export function collectSources(root: string, workspaces: readonly Workspace[]): SourceFile[] {
   const visible = gitVisible(root);
   return workspaces.flatMap((workspace) => {

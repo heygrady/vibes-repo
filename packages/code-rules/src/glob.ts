@@ -1,9 +1,20 @@
-/** `*` within a segment, `**` across segments, `?` one character; everything else literal. */
+/**
+ * `*` within a segment, `**` across segments, `?` one character, `{a,b}` either; everything else
+ * literal.
+ */
 export function globToRegExp(glob: string): RegExp {
   let out = "";
+  let braces = 0;
   for (let i = 0; i < glob.length; i += 1) {
     const ch = glob[i] ?? "";
-    if (ch === "*" && glob[i + 1] === "*") {
+    if (ch === "{") {
+      braces += 1;
+      out += "(?:";
+    } else if (ch === "}" && braces > 0) {
+      braces -= 1;
+      out += ")";
+    } else if (ch === "," && braces > 0) out += "|";
+    else if (ch === "*" && glob[i + 1] === "*") {
       const slash = glob[i + 2] === "/";
       out += slash ? "(?:.*/)?" : ".*";
       i += slash ? 2 : 1;
@@ -11,7 +22,8 @@ export function globToRegExp(glob: string): RegExp {
     else if (ch === "?") out += "[^/]";
     else out += ch.replaceAll(/[.+^${}()|[\]\\]/g, String.raw`\$&`);
   }
-  return new RegExp(`^${out}$`);
+  // An unclosed `{` closes at the end rather than making a broken expression.
+  return new RegExp(`^${out}${")".repeat(braces)}$`);
 }
 
 /**

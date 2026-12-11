@@ -1,5 +1,11 @@
 # @heygrady/code-rules
 
+## 0.7.0 (2026-12-10)
+
+### Features
+
+- feat(code-rules): add declarative pattern rules and baseline --adopt (0566365)
+
 ## 0.6.0 (2026-12-10)
 
 ### Features

@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.12 (2026-12-10)
+
+### Docs
+
+- docs(code-organization): point the only-shrinks rule at pattern rules (19b3c0f)
+- docs(test-doctor): slow tests are fixed, made commands or deleted, never kept (ad160b5)
+
 ## 0.17.11 (2026-12-10)
 
 ### Docs

@@ -22,7 +22,7 @@ rest is a warning that makes drift visible.
   - Read [references/hidden-and-shadow-domains.md](references/hidden-and-shadow-domains.md) when
     work uncovers two domains under one name or unowned work.
   - Read [references/enforcement.md](references/enforcement.md) when configuring `code-rules`,
-    adding a size exemption, or working in a baselined file.
+    adding a size exemption or a repo's own "only shrinks" rule, or in a baselined file.
 - **Neighbours:** Read [split-file](../split-file/SKILL.md) when breaking up a file already past
   300 lines; [package-create](../package-create/SKILL.md) when promoting a feature to a new
   package; `vibes-package` (`domain-doctor`, from the package skills) when auditing a package's

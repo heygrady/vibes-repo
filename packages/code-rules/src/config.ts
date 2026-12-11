@@ -6,8 +6,8 @@ export const CONFIG_FILE = "code-rules.json";
 export const BASELINE_FILE = "code-rules.baseline.json";
 
 /**
- * `code-rules.json`: size exemptions (each with its reason), where the ownership map lives, and
- * for a legacy repo the `off` entries and the baseline file. With neither of the last two it is
+ * `code-rules.json`: size exemptions (each with its reason), where the ownership map lives, the
+ * repo's own pattern rules, and for a legacy repo the `off` entries and the baseline file. With neither of the last two it is
  * strict mode, as before.
  */
 export interface CodeRulesConfig {
@@ -15,6 +15,8 @@ export interface CodeRulesConfig {
   readonly ownershipDoc?: string;
   /** Raw `off` entries; `validateOff` sorts the valid from the broken. */
   readonly off?: unknown;
+  /** Raw `patterns` (declared rules); `validatePatterns` sorts the valid from the broken. */
+  readonly patterns?: unknown;
   /** Where the baseline is (absolute): `baseline` in the config, beside the config file. */
   readonly baselinePath: string;
   /** How findings about the config name it: `code-rules.json`, or the path given. */
@@ -35,6 +37,7 @@ export function loadConfig(root: string, configPath?: string): CodeRulesConfig {
     sizeExemptions: raw.sizeExemptions ?? {},
     ownershipDoc: raw.ownershipDoc,
     off: raw.off,
+    patterns: raw.patterns,
     baselinePath: join(dirname(path), raw.baseline ?? BASELINE_FILE),
     label: rel.startsWith("..") ? path : rel,
   };

@@ -47,5 +47,10 @@ size:
 - **Never re-init to make room;** a renamed file is new, so split it rather than move it whole.
 - **Intentional off-rules:** a rule a repo keeps off on purpose has an `off` entry with a reason and
   a ticket: a boundary, not debt, turned back on when the ticket closes.
-- **Domain guard tests:** the same ratchet works for one domain's own rule—a guard test whose
-  allowlist only shrinks (a `MAX_ENTRIES` that is never raised).
+- **A domain's own rule is a pattern rule, not a guard test.** "No new direct reader of X", "no
+  `.archive` literal": declare it in `code-rules.json` `patterns` (a regex over a glob, a message),
+  give on-purpose exceptions `off` entries (`keys` for one match name), and record today's
+  offenders once with `code-rules baseline --adopt <name>`. It then rides the shared baseline: a
+  new offender fails, a fixed or deleted file drops out at `code-rules baseline`, and there is no
+  allowlist to edit by hand (code-rules `docs/patterns.md`). A test stays only for what one
+  file's text cannot show: an import graph, an AST scope, a file that must still say something.
