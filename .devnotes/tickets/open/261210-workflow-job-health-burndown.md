@@ -232,24 +232,35 @@ input key), item 6.
 - Done when: no job launcher in either repo reads `memory.total` or hard-codes a GPU worker
   count without a comment saying why.
 
-### Wave 4 — The scheduler watches every run (vibes-repo `packages/scheduler`)
+### Wave 4 — The scheduler watches every run (vibes-repo `packages/scheduler`, host-core)
 
-Ticket: vibes-repo `261210-standards-scheduler-job-health` (filed when the wave starts).
+Ticket: vibes-repo [261211-standards-scheduler-job-health](261211-standards-scheduler-job-health.md)
+(items W1-W6 there). Rewritten 2026-12-11 for what waves 2-3 changed: tecmo's stage and ratings
+run scripts already wrap themselves in `host-core sample` and run `job-doctor` (wave 2); host-core
+0.6.1 scopes GPU readings to the job; football-scans' region job sizes through host-core.
 
-- `run` wraps every job command in `host-core sample` by default (the job spec may name another
-  sampler or `"telemetry": false` with a reason), so the per-job wrapping waves 2 and 3 do by hand
-  becomes the default; retires the `gpu-samples.txt` loops left in tecmo's
-  `tools/rented-gpu/jobs/*.sh` and football-scans' equivalents (M1).
-- `status` runs `host-core job-doctor` on the pulled-or-remote telemetry; a sustained signature
-  makes it red and names the recovery row. `pull` runs it at finish and keeps the report.
-- S4 and S5: `job-trust.json` per job spec (`untrusted` → `provisional` → `trusted`, reset by
-  spec digest or declared code version); `run --mode smoke|burnin|full`; a full run of an
-  `untrusted` job needs smoke and burn-in records, or `--skip-ladder "<reason>"`, which is
-  written into the run. *Provisional (lead, 2026-12-10): a hard gate with a recorded override,
-  not a warning; warnings are what we had. Correct it if it proves fussy.*
-- Release the scheduler (the changelog picks the version) and bump both consumers.
+- W1 **Sample every job by default**: the driver wraps `run.sh` in `host-core sample` from a
+  host-core install the host config names (not the job's venv); a spec opts out with
+  `"telemetry": false` and a reason, or `"self"` when its run script samples itself (tecmo's two,
+  until they drop their wrapper).
+- W2 **Judge at the end**: `pull` runs `job-doctor` and keeps `job-doctor.txt`; `status` shows a
+  running job's sustained signatures with the recovery row.
+- W3 **Trust ladder** (S4, S5): `job-trust.json` per spec, `run --mode smoke|burnin|full`, a full
+  run of an untrusted spec needs smoke and burn-in records or `--skip-ladder "<reason>"`
+  (provisional hard gate, 2026-12-10).
+- W4 **Plan check** (fourth review, 2026-12-11): a spec may declare a `plan` command (a dry-run);
+  the driver runs it first, keeps its output with the run, and `run` stops when it says nothing to
+  run. The stale-store guard itself lives with the runner that knows products (tecmo
+  `stage_path`/`ratings_path`): a step to run refuses to write into an existing recipe-named
+  product whose recorded inputs differ from this run's (tecmo ticket item, below).
+- W5 **`gpu_pool` to host-core** (third review (c)): free-VRAM worker sizing plus the per-worker
+  cap as one host-core helper; tecmo's `tecmo_stage_receipts.gpu_pool` becomes a re-export, then
+  goes.
+- W6 Release scheduler and host-core (the changelog picks versions); bump consumers with the fixed
+  `repo-doctor pin` (moves overrides too).
 - Done when: one real football-scans job and one tecmo job each run smoke, burn-in and full
-  through `vibes-scheduler`, with telemetry, job-doctor green at finish and a trust record.
+  through `vibes-scheduler` with telemetry, `job-doctor` green at finish and a trust record; the
+  tecmo stale-store guard has a test.
 
 ### Wave 5 — The long tail, by value (after the exit test)
 

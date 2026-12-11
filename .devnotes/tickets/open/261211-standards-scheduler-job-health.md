@@ -1,0 +1,50 @@
+---
+title: "vibes-scheduler watches every run: sampling, job-doctor, trust ladder, plan check"
+status: open
+track: standards
+created: 2026-12-11
+updated: 2026-12-11
+---
+
+Wave 4 of [261210-workflow-job-health-burndown](261210-workflow-job-health-burndown.md). Policy:
+`skills/work-loop/references/job-health.md` (the four-stage ladder, the six signatures).
+
+## Why
+
+Every tecmo and football-scans job is judged only when someone writes sampling into its run
+script; most do not, and nothing records whether a job spec has earned a full run. Waves 2-3 did
+the wrapping by hand for two tecmo scripts. The scheduler is the one place every job passes.
+
+## Plan
+
+- **W1 Sample by default.** `driver.driver()` runs `run.sh` under `host-core sample --out
+  out/telemetry` (the job's `outputs_dir`), using the host-core that the host config names
+  (`host.json` or the repo's scheduler config: a path to a `host-core` executable on the host,
+  installed once from a pinned tag; the job's own venv may not have it). Spec field
+  `"telemetry"`: absent = sample; `false` needs `"telemetry_reason"`; `"self"` = the run script
+  samples itself (no nesting). `HOST_CORE_PROGRESS` is set so producers' `Progress` lands in the
+  same folder. Containers: the sampler runs outside the container on the host.
+- **W2 Judge.** `pull` runs `host-core job-doctor` over the pulled telemetry and keeps
+  `job-doctor.txt` beside it (a sustained signature prints red with its recovery row); `status`
+  runs it remotely on running jobs' telemetry.
+- **W3 Trust ladder.** `job-trust.json` beside the spec's runs record: per spec digest (or its
+  declared `code_version`), the smoke, burn-in and full runs with their verdicts. `run --mode
+  smoke|burnin|full` (spec fields give each mode's env/limits); a full run of an untrusted spec
+  refuses without smoke and burn-in records, or `--skip-ladder "<reason>"` written into the run.
+- **W4 Plan step.** Spec field `"plan"`: a command run before `run.sh` (same env); its stdout is
+  kept as `out/plan/plan.txt`; when it prints the scheduler's sentinel (`nothing to run`), the job
+  ends ok without running.
+- **W5 `gpu_pool` in host-core** (vibes-model): `host_core.gpu_pool(workers, per_worker_mib, ...)
+  -> (workers, memory_fraction)` from tecmo's `tecmo_stage_receipts.gpu_pool`.
+- **W6** Release, bump tecmo and football-scans.
+
+## Done when
+
+- [ ] W1-W4 in the scheduler with tests (fixture specs, a fake remote; no host).
+- [ ] W5 released in host-core; tecmo re-exports, then drops its copy.
+- [ ] One football-scans job and one tecmo job: smoke, burn-in, full through the scheduler,
+  telemetry kept, `job-doctor` green at finish, trust record written.
+
+## Log
+
+- 2026-12-11: filed at the start of wave 4 (lead).
