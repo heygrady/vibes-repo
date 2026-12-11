@@ -31,6 +31,8 @@ headroom check still reads it.
 | `plan` | `{memory_gib, memory_driver, disk_gib, tight?}`: the resource plan fields below |
 | `telemetry` | absent (or true): the run is sampled by `host-core sample`; `false` with `telemetry_reason`; `"self"`: the run script samples itself ([job health](#job-health-sampling-judging-the-plan-step)) |
 | `telemetry_reason` | why a `telemetry: false` run is not sampled (required with it; printed in `run.log`) |
+| `modes` | `{"smoke": {...}, "burnin": {...}, "full": {...}}`: spec fields merged over the spec for `run --mode` ([the trust ladder](#the-trust-ladder-smoke-burn-in-full)) |
+| `code_version` | the trust key's code part: declared, a routine script edit keeps the spec's trust; absent, the setup and run scripts are digested |
 | `plan_command` | a shell command run before `run.sh`; its stdout is kept as `<outputs_dir>/plan/plan.txt`; the line `[plan] nothing to run` ends the job ok without `run.sh` |
 
 ## Job health: sampling, judging, the plan step
@@ -68,6 +70,51 @@ spec says why not.
   the run. **The sentinel:** a line exactly `[plan] nothing to run` (`watch.PLAN_SENTINEL`) in its
   stdout ends the job ok (`DONE` 0) without `run.sh`; the pull counts it as a result, so the
   "no folder held a done marker" check does not fail it.
+
+## The trust ladder: smoke, burn-in, full
+
+Policy: the job-health reference's four stages and trust levels. A spec earns a full run by a
+green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where it stands.
+
+- **Modes.** `run --mode smoke|burnin|full` (default `full`; `pull`, `stop`, `clean` take it
+  too). `modes.<mode>` is merged over the spec: a dict field (`env`, `host`, `plan`) key by key,
+  anything else replaced; `name` and `modes` cannot be set. A smoke or burn-in is its own run:
+  `<name>-smoke` / `<name>-burnin`, and `download_to` gets the same suffix unless the mode sets
+  its own. A smoke run needs `modes.smoke` (how it runs a 5-10% sample: env or args), else it is
+  refused. A burn-in with no `max_hours` of its own is time-boxed at 10 minutes, and its bound
+  ending the run (`timeout`'s 124, or 137 after `--kill-after`) is a clean finish (`DONE` 0); its
+  result is its telemetry, so the "no folder held a done marker" check skips it. The mode is
+  staged as the run folder's `MODE` and shown by `status` (`name: slurm N (burnin); ...`).
+
+  ```json
+  "modes": {"smoke": {"env": {"SAMPLE_FRACTION": "0.05"}, "max_hours": 2},
+            "burnin": {"max_hours": 0.15}}
+  ```
+
+- **Where trust lives.** `job-trust.json` in the repo's state folder (`scheduler.json` `state`,
+  default `.local/scheduler`), beside the `host-<host>-<name>.json` run records: local and
+  gitignored like them. Kept under the **trust key**: a digest of the spec file plus its
+  `code_version` when it declares one, else plus its setup and run scripts. Any spec edit (modes
+  included) is a new key: trust starts over. Each key holds the spec path and its runs: mode, run
+  name, Slurm job, host, submitted and finished times, exit code, verdict (`green`, `yellow`,
+  `red`, `unjudged`), the verdict line, a burn-in's envelope, a `skip_ladder` reason.
+- **Levels.** `untrusted` (no green smoke and burn-in for the key), `provisional` (both green),
+  `trusted` (a green, judged full run after that). Green is exit 0 and a `status: green` verdict.
+  A sustained finding (`yellow` or `red`) on any run demotes the key to `untrusted`; a non-zero
+  exit with no finding neither advances nor demotes.
+- **The gate.** A full run of an untrusted key is refused, naming the smoke and burn-in
+  commands (a hard refusal, lead 2026-12-10). `--skip-ladder "<reason>"` runs it anyway: the
+  reason goes into the run record (the state file's `skip_ladder`) and the trust file; such a run
+  never promotes the key.
+- **Unjudged** (no telemetry, no `host_core`, host-core missing on the host): a smoke or burn-in
+  with exit 0 counts as green with a printed warning, so a host without host-core does not block
+  every job; an unjudged full run never makes a key `trusted` (it stays `provisional`).
+- **The envelope.** A burn-in is judged with `--envelope-out <outputs_dir>/telemetry/envelope.json`
+  (pulled with the telemetry). After a green burn-in the launcher copies it into
+  `<state>/envelopes/<key>-<slurm job>.json` (the record names it). A full run stages the latest
+  green burn-in's envelope as the run folder's `BASELINE.json` (an empty file when there is none),
+  and job-doctor (at pull and in `status`) runs with `--baseline BASELINE.json` when it is not
+  empty. The local copy is the source, so a host clean-up never loses a baseline.
 
 ## Uploading the uv workspace: `workspace`
 

@@ -1,0 +1,252 @@
+"""The trust ladder (job-health policy: smoke, burn-in, full; docs/spec.md, the trust ladder).
+
+- **Where.** `job-trust.json` in the repo's state folder (`scheduler.json` `state`, default
+  `.local/scheduler`), beside the `host-<host>-<name>.json` run records: local and gitignored
+  like them. Burn-in envelopes are kept beside it under `envelopes/`.
+- **The key.** A digest of the job spec file plus its `code_version` when it declares one (so a
+  routine code commit does not reset trust), else plus its setup and run scripts. Any edit to the
+  spec (its modes included) is a new key: trust starts over.
+- **Levels.** `untrusted` (no green smoke and burn-in for the key), `provisional` (both green),
+  `trusted` (a green, judged full run after that). A sustained finding (a yellow or red verdict)
+  on any run demotes the key to `untrusted`; a failed exit with no finding neither advances nor
+  demotes. A full run of an untrusted key is refused unless `--skip-ladder "<reason>"`.
+- **Unjudged** (no telemetry, no host-core): a smoke or burn-in with exit 0 counts as green, with
+  a warning (a host without host-core must not block every job); an unjudged full run never
+  makes a key `trusted`.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import time
+from collections.abc import Generator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from .log import die, say
+from .values import subst
+from .watch import ENVELOPE, telemetry_dir
+
+if TYPE_CHECKING:
+    from .host import Ctx
+
+TRUST_FILE = "job-trust.json"
+ENVELOPES = "envelopes"  # under the state folder: each green burn-in's envelope
+FINDINGS = ("yellow", "red")  # verdicts holding a sustained finding
+
+
+def trust_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
+    """The digest trust is kept under: the spec file's bytes, plus `code_version` when the spec
+    declares one, else plus its setup and run scripts' bytes."""
+    h = hashlib.sha256(job_file.read_bytes())
+    version = str(job.get("code_version") or "").strip()
+    if version:
+        h.update(b"\0code_version\0" + version.encode())
+    else:
+        for field in ("setup_script", "run_script"):
+            path = repo_root / str(job.get(field) or "")
+            if job.get(field) and path.is_file():
+                h.update(f"\0{field}\0".encode() + path.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def key_for(repo_root: Path, job_file: Path, values: dict[str, str]) -> str:
+    """`trust_key` for a job file read raw (no host needed): what `trust <job>` prints."""
+    return trust_key(repo_root, job_file, subst(json.loads(job_file.read_text()), values))
+
+
+def _path(state: Path) -> Path:
+    return state / TRUST_FILE
+
+
+def load(state: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(_path(state).read_text())
+    except (FileNotFoundError, ValueError):
+        data = {}
+    data.setdefault("keys", {})
+    return data
+
+
+@contextmanager
+def editing(state: Path) -> Generator[dict[str, Any]]:
+    """Read, change and atomically write the trust file under a lock (several agents launch)."""
+    state.mkdir(parents=True, exist_ok=True)
+    with open(state / f"{TRUST_FILE}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = load(state)
+        yield data
+        tmp = _path(state).with_name(f"{TRUST_FILE}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(data, indent=2) + "\n")
+        tmp.replace(_path(state))
+
+
+def word(verdict: str | None) -> str:
+    """`green`, `yellow` or `red` from a job-doctor verdict line; `unjudged` for None."""
+    parts = (verdict or "").split()
+    return parts[1] if len(parts) > 1 and parts[0] == "status:" else "unjudged"
+
+
+@dataclass(frozen=True)
+class Standing:
+    level: str
+    envelope: str | None  # the latest green burn-in's envelope (relative to the state folder)
+
+
+def standing(runs: list[dict[str, Any]]) -> Standing:
+    """The key's level from its runs in launch order (the module docstring's rules)."""
+    level, smoke, burnin, envelope = "untrusted", False, False, None
+    for r in runs:
+        if r.get("exit") is None:
+            continue  # still running, or never pulled
+        verdict = r.get("verdict")
+        if verdict in FINDINGS:
+            level, smoke, burnin, envelope = "untrusted", False, False, None
+            continue
+        if r["exit"] != 0:
+            continue
+        if r["mode"] == "smoke":
+            smoke = True
+        elif r["mode"] == "burnin":
+            burnin, envelope = True, r.get("envelope") or envelope
+        elif level == "provisional" and verdict == "green":
+            level = "trusted"
+        if smoke and burnin and level == "untrusted":
+            level = "provisional"
+    return Standing(level, envelope)
+
+
+def key_runs(state: Path, key: str) -> list[dict[str, Any]]:
+    return list(load(state)["keys"].get(key, {}).get("runs", []))
+
+
+def gate(c: Ctx, skip_reason: str | None) -> None:
+    """Before a submit: a full run needs a provisional or trusted key (else refused, unless
+    `skip_reason`), and picks up its burn-in envelope as the baseline (`c.baseline`)."""
+    st = standing(key_runs(c.repo.state, c.trust_key))
+    if c.mode != "full":
+        say(f"{c.name}: {c.mode} run; trust key {c.trust_key} is {st.level}")
+        return
+    if st.envelope and (c.repo.state / st.envelope).is_file():
+        c.baseline = c.repo.state / st.envelope
+    if st.level != "untrusted":
+        what = f"judged against {st.envelope}" if c.baseline else "no burn-in envelope kept"
+        say(f"{c.name}: trust key {c.trust_key} is {st.level}; {what}")
+        return
+    spec_name = c.job_file.name
+    if not skip_reason:
+        die(
+            f"{c.name}: trust key {c.trust_key} is untrusted (no green smoke and burn-in for this "
+            f"spec): run `run {spec_name} --mode smoke`, then `--mode burnin`, or pass "
+            '`--skip-ladder "<reason>"` (written into the run and the trust file)'
+        )
+    say(f"{c.name}: warning: untrusted, the ladder skipped: {skip_reason}")
+
+
+def submitted(c: Ctx, skip_reason: str | None) -> None:
+    """After a submit: the run's entry (no exit yet), keyed by run name and Slurm job."""
+    entry = {
+        "run": c.name,
+        "slurm_job": c.sess.get("slurm_job"),
+        "host": c.host,
+        "mode": c.mode,
+        "submitted": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "exit": None,
+        "verdict": None,
+    }
+    if skip_reason:
+        entry["skip_ladder"] = skip_reason
+        c.sess["skip_ladder"] = skip_reason  # the run record says so too
+    with editing(c.repo.state) as data:
+        rec = data["keys"].setdefault(c.trust_key, {"spec": _rel(c), "runs": []})
+        rec["code_version"] = c.job.get("code_version")
+        rec["runs"] = [r for r in rec["runs"] if not _same(r, entry)] + [entry]
+
+
+def finished(c: Ctx, code: int, verdict: str | None) -> None:
+    """After a pull of a finished run: its exit and verdict, a burn-in's envelope kept locally,
+    and the key's level said. Never changes the exit code."""
+    v = word(verdict)
+    envelope = _keep_envelope(c) if c.mode == "burnin" and v == "green" else None
+    with editing(c.repo.state) as data:
+        rec = data["keys"].setdefault(c.trust_key, {"spec": _rel(c), "runs": []})
+        probe = {"run": c.name, "slurm_job": c.sess.get("slurm_job")}
+        entry = next((r for r in rec["runs"] if _same(r, probe)), None)
+        if entry is None:  # launched before trust was kept: record it now
+            entry = {**probe, "host": c.host, "mode": c.mode, "submitted": None}
+            rec["runs"].append(entry)
+        entry.update(finished=time.strftime("%Y-%m-%dT%H:%M:%S%z"), exit=code, verdict=v)
+        entry["report"] = verdict
+        if envelope:
+            entry["envelope"] = envelope
+        level = standing(rec["runs"]).level
+    if v == "unjudged" and code == 0:
+        if c.mode == "full":
+            say(f"trust: warning: an unjudged full run does not make {c.trust_key} trusted")
+        else:
+            say(f"trust: warning: {c.mode} counted green unjudged (exit 0, no job-doctor verdict)")
+    say(f"trust: {c.mode} {v}, exit {code}; key {c.trust_key} is {level}")
+
+
+def _keep_envelope(c: Ctx) -> str | None:
+    """Copy the burn-in's envelope from the host into `<state>/envelopes/`; its relative path."""
+    rc, out = c.sh(f"cat {telemetry_dir(c.job, c.remote)}/{ENVELOPE} 2>/dev/null", 30)
+    try:
+        envelope = json.loads(out) if rc == 0 else None
+    except ValueError:
+        envelope = None
+    if not isinstance(envelope, dict):
+        say("trust: warning: the burn-in left no envelope; a full run is judged without one")
+        return None
+    rel = f"{ENVELOPES}/{c.trust_key}-{c.sess.get('slurm_job') or 'run'}.json"
+    dest = c.repo.state / rel
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(envelope, indent=2) + "\n")
+    return rel
+
+
+def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    return a.get("run") == b.get("run") and a.get("slurm_job") == b.get("slurm_job")
+
+
+def _rel(c: Ctx) -> str:
+    try:
+        return str(c.job_file.resolve().relative_to(c.repo.root.resolve()))
+    except ValueError:
+        return str(c.job_file)
+
+
+def run_levels(state: Path) -> dict[str, str]:
+    """Each run name's key level, from its latest entry: `status` shows it for running jobs."""
+    found: dict[str, str] = {}
+    for rec in load(state)["keys"].values():
+        level = standing(rec.get("runs", [])).level
+        for r in rec.get("runs", []):
+            found[r["run"]] = level
+    return found
+
+
+def describe(state: Path, key: str, spec_name: str) -> str:
+    """What `trust <job>` prints: the key, its level, its baseline envelope and its runs."""
+    runs = key_runs(state, key)
+    st = standing(runs)
+    lines = [
+        f"{spec_name}: trust key {key}: {st.level}",
+        f"baseline envelope: {state / st.envelope if st.envelope else 'none'}",
+    ]
+    if not runs:
+        lines.append("no runs recorded for this key (an edited spec or scripts start over)")
+    for r in runs:
+        skip = f"  skip-ladder: {r['skip_ladder']}" if r.get("skip_ladder") else ""
+        exit_code = "running/unpulled" if r.get("exit") is None else f"exit {r['exit']}"
+        when = r.get("finished") or r.get("submitted") or "?"
+        lines.append(
+            f"  {r['mode']:<6} {r['run']} slurm {r.get('slurm_job')} {when} {exit_code} "
+            f"{r.get('verdict') or '-'}{skip}"
+        )
+    return "\n".join(lines)

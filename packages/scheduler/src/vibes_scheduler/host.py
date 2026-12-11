@@ -22,8 +22,9 @@ from .pull import write_asset_record
 from .repo import Host, Repo
 from .ssh import Remote, Session
 from .transfer import expand_paths
+from .trust import trust_key
 from .values import numbers, require_resolved, subst
-from .watch import POINTER, watch_for
+from .watch import BASELINE, MODE_FILE, POINTER, watch_for
 from .workspace import expand_upload
 
 # Where Slurm's cgroup v2 plugin puts each job (a glob: the scope is named per host).
@@ -42,12 +43,20 @@ class Ctx:
         host: str | None = None,
         values: dict[str, str] | None = None,
         remote: Remote | None = None,
+        mode: str = "full",
     ) -> None:
         self.repo = repo
         self.conf: Host = repo.host(host)
         self.host = self.conf.name
-        raw = numbers(subst(json.loads(job_file.read_text()), values or {}))
+        self.mode, self.job_file = mode, job_file
+        whole = subst(json.loads(job_file.read_text()), values or {})
+        try:
+            raw = numbers(spec.apply_mode(whole, mode))
+        except ValueError as e:
+            die(f"{job_file.name}: {e}")
         require_resolved(raw, str(job_file))
+        self.trust_key = trust_key(repo.root, job_file, whole)
+        self.baseline: Path | None = None  # the burn-in envelope a full run is judged against
         self.name: str = raw["name"]
         self.root = self.conf.root
         self.job: dict[str, Any] = rewrite(raw, self.root, self.name)
@@ -258,9 +267,11 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
         body = rewrite((c.repo.root / local).read_text(), c.root, c.name)
         send(f"cat > {c.remote}/{name}", body.encode())
     send(f"cat > {c.remote}/{spec.OUTPUTS_FILE}", spec.outputs_declaration(c.job).encode())
-    watch = watch_for(c.job, c.remote, c.conf.host_core)
+    watch = watch_for(c.job, c.remote, c.conf.host_core, timebox=c.mode == "burnin")
     if watch.telemetry != "off":  # `status` finds a running job's telemetry through it
         send(f"cat > {c.remote}/{POINTER}", f"{watch.telemetry_dir}\n".encode())
+    send(f"cat > {c.remote}/{MODE_FILE}", f"{c.mode}\n".encode())  # `status` shows it
+    send(f"cat > {c.remote}/{BASELINE}", c.baseline.read_bytes() if c.baseline else b"")
     if req["build"]:
         send(f"cat > {c.remote}/Containerfile", (c.repo.root / req["build"]).read_bytes())
     text = driver(

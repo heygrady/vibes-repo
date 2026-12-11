@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from vibes_scheduler import Ctx, LocalShell, Remote, Repo
+from vibes_scheduler import Ctx, LocalShell, Remote, Repo, trust
 
 STUBS = {
     # runs the batch script at once; the job id is 42 (the last argument is the script)
@@ -67,8 +67,26 @@ class World:
         path.write_text(json.dumps(body))
         return path
 
-    def ctx(self, job: Path, host: str | None = None, remote: Remote | None = None) -> Ctx:
-        return Ctx(self.repo(), job, host, remote=remote or CheckedShell())
+    def ctx(
+        self, job: Path, host: str | None = None, remote: Remote | None = None,
+        mode: str = "full", proven: bool = True,
+    ) -> Ctx:  # fmt: skip
+        """`proven` (default) records a green smoke and burn-in for the spec's trust key, so a
+        full run passes the ladder's gate; the ladder's own scenarios pass False."""
+        c = Ctx(self.repo(), job, host, remote=remote or CheckedShell(), mode=mode)
+        if proven:
+            prove(c.repo.state, c.trust_key)
+        return c
+
+
+def prove(state: Path, key: str) -> None:
+    """A green smoke and burn-in for `key` in the trust file (the gate then allows a full run)."""
+    with trust.editing(state) as data:
+        runs = data["keys"].setdefault(key, {"spec": "fixture", "runs": []})["runs"]
+        if not runs:
+            for mode in ("smoke", "burnin"):
+                runs.append({"run": f"fixture-{mode}", "slurm_job": "0", "mode": mode,
+                             "exit": 0, "verdict": "green"})  # fmt: skip
 
 
 @pytest.fixture

@@ -1,9 +1,10 @@
 """`vibes-scheduler`: run a job on a host, pull its outputs, manage asset replicas.
 
-    vibes-scheduler [--repo DIR] run JOB.json [--set K=V ...] [--host H] [--rerun | --resume]
-        [--nice N] [--no-follow]
-    vibes-scheduler [--repo DIR] pull|stop JOB.json [--set K=V ...] [--host H]
-    vibes-scheduler [--repo DIR] clean JOB.json [--set K=V ...] [--force]
+    vibes-scheduler [--repo DIR] run JOB.json [--mode smoke|burnin|full] [--set K=V ...]
+        [--host H] [--rerun | --resume] [--nice N] [--no-follow] [--skip-ladder REASON]
+    vibes-scheduler [--repo DIR] pull|stop JOB.json [--mode M] [--set K=V ...] [--host H]
+    vibes-scheduler [--repo DIR] clean JOB.json [--mode M] [--set K=V ...] [--force]
+    vibes-scheduler [--repo DIR] trust JOB.json [--set K=V ...]
     vibes-scheduler [--repo DIR] clean --older-than 7d [--host H] [--dry-run]
     vibes-scheduler [--repo DIR] status [--host H]
     vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
@@ -22,14 +23,14 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import assets, commands, retention
+from . import assets, commands, retention, spec, trust
 from .host import Ctx
 from .repo import Repo
 
 
 def _ctx(repo: Repo, a: argparse.Namespace) -> Ctx:
     values = dict(kv.split("=", 1) for kv in getattr(a, "set", None) or [])
-    return Ctx(repo, Path(a.job), a.host, values)
+    return Ctx(repo, Path(a.job), a.host, values, mode=getattr(a, "mode", None) or "full")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
     job = argparse.ArgumentParser(add_help=False, parents=[common])
     job.add_argument("job")
     job.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
+    mode_help = "the proving ladder's run: smoke, burnin or full (default; docs/spec.md)"
+    job.add_argument("--mode", choices=spec.MODES, default="full", help=mode_help)
     sub = p.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run", parents=[job], help="upload, submit or reattach, follow, pull")
     again = r.add_mutually_exclusive_group()
@@ -53,6 +56,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     r.add_argument("--nice", type=int, help="Slurm nice: higher waits behind other jobs")
     r.add_argument("--no-follow", action="store_true", help="submit and return; `pull` later")
+    r.add_argument(
+        "--skip-ladder", metavar="REASON", help="run an untrusted spec full anyway, saying why"
+    )
+    t = sub.add_parser("trust", help="a job spec's trust key, level and recorded runs")
+    t.add_argument("job")
+    t.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
     sub.add_parser("pull", parents=[job], help="pull a job's finished pages")
     sub.add_parser("status", parents=[common], help="GPU, memory, disk, queue and runs")
     d = sub.add_parser("doctor", help="uploads: hand lists that miss workspace closure paths")
@@ -61,6 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     cl = sub.add_parser("clean", parents=[common], help="delete a finished run, or old runs")
     cl.add_argument("job", nargs="?", help="a job file (one run), or none with --older-than")
     cl.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
+    cl.add_argument("--mode", choices=spec.MODES, default="full", help=mode_help)
     cl.add_argument("--older-than", help="every finished, proven-pulled run past this age (7d)")
     cl.add_argument("--dry-run", action="store_true", help="with --older-than: list, delete none")
     cl.add_argument("--force", action="store_true", help="delete although outputs were not pulled")
@@ -91,6 +101,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.command == "doctor":
         return commands.doctor(repo, [Path(j) for j in a.jobs])
+    if a.command == "trust":
+        values = dict(kv.split("=", 1) for kv in a.set or [])
+        key = trust.key_for(repo.root, Path(a.job), values)
+        print(trust.describe(repo.state, key, Path(a.job).name))
+        return 0
     if a.command == "status":
         print(commands.status(repo, a.host))
         return 0
@@ -98,9 +113,12 @@ def main(argv: list[str] | None = None) -> int:
         build_parser().error("clean takes a job file or --older-than, not both or neither")
     if a.command == "clean" and a.older_than:
         return retention.clean_old(repo, a.older_than, a.host, dry_run=a.dry_run)
+    if a.command == "run" and a.skip_ladder is not None:
+        if a.mode != "full" or not a.skip_ladder.strip():
+            build_parser().error("--skip-ladder takes a reason and applies to a full run")
     c = _ctx(repo, a)
     if a.command == "run":
-        return commands.run(c, a.rerun, a.resume, a.nice, a.no_follow)
+        return commands.run(c, a.rerun, a.resume, a.nice, a.no_follow, a.skip_ladder)
     if a.command == "pull":
         return commands.pull(c)
     if a.command == "stop":
