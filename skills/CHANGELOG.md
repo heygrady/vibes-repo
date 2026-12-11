@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.1 (2026-12-10)
+
+### Docs
+
+- docs(agent-workers): grok-local relay loops on up while the server starts (ab184b8)
+
 ## 0.18.0 (2026-12-10)
 
 ### Features
