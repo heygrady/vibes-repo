@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.17.9 (2026-12-10)
+
+### Docs
+
+- docs(test-doctor): tests use an in-memory file system, never the real one (a68bccd)
+
 ## 0.17.8 (2026-12-10)
 
 ### Docs
