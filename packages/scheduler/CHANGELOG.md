@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.9.0 (2026-12-11)
+
+### Features
+
+- feat(scheduler): sample every run with host-core, judge it with job-doctor, plan_command step (b8b5563)
+
 ## 0.8.2 (2026-12-11)
 
 ### Fixes
