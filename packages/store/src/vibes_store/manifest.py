@@ -25,6 +25,18 @@ NAME = "manifest.json"
 SHARED = ("dataset", "version", "schema_version", "code", "inputs", "files", "sort", "created_at")
 
 
+class GitReader:
+    """The one place git runs: (exit code, stdout) of `git <args>` in `cwd`. Tests swap
+    `git_reader` for a fake (a fixture, restored after)."""
+
+    def run(self, args: list[str], cwd: Path) -> tuple[int, str]:
+        out = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+        return out.returncode, out.stdout
+
+
+git_reader = GitReader()
+
+
 @dataclass(frozen=True)
 class Code:
     """What wrote the version: the package, its commit, and whether the tree was dirty."""
@@ -39,8 +51,8 @@ class Code:
         """The commit `cwd` is at, dirty when `cwd`'s tree has changes; "unknown" outside git."""
 
         def git(*args: str) -> str:
-            out = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
-            return out.stdout.strip() if out.returncode == 0 else ""
+            code, out = git_reader.run(list(args), cwd)
+            return out.strip() if code == 0 else ""
 
         commit = git("rev-parse", "HEAD") or "unknown"
         return cls(package, commit, path, bool(git("status", "--porcelain", "--", ".")))
