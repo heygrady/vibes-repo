@@ -78,6 +78,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | `packages/test-impacted` | Picking the Python tests a change reaches: pytest-impacted over any uv workspace, since a ref or the uncommitted work (`test-impacted`; `vibes-test-impacted`, a git source pinned to `test-impacted@<version>`) | — |
 | `packages/test-live-data` | The fast tier reads no live data: a pytest plugin over declared roots (archive, live store) with a burn-down baseline (`vibes-test-live-data`, a git source pinned to `test-live-data@<version>`) | — |
 | `packages/test-live-data-vitest` (TS) | The same rule for Vitest: a setup file over the same declared roots (`@heygrady/test-live-data-vitest/setup`, GitHub Packages) | — |
+| `packages/test-ram-temp` | Test temp folders in RAM: a pytest plugin that puts `tmp_path` and `TMPDIR` on `/dev/shm` or a macOS RAM disk (`vibes-test-ram-temp`, a git source pinned to `test-ram-temp@<version>`) | — |
 | `packages/store` | The data store policy in code (`vibes-store`): the dataset manifest (write once, read, verify); later the store-package interface; project 07 | — |
 | `skills`             | The skills as one package, `@heygrady/vibes-repo-skills` (`"vibes": { "kind": "skills" }`); customers pin it and run `pkg-doctor skills` | — |
 

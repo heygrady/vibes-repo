@@ -5,6 +5,11 @@ description: Keep tests and tools from leaking temp folders into $TMPDIR - every
 
 # Test temp folders
 
+**Python temp folders live in RAM** (owner, 2026-12-10): the `vibes-test-ram-temp` pytest plugin
+puts each run's `tmp_path` and `TMPDIR` on `/dev/shm` or a macOS RAM disk and removes them at the
+end, so a Python test's temp folder never reaches the SSD or `$TMPDIR` (test-doctor skill, No real
+disk). The rules below still hold: one helper, nothing left behind.
+
 A fixture that makes a folder and never removes it is invisible in one run and enormous in a
 month. On 2026-11-11, `$TMPDIR` held 17 GB in 220k entries made in two days, about 100k folders a
 day, because the commit hooks run the fast tier on every commit and every run left its folders

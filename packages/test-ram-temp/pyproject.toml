@@ -1,0 +1,25 @@
+[project]
+name = "vibes-test-ram-temp"
+version = "0.1.0"
+description = "A pytest plugin: test temp folders (tmp_path, TMPDIR) live on a RAM disk"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pytest>=8.0.0"]
+
+[project.scripts]
+vibes-test-ram-temp = "vibes_test_ram_temp:main"
+
+[project.entry-points.pytest11]
+ram_temp = "vibes_test_ram_temp"
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.vibes]
+kind = "py"
+
+# Consumers on Python 3.11 and 3.12 install it: lint for the floor, not the root's.
+[tool.ruff]
+extend = "../../pyproject.toml"
+target-version = "py311"
