@@ -205,3 +205,8 @@ def test_a_declared_utility_job_is_outside_the_ladder(world, capsys) -> None:  #
     assert "outside the trust ladder (declared): a code snapshot" in capsys.readouterr().out
     assert spec.ladder_problem({"ladder": False}) and spec.ladder_problem({"ladder": "no"})
     assert spec.ladder_problem({}) is None
+    capsys.readouterr()
+    c.sess["slurm_job"] = "7"
+    trust.finished(c, 0, "status: green")
+    said = capsys.readouterr().out
+    assert "outside the trust ladder (declared)" in said and "untrusted" not in said
