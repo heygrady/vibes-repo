@@ -109,6 +109,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@heygrady/test-live-data-vitest@workspace:packages/test-live-data-vitest":
+  version: 0.0.0-use.local
+  resolution: "@heygrady/test-live-data-vitest@workspace:packages/test-live-data-vitest"
+  peerDependencies:
+    vite-plus: "*"
+  languageName: unknown
+  linkType: soft
+
 "@heygrady/vibes-config@workspace:*, @heygrady/vibes-config@workspace:packages/vibes-config":
   version: 0.0.0-use.local
   resolution: "@heygrady/vibes-config@workspace:packages/vibes-config"
