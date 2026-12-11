@@ -127,8 +127,10 @@ reservation command with `up` and `down` (worked example: tecmo-super-bowl
 
 - `up` reuses a server that answers, waits for one that is starting, or submits the serve job
   through vibes-scheduler for N hours (it ends itself then), books the GPU in the main checkout's
-  log, and waits until the model is served (about a minute from cached weights; a job already on
-  the GPU makes it queue).
+  log, and waits up to 150 seconds for the model (about a minute from cached weights). Queued
+  behind another GPU job, or still loading, it prints `starting: ...` and exits 3, and the relay
+  runs it again until `up: ...`: the same loop as the worker's `wait`, so no foreground command
+  outlives the relay's timeout (a 10-minute wait did, 2026-12-10).
 - `down` stops it and books the GPU free.
 
 The relay runs `up` before every turn; the agent that sent the work runs `down` at its finish.
@@ -140,8 +142,8 @@ Copy `templates/relay-agent.claude.md` to `.claude/agents/qwen4.md`, as for the 
 - the description says what it is for (well-specified work: mechanical edits, code mods, checks
   against the code), that it is high by default with `effort: low` or `effort: xhigh` as a
   brief's first line, and that it reserves the GPU (`down` at the sender's finish);
-- step 2 runs the repo's `up` first ("if it does not end with a line `up: ...`, reply with its
-  output exactly and stop"), then `rig_core.worker qwen-high` (`qwen-low` / `qwen-xhigh` from the
+- step 2 runs the repo's `up` first, again on `starting: ...` until `up: ...` (anything else:
+  reply with its output and stop), then `rig_core.worker qwen-high` (`qwen-low` / `qwen-xhigh` from the
   first line; later turns keep the first turn's name);
 - the settings file named is `.agents/grok-worker.sandbox.toml`; the status line says `qwen4`.
 
