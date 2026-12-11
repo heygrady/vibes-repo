@@ -314,3 +314,13 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   mode, though backfill and dry-run are CPU minutes: the scheduler has no per-mode resources, a
   small S5 (run modes) gap to fold into wave 4; (d) tecmo's `steps-resume` ticket named the wrong
   package for the fills (person-claims, not scouting-report-mining); corrected there.
+- 2026-12-10 late (lead, after the stage-d roster rebase session's handoff): no plan change. Its tables-v1
+  sidecar and Step A (directory refresh, unified-player-data, season-facts on the Mac) do not touch
+  what the backfill keys on: the run's own recorded plan plus host-side files (finder, linker,
+  chain model, identity model, page league) and `TECMO_IDENTITY_BUILD`. "Invalidated zero steps"
+  is true only in that sense: the overnight run has no receipts yet. Trip trigger loosened: the
+  snapshot needs a clean pushed commit, not a merge to main; plus Slurm 2160 finished. Check on the
+  trip: identity is keyed on the `directoryVersion` string (3b5c4b0db50a), not the directory
+  file; if identity_fill does not refuse a directory whose content differs from that version,
+  the directory is a hidden input (declare it as a `files` digest). Exit test aligned: the ratings
+  v7 rebuild on pure Stage D data is the umbrella's first real delivery through the whole ladder.
