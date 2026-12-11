@@ -15,9 +15,10 @@ test that only proves a real binary works.
 
 ## Done when
 
-- [ ] `scheduler`: its runners (ssh, slurm, rsync) are injected; tests pass fakes. 16 of 61
-      done on a `FakeRemote` (tests/conftest.py: scripted replies, records every command) through
-      the existing `remote=` seam; 45 left (below).
+- [x] `scheduler`: its runners are injected (`remote=` for `Remote.run`, `processes.runner` for
+      the tar/cat/rsync streams in pull.py, transfer.py, assets.py, ssh.py, environment.py); the
+      fast tests pass `FakeRemote` and `FakeRunner` (tests/conftest.py). The scenarios that prove
+      the generated bash moved to the shell selftest command (below); none is in the baseline.
 - [x] `test-impacted`: git reads go through one injected reader (`changes.reader`), the
       `impacted-tests` child through `select.analyser`, the child pytest through
       `commands.run.runner`; 21 of 25 on a fake git (tests/conftest.py `FakeGit`, answers from
@@ -30,18 +31,40 @@ test that only proves a real binary works.
 - [x] `store`: its one offender fixed (`manifest.git_reader`).
 - [ ] `process-baseline.txt` empty (or each remaining line named here with its reason).
 
-### What is left in `scheduler` (45), and the decision it needs
+### Where each scheduler scenario lives (decision 2026-12-11: (a) + (c), provisional)
 
-The rest run the launcher's generated shell for real: `driver.sh` (test_driver 6), the remote
-scripts behind upload, pull and verify (test_run 16, test_pull 9, test_transfer 1, test_workspace
-1, test_assets 1), the shell-side decisions in retention's run listing and the OUTPUTS reader
-(test_retention 4), the ghost scan's boot comparison and the cgroup read (test_follow 3), and the
-private-git build (test_environment 4). What they prove is the bash, so a canned-output fake
-keeps only the argv and the parse and drops that proof. Owner call: (a) convert anyway (argv +
-parse), (b) keep a few shell-contract tests named here, or (c) move the fake-host end-to-end set
-to a command (`vibes-scheduler` selftest or an e2e pathway). The seam for (a) is in place for the
-`Remote.run` calls; `pull.py`, `transfer.py` and `assets.py` still call `subprocess` on
-`remote.argv(...)` directly (tar and rsync streams) and need a runner seam first.
+Each scenario lives in exactly one place.
+
+**The shell selftest** (`yarn check:scheduler-shell`, run by `yarn check`, about 10-17 s;
+`packages/scheduler/selftest/`, guard off, `shell_*.py` so the fast tier never collects it). It
+runs the generated bash on a fake host, and `CheckedShell` runs `bash -n` on every remote command
+first. These were moved unchanged from `tests/`, and none was dropped:
+- shell_driver (6): driver valid bash and bounded, failed setup, run after setup, setup rerun on
+  a lock change, requeued job refuses, hard open-file limit.
+- shell_run (16): end to end, status/stop/clean, plan warning, unverified replica, failing run
+  script, declared outputs without marker, clean trusts host sha, thread caps, missing inputs,
+  fresh submit after hand-cleared folder, page folder never pulled, self-resume, resume refused,
+  PULLED marker after records expire, OUTPUTS declared, outputs elsewhere.
+- shell_pull (8 tests, 9 ids): finished pages once, page depth one, pull_dir replace/keep, empty
+  folder, sync_outputs marked/final, top-level digest, final sync recovers (x2), corrupted
+  checkpoint.
+- shell_retention (4): old finished proven runs, queued run kept, nested markers, outputs elsewhere.
+- shell_environment (4): setup as its own job, built env not rebuilt, no agent key, container
+  refused.
+- shell_follow (3): cgroup health read, ghost scan, status flags ghosts.
+- shell_assets (1): verify script; shell_transfer (1): small by tar, big by parts, rerun skipped;
+  shell_workspace (1): workspace spec runs through.
+- shell_syntax (new, 6 ids): `bash -n` over driver (plain, container, build), build script,
+  verify script, ghost scan.
+
+**Unit tests** (`tests/`, no process): the 16 converted earlier, plus 8 new ones on the runner seam
+that assert the argv and the parse:
+- pull_dir tar stream, verified and corrupted (x2);
+- top-level files by cat, digest mismatch kept on the host;
+- small-file upload as local tar into a remote tar, and a failed remote tar stops it;
+- a part sent by cat and checked by digest;
+- asset push: rsync argv, manifest and verify script sent, cleanup;
+- a failed remote command stops the push.
 
 ## Log
 
@@ -51,3 +74,7 @@ to a command (`vibes-scheduler` selftest or an e2e pathway). The seam for (a) is
   store 1. Timings: scheduler 10.2 s -> 8.5-10 s (103 -> 104 tests), test-impacted 1.5 s (the
   4 real-repo tests are 0.25-0.29 s each), store 0.1 s. 45 scheduler tests wait on the decision
   above.
+- 2026-12-11 (process burndown agent, round 2): owner call (a)+(c), provisional. 45 shell scenarios
+  -> `yarn check:scheduler-shell` (+ a `bash -n` pass); `processes.runner` seam + 8 stream unit
+  tests. Baseline: scheduler 0 lines; 4 test-impacted lines left (named above). Fast scheduler
+  tests 10.2 s -> 0.1 s (67 tests).
