@@ -10,6 +10,7 @@ import {
   checkImports,
   checkPyExports,
   checkMainGuard,
+  checkTestSysPath,
   checkOwnership,
   checkRootFanout,
   checkRootScripts,
@@ -50,6 +51,7 @@ export function scanRepo(root: string, config: CodeRulesConfig = loadConfig(root
     ...checkDependencies(workspaces),
     ...checkOwnership(workspaces, doc, docPath),
     ...checkMainGuard(root, found),
+    ...checkTestSysPath(files),
     ...checkAgentsFiles(root, findAgentsFiles(root, gitVisible(root))),
     ...checkRootScripts(root),
     ...checkRootFanout(
