@@ -13,6 +13,10 @@ path under a root raise an `AssertionError` naming the test, the call and the pa
 catches that error still fails, at teardown. The match is on the absolute, normalized path text
 (no `realpath`, which would itself touch the drive), cached per absolute path.
 
+The roots' one home is `[tool.pytest.ini_options]` in the repo root's `pyproject.toml`: the
+Vitest twin (`packages/test-live-data-vitest`) reads the same two keys, so a repo with both
+languages declares them once.
+
 ## Opting out
 
 `@pytest.mark.live_data` with `@pytest.mark.slow`: the slow tier is for rare, justified real-data

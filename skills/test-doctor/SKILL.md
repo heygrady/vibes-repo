@@ -132,7 +132,9 @@ Running a gate.
   build the same input on disk, a factory fixture (`make_source(...)` returning a folder) is the
   usual shape. A test never needs big data: shrink it to a fixture, or make the check a
   validation command ([references/tiers.md](references/tiers.md), Not a test). The `vibes-test-live-data` pytest plugin
-  enforces it: the repo lists its live roots (`live_data_roots`) and any test reading one fails. Tests never load a Hugging Face model or tokenizer (owner, 2026-12-10): stub it at the
+  enforces it: the repo lists its live roots (`live_data_roots`) and any test reading one fails; its
+  Vitest twin, the `@heygrady/test-live-data-vitest/setup` setup file, reads the same
+  `[tool.pytest.ini_options]` declaration, so the roots live in one place. Tests never load a Hugging Face model or tokenizer (owner, 2026-12-10): stub it at the
   boundary; the HF cache is a live root (`~/.cache/huggingface`, `$HF_HOME`).
 - **No real file system (owner, 2026-12-10).** Tests do not create, copy or fsync real files if it
   can be helped: the code takes its file system as a parameter and tests pass an in-memory one
