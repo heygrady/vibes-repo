@@ -1,5 +1,11 @@
 # @heygrady/code-rules
 
+## 0.6.0 (2026-12-10)
+
+### Features
+
+- feat(code-rules): test-sys-path, an error when python test code edits sys.path (70c54c6)
+
 ## 0.5.0 (2026-12-10)
 
 ### Features
