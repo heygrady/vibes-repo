@@ -87,3 +87,19 @@ the wrapping by hand for two tecmo scripts. The scheduler is the one place every
   its running series allow (football-scans' palette bulk chunks would refuse mid-series), and give
   each recurring spec a `modes` block. Done-when's live ladder rides on real work: tecmo's v7
   readiness dry-run/delivery (`261211-ratings-v7-delivery-readiness`) and football-scans' next new job.
+- 2026-12-11 09:20 (lead): scheduler 0.10.0 (W3, PR #242), then 0.11.0 (PR #243): **`"ladder":
+  false` with `ladder_reason`** for utility jobs whose smoke would be the run itself (a code
+  snapshot that moves `current`, a read-only dry-run plan); without it they would need
+  `--skip-ladder` every launch, a standing workaround. **tecmo adopted 0.11.0**: `stage-path` and
+  `ratings-path` declare `modes` (smoke: 3 sources across eras, `athlon-1983
+  pro-football-weekly-2005 usa-today-fantasy-2022`, via a new `SOURCES` env, 45 min cap; burn-in:
+  every source, the 10-minute time box; both write to a scratch run folder inside their own
+  `<name>-smoke`/`-burnin` run, never the real `STAGE_RUN`/`RATINGS_RUN`, whose step record a full
+  run would otherwise resume from); `stage-code-snapshot` and both `-plan` specs are exempt.
+  tecmo's launch wrapper now tags a ladder run's pull under its suffixed folder through the
+  scheduler's own `apply_mode` (it had looked for the unsuffixed folder and left the pull without
+  an asset.json). Found on the way: tecmo pinned vibes-scheduler twice (root 0.8.2, launcher
+  0.9.0); both 0.11.0 now, one home is a follow-up. **football-scans stays on 0.9.0** until its
+  palette bulk series ends (each chunk would refuse untrusted); then `modes` on its recurring
+  specs. Done-when's live ladder: tecmo's first is the v7 readiness work
+  (`261211-ratings-v7-delivery-readiness`).
