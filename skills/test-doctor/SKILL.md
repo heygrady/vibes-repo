@@ -61,12 +61,11 @@ exit codes) and how to drive a command in-process.
      detail no caller depends on. A test of configuration data (a constant, a dropped list) is
      kept only by turning it into a test of the behavior that data drives ("never lists a dropped
      source", not "the set contains X").
-   - **Fix:** slow (over a second or two: make it fast or drop it; only a stated real need
-     makes it slow-tier, [references/tiers.md](references/tiers.md), Slow is a smell), flaky
+   - **Fix:** slow (over a second or two: make it fast, make it a command, or drop it; never
+     slow-tier, [references/tiers.md](references/tiers.md), The slow tier is the skip tier), flaky
      (time, order, network, shared state), or in the wrong place (not mirroring `src/`). An
-     existing slow-tier test gets the same sort: one with no stated need, or a need a fixture or
-     stub would meet, is a test to fix, not to keep; one that scores a model or checks real data moves to an eval or a
-     validation command.
+     existing slow-tier test gets the same sort: it is a test to make fast or delete, never to
+     keep; one that scores a model or checks real data moves to an eval or a validation command.
 4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
    case, a past bug) with no test gets one, through the public surface. First check the branch
    can be reached that way; a branch no input reaches is dead code to flag in your report (or
