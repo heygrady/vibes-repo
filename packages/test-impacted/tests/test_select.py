@@ -1,5 +1,3 @@
-import subprocess
-
 from vibes_test_impacted.select import select
 
 BOTH = ["packages/a/tests/test_a.py", "packages/b/tests/test_b.py"]
@@ -9,15 +7,19 @@ def reached(ws, base=None):
     return select(ws.root, base).tests
 
 
-def test_a_change_reaches_the_tests_that_import_it_even_through_a_package_init(ws):
+def test_a_change_reaches_the_tests_that_import_it_even_through_a_package_init(real_ws):
+    ws = real_ws
     ws.write("packages/a/src/ws_a/core.py", "VALUE = 2\n")
     # test_b imports ws_b.use, which imports ws_a inside a function; core reaches it via __init__.
     assert reached(ws, ws.commit()) == BOTH
 
 
-def test_a_change_to_an_unrelated_package_reaches_only_its_own_tests(ws):
+def test_a_change_to_an_unrelated_package_reaches_only_its_own_tests(ws, analyse):
     ws.write("packages/c/tests/test_c.py", "def test_c():\n    assert 1 == 1\n")
+    fake = analyse({"packages/c/src/ws_c": ["packages/c/tests/test_c.py"]})
     assert reached(ws, ws.commit()) == ["packages/c/tests/test_c.py"]
+    assert fake.modules() == ["packages/c/src/ws_c"]  # only the changed member is analysed
+    assert all("--git-mode=branch" in c and "--base-branch=HEAD~1" in c for c in fake.calls)
 
 
 def test_no_python_change_selects_nothing(ws):
@@ -26,9 +28,13 @@ def test_no_python_change_selects_nothing(ws):
     assert (selection.full, selection.tests) == (False, [])
 
 
-def test_a_data_file_named_in_the_map_counts_as_the_code_that_reads_it(ws):
+def test_a_data_file_named_in_the_map_counts_as_the_code_that_reads_it(ws, analyse):
     ws.write("packages/a/src/ws_a/data.json", "{}\n")
+    fake = analyse({"packages/a/src/ws_a": BOTH})
     assert reached(ws, ws.commit()) == BOTH
+    assert fake.modules() == ["packages/a/src/ws_a"]  # the map sends the data file to ws_a
+    mapping = "--map=packages/a/src/ws_a/data.json=packages/a/src/ws_a/core.py"
+    assert all(mapping in c for c in fake.calls)
 
 
 def test_a_version_bump_in_a_manifest_and_the_lockfile_selects_nothing(ws):
@@ -196,12 +202,14 @@ def test_a_base_that_does_not_exist_runs_everything(ws):
     assert select(ws.root, "no-such-ref").full
 
 
-def test_uncommitted_work_is_measured_against_head_staged_or_not(ws):
+def test_uncommitted_work_is_measured_against_head_staged_or_not(real_ws):
+    ws = real_ws
     ws.write("packages/a/src/ws_a/core.py", "VALUE = 3\n")
     assert reached(ws) == BOTH
 
 
-def test_an_untracked_test_file_is_reached(ws):
+def test_an_untracked_test_file_is_reached(real_ws):
+    ws = real_ws
     ws.write("packages/c/tests/test_new.py", "def test_new():\n    assert True\n")
     assert reached(ws) == ["packages/c/tests/test_new.py"]
 
@@ -220,12 +228,13 @@ def test_an_uncommitted_version_bump_selects_nothing_and_a_new_member_reaches_it
     assert (selection.full, selection.tests) == (False, ["packages/d/tests/test_d.py"])
 
 
-def test_a_repo_with_no_commit_runs_everything(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    assert select(tmp_path).full
+def test_a_repo_with_no_commit_runs_everything(bare_ws):
+    selection = select(bare_ws.root)
+    assert selection.full and "rev-parse" in selection.reason
 
 
-def test_importing_one_module_of_a_package_reaches_a_change_its_init_loads(ws):
+def test_importing_one_module_of_a_package_reaches_a_change_its_init_loads(real_ws):
+    ws = real_ws
     # `from ws_a.other import OTHER` runs ws_a/__init__.py, which imports ws_a.core: the
     # package_init extension's edge, which pytest-impacted alone does not draw.
     ws.write("packages/a/src/ws_a/other.py", "OTHER = 1\n")
