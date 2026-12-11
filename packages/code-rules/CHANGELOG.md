@@ -1,5 +1,11 @@
 # @heygrady/code-rules
 
+## 0.7.1 (2026-12-10)
+
+### Performance
+
+- perf(code-rules): globs compile once, comments strip once per file, lines by index (686f1ea)
+
 ## 0.7.0 (2026-12-10)
 
 ### Features

@@ -161,6 +161,22 @@ function readable(rule: PatternRule, path: string, text: string): string {
   return TS_LIKE.test(path) ? stripTsComments(text) : text;
 }
 
+/** A 1-based line for a character offset: one pass over the text, then a binary search. */
+function lineFinder(text: string): (at: number) => number {
+  const starts = [0];
+  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+  return (at) => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if ((starts[mid] as number) <= at) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
+}
+
 export interface PatternHit {
   /** The finding's key: the match name, the `key` group, both (`name value`), or none. */
   readonly key?: string;
@@ -168,15 +184,20 @@ export interface PatternHit {
 }
 
 /** Every match of the rule in one file's text, in order. */
-export function patternHits(rule: PatternRule, path: string, text: string): PatternHit[] {
-  const code = readable(rule, path, text);
+export function patternHits(
+  rule: PatternRule,
+  path: string,
+  text: string,
+  code: string = readable(rule, path, text),
+): PatternHit[] {
+  const lineOf = lineFinder(code);
   const hits: (PatternHit & { at: number })[] = [];
   for (const { key, re } of rule.matchers) {
     for (const match of code.matchAll(re)) {
       if (match[0] === "") continue;
       const group = match.groups?.key;
       const id = [key, group].filter(Boolean).join(" ") || undefined;
-      const line = code.slice(0, match.index).split("\n").length;
+      const line = lineOf(match.index);
       hits.push({ ...(id !== undefined && { key: id }), line, at: match.index });
     }
   }
@@ -212,8 +233,12 @@ export function checkPatterns(
     const covering = rules.filter((rule) => patternCovers(rule, path));
     if (covering.length === 0) continue;
     const text = readFileSync(join(root, path), "utf8");
-    for (const rule of covering)
-      violations.push(...fileFindings(rule, path, patternHits(rule, path, text)));
+    // Comment-blanked text is the same for every `in: "code"` rule: strip it once per file.
+    let code: string | undefined;
+    for (const rule of covering) {
+      const read = rule.in === "text" ? text : (code ??= readable(rule, path, text));
+      violations.push(...fileFindings(rule, path, patternHits(rule, path, text, read)));
+    }
   }
   return violations;
 }
