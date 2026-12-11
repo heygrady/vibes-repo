@@ -285,7 +285,7 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
             if job.get(key) and (repo.root / job[key]).is_file()
         }
         found = [*found, *spec.script_problems(job, texts)]
-        found += [p for p in (spec.telemetry_problem(job), spec.plan_command_problem(job)) if p]
+        found += [p for p in (spec.telemetry_problem(job), spec.plan_command_problem(job), spec.ladder_problem(job)) if p]
         found += spec.modes_problems(job)
         for line in found:
             say(f"FAIL {path.name}: {line}")

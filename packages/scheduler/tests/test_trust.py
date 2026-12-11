@@ -193,3 +193,15 @@ def test_doctor_names_a_mode_the_spec_cannot_honour() -> None:
     assert spec.modes_problems({"name": "j", "modes": SMOKE}) == []
     bad = spec.modes_problems({"name": "j", "modes": {"smoke": {"name": "x"}}})
     assert bad == ["--mode smoke: modes.smoke may not set name"]
+
+
+def test_a_declared_utility_job_is_outside_the_ladder(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    """`ladder: false` with a reason runs full untrusted (said once); without a reason, or any
+    other value, the spec is refused."""
+    from vibes_scheduler import spec
+
+    c = world.ctx(world.job(ladder=False, ladder_reason="a code snapshot"), remote=FakeRemote())
+    trust.gate(c, None)
+    assert "outside the trust ladder (declared): a code snapshot" in capsys.readouterr().out
+    assert spec.ladder_problem({"ladder": False}) and spec.ladder_problem({"ladder": "no"})
+    assert spec.ladder_problem({}) is None

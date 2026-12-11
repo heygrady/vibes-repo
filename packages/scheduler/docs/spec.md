@@ -32,6 +32,7 @@ headroom check still reads it.
 | `telemetry` | absent (or true): the run is sampled by `host-core sample`; `false` with `telemetry_reason`; `"self"`: the run script samples itself ([job health](#job-health-sampling-judging-the-plan-step)) |
 | `telemetry_reason` | why a `telemetry: false` run is not sampled (required with it; printed in `run.log`) |
 | `modes` | `{"smoke": {...}, "burnin": {...}, "full": {...}}`: spec fields merged over the spec for `run --mode` ([the trust ladder](#the-trust-ladder-smoke-burn-in-full)) |
+| `ladder` | absent: the job climbs the trust ladder; `false` (with `ladder_reason`): a utility job outside it (a code snapshot, a sync), whose smoke would be the run itself; full runs go untrusted and say so |
 | `code_version` | the trust key's code part: declared, a routine script edit keeps the spec's trust; absent, the setup and run scripts are digested |
 | `plan_command` | a shell command run before `run.sh`; its stdout is kept as `<outputs_dir>/plan/plan.txt`; the line `[plan] nothing to run` ends the job ok without `run.sh` |
 
