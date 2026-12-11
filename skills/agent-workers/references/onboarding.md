@@ -43,6 +43,9 @@ Copy the worker templates to `.agents/` and edit the paths.
   each repo this one links to and for the real path behind `.archive` if it has one.
 - `codex-worker.config.toml`: reads are open, so it lists only the folders a command writes
   outside the repo (uv's and yarn's caches).
+- `grok-worker.sandbox.toml` (only for `qwen4` workers on our own model): the same writable roots
+  as Codex's file; grok's install, config and the GPU reservation are
+  [grok-local.md](grok-local.md).
 - `claude-worker.settings.json` (only if Codex or agy sessions drive here): Claude Code settings;
   reads are open, `.git` and `.env` closed, and `sandbox.filesystem.allowWrite` lists the caches.
 
@@ -62,7 +65,8 @@ template too if Codex sessions drive here. Copy
 `templates/relay-agent.claude.md` to `.claude/agents/hydrogen.md`, `terra.md` and `sol.md`. In each,
 change every `hydrogen` (frontmatter name, the launcher command, the status line), the
 description (the rows in SKILL.md say what each is for), and the settings file it mentions
-(`codex-worker.config.toml` for terra and sol). A session started after the files exist has the
+(`codex-worker.config.toml` for terra and sol). For a `qwen4` relay, the changes are in
+[grok-local.md](grok-local.md#the-relay). A session started after the files exist has the
 agent types. For Codex drivers, copy `templates/relay-agent.codex.toml` to
 `.codex/agents/hydrogen.toml` (and a Claude worker's name if wanted); for Claude workers, copy
 `templates/claude-worker.settings.json` to `.agents/claude-worker.settings.json`.
