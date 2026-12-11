@@ -87,7 +87,7 @@ track's Now or a ticket, then run it again). It is not committed.
 
 | Ticket | Title |
 | --- | --- |
-| [261210-standards-allowlist-ratchets-in-code-rules](tickets/open/261210-standards-allowlist-ratchets-in-code-rules.md) | Hand-written "only shrinks" guards (tecmo ~30) become code-rules custom rules with the shared baseline |
+| [261210-standards-allowlist-ratchets-in-code-rules](tickets/open/261210-standards-allowlist-ratchets-in-code-rules.md) | Hand-written "only shrinks" guards (tecmo ~30) become code-rules pattern rules with the shared baseline; built (`feat/code-rules-patterns`), waiting on the code-rules release, then the tecmo port |
 | [261210-standards-ts-live-data-guard](tickets/open/261210-standards-ts-live-data-guard.md) | A Vitest live-data guard: TS fast tests never read the archive, live stores or the HF cache |
 | [261210-workflow-claimable-log-lines](tickets/open/261210-workflow-claimable-log-lines.md) | vibes-flow commits another session's appended log lines instead of refusing the ceremony |
 | [261210-workflow-ci-cache-warm-on-main](tickets/open/261210-workflow-ci-cache-warm-on-main.md) | CI caches never hit on a new PR: warm them on main in every repo with PR-only CI |
