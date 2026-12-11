@@ -400,3 +400,15 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   onward rerunning once on its newly declared inputs. Wave 2 left: stage `claims` resume, item 6
   (ratings path), and moving the documents env overrides into the profile. Next by the plan: the
   host-core GPU attribution fix, then wave 3.
+- 2026-12-10 23:35 (review of the review fixes): (a) **plan change: the delivery profile owns its
+  asset pins and env overrides; the host overlay retires.** One delivery is today three places:
+  `profiles/stage-d1.json` (arguments), the host-only `stage-d1-state/external-assets.json` (pins,
+  never committed) and `stage_path_run.sh` (`FOOTBALL_SCANS_DOCUMENTS`, `..._CONTEXTS`). Folded,
+  a delivery is one reviewable file; v7's documents-stage choice (D.1, or 11-25 where tables-v1
+  exists) lives in its profile; the Paddle 1.8 rebase is a new profile. Before the v7 run, after
+  the host-core fix. (b) the overlay's family rule is a name prefix (`football-scans-document-*`):
+  pins should declare the documents stage they belong to (rebase readiness, with S7/S8).
+  (c) `identity_inputs()` is a third hand-kept description of identity's reads beside the
+  candidate cache fingerprint and the id bridge's mtime stamp: H7 (reads doctor) is what keeps it
+  honest; the candidate cache could key on the same list later. (d) process: commit the
+  dependency before its caller (one commit on the tecmo branch does not stand alone).
