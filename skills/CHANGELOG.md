@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.2 (2026-12-10)
+
+### Docs
+
+- docs(agent-workers): the operator asks for the qwen4 server; the relay only checks it (6606a80)
+
 ## 0.18.1 (2026-12-10)
 
 ### Docs
