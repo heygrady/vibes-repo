@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.4 (2026-12-11)
+
+### Docs
+
+- docs(skills): test-doctor: fast tests start no real processes (5e48d9e)
+- docs(work-loop): one hot branch at a time; branch refuses over an open one (61e5c92)
+- docs(skills): keys name every read; tests take the command's path (52cc9f9)
+
 ## 0.18.3 (2026-12-10)
 
 ### Docs
