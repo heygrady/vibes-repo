@@ -1,10 +1,10 @@
 /**
  * The Vitest setup file (`setupFiles: ["@heygrady/test-live-data-vitest/setup"]`): the fast tier
- * never reads live data (docs/test-live-data-vitest.md). Inert until the repo declares
- * `live_data_roots`.
+ * never reads live data (inert until the repo declares `live_data_roots`) and starts no real
+ * process (on unless switched off); docs/test-live-data-vitest.md.
  */
 import { afterAll, afterEach, beforeEach, inject } from "vite-plus/test";
-import { startGuard } from "./session.ts";
+import { startGuard, startProcessGuard } from "./session.ts";
 
 // The keys are the repo's to provide (or not), so they are read untyped and checked.
 const provided = inject as (key: string) => unknown;
@@ -13,10 +13,17 @@ const session = startGuard(process.cwd(), {
   baseline: provided("live_data_baseline"),
 });
 
-if (session) {
-  beforeEach((ctx) => session.begin(ctx.task));
-  afterEach((ctx) => session.end(ctx.task));
+// The process guard is on unless switched off (`process_guard = false`, VIBES_TEST_PROCESS_GUARD=0).
+const processes = startProcessGuard(process.cwd(), {
+  on: provided("process_guard"),
+  baseline: provided("process_baseline"),
+});
+
+for (const s of [session, processes]) {
+  if (!s) continue;
+  beforeEach((ctx) => s.begin(ctx.task));
+  afterEach((ctx) => s.end(ctx.task));
   afterAll(() => {
-    for (const line of session.fixedLines()) process.stderr.write(`${line}\n`);
+    for (const line of s.fixedLines()) process.stderr.write(`${line}\n`);
   });
 }

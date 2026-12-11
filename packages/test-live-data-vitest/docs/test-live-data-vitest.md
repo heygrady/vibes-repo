@@ -59,12 +59,25 @@ repo root, then the suites and the test, joined by ` > `, as Vitest prints a fai
 run unguarded but recorded; at the end of each test file, a baselined test that touched nothing
 is printed (`remove from <file>: <id>`) on stderr. New tests are guarded from the first run.
 
+## The process guard
+
+A fast test starts no real process (owner, 2026-12-11; the pytest plugin's docs give the why).
+`installProcesses` wraps `node:child_process`'s `spawn`, `spawnSync`, `exec`, `execSync`,
+`execFile`, `execFileSync` and `fork` once per worker, then `syncBuiltinESMExports`. While a test
+runs, each throws a `ProcessError` naming the test id and the call; a swallowed one fails in
+`afterEach`. On unless `process_guard = false` (pyproject table or `provide`) or
+`VIBES_TEST_PROCESS_GUARD=0`. Slow-tier tests are exempt; `process_baseline` lists offenders, and
+a stale entry is printed. `beforeAll`/`afterAll` run unguarded (as for live data), which is how
+this package's own `setup.test.ts` runs its inner Vitest.
+
 ## Tests
 
 - `tests/setup.test.ts` runs one inner Vitest session over a small consumer repo wired as a repo
   wires the guard: named and `fs/promises` reads, `node:sqlite`, a link root's target, a
   swallowed error, `live_data` outside slow, the slow opt-out, a slow test without the tag, and
-  the baseline report.
+  the baseline report; and the process part: named, default and callback spawners, a swallowed
+  error, the slow exemption, the process baseline, and the env switch.
+- `tests/processes.test.ts`: the switch and baseline keys, on by default, the guard's states.
 - `tests/declaration.test.ts`: the pyproject table, `provide` as the fallback and two homes
   refused, root expansion and link targets, the baseline file, inert with no roots.
 - `tests/guard.test.ts`: the prefix match (siblings sharing a prefix do not match), path forms,
