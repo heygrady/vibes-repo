@@ -30,6 +30,7 @@ export const RULES: readonly string[] = [
   "dependency-direction",
   "ownership-map",
   "main-guard",
+  "test-sys-path",
   "agents-md",
   "root-scripts",
   "root-fanout",
