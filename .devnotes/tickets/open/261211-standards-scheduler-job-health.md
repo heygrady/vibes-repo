@@ -103,3 +103,10 @@ the wrapping by hand for two tecmo scripts. The scheduler is the one place every
   palette bulk series ends (each chunk would refuse untrusted); then `modes` on its recurring
   specs. Done-when's live ladder: tecmo's first is the v7 readiness work
   (`261211-ratings-v7-delivery-readiness`).
+- 2026-12-11 (lead): follow-ups done. scheduler 0.11.1 (PR #245): an exempt job's finish line says
+  "outside the trust ladder (declared)" instead of "key ... is untrusted". tecmo's two scheduler
+  declarations (root, for the launch wrapper's tests; `tools/rented-gpu/launcher`, the standalone
+  launch project) both pin 0.11.1, and `tools/rented-gpu/tests/test_launcher_pin.py` fails when
+  they name different releases. Ratings v7 is on the owner's hold (bank coreference and identity
+  on D.1 first); its readiness is banked, and **the exit test's tecmo half moves to that batched
+  delivery**.
