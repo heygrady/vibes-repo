@@ -561,3 +561,32 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
      S9): by value, rebase items when the Paddle 1.8 rebase is scheduled. Five hidden inputs were
      found by reading code; the reads doctor is the top rebase item.
   Nothing needs an agent watching it: no job is running, no hold is open.
+- 2026-12-11 12:15 (agy, unblocked Wave 5 + rebase-readiness burndown):
+  - **H7 (reads doctor) done & wired:** shipped in `host-core@0.8.0` (`rig-core@0.22.3`, vibes-model
+    PR #110: `reads_trace` audit hook + strace parser, `reads_doctor` `undeclared_read` /
+    `mutable_by_name` / `unused_declared`, `host-core reads-doctor` CLI); wired in tecmo
+    (`tecmo_stage_receipts.reads_audit`, `tools/corpus-build-snapshot/tests/test_reads_doctor_smoke.py`).
+  - **H2 / S8 (cascade comparison) done:** code-verified in vibes-model
+    `261207-cascade-planning-shared-tooling` (PR #111). Keep `step_reuse` in tecmo, `cascade_plan`
+    in football-scans, and `rig_core.carry` in vibes-model; moved `jobs/embed_reuse.py` into
+    `football-scans` `packages/embeddings` (`embeddings.reuse`, removing `cascade_plan.py`'s
+    dynamic `importlib` load).
+  - **S7 (cross-run source-level carry) contract shipped:** `source_resume.clear()` had been
+    discarding per-source `(input_key, sha256)` proofs at finish (shadow domain). Shipped unified
+    `host_core.source_carry` (`host-core@0.9.0` / `rig-core@0.22.4`, vibes-model PR #111:
+    `mark_source`, `finished_source`, `finalize_provenance` -> `source-provenance.json`,
+    `plan_source_carry`, `carry_source` for file and directory shards) and backed tecmo's
+    `source_resume` with it.
+  - **football-scans ladder prep & hidden domain:** audited all 180 JSONs in `tools/rented-gpu/jobs/`
+    (`261211-scheduler-ladder-adoption`): only ~16 active recurring Project 23 specs need `modes`
+    and 27 utility/smoke specs need `ladder: false` when `vibes-scheduler` bumps `0.9.0 -> 0.11.x`
+    after the palette series ends (~130 historical/RunPod specs + 7 non-scheduler configs stay out
+    of the ladder PR). Found **88 of 173 specs** uploading `../../vibes-model` from the sibling
+    checkout instead of the pinned tag (strip before Paddle 1.8 with the 5090 Python 3.13 env
+    rebuild).
+  - **Throughput note:** `tecmo` `item_linker/batch.py` already batches all 5 heads into a single
+    `.cpu().tolist()` transfer; remaining throughput work is measuring full-run GPU% from Wave 4
+    telemetry on the next delivery.
+  - **Left:** (1) wire `finalize_provenance` in tecmo's 6 `source_resume` producers; (2) trigger-gated:
+    football-scans `0.11.x` ladder PR + exit test (after palette series), tecmo exit test (batched
+    coref + identity + v7 delivery), and S9 location-free keys (ride on next rerun).
