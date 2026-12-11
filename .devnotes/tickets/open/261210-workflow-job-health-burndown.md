@@ -266,6 +266,63 @@ Ticket: vibes-repo `261210-standards-scheduler-job-health` (filed when the wave 
   `261205-model-package-data-releases`, `261130-host-core` follow-ups; vibes-repo
   `261205-skills-vibes-store-data-releases`.
 
+## Domain review after wave 2 (2026-12-10, with the Paddle 1.8 rebase in view)
+
+**The one pattern behind every wave 2 surprise: a step's real inputs and its key disagree.**
+The overnight run had no receipts; backfill skipped named products; identity reads mutable
+candidate data keyed by a hand-typed string; the host overlay replaces pins the snapshot carries.
+Each is a step reading something its key does not name. The rule that settles them:
+**released, immutable assets may be keyed by version name** (a documents release, a contexts
+product, a model asset: they are verified against a sha manifest when opened), **mutable state is
+keyed by content** (anything under `.local/` or host state: the person directory,
+unified-player-data, the crosswalk, an overlay). `corpus`, `stage`, `views` and `chains` pass;
+`directoryVersion` fails. This goes in `stage-receipts` docs and job-health.md (Stage 0 review
+question: "which of this step's reads are mutable, and are they keyed by content?").
+
+**Mixed**
+- M3 **delivery profile mixed into launch scripts.** The Stage D.1 arguments (corpus, chains, four
+  model paths, directory version, contexts, page league) live in `stage_path_run.sh`, the retired
+  `run_claims.sbatch`, and tonight's bump script: three copies. A checked-in profile
+  (`tools/corpus-build-snapshot/profiles/stage-d1.json`, host paths resolved from asset records)
+  read by the spec and the CLI makes a delivery one file; the Paddle 1.8 rebase is then a new
+  profile, and its diff against D.1 is the reviewable change.
+- M4 **asset pins mixed with host state.** The snapshot copies `stage-d1-state/external-assets.json`
+  over the committed file. Fix: the overlay lists only the pins it changes and is merged.
+
+**Hidden**
+- S6 **identity's candidate data** (wave 2 item 7): key on `candidate_cache.fingerprint`.
+- H7 **the reads doctor nobody has.** Every hidden input so far was found by a person reading code.
+  One smoke run with file-open tracing (`strace -f -e openat` on Linux, or an audit hook in Python)
+  lists what each step opened; the doctor diffs that against READS and flags mutable reads keyed by
+  name. Cheap once, and before the Paddle rebase it is the difference between trusting reuse and
+  hoping.
+- H8 **tests that skip the entry point.** The backfill test called `backfill()` without what
+  `backfill_main` must supply, so it passed on the bug. Rule for test-doctor: a job's test goes
+  through the function the job's command calls, with the same arguments the command builds.
+
+**Shadow (named for the rebase, not built now)**
+- S7 **source-level reuse across runs.** Reuse today is per step: a new corpus reruns every
+  source. The Paddle 1.8 rebase will change some sources' documents and not others (and the D.1
+  sidecars already showed additive changes). `source_resume` already keys each source's output on
+  its inputs inside one run; the same key across runs (take an unchanged source's shard from the
+  prior run) turns a rebase from a full rerun into a rerun of what moved. This is the biggest
+  saving available for the rebase and is the shape `rig-core` `carry.py` already has for layers.
+- S8 **the cross-repo cascade.** A Paddle rebase starts in football-scans (OCR → block types →
+  regions → documents → contexts) and ends in tecmo (stage path → ratings). Each side has its own
+  reuse (`rig-core` carry, tecmo `stage-receipts`), joined by hand through release names. The plan
+  for the rebase is one dry-run per repo whose inputs are the other's release manifests: vibes-model
+  `261207-cascade-planning-shared-tooling`. Promote `step_reuse` and `source_resume` to vibes-model
+  when football-scans is their second user, which the rebase makes it; not before.
+
+**Plan changes**
+1. Wave 2 adds: item 7 (identity fingerprint, before v7), M4 (overlay merge, before v7), the
+   mutable-vs-released rule in docs (quick).
+2. Wave 2 or 3, before v7 if cheap: M3 (delivery profile), since v7 is the next delivery.
+3. Wave 5 gains a **rebase readiness** group, done before the Paddle 1.8 rebase is scheduled, not
+   now: H7 (reads doctor), S7 (source-level reuse across runs), S8 (cascade dry-runs across repos,
+   engine promotion to vibes-model).
+4. H8 goes to vibes-repo test-doctor as a rule (quick).
+
 ## Exit test (when this umbrella closes)
 
 The next real tecmo corpus delivery (stage path or ratings path) runs through `vibes-scheduler`
