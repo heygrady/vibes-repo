@@ -121,26 +121,32 @@ def test_nested_output_markers_prove_the_run(world, capsys) -> None:  # type: ig
 
 
 def test_a_record_must_cover_every_output_folder(world) -> None:  # type: ignore[no-untyped-def]
-    mismatch = make_run(world.host_root, "mismatch")
-    output(mismatch, "marker22")
+    runs = world.host_root / "runs"
+    folders = {  # each old finished run's output folders on the host, with their page folders
+        "mismatch": {"marker22": []},
+        "some": {"a": [], "b": []},
+        "full": {"a": [], "b": []},
+        "pages": {"src": ["p1", "p2"]},
+        "halfpages": {"src": ["p1", "p2"]},
+    }
     record(world, "mismatch", synced=["balanced"])
-    some = make_run(world.host_root, "some")
-    output(some, "a")
-    output(some, "b")
     record(world, "some", synced=["a"])
-    full = make_run(world.host_root, "full")
-    output(full, "a")
-    output(full, "b")
     record(world, "full", synced=["a", "b"])
-    pages = make_run(world.host_root, "pages")
-    output(pages, "src", subs=("p1", "p2"))
     record(world, "pages", pulled_pages=["src/p1", "src/p2"])
-    halfpages = make_run(world.host_root, "halfpages")
-    output(halfpages, "src", subs=("p1", "p2"))
     record(world, "halfpages", pulled_pages=["src/p1"])
-    clean_old(world.repo(), "7d", remote=LocalShell())
-    assert mismatch.exists() and some.exists() and halfpages.exists()
-    assert not full.exists() and not pages.exists()
+    host = FakeRemote().reply("squeue -h -o %i", 0, "".join(f"{n} old none\n" for n in folders))
+    for name, outs in folders.items():
+        listing = ""
+        for o, subs in outs.items():
+            listing += f"dir {runs}/{name}/out/{o}\n"
+            listing += "".join(f"sub {runs}/{name}/out/{o}/{s}\n" for s in subs)
+        host.reply(f"cd {runs}/{name} || exit 3", 0, listing)
+    # no folder holds a PULLED marker: only the local record can prove it
+    host.reply("MANIFEST.sha256", 0, "e3b0  ./r.txt\n").reply("/PULLED 2>/dev/null", 1, "")
+    host.reply("rm -rf", 0)
+    clean_old(world.repo(), "7d", remote=host)
+    removed = sorted(c.rsplit("/", 1)[1] for c in host.calls if c.startswith("rm -rf"))
+    assert removed == ["full", "pages"]
 
 
 def test_a_run_whose_outputs_live_elsewhere_is_removable(world) -> None:  # type: ignore[no-untyped-def]

@@ -11,6 +11,8 @@ import pytest
 from vibes_scheduler import commands
 from vibes_scheduler.ssh import LocalShell
 
+from .conftest import FakeRemote
+
 
 def test_a_job_runs_end_to_end_and_its_outputs_come_home_verified(world, capsys) -> None:  # type: ignore[no-untyped-def]
     c = world.ctx(world.job())
@@ -42,17 +44,27 @@ def test_status_stop_and_clean(world, capsys) -> None:  # type: ignore[no-untype
     assert not (world.host_root / "runs" / "t1").exists()
 
 
-def test_a_job_that_saves_nothing_is_refused_before_it_is_submitted(world) -> None:  # type: ignore[no-untyped-def]
-    c = world.ctx(world.job(checkpoint=None, max_hours=3))
+def idle_host() -> FakeRemote:
+    """A host that answers the probe, holds no run of the job and queues nothing."""
+    host = FakeRemote().reply("mkdir -p", 0).reply("SLURM_JOB", 0, "@@nojob\n")
+    host.reply("/DONE 2>", 1, "").reply("echo up;", 0, "up\nFake GPU, 0 MiB, 1000 MiB\n100G\n")
+    return host
+
+
+def test_a_job_that_saves_nothing_is_refused_before_it_is_submitted(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    host = idle_host()
     with pytest.raises(SystemExit):
-        commands.run(c)
-    assert not (world.host_root / "runs" / "t1" / "driver.sh").exists()
+        commands.run(world.ctx(world.job(checkpoint=None, max_hours=3), remote=host))
+    assert "saves nothing until it ends" in capsys.readouterr().err
+    assert not any("sbatch" in c or "cat >" in c for c in host.calls)  # nothing sent or queued
 
 
 def test_a_held_job_is_refused(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    host = idle_host()
     with pytest.raises(SystemExit):
-        commands.run(world.ctx(world.job(authorization="HELD: waits for the owner")))
+        commands.run(world.ctx(world.job(authorization="HELD: waits for the owner"), remote=host))
     assert "held, not authorized" in capsys.readouterr().err
+    assert not any("sbatch" in c or "cat >" in c for c in host.calls)
 
 
 def test_the_plan_is_a_warning_until_the_repo_requires_it(world, capsys) -> None:  # type: ignore[no-untyped-def]
