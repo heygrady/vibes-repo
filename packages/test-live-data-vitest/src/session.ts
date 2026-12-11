@@ -2,6 +2,7 @@ import { relative } from "node:path";
 import { readBaseline, readDeclaration, rootPrefixes } from "./declaration.ts";
 import { Guard } from "./guard.ts";
 import { install } from "./patch.ts";
+import { installProcesses, ProcessGuard, readProcessSettings } from "./processes.ts";
 
 /** The part of a Vitest task the guard reads (a `ctx.task` in a hook). */
 export interface TaskLike {
@@ -38,8 +39,8 @@ export function isSlow(task: TaskLike): boolean {
   );
 }
 
-export interface Session {
-  guard: Guard;
+export interface Session<G = Guard> {
+  guard: G;
   begin(task: TaskLike): void;
   end(task: TaskLike): void;
   fixedLines(): string[];
@@ -85,6 +86,41 @@ export function startGuard(
       return [
         `live data: ${fixed.length} baselined test(s) no longer touch it`,
         ...fixed.map((id) => `  remove from ${declaration.baseline}: ${id}`),
+      ];
+    },
+  };
+}
+
+/**
+ * The process guard's hooks: on unless the repo or the environment switches it off. A test in
+ * the slow tier is exempt (the slow tier is the skip tier, burning down).
+ */
+export function startProcessGuard(
+  root: string,
+  provided: { on?: unknown; baseline?: unknown } = {},
+  env: NodeJS.ProcessEnv = process.env,
+): Session<ProcessGuard> | undefined {
+  const settings = readProcessSettings(root, provided, env);
+  if (!settings.on) return undefined;
+  const guard = new ProcessGuard(readBaseline(root, settings.baseline));
+  installProcesses((how) => guard.check(how));
+  return {
+    guard,
+    begin(task) {
+      if (!isSlow(task)) guard.begin(testId(root, task));
+    },
+    end(task) {
+      if (guard.test === undefined) return;
+      const hits = guard.end();
+      if (hits.length > 0 && !(task.result?.errors?.length ?? 0))
+        throw new Error(`process started (the error was swallowed): ${hits[0]}`);
+    },
+    fixedLines() {
+      const fixed = guard.fixed();
+      if (fixed.length === 0) return [];
+      return [
+        `processes: ${fixed.length} baselined test(s) no longer start one`,
+        ...fixed.map((id) => `  remove from ${settings.baseline}: ${id}`),
       ];
     },
   };

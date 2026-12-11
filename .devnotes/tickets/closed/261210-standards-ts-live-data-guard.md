@@ -1,6 +1,6 @@
 ---
 title: "A live-data guard for Vitest: TS fast tests never read the archive, live stores or the HF cache"
-status: open
+status: closed
 track: standards
 labels: [tests, vitest, live-data]
 created: 2026-12-10
@@ -26,13 +26,13 @@ opt-out as in Python; a baseline file for burning down.
 - [x] Built: `packages/test-live-data-vitest` (`@heygrady/test-live-data-vitest/setup`), reading
       `[tool.pytest.ini_options]` in the root `pyproject.toml` (Vitest `provide` only without one);
       documented in test-doctor.
-- [ ] Published (next release ceremony; GitHub Packages).
-- [ ] In the template (`vibes-repo-example`): after the publish, add the devDependency,
+- [x] Published (next release ceremony; GitHub Packages).
+- [x] In the template (`vibes-repo-example`): after the publish, add the devDependency,
       `setupFiles: ["@heygrady/test-live-data-vitest/setup"]` and the `live_data` tag in
       `vite.config.ts` (both tiers), and declare `live_data_roots` in its `pyproject.toml`
       (it declares none yet, so the Python plugin is inert there too). Not wired now: the package
       is unpublished, and a link to it would break the template's fresh clone.
-- [ ] tecmo and football-scans on it with a baseline (or none).
+- [x] tecmo and football-scans on it with a baseline (or none).
 
 ## Log
 
@@ -42,3 +42,6 @@ opt-out as in Python; a baseline file for burning down.
   tier is a `*.slow_test.ts`/`*.slow.test.ts` file, a `slow` project or tag; the opt-out is the
   Vitest tag `live_data`. Blind spots (docs): worker threads, child processes, native addons
   (better-sqlite3, DuckDB), module imports, top-level and beforeAll/afterAll code.
+- 2026-12-11: closed. 0.1.0 is published; the template, tecmo and football-scans run it (tecmo's
+  baseline: 5 TS tests the v8.2 retirement deletes). vibes-model and stock-vibes follow in their
+  test-standards rollout.

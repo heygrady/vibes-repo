@@ -27,12 +27,24 @@ Found in wave 0 of the job-health burndown
 
 ## Done when
 
-- [ ] `pin --latest` moves a sibling set at one tag, with a test on a fixture with host-core
+- [x] `pin --latest` moves a sibling set at one tag, with a test on a fixture with host-core
   pinned directly beside rig-core.
-- [ ] `pin <name>` moves every member's source for the set, with a test for a member that names
+- [x] `pin <name>` moves every member's source for the set, with a test for a member that names
   only one sibling.
+- [x] `pin` moves the root `override-dependencies` set lines with the sources (test on a fixture).
 - [ ] Decide item 3 (warning or not) and record it here.
 
 ## Log
 
 - 2026-12-10: filed from the tecmo wave 0 upgrade (lead).
+- 2026-12-11: hit again moving tecmo to `rig-core@0.22.1`: `pin match-core --tag` moved 20 of 21
+  pins and missed `packages/article-corpus` a third time. New need: a repo now names the vibes-model
+  set in root `override-dependencies` too (cross-repo skill, "The consumer decides the shared set"),
+  so `pin` moves those lines with the sources, or the lock refuses.
+- 2026-12-11: fixed (repo-doctor, uncommitted). The article-corpus miss: `sourceManifests` and
+  `pyUsers` skipped any uv member with a `package.json` beside its `pyproject.toml`
+  (article-corpus has both), so its source was never a holder. Now every pyproject member counts;
+  `pinMany` also refuses and restores when a member is left at another tag. `pin --latest` lets a
+  set's tag outrank a sibling's own older newest tag (host-core). `pin` moves root
+  `override-dependencies` lines (`%40` tags). Tests: `tests/links/pin-sets.test.ts`. Item 3 stays
+  undecided.

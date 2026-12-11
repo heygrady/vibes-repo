@@ -36,7 +36,7 @@ export function setSource(toml: string, name: string, table: string): string {
 /** The uv members (folders) whose pyproject declares `name`: dependencies, extras or groups. */
 export function pyUsers(root: string, name: string): string[] {
   return findWorkspaceDirs(root)
-    .filter((d) => d.hasPyproject && !d.hasPackageJson)
+    .filter((d) => d.hasPyproject)
     .filter((d) => {
       const own = pyDeclared(readText(root, `${d.dir}/pyproject.toml`));
       return own.runtime.has(normalize(name)) || own.dev.has(normalize(name));
@@ -51,8 +51,9 @@ export function sourceManifest(root: string, name: string): string | undefined {
 
 /** Every manifest (members first, then the root) with a non-workspace source for `name`. */
 export function sourceManifests(root: string, name: string): string[] {
+  // A member with a package.json beside its pyproject.toml (a Deno or TS side) is still a uv member.
   const members = findWorkspaceDirs(root)
-    .filter((d) => d.hasPyproject && !d.hasPackageJson)
+    .filter((d) => d.hasPyproject)
     .map((d) => `${d.dir}/pyproject.toml`);
   return [...members, ROOT].filter((p) => externalSources(readText(root, p)).includes(name));
 }

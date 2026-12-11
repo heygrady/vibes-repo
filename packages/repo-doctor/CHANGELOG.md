@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.22.1 (2026-12-11)
+
+### Fixes
+
+- fix(repo-doctor): pin moves every member and the root overrides with a set (e99f0aa)
+
 ## 0.22.0 (2026-12-10)
 
 ### Features

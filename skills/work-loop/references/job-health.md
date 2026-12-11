@@ -22,6 +22,14 @@ Before launching any run, review the job code against these rules:
 - **Reuse & `--dry-run`:**
   - Verify `--dry-run` before any multi-hour run: confirm stage reuse/skip decisions, receipt
     digests, and estimated compute/disk match expectations.
+  - **A step's key names everything the step reads.** A released, immutable input (a release
+    with a sha manifest checked on open, a model asset) may be keyed by its version name;
+    anything that changes in place (`.local/` data, host state, hand-rebuilt caches) is keyed by
+    content. A hand-typed version for mutable data is a label, not a key. Ask of each step:
+    which of its reads are mutable, and does the key digest them? (tecmo, 2026-12-10: identity
+    keyed on `--directory-version` while reading a rebuilt directory and unified-player-data.)
+  - A run made before receipts gets them by a backfill that digests the same outputs a run would,
+    then a dry-run against it says what reuses; a step whose output digest is missing reruns.
 
 ## Telemetry: every stage runs under the sampler
 

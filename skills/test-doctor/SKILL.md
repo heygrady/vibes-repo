@@ -139,6 +139,13 @@ Running a gate.
   Vitest twin, the `@heygrady/test-live-data-vitest/setup` setup file, reads the same
   `[tool.pytest.ini_options]` declaration, so the roots live in one place. Tests never load a Hugging Face model or tokenizer (owner, 2026-12-10): stub it at the
   boundary; the HF cache is a live root (`~/.cache/huggingface`, `$HF_HOME`).
+- **No real processes (owner, 2026-12-11).** A fast test starts no child process (`subprocess`,
+  `os.system`, `posix_spawn`, `fork`/`exec`, asyncio, multiprocessing; Node's `child_process`): a
+  test that needs one is a smell. Give the code a seam (inject the runner or spawner) and pass a
+  fake, or make the check a command; never move it to the slow tier to dodge the guard. The same
+  two packages enforce it, on once installed: `process_baseline` lists offenders burning down (a
+  stale entry is reported), `slow` tests and `pytester` runs are exempt, and `process_guard =
+  false` or `VIBES_TEST_PROCESS_GUARD=0` turns just this part off.
 - **No real disk (owner, 2026-12-10).** Tests do not write to the SSD.
   - **Python:** `tmp_path` (and `TMPDIR`) on a RAM disk, through the `vibes-test-ram-temp` plugin
     (`/dev/shm` on Linux, a RAM disk on macOS): real OS semantics, native speed, no patching. No
@@ -179,6 +186,13 @@ Running a gate.
   prove it. When they disagree, find out which one is right and fix the other.
 - **Not every line needs a test.** Glue, wiring and one-line wrappers are covered by the tests of
   what they wire.
+- **Test the path the command takes.** When a command builds arguments for a function (a CLI
+  `main` resolving a corpus, a resolver, defaults), the function's test passes what the command
+  passes, or the test calls the command's builder. A test that calls the function bare, skipping
+  an argument the command supplies, can pass on the exact bug the command ships (tecmo,
+  2026-12-10: the stage path backfill test ran without the product resolver, so a backfill that
+  digested no named products passed). A required argument the command must supply is required in
+  the signature, or the function refuses without it.
 
 ## Handing it off
 

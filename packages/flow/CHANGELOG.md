@@ -1,5 +1,16 @@
 # @heygrady/flow
 
+## 0.25.0 (2026-12-11)
+
+### Features
+
+- feat(flow): open-elsewhere lists unlanded hot branches by their open commit (322f043)
+- feat(flow): branch refuses on main while another hot branch is open (--force overrides) (d9990cf)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.12.4, publish 0.15.6, repo-doctor 0.22.1
+
 ## 0.24.7 (2026-12-10)
 
 ### Notes

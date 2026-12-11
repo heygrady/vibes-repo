@@ -1,5 +1,11 @@
 # vibes-test-live-data
 
+## 0.3.0 (2026-12-11)
+
+### Features
+
+- feat(test-live-data): fast tests start no real process (467668f)
+
 ## 0.2.0 (2026-12-10)
 
 ### Features

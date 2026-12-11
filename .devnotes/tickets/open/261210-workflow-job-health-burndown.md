@@ -266,6 +266,63 @@ Ticket: vibes-repo `261210-standards-scheduler-job-health` (filed when the wave 
   `261205-model-package-data-releases`, `261130-host-core` follow-ups; vibes-repo
   `261205-skills-vibes-store-data-releases`.
 
+## Domain review after wave 2 (2026-12-10, with the Paddle 1.8 rebase in view)
+
+**The one pattern behind every wave 2 surprise: a step's real inputs and its key disagree.**
+The overnight run had no receipts; backfill skipped named products; identity reads mutable
+candidate data keyed by a hand-typed string; the host overlay replaces pins the snapshot carries.
+Each is a step reading something its key does not name. The rule that settles them:
+**released, immutable assets may be keyed by version name** (a documents release, a contexts
+product, a model asset: they are verified against a sha manifest when opened), **mutable state is
+keyed by content** (anything under `.local/` or host state: the person directory,
+unified-player-data, the crosswalk, an overlay). `corpus`, `stage`, `views` and `chains` pass;
+`directoryVersion` fails. This goes in `stage-receipts` docs and job-health.md (Stage 0 review
+question: "which of this step's reads are mutable, and are they keyed by content?").
+
+**Mixed**
+- M3 **delivery profile mixed into launch scripts.** The Stage D.1 arguments (corpus, chains, four
+  model paths, directory version, contexts, page league) live in `stage_path_run.sh`, the retired
+  `run_claims.sbatch`, and tonight's bump script: three copies. A checked-in profile
+  (`tools/corpus-build-snapshot/profiles/stage-d1.json`, host paths resolved from asset records)
+  read by the spec and the CLI makes a delivery one file; the Paddle 1.8 rebase is then a new
+  profile, and its diff against D.1 is the reviewable change.
+- M4 **asset pins mixed with host state.** The snapshot copies `stage-d1-state/external-assets.json`
+  over the committed file. Fix: the overlay lists only the pins it changes and is merged.
+
+**Hidden**
+- S6 **identity's candidate data** (wave 2 item 7): key on `candidate_cache.fingerprint`.
+- H7 **the reads doctor nobody has.** Every hidden input so far was found by a person reading code.
+  One smoke run with file-open tracing (`strace -f -e openat` on Linux, or an audit hook in Python)
+  lists what each step opened; the doctor diffs that against READS and flags mutable reads keyed by
+  name. Cheap once, and before the Paddle rebase it is the difference between trusting reuse and
+  hoping.
+- H8 **tests that skip the entry point.** The backfill test called `backfill()` without what
+  `backfill_main` must supply, so it passed on the bug. Rule for test-doctor: a job's test goes
+  through the function the job's command calls, with the same arguments the command builds.
+
+**Shadow (named for the rebase, not built now)**
+- S7 **source-level reuse across runs.** Reuse today is per step: a new corpus reruns every
+  source. The Paddle 1.8 rebase will change some sources' documents and not others (and the D.1
+  sidecars already showed additive changes). `source_resume` already keys each source's output on
+  its inputs inside one run; the same key across runs (take an unchanged source's shard from the
+  prior run) turns a rebase from a full rerun into a rerun of what moved. This is the biggest
+  saving available for the rebase and is the shape `rig-core` `carry.py` already has for layers.
+- S8 **the cross-repo cascade.** A Paddle rebase starts in football-scans (OCR → block types →
+  regions → documents → contexts) and ends in tecmo (stage path → ratings). Each side has its own
+  reuse (`rig-core` carry, tecmo `stage-receipts`), joined by hand through release names. The plan
+  for the rebase is one dry-run per repo whose inputs are the other's release manifests: vibes-model
+  `261207-cascade-planning-shared-tooling`. Promote `step_reuse` and `source_resume` to vibes-model
+  when football-scans is their second user, which the rebase makes it; not before.
+
+**Plan changes**
+1. Wave 2 adds: item 7 (identity fingerprint, before v7), M4 (overlay merge, before v7), the
+   mutable-vs-released rule in docs (quick).
+2. Wave 2 or 3, before v7 if cheap: M3 (delivery profile), since v7 is the next delivery.
+3. Wave 5 gains a **rebase readiness** group, done before the Paddle 1.8 rebase is scheduled, not
+   now: H7 (reads doctor), S7 (source-level reuse across runs), S8 (cascade dry-runs across repos,
+   engine promotion to vibes-model).
+4. H8 goes to vibes-repo test-doctor as a rule (quick).
+
 ## Exit test (when this umbrella closes)
 
 The next real tecmo corpus delivery (stage path or ratings path) runs through `vibes-scheduler`
@@ -324,3 +381,112 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   file; if identity_fill does not refuse a directory whose content differs from that version,
   the directory is a hidden input (declare it as a `files` digest). Exit test aligned: the ratings
   v7 rebuild on pure Stage D data is the umbrella's first real delivery through the whole ladder.
+- 2026-12-10 23:05 (wave 2 proof, tecmo branch `chore/job-health-wave-2-proof`): **item 3 done on
+  the 5090.** Backfill wrote receipts on all 13 steps of the overnight run; dry-run at head
+  `13 reused, 0 to run` (the route steps alone were 10.9 h); with `chain-decide` at version "2":
+  `6 reused, 7 to run`, exactly the step and its readers. Details and both plans: tecmo
+  `261207-stage-and-ratings-path-reuse-unchanged-steps`. Item 4's spec ran (backfill and dry-run;
+  `run` mode not yet). Learnings that move the plan:
+  (a) the first backfill recorded no digests for named corpus products and its test encoded that
+  (fixed: backfill refuses without a product resolver; a test runs the host case);
+  (b) **hidden input S6: identity's candidate data** (person directory, unified-player-data,
+  crosswalk) is read but keyed only on a hand-typed `--directory-version`; the roster rebase just
+  changed both for ratings v7, so reuse would keep stale identity answers. New wave 2 item 7,
+  before the v7 run: key identity on `candidate_cache.fingerprint`. Same class as H6's overlay
+  finding: a file the step reads that the key does not name. Wave 5 candidate: a doctor that lists
+  each step's opened files against its declared reads (one smoke run with file tracing);
+  (c) host-core's GPU readings are host-wide, so a CPU job beside a GPU job is blamed for it
+  (vibes-model `261210-host-core-job-telemetry`); fix before wave 4 judges runs by `job-doctor`;
+  (d) per-mode resources closed in tecmo with a CPU-only plan spec (`stage-path-plan.json`), not
+  waiting for wave 4; the scheduler verifies declared outputs as folders, which the spec now does.
+  Left in wave 2: item 7 (identity fingerprint), the host `external-assets.json` overlay (merge
+  the D.1 pins, do not replace), stage `claims` resume, item 6 (ratings path, Milestone B is
+  closing now).
+- 2026-12-10 23:25: review quick fixes 1-5 done. tecmo (`chore/job-health-wave-2-proof`): identity
+  keyed on `identity_inputs()` (wave 2 item 7, S6 closed); overlay merges by name and drops a
+  documents-family pin from another stage (M4 closed); delivery profile `profiles/stage-d1.json`
+  read by the job (M3 closed). vibes-repo: the keying rule in job-health.md Stage 0, "test the
+  path the command takes" in test-doctor (H8 closed). Live dry-run: `8 reused, 5 to run`, identity
+  onward rerunning once on its newly declared inputs. Wave 2 left: stage `claims` resume, item 6
+  (ratings path), and moving the documents env overrides into the profile. Next by the plan: the
+  host-core GPU attribution fix, then wave 3.
+- 2026-12-10 23:35 (review of the review fixes): (a) **plan change: the delivery profile owns its
+  asset pins and env overrides; the host overlay retires.** One delivery is today three places:
+  `profiles/stage-d1.json` (arguments), the host-only `stage-d1-state/external-assets.json` (pins,
+  never committed) and `stage_path_run.sh` (`FOOTBALL_SCANS_DOCUMENTS`, `..._CONTEXTS`). Folded,
+  a delivery is one reviewable file; v7's documents-stage choice (D.1, or 11-25 where tables-v1
+  exists) lives in its profile; the Paddle 1.8 rebase is a new profile. Before the v7 run, after
+  the host-core fix. (b) the overlay's family rule is a name prefix (`football-scans-document-*`):
+  pins should declare the documents stage they belong to (rebase readiness, with S7/S8).
+  (c) `identity_inputs()` is a third hand-kept description of identity's reads beside the
+  candidate cache fingerprint and the id bridge's mtime stamp: H7 (reads doctor) is what keeps it
+  honest; the candidate cache could key on the same list later. (d) process: commit the
+  dependency before its caller (one commit on the tecmo branch does not stand alone).
+- 2026-12-11 00:05 (wave 3 landed in code; tecmo `chore/job-health-wave-2-proof`, football-scans
+  `fix/tables-self-header-and-hygiene`): host-core 0.6.1 (GPU scope, PR #107, proven live: a
+  CPU job beside a GPU job reads `gpu_scope: none`, the GPU job `job` with its own VRAM). tecmo:
+  one sizing helper `tecmo_stage_receipts.gpu_pool` (host-core `gpu_parallelism` +
+  `gpu_memory_fraction`) in the three producers (route 8600, chain-decide 8192, identity-fill 4096
+  MiB per worker, each owned by its producer); the stage path's own cap is gone (it sized twice);
+  maverick and build14 size on free VRAM through `host-core gpu-parallelism` (maverick keeps its
+  shard count on resume and runs shards in waves). football-scans: region seeds through
+  host-core's CLI; Marker's `gpu_vram.py` kept as Marker's own thin-client cap, documented (vLLM
+  claims the GPU first, host-core's reserve would refuse a pool that runs today). Policy change:
+  free VRAM below one worker plus the 4 GiB reserve now refuses where it ran one worker before.
+  Learned: (a) **the consumer decides the vibes-model set by `override-dependencies`**: football-scans'
+  git packages resolve their workspace siblings through its root, which names its own vibes-model
+  tag, so H4's fix alone still forced lockstep releases (cross-repo skill updated); `repo-doctor
+  pin` should move the overrides with the pins and still misses tecmo `article-corpus`
+  (`261210-standards-repo-doctor-pin-sets`); (b) the region job uploads vibes-model's sources from
+  the sibling checkout, not the pinned tag: a hidden input (rebase readiness, with H7);
+  (c) stage-receipts imported host-core undeclared (declared now). Wave 3 left: a sampled GPU run
+  on the 5090 with the new snapshot (first sustained-signature check), which rides on the next
+  real stage-path job. Next: the delivery profile owns pins and env, then wave 4.
+- 2026-12-11 00:30 (lead; **third domain review**, after wave 3, the repin and the profile owning
+  its pins): the delivery profile now holds flags, `env` and documents `assets`
+  (`tecmo_local_paths` `OVERLAY_ENV`, merged by name in the one asset resolver; the contexts and
+  tables readers moved onto it). Retired: the 5090's `stage-d1-state/external-assets.json` and the
+  snapshot's merge (removed on the host, content committed in `profiles/stage-d1.json`). Proven:
+  snapshot `35b556bf4cc5`, dry-run against the overnight run `8 reused, 5 to run`, the same plan
+  as before the move (route reuses, so D.1 documents and contexts resolve from the profile).
+  The family rule is now declared: a pin bound to a documents stage carries `stage`, and the
+  resolver drops it when that differs from the documents version (was a name prefix; review 2 (b)).
+  Findings:
+  (a) **Keys name locations.** The stage path's plan records host paths (`views`, `weights`,
+  `chainModel.dir`, `identity.model`, `pageLeague`, `identity.inputs`), so moving `GPU_ROOT`, or
+  planning on another host, changes every key though no input changed. Rule from review 1
+  extended: a key names a release (version or manifest sha) or a content digest, never where it
+  sits. Not quick: changing plan fields rekeys all 13 steps, so it needs a rekey path (backfill
+  rewrites receipts under the new key scheme when the output digests verify) instead of a
+  recompute. Rebase readiness, S9; ride the next run that reruns anyway.
+  (b) **One value, two copies, again**: the overlay hash lived in the snapshot's setup and run
+  scripts; retiring one copy failed the next build. The job-health Stage 0 review should grep a
+  retired name across the job's scripts (small, with H8).
+  (c) **Mixed domain: `tecmo_stage_receipts` holds the source pool** (`map_sources`, and now
+  `gpu_pool`), which is execution, not receipts. football-scans sizes region seeds the same way
+  through the host-core CLI, so pool sizing has two users: `gpu_pool` belongs in host-core
+  (next to `gpu_parallelism`). Fold into tecmo `261130-receipts-and-reuse-domain`; move with
+  wave 4, which touches host-core anyway.
+  (d) **The asset overlay is Python-only** (`tecmo_local_paths`); the TS resolver does not know it.
+  No TS reader runs under a delivery today; a TS tool that reads documents on the 5090 would read
+  the committed pins. Noted in `local-paths/docs/external-assets.md`.
+  (e) **Pins**: `repo-doctor pin` missed tecmo `article-corpus` a third time and does not move
+  the new override lines. Fixing now, before wave 4 bumps the pins again
+  (`261210-standards-repo-doctor-pin-sets`).
+  Plan: wave 2's open items next (stage `claims` resume; item 6, the ratings path reuse, which v7
+  needs), then wave 4 with (c). Rebase readiness gains S9 (a).
+- 2026-12-11 08:00 (lead, wave 2 item 5 finished; **red caught before a delivery**): stage `claims`
+  resume done, and it exposed a worse hole. The identity products (fill, merge, evidence) and claims
+  are corpus product folders named by recipe, and the recipe named the identity data by a hand label
+  (`--directory-version`). The roster rebase changed the data, not the label, so the v7 run would
+  have recomputed identity and then kept the old answers: merge keeps documents it holds, evidence
+  and claims skipped sources whose row counts matched. Fixed in tecmo (`8c7cd452b` and two
+  before): the identity data version is a content digest the plan computes and the producers
+  receive; claims and evidence resume on input-keyed markers. Dry-run unchanged (8 reused, 5 to run).
+  **Lesson (a new Stage 0 check, H9):** a producer that writes into a folder that outlives a run
+  (named by recipe, not by run) must name it by what it read, or check what it read before it
+  resumes, keeps or merges. Review 1's rule was about reuse keys; the same rule applies to product
+  names and resume checks. Two more such stores are worth a look before Paddle 1.8: the links and
+  chain-groups product names (recipe hashes of arguments; their per-source markers are safe, the
+  folder name is not if weights change under one registry version), and S9's location-keyed plan.
+  Wave 2 left: item 6 (ratings path).
