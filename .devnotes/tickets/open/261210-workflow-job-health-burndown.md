@@ -442,3 +442,36 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   (c) stage-receipts imported host-core undeclared (declared now). Wave 3 left: a sampled GPU run
   on the 5090 with the new snapshot (first sustained-signature check), which rides on the next
   real stage-path job. Next: the delivery profile owns pins and env, then wave 4.
+- 2026-12-11 00:30 (lead; **third domain review**, after wave 3, the repin and the profile owning
+  its pins): the delivery profile now holds flags, `env` and documents `assets`
+  (`tecmo_local_paths` `OVERLAY_ENV`, merged by name in the one asset resolver; the contexts and
+  tables readers moved onto it). Retired: the 5090's `stage-d1-state/external-assets.json` and the
+  snapshot's merge (removed on the host, content committed in `profiles/stage-d1.json`). Proven:
+  snapshot `35b556bf4cc5`, dry-run against the overnight run `8 reused, 5 to run`, the same plan
+  as before the move (route reuses, so D.1 documents and contexts resolve from the profile).
+  The family rule is now declared: a pin bound to a documents stage carries `stage`, and the
+  resolver drops it when that differs from the documents version (was a name prefix; review 2 (b)).
+  Findings:
+  (a) **Keys name locations.** The stage path's plan records host paths (`views`, `weights`,
+  `chainModel.dir`, `identity.model`, `pageLeague`, `identity.inputs`), so moving `GPU_ROOT`, or
+  planning on another host, changes every key though no input changed. Rule from review 1
+  extended: a key names a release (version or manifest sha) or a content digest, never where it
+  sits. Not quick: changing plan fields rekeys all 13 steps, so it needs a rekey path (backfill
+  rewrites receipts under the new key scheme when the output digests verify) instead of a
+  recompute. Rebase readiness, S9; ride the next run that reruns anyway.
+  (b) **One value, two copies, again**: the overlay hash lived in the snapshot's setup and run
+  scripts; retiring one copy failed the next build. The job-health Stage 0 review should grep a
+  retired name across the job's scripts (small, with H8).
+  (c) **Mixed domain: `tecmo_stage_receipts` holds the source pool** (`map_sources`, and now
+  `gpu_pool`), which is execution, not receipts. football-scans sizes region seeds the same way
+  through the host-core CLI, so pool sizing has two users: `gpu_pool` belongs in host-core
+  (next to `gpu_parallelism`). Fold into tecmo `261130-receipts-and-reuse-domain`; move with
+  wave 4, which touches host-core anyway.
+  (d) **The asset overlay is Python-only** (`tecmo_local_paths`); the TS resolver does not know it.
+  No TS reader runs under a delivery today; a TS tool that reads documents on the 5090 would read
+  the committed pins. Noted in `local-paths/docs/external-assets.md`.
+  (e) **Pins**: `repo-doctor pin` missed tecmo `article-corpus` a third time and does not move
+  the new override lines. Fixing now, before wave 4 bumps the pins again
+  (`261210-standards-repo-doctor-pin-sets`).
+  Plan: wave 2's open items next (stage `claims` resume; item 6, the ratings path reuse, which v7
+  needs), then wave 4 with (c). Rebase readiness gains S9 (a).
