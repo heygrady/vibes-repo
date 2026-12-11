@@ -10,6 +10,7 @@ import {
   checkImports,
   checkPyExports,
   checkMainGuard,
+  checkPatterns,
   checkTestSysPath,
   checkOwnership,
   checkRootFanout,
@@ -17,9 +18,10 @@ import {
   checkSingleModuleFolders,
   checkSize,
   findAgentsFiles,
+  validatePatterns,
   withImportedDependencies,
 } from "./rules/index.ts";
-import { collectSources, gitVisible, type SourceFile } from "./sources.ts";
+import { collectSources, gitVisible, repoFiles, type SourceFile } from "./sources.ts";
 import type { Violation } from "./violation.ts";
 import { findWorkspaces, type Workspace } from "./workspaces.ts";
 
@@ -41,6 +43,8 @@ export function scanRepo(root: string, config: CodeRulesConfig = loadConfig(root
   const docPath =
     candidates.find((path) => existsSync(join(root, path))) ?? config.ownershipDoc ?? "AGENTS.md";
   const doc = existsSync(join(root, docPath)) ? readFileSync(join(root, docPath), "utf8") : "";
+  const visible = gitVisible(root);
+  const patterns = validatePatterns(config.patterns, config.label).rules;
   const violations = [
     ...checkSize(files, config.sizeExemptions),
     ...checkEntryFiles(files),
@@ -52,12 +56,13 @@ export function scanRepo(root: string, config: CodeRulesConfig = loadConfig(root
     ...checkOwnership(workspaces, doc, docPath),
     ...checkMainGuard(root, found),
     ...checkTestSysPath(files),
-    ...checkAgentsFiles(root, findAgentsFiles(root, gitVisible(root))),
+    ...checkAgentsFiles(root, findAgentsFiles(root, visible)),
     ...checkRootScripts(root),
     ...checkRootFanout(
       root,
       found.map((w) => w.dir),
     ),
+    ...(patterns.length > 0 ? checkPatterns(root, patterns, repoFiles(root, visible)) : []),
   ];
   return { violations, files, workspaces, ownershipDoc: docPath };
 }

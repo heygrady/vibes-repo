@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import {
   type Applied,
   type Baseline,
+  type BaselineEntry,
   type Sizing,
   applyBaseline,
   buildEntries,
@@ -15,26 +16,10 @@ import { changedFiles, inChange, stagedFiles } from "./changed.ts";
 import { type Scan, scanRepo } from "./check.ts";
 import { type CodeRulesConfig, loadConfig } from "./config.ts";
 import { isOff, kindsOf, validateOff } from "./off.ts";
-import { SIZE_KEY } from "./rules/index.ts";
+import { RULES, SIZE_KEY, validatePatterns } from "./rules/index.ts";
 import { lineCount } from "./sources.ts";
 import type { Violation } from "./violation.ts";
 import { workspaceOf } from "./workspaces.ts";
-
-/** The rules an `off` entry may name. */
-export const RULES: readonly string[] = [
-  "file-size",
-  "re-exports",
-  "bucket-name",
-  "single-module-folder",
-  "import-boundary",
-  "dependency-direction",
-  "ownership-map",
-  "main-guard",
-  "test-sys-path",
-  "agents-md",
-  "root-scripts",
-  "root-fanout",
-];
 
 const ENTRIES_KEY = "files";
 
@@ -65,22 +50,31 @@ interface Prepared {
   readonly offRules: number;
   readonly offFindings: number;
   readonly sizing: Sizing;
+  /** Pattern rules that do not check (config errors): the baseline commands wait for a fix. */
+  readonly brokenPatterns: number;
 }
 
 function prepare(root: string, configPath?: string): Prepared {
   const config = loadConfig(root, configPath);
   const scan = scanRepo(root, config);
-  const { entries, problems } = validateOff(config.off, root, config.label, RULES);
+  const patterns = validatePatterns(config.patterns, config.label);
+  const known = [...RULES, ...patterns.rules.map((r) => r.name)];
+  const { entries, problems } = validateOff(config.off, root, config.label, known);
   const kept = scan.violations.filter((v) => {
     const w = workspaceOf(v.path, scan.workspaces);
     const kinds = w ? kindsOf(w.manifests ?? [], w.kind) : [];
-    return !entries.some((e) => isOff(e, v.rule, v.path, kinds));
+    return !entries.some((e) => isOff(e, v.rule, v.path, kinds, v.key));
   });
   const lines = new Map(scan.files.map((f) => [f.path, lineCount(f.text)]));
   return {
     config,
     scan,
-    problems: problems.map((p) => ({ rule: "config", path: config.label, ...p })),
+    problems: [...patterns.problems, ...problems].map((p) => ({
+      rule: "config",
+      path: config.label,
+      ...p,
+    })),
+    brokenPatterns: patterns.problems.length,
     kept,
     offRules: entries.length,
     offFindings: scan.violations.length - kept.length,
@@ -171,9 +165,20 @@ export interface BaselineResult {
   readonly message: string;
 }
 
+/** A broken pattern rule finds nothing: writing now would drop its debt or record none of it. */
+function refuseBroken(p: Prepared): BaselineResult | undefined {
+  if (p.brokenPatterns === 0) return undefined;
+  return {
+    ok: false,
+    message: `${p.config.label} has ${p.brokenPatterns} broken pattern rule(s) ("code-rules" names them); fix them first, since a broken rule finds nothing and the baseline would lose its debt.`,
+  };
+}
+
 /** Record today's findings (after `off`) as the debt, once, at onboarding. */
 export function initBaseline(root: string, options: BaselineOptions = {}): BaselineResult {
   const p = prepare(root, options.config);
+  const refused = refuseBroken(p);
+  if (refused) return refused;
   const path = p.config.baselinePath;
   const old = readBaseline(path, ENTRIES_KEY);
   if (old && !options.force)
@@ -200,6 +205,8 @@ export function initBaseline(root: string, options: BaselineOptions = {}): Basel
 /** Lower line counts to today's and drop what was fixed; never add. The ceiling follows down. */
 export function tightenBaseline(root: string, options: BaselineOptions = {}): BaselineResult {
   const p = prepare(root, options.config);
+  const refused = refuseBroken(p);
+  if (refused) return refused;
   const path = p.config.baselinePath;
   const old = existsSync(path) ? readBaseline(path, ENTRIES_KEY) : undefined;
   if (!old)
@@ -221,5 +228,61 @@ export function tightenBaseline(root: string, options: BaselineOptions = {}): Ba
     message: changed
       ? `baseline: ${old.ceiling} -> ${ceiling} (${applied.fixed} fixed, ${applied.shrank} shrank)${left}`
       : `baseline: already tight at ${ceiling}${left}`,
+  };
+}
+
+const ofRule = (id: string, rule: string): boolean => id === rule || id.startsWith(`${rule} `);
+
+/**
+ * Record a new pattern rule's findings as debt, once, when the rule lands: the one way a ceiling
+ * rises without `--init --force`, and only for a declared rule the baseline holds nothing of yet.
+ * With no baseline (a strict repo) it starts one holding only this rule's findings.
+ */
+export function adoptBaseline(
+  root: string,
+  rule: string,
+  options: BaselineOptions = {},
+): BaselineResult {
+  const p = prepare(root, options.config);
+  const refused = refuseBroken(p);
+  if (refused) return refused;
+  const declared = validatePatterns(p.config.patterns, p.config.label).rules.map((r) => r.name);
+  if (!declared.includes(rule))
+    return {
+      ok: false,
+      message: `"${rule}" is not a pattern rule in ${p.config.label}; --adopt takes a declared pattern rule (built-in rules start with --init).`,
+    };
+  const path = p.config.baselinePath;
+  const old = readBaseline(path, ENTRIES_KEY);
+  const held = Object.values(old?.entries ?? {}).some((e) =>
+    (e.findings ?? []).some((id) => ofRule(id, rule)),
+  );
+  if (held)
+    return {
+      ok: false,
+      message: `the baseline already holds ${rule}'s debt; it only shrinks ("code-rules baseline" tightens it).`,
+    };
+  const found = p.kept.filter((v) => v.rule === rule);
+  const added = buildEntries(found);
+  const entries: Record<string, BaselineEntry> = { ...old?.entries };
+  for (const [file, entry] of Object.entries(added)) {
+    const ids = [...(entries[file]?.findings ?? []), ...(entry.findings ?? [])].toSorted();
+    entries[file] = { ...entries[file], findings: ids };
+  }
+  const sorted = Object.fromEntries(
+    Object.entries(entries).toSorted(([a], [b]) => (a < b ? -1 : 1)),
+  );
+  const before = old?.ceiling ?? 0;
+  const ceiling = before + found.length;
+  const ticket = options.ticket ?? old?.ticket;
+  writeBaseline(path, ENTRIES_KEY, {
+    created: old?.created ?? today(),
+    ...(ticket && { ticket }),
+    ceiling,
+    entries: sorted,
+  });
+  return {
+    ok: true,
+    message: `baseline: adopted ${rule}, ${found.length} finding(s) in ${Object.keys(added).length} files; ceiling ${before} -> ${ceiling}`,
   };
 }

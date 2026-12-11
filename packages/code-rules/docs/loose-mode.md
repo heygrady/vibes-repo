@@ -40,6 +40,10 @@ onboarding. The file sits beside `code-rules.json` (`"baseline": "<file>"` there
 - **The ceiling guards hand edits.** A baseline holding more entries than its `ceiling` is a
   config error. `--init` refuses to overwrite a baseline; `--init --force` starts over and says
   what the ceiling was.
+- **A new pattern rule is adopted once.** `code-rules baseline --adopt <rule>` adds that one
+  declared rule's findings and raises the ceiling by exactly that many; it refuses a built-in
+  rule or one the baseline already holds debt for ([patterns.md](patterns.md)). All three forms
+  refuse to write while a pattern rule is broken.
 
 **After a whole-tree reformat** (a formatter switch, a new `printWidth`), wrapping grows baselined
 files past their `lines` and pushes some over the size lines. That is the one routine case for
@@ -65,9 +69,11 @@ For practices a repo keeps on purpose, not debt:
 ```
 
 - **Scope:** `paths` (globs on repo-relative paths: `*` in a segment, `**` across, `?` one
-  character; a folder pattern covers what is inside it), `kind` (`node`, `deno`, `py`, `none` for
-  a folder with no manifest, or `app`, `package`, `tool`, `template`), both, or neither
-  (repo-wide).
+  character, `{a,b}` either; a folder pattern covers what is inside it), `kind` (`node`, `deno`,
+  `py`, `none` for a folder with no manifest, or `app`, `package`, `tool`, `template`), both, or
+  neither (repo-wide). `keys` narrows it to findings with those keys (a pattern rule's match
+  names), so a file may keep one match and not another.
+- **`rule`** is a built-in rule or a pattern rule the config declares.
 - **`reason` and `ticket` are required.** Without them, or with an unknown rule or kind, the entry
   is a `config` error and turns nothing off.
 - **A closed ticket warns** ("turn the rule back on") but the entry still applies. The ticket is
@@ -106,5 +112,5 @@ error file-size     tools/project-47/corpus_smoke.ts
 code rules: 1 error(s), 0 warning(s); legacy: 2,109 baselined in 1,373 files (3 fixed; run "code-rules baseline"); 1 rule(s) off (12 finding(s)). See the code-organization skill.
 ```
 
-Tests: `tests/loose.test.ts` (strict unchanged, init, grow, shrink and tighten, new work, never
+Tests: `tests/patterns.test.ts` (adopt, `off` by key), `tests/loose.test.ts` (strict unchanged, init, grow, shrink and tighten, new work, never
 adds, refuse and force, ceiling, config elsewhere), `tests/off.test.ts`, `tests/changed.test.ts`.

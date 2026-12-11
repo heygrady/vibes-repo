@@ -12,6 +12,8 @@ export interface OffEntry {
   readonly paths?: readonly string[];
   /** `node`, `deno`, `py`, `none` (no manifest), or `app`, `package`, `tool`, `template`. */
   readonly kind?: string;
+  /** Only findings with one of these keys (a pattern rule's match name); all of them when absent. */
+  readonly keys?: readonly string[];
   readonly reason?: string;
   readonly ticket?: string;
 }
@@ -45,9 +47,11 @@ export function isOff(
   rule: string,
   path: string,
   kinds: readonly string[],
+  key?: string,
 ): boolean {
   if (entry.rule !== rule) return false;
   if (entry.kind !== undefined && !kinds.includes(entry.kind)) return false;
+  if (entry.keys !== undefined && (key === undefined || !entry.keys.includes(key))) return false;
   return entry.paths === undefined || entry.paths.some((p) => matchesPath(path, p));
 }
 
@@ -97,6 +101,11 @@ export function validateOff(
       return error(`unknown rule; known: ${knownRules.join(", ")}.`);
     if (entry.kind !== undefined && !KIND_NAMES.has(entry.kind))
       return error(`unknown kind "${entry.kind}"; one of ${[...KIND_NAMES].join(", ")}.`);
+    if (
+      entry.keys !== undefined &&
+      (!Array.isArray(entry.keys) || !entry.keys.every((k) => typeof k === "string"))
+    )
+      return error('"keys" must be a list of finding keys.');
     if (!entry.reason?.trim() || !entry.ticket?.trim())
       return error("needs a reason and a ticket; until then it turns nothing off.");
     if (ticketClosed(root, entry.ticket))

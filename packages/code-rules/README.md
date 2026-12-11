@@ -8,6 +8,7 @@ Python workspaces under `apps/`, `packages/`, `tools/` and `templates/`. Ported 
 yarn check:rules                 # "code rules: ok", or each finding with its rule and severity
 code-rules --staged              # only the staged files (the pre-commit gate)
 code-rules baseline --init       # a legacy repo: record today's debt once; then only new work fails
+code-rules baseline --adopt <rule>  # a new pattern rule: record its offenders once
 ```
 
 | Rule                   | Severity        | What                                                                     |
@@ -24,7 +25,8 @@ code-rules baseline --init       # a legacy repo: record today's debt once; then
 | `agents-md`            | error / warning | an AGENTS.md naming a `yarn` script, `deno task` or link that does not exist; over budget (150 root, 60 nested); a nested one with no `CLAUDE.md` beside it |
 | `root-scripts`         | error           | a root `package.json` script or `deno.json` task outside the command contract (or a part of one, `check:py`) that the root AGENTS.md does not list |
 | `root-fanout`          | error / warning | a root `test:slow` or `test:e2e` fan-out to a colon script no workspace declares (it recurses: error), or one that runs a test runner itself (warning) |
-| `config`               | error / warning | a broken `off` entry or baseline; an `off` whose ticket has closed       |
+| `config`               | error / warning | a broken `off` entry, pattern rule or baseline; an `off` whose ticket has closed |
+| *(a pattern rule)*     | error / warning | the repo's own rules, declared in `code-rules.json` `patterns`: a regex over a glob, each match a finding on the shared baseline; they replace "only shrinks" allowlist guard tests ([docs/patterns.md](docs/patterns.md)) |
 
 A workspace is a folder with `package.json`, `pyproject.toml` or `deno.json` (a Deno member:
 `exports`, subpaths included, is its public surface, `mod.ts` may be its entry, and its imports
@@ -44,7 +46,8 @@ directory it runs in. Optional `code-rules.json` at the repo root:
 ```json
 {
   "ownershipDoc": "AGENTS.md",
-  "sizeExemptions": { "packages/x/src/big.ts": { "max": 650, "reason": "one solver loop" } }
+  "sizeExemptions": { "packages/x/src/big.ts": { "max": 650, "reason": "one solver loop" } },
+  "patterns": [{ "name": "archive-literal", "files": ["packages/**/*.ts"], "match": "[\"']\\.archive/", "message": "use archivePath()" }]
 }
 ```
 
@@ -61,6 +64,7 @@ baseline nor `off`, it is strict mode.
   pkg-doctor uses the same ones); `src/config.ts` reads `code-rules.json`.
 - `src/cli.ts` (gunshi) and `src/commands/`: `check` and `baseline` ([docs/run.md](docs/run.md)).
 - `src/rules/`: one file per rule (`size`, `entry-files`, `folders`, `imports`, `dependencies`,
-  `ownership`).
+  `ownership`...); `patterns.ts` reads and runs the declared pattern rules; `names.ts` lists the
+  built-in rule names.
 - `src/workspaces.ts`, `src/sources.ts`, `src/syntax.ts`: finding workspaces, their files and
   their imports.

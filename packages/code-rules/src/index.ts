@@ -23,12 +23,21 @@ export {
   type BaselineResult,
   type CheckOptions,
   type CheckReport,
-  RULES,
+  adoptBaseline,
   initBaseline,
   runCheck,
   summaryLine,
   tightenBaseline,
 } from "./loose.ts";
+export {
+  CONFIG_RULE,
+  type PatternHit,
+  type PatternRule,
+  RULES,
+  isTestFile,
+  patternHits,
+  validatePatterns,
+} from "./rules/index.ts";
 export {
   type ConfigProblem,
   type OffEntry,
