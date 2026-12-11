@@ -14,6 +14,7 @@ members = [
     "vibes-store",
     "vibes-test-impacted",
     "vibes-test-live-data",
+    "vibes-test-ram-temp",
 ]
 
 [[package]]
@@ -399,6 +400,7 @@ dependencies = [
     { name = "vibes-store" },
     { name = "vibes-test-impacted" },
     { name = "vibes-test-live-data" },
+    { name = "vibes-test-ram-temp" },
 ]
 
 [package.dev-dependencies]
@@ -417,6 +419,7 @@ requires-dist = [
     { name = "vibes-store", editable = "packages/store" },
     { name = "vibes-test-impacted", editable = "packages/test-impacted" },
     { name = "vibes-test-live-data", editable = "packages/test-live-data" },
+    { name = "vibes-test-ram-temp", editable = "packages/test-ram-temp" },
 ]
 
 [package.metadata.requires-dev]
@@ -478,6 +481,17 @@ requires-dist = [
 name = "vibes-test-live-data"
 version = "0.2.0"
 source = { editable = "packages/test-live-data" }
+dependencies = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pytest", specifier = ">=8.0.0" }]
+
+[[package]]
+name = "vibes-test-ram-temp"
+version = "0.0.0"
+source = { editable = "packages/test-ram-temp" }
 dependencies = [
     { name = "pytest" },
 ]

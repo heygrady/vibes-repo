@@ -9,6 +9,7 @@ dependencies = [
   "vibes-store",
   "vibes-test-impacted",
   "vibes-test-live-data",
+  "vibes-test-ram-temp",
 ]
 
 [tool.uv]
@@ -22,6 +23,7 @@ members = [
   "packages/store",
   "packages/test-impacted",
   "packages/test-live-data",
+  "packages/test-ram-temp",
   "packages/vibes-config-py",
 ]
 
@@ -31,6 +33,7 @@ vibes-scheduler = { workspace = true }
 vibes-store = { workspace = true }
 vibes-test-impacted = { workspace = true }
 vibes-test-live-data = { workspace = true }
+vibes-test-ram-temp = { workspace = true }
 
 [dependency-groups]
 dev = [
