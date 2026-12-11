@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.11.1 (2026-12-11)
+
+### Fixes
+
+- fix(scheduler): an exempt job's finish says outside the ladder, not untrusted (3a541df)
+
 ## 0.11.0 (2026-12-11)
 
 ### Features
