@@ -19,6 +19,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+from . import processes
 from .log import say
 from .repo import PullRecord
 from .ssh import Session
@@ -108,7 +109,7 @@ def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
     try:
         archive = tmp / "dl.tar"
         with archive.open("wb") as sink:  # streamed to disk, never held in memory
-            proc = subprocess.run(
+            proc = processes.runner.run(
                 sess.remote.argv(f"tar -C {shlex.quote(remote_dir)} -cf - ."),
                 stdout=sink,
                 stdin=subprocess.DEVNULL,
@@ -195,7 +196,7 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
     try:
         archive = tmp / "pages.tar"
         with archive.open("wb") as sink:
-            proc = subprocess.run(
+            proc = processes.runner.run(
                 sess.remote.argv(remote), stdout=sink, stdin=subprocess.DEVNULL, timeout=900
             )
         if proc.returncode != 0:
@@ -281,7 +282,7 @@ def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list
         dest = local_root / name
         if dest.exists() and sha256_file(dest) == digest:
             continue
-        got = subprocess.run(
+        got = processes.runner.run(
             sess.remote.argv(f"cat {shlex.quote(out + '/' + name)}"),
             capture_output=True,
             timeout=600,

@@ -24,12 +24,12 @@ import json
 import re
 import shlex
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
 from typing import Any, NoReturn
 
+from . import processes
 from .repo import Repo
 from .ssh import Remote
 
@@ -147,7 +147,9 @@ def make_manifest(repo: Repo, name: str, version: str | None) -> Path | None:
 
 
 def ssh(remote: Remote, command: str, timeout: float = 600, data: bytes | None = None) -> str:
-    out = subprocess.run(remote.argv(command), input=data, capture_output=True, timeout=timeout)
+    out = processes.runner.run(
+        remote.argv(command), input=data, capture_output=True, timeout=timeout
+    )
     if out.returncode != 0:
         die(f"remote command failed ({out.returncode}): {out.stderr.decode()[-400:]}")
     return out.stdout.decode()
@@ -190,7 +192,7 @@ def sync_sqlite(
     cmd = [mine, "-v", str(local), f"{conf.ssh}:{partial}/{filename}", "--exe", exe]
     started = time.time()
     print(f"[assets] {' '.join(cmd)}", flush=True)
-    if subprocess.run(cmd).returncode != 0:
+    if processes.runner.run(cmd).returncode != 0:
         die("sqlite3_rsync failed; the partial is kept, rerun to continue")
     print(f"[assets] changed pages sent in {time.time() - started:.0f} s", flush=True)
 
@@ -234,7 +236,7 @@ def push(
         *excludes, f"--exclude={MANIFEST}", f"{src}/", f"{conf.ssh}:{partial}/",
     ]  # fmt: skip
     print(f"[assets] rsync {src} -> {partial}", flush=True)
-    if subprocess.run(rsync).returncode != 0:
+    if processes.runner.run(rsync).returncode != 0:
         die("rsync failed; rerun to continue")
     if sqlite_file and from_version:
         sync_sqlite(

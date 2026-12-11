@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from . import processes
 from .log import die
 
 SSH_OPTIONS = (
@@ -42,7 +43,7 @@ class Remote:
     ) -> tuple[int, str]:
         """(exit code, stdout). A timeout is code 124."""
         try:
-            out = subprocess.run(
+            out = processes.runner.run(
                 self.argv(command, forward_agent=forward_agent),
                 capture_output=True,
                 text=True,
@@ -55,7 +56,7 @@ class Remote:
 
     def send(self, command: str, data: bytes) -> None:
         """Run `command` on the machine with `data` on its stdin; raise when it fails."""
-        subprocess.run(self.argv(command), input=data, check=True)
+        processes.runner.run(self.argv(command), input=data, check=True)
 
 
 class LocalShell(Remote):

@@ -17,9 +17,9 @@ through a Slurm job; the same `uv` git fetch without this step fails on a userna
 from __future__ import annotations
 
 import shlex
-import subprocess
 from typing import Any
 
+from . import processes
 from .driver import SETUP_KEY, sbatch_args
 from .log import die, say
 
@@ -71,7 +71,7 @@ exit $rc
 def local_agent_has_keys() -> bool:
     """True when the owner's ssh agent answers and holds at least one key (`ssh-add -l`)."""
     try:
-        return subprocess.run(["ssh-add", "-l"], capture_output=True).returncode == 0
+        return processes.runner.run(["ssh-add", "-l"], capture_output=True).returncode == 0
     except FileNotFoundError:
         return False
 
