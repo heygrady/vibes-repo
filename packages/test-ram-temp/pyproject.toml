@@ -1,6 +1,6 @@
 [project]
 name = "vibes-test-ram-temp"
-version = "0.0.0"
+version = "0.1.0"
 description = "A pytest plugin: test temp folders (tmp_path, TMPDIR) live on a RAM disk"
 readme = "README.md"
 requires-python = ">=3.11"
