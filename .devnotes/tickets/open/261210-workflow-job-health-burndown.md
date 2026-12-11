@@ -490,3 +490,24 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   chain-groups product names (recipe hashes of arguments; their per-source markers are safe, the
   folder name is not if weights change under one registry version), and S9's location-keyed plan.
   Wave 2 left: item 6 (ratings path).
+- 2026-12-11 08:40 (lead, wave 2 item 6, the ratings path): H9 swept there too. The ratings
+  `fill` (`claim_ledger_fill`) skipped sources by row count in a recipe-named folder: now on
+  input-keyed markers (`187eb64b4`). Ratings steps declare version "1" with the keying rule in
+  `ratings_path_reuse` (`6a1d4dd3a`); `FRESH` already keeps resumable steps' folders when their
+  input key matches. **One delivery, one profile**: `profiles/stage-d1.json` now holds shared
+  flags (`--corpus`), `env`, `assets`, and a section per runner (`stage-path`, `ratings-path`);
+  `delivery_profile.py` is shared (`f461a58da`). Ratings runs from checked-in specs under the
+  sampler (`ratings-path.json`, `ratings-path-plan.json`, `ratings_path_run.sh`, `ca2e011fc`),
+  replacing `stage-d1-overnight/run_ratings.sbatch`. The overnight ratings run already has
+  receipts on all 13 steps (no backfill needed). Left: the host proof (snapshot, then dry-runs:
+  ratings against the overnight ratings run, stage path unchanged), waiting on another session's
+  uncommitted root `pyproject.toml`.
+- 2026-12-11 09:10 (lead): **wave 2 done.** Ratings path proven from its checked-in spec
+  (snapshot `14cd45172606`): dry-run against the overnight ratings run `13 reused, 0 to run`;
+  stage path `8 reused, 5 to run` (identity's new inputs, once). The first ratings dry-run caught
+  a real mutation: a hand-written A/B sbatch's `ln -sf` (no `-n`) wrote a link into the frozen
+  combine eval base through a directory link; removed, and the base is read-only on the host.
+  **Lesson (H10, Stage 0):** frozen inputs on a host are read-only (`chmod -R a-w`), so a stray
+  write fails at once rather than showing up later as a changed key; and hand-written job
+  scripts are where it happened, again (the A/B is the next to move onto a checked-in spec).
+  Next: wave 4 (the scheduler samples and judges every run; `gpu_pool` moves to host-core).

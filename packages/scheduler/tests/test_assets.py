@@ -4,11 +4,11 @@ archive copy; the verify script accepts exactly the manifest's files and nothing
 from __future__ import annotations
 
 import json
-import subprocess
-from pathlib import Path
 
 import pytest
 from vibes_scheduler import assets
+
+from .conftest import FakeRemote
 
 
 def set_registry(world, entries):  # type: ignore[no-untyped-def]
@@ -73,17 +73,39 @@ def test_a_version_folder_keeps_its_manifest_beside_the_snapshot_and_a_family_la
     )
 
 
-def test_verify_script_accepts_the_manifest_and_nothing_else(tmp_path: Path) -> None:
-    root = tmp_path / "assets" / "corpus"
-    partial, dest = root / "v1.partial", root / "v1"
-    partial.mkdir(parents=True)
-    (partial / "a.txt").write_text("a")
-    manifest = assets.build_manifest(partial, [])
-    (partial / assets.MANIFEST).write_text(manifest)
-    script = tmp_path / "verify.sh"
-    script.write_text(assets.verify_script(str(dest), str(partial)))
-    run = subprocess.run(["bash", str(script)], capture_output=True, text=True)
-    if "sha256sum: command not found" in run.stderr or "sha256sum" in run.stderr and run.returncode:
-        pytest.skip("GNU sha256sum is on the host, not on a stock Mac")
-    assert run.returncode == 0 and "verified" in run.stdout
-    assert (dest / "VERIFIED").exists() and not partial.exists()
+def test_push_rsyncs_the_snapshot_to_a_partial_and_verifies_it_by_a_slurm_job(
+    world, runner
+) -> None:  # type: ignore[no-untyped-def]
+    src = world.repo_root / "arch" / "corpus"
+    src.mkdir(parents=True)
+    (src / "a.txt").write_text("a")
+    set_registry(world, {"corpus": {"source": "arch/corpus"}})
+    repo = world.repo()
+    manifest = assets.make_manifest(repo, "corpus", "v1")
+    assert manifest is not None
+    home = str(world.host_root / "assets")
+    partial = f"{home}/corpus/v1.partial"
+    sent: dict[str, bytes] = {}
+
+    def answer(argv, input=None, **kw):  # type: ignore[no-untyped-def]
+        command = argv[-1]
+        if input is not None:
+            sent[command] = input
+        return 0, b"verified\n" if "sbatch --wait" in command else b""
+
+    fake = runner(answer)
+    assets.push(repo, "corpus", "v1", remote=FakeRemote())
+    rsync = next(c for c in fake.calls if c[0] == "rsync")
+    assert rsync[-2:] == [f"{src}/", f"user@box:{partial}/"]
+    assert "--exclude=.DS_Store" in rsync and "--exclude=MANIFEST.sha256" in rsync
+    assert sent[f"cat > {partial}/MANIFEST.sha256"] == manifest.read_bytes()
+    assert sent[f"cat > {partial}.verify.sh"].decode() == assets.verify_script(
+        f"{home}/corpus/v1", partial
+    )
+    assert any("rm -f" in c[-1] and ".verify.sh" in c[-1] for c in fake.calls)  # cleaned up
+
+
+def test_a_failed_remote_command_stops_the_push(runner) -> None:  # type: ignore[no-untyped-def]
+    runner(lambda argv, **kw: 255)
+    with pytest.raises(SystemExit):
+        assets.ssh(FakeRemote(), "true")

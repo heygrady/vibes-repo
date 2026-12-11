@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
+from . import processes
 from .log import die, say
 from .ssh import Session
 
@@ -96,7 +97,7 @@ def send_chunk(sess: Session, path: Path, offset: int, length: int, remote: str)
     if sess.run(check, 300)[1].split()[:1] == [want]:
         return
     for attempt in range(1, 4):
-        proc = subprocess.Popen(
+        proc = processes.runner.popen(
             sess.remote.argv(f"cat > {shlex.quote(remote)}"), stdin=subprocess.PIPE
         )
         assert proc.stdin
@@ -150,13 +151,13 @@ def _upload_tar(sess: Session, root: Path, files: list[str], dest: str) -> None:
     with tempfile.NamedTemporaryFile("w", suffix=".list", delete=False) as lst:
         lst.write("\n".join(files) + "\n")
     try:
-        tar = subprocess.Popen(
+        tar = processes.runner.popen(
             ["tar", "--no-xattrs", "-C", str(root), "-czf", "-", "-T", lst.name],
             stdout=subprocess.PIPE,
             env={**os.environ, "COPYFILE_DISABLE": "1"},
         )
         q = shlex.quote(dest)
-        rc = subprocess.run(
+        rc = processes.runner.run(
             sess.remote.argv(f"mkdir -p {q} && tar -C {q} -xzf -"), stdin=tar.stdout
         ).returncode
         tar.wait()

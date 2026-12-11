@@ -15,10 +15,12 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import uuid
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+from . import processes
 from .log import say
 from .repo import PullRecord
 from .ssh import Session
@@ -108,7 +110,7 @@ def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
     try:
         archive = tmp / "dl.tar"
         with archive.open("wb") as sink:  # streamed to disk, never held in memory
-            proc = subprocess.run(
+            proc = processes.runner.run(
                 sess.remote.argv(f"tar -C {shlex.quote(remote_dir)} -cf - ."),
                 stdout=sink,
                 stdin=subprocess.DEVNULL,
@@ -184,18 +186,20 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
     new = sorted(ready - have)[:1000]
     if not new:
         return 0
-    lst = "/tmp/vibes-scheduler-pull.list"
+    # one name per pull: two pulls on one host at once (two jobs, two sessions) must not share
+    # the page list or the digest file (a fixed /tmp list did, and pulled the other job's pages)
+    token = uuid.uuid4().hex[:12]
+    lst, sha = f"/tmp/vibes-scheduler-pull.{token}.list", f".vibes-scheduler-pull.{token}.sha"
     sess.remote.send(f"cat > {lst}", ("\n".join(new) + "\n").encode())
     remote = (
         f"cd {shlex.quote(out)} && cat {lst} | xargs -I{{}} find {{}} -type f | sort | "
-        f"xargs sha256sum > .vibes-scheduler-pull.sha && "
-        f"tar -cf - -T {lst} .vibes-scheduler-pull.sha && rm -f .vibes-scheduler-pull.sha"
+        f"xargs sha256sum > {sha} && tar -cf - -T {lst} {sha}; rc=$?; rm -f {sha} {lst}; exit $rc"
     )
     tmp = Path(tempfile.mkdtemp(prefix="vibes-scheduler-pages-"))
     try:
         archive = tmp / "pages.tar"
         with archive.open("wb") as sink:
-            proc = subprocess.run(
+            proc = processes.runner.run(
                 sess.remote.argv(remote), stdout=sink, stdin=subprocess.DEVNULL, timeout=900
             )
         if proc.returncode != 0:
@@ -204,7 +208,7 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
         with tarfile.open(archive) as tf:
             tf.extractall(tmp / "x", filter="data")
         bad: set[str] = set()
-        for line in (tmp / "x" / ".vibes-scheduler-pull.sha").read_text().splitlines():
+        for line in (tmp / "x" / sha).read_text().splitlines():
             digest, _, rel = line.partition("  ")
             if sha256_file(tmp / "x" / rel) != digest:
                 bad.add(str(Path(rel).parent))
@@ -281,7 +285,7 @@ def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list
         dest = local_root / name
         if dest.exists() and sha256_file(dest) == digest:
             continue
-        got = subprocess.run(
+        got = processes.runner.run(
             sess.remote.argv(f"cat {shlex.quote(out + '/' + name)}"),
             capture_output=True,
             timeout=600,

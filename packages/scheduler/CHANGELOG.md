@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.8.2 (2026-12-11)
+
+### Fixes
+
+- fix(scheduler): each page pull uses its own host list and digest file (4688765)
+
 ## 0.8.1 (2026-12-10)
 
 ### Fixes

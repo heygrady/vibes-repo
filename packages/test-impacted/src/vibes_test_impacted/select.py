@@ -17,6 +17,18 @@ from pathlib import Path
 from vibes_test_impacted import changes, manifests, workspace
 
 
+class Analyser:
+    """The one place the `impacted-tests` child runs: (exit code, stdout, stderr) of `command`.
+    Tests swap `analyser` for a fake (a fixture, restored after)."""
+
+    def run(self, command: list[str], root: Path) -> tuple[int, str, str]:
+        done = subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
+        return done.returncode, done.stdout, done.stderr
+
+
+analyser = Analyser()
+
+
 @dataclass
 class Selection:
     """The answer: every test (`full`, with the reason), or these test files (maybe none)."""
@@ -70,10 +82,10 @@ def impacted_in(
         f"--config-file={ini}",
         *(f"--map={glob}={target}" for glob, target in mappings),
     ]
-    done = subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
-    if done.returncode:
-        raise RuntimeError(f"impacted-tests failed for {module} in {tree}:\n{done.stderr[-2000:]}")
-    lines = (line.strip() for line in done.stdout.splitlines())
+    code, out, err = analyser.run(command, root)
+    if code:
+        raise RuntimeError(f"impacted-tests failed for {module} in {tree}:\n{err[-2000:]}")
+    lines = (line.strip() for line in out.splitlines())
     return [Path(line).relative_to(root).as_posix() for line in lines if line.startswith("/")]
 
 

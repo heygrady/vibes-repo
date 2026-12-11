@@ -40,6 +40,7 @@ dev = [
   "psycopg[binary]>=3.3", # vibes-store PostgresCatalog tests
   "pyarrow>=21", # vibes-store Parquet row counts
   "pytest>=8.0.0",
+  "pytest-xdist>=3.6,<4",
   "ruff>=0.16.0",
   "ty>=0.0.75",
 ]

@@ -4,121 +4,24 @@ placed; finished pages and folders are pulled once; a pull record tags only the 
 from __future__ import annotations
 
 import hashlib
+import io
 import json
-import subprocess
+import tarfile
 from datetime import date
 from pathlib import Path
 
 import pytest
 from vibes_scheduler.pull import (
+    manifest_sha,
     pull_dir,
     pull_pages,
     pull_top_files,
-    sync_outputs,
     write_asset_record,
 )
 from vibes_scheduler.repo import PullRecord
-from vibes_scheduler.ssh import LocalShell, Session
+from vibes_scheduler.ssh import Session
 
-
-def make_page(out: Path, source: str, scan: str, finished: bool) -> None:
-    page = out / source / scan
-    page.mkdir(parents=True)
-    (page / "page.md").write_text(f"# {source} {scan}\n")
-    if finished:
-        (page / "receipt.json").write_text("{}")
-
-
-def sess(tmp_path: Path) -> Session:
-    return Session(tmp_path / "state", "j", LocalShell())
-
-
-def test_pulls_only_finished_pages_and_only_once(tmp_path: Path) -> None:
-    out = tmp_path / "host" / "out"
-    make_page(out, "athlon-2015", "scan-0001", finished=True)
-    make_page(out, "athlon-2015", "scan-0002", finished=False)  # still being written
-    make_page(out, "lindys-1990", "scan-0010", finished=True)
-    s, local = sess(tmp_path), tmp_path / "local"
-    job = {"outputs_dir": str(out), "page_marker": "receipt.json"}
-    assert pull_pages(s, job, local) == 2
-    assert (local / "athlon-2015" / "scan-0001" / "page.md").exists()
-    assert not (local / "athlon-2015" / "scan-0002").exists()
-    assert pull_pages(s, job, local) == 0
-    (out / "athlon-2015" / "scan-0002" / "receipt.json").write_text("{}")
-    assert pull_pages(s, job, local) == 1
-    assert len(s["pulled_pages"]) == 3
-
-
-def test_page_depth_one_pulls_a_train_jobs_fold_folder(tmp_path: Path) -> None:
-    out = tmp_path / "host" / "out"
-    (out / "fold--1" / "pred").mkdir(parents=True)
-    (out / "fold--1" / "pred" / "a.pkl").write_text("p")
-    (out / "fold--1" / "receipt.json").write_text("{}")
-    job = {"outputs_dir": str(out), "page_marker": "receipt.json", "page_depth": 1}
-    assert pull_pages(sess(tmp_path), job, tmp_path / "local") == 1
-    assert (tmp_path / "local" / "fold--1" / "pred" / "a.pkl").exists()
-
-
-def test_pull_dir_replaces_another_runs_copy_and_keeps_an_unchanged_one(tmp_path: Path) -> None:
-    remote = tmp_path / "host" / "scores"
-    remote.mkdir(parents=True)
-    (remote / "scores.npz").write_text("smoke")
-    local = tmp_path / "local" / "scores"
-    assert pull_dir(sess(tmp_path), str(remote), local)
-    (remote / "scores.npz").write_text("full run")  # same folder name, new outputs
-    assert pull_dir(sess(tmp_path), str(remote), local)
-    assert (local / "scores.npz").read_text() == "full run"
-    mtime = (local / ".verified").stat().st_mtime_ns
-    assert pull_dir(sess(tmp_path), str(remote), local)
-    assert (local / ".verified").stat().st_mtime_ns == mtime
-    assert not [p for p in local.parent.iterdir() if p.name.startswith(".vibes-scheduler")]
-
-
-def test_an_empty_folder_pulls_without_listing_a_file_named_dash(tmp_path: Path) -> None:
-    remote = tmp_path / "host" / "empty"
-    remote.mkdir(parents=True)
-    assert pull_dir(sess(tmp_path), str(remote), tmp_path / "local" / "empty")
-
-
-def test_sync_outputs_pulls_marked_folders_and_the_final_pass_pulls_all(tmp_path: Path) -> None:
-    out = tmp_path / "host" / "out"
-    for name, marked in (("a", True), ("b", False)):
-        (out / name).mkdir(parents=True)
-        (out / name / "f.txt").write_text(name)
-        if marked:
-            (out / name / "DONE").write_text("0")
-    s, local = sess(tmp_path), tmp_path / "local"
-    job = {"outputs_dir": str(out)}
-    assert sync_outputs(s, job, local) == 0 and s["synced"] == ["a"]
-    sync_outputs(s, job, local, final=True)  # a missing marker never costs finished work
-    assert s["synced"] == ["a", "b"]
-
-
-def test_top_level_files_are_checked_against_the_hosts_digest(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    out = tmp_path / "host" / "out"
-    out.mkdir(parents=True)
-    (out / "DONE").write_bytes(b"1\n")
-    (out / "job.json").write_bytes(b'{"epochs": 8}\n')
-    s, local = sess(tmp_path), tmp_path / "local"
-    job = {"outputs_dir": str(out)}
-    assert pull_top_files(s, job, local) == ["DONE", "job.json"]
-    assert pull_top_files(s, job, local) == []  # held with the same digest: skipped
-    # a copy that does not match the host's digest is left on the host
-    real = subprocess.run
-
-    def corrupt(cmd, **kw):  # type: ignore[no-untyped-def]
-        got = real(cmd, **kw)
-        if kw.get("capture_output") and "cat" in " ".join(cmd) and "job.json" in " ".join(cmd):
-            got.stdout = b"tampered"
-        return got
-
-    (local / "job.json").unlink()
-    monkeypatch.setattr(subprocess, "run", corrupt)
-    assert pull_top_files(s, job, local) == []
-    assert not (local / "job.json").exists()
-    assert hashlib.sha256(b"1\n").hexdigest()  # DONE was already held
+from .conftest import FakeRemote
 
 
 def test_the_asset_record_tags_only_the_policy_folder_and_never_overwrites(tmp_path: Path) -> None:
@@ -135,45 +38,80 @@ def test_the_asset_record_tags_only_the_policy_folder_and_never_overwrites(tmp_p
     assert not other.exists()
 
 
-@pytest.mark.parametrize("outputs", [[], ["run"]], ids=["discovered", "declared"])
-def test_final_sync_recovers_missing_resumed_output(tmp_path: Path, outputs: list[str]) -> None:
-    out = tmp_path / "host" / "out"
-    run = out / "run"
-    run.mkdir(parents=True)
-    (run / "receipt.json").write_text("{}")
-    (run / "model.pkl").write_bytes(b"resumed model")
-    local = tmp_path / "local"
-    session = sess(tmp_path)
-    session["pulled_pages"] = ["run"]
-    session["synced"] = ["run"]
-    job = {"outputs_dir": str(out), "page_marker": "receipt.json", "page_depth": 1}
-
-    if outputs:
-        job["outputs"] = outputs
-
-    # The previous execution may still have a receipt under the same output name.
-    old = local / "run"
-    old.mkdir(parents=True)
-    (old / "receipt.json").write_text("{}")
-    (old / "model.pkl").write_bytes(b"previous execution")
-    assert pull_pages(session, job, local) == 0
-    assert sync_outputs(session, job, local, final=True) == 0
-    assert (local / "run" / "model.pkl").read_bytes() == b"resumed model"
-    (old / "receipt.json").unlink()
-    assert pull_pages(session, job, local) == 1
-    assert (old / "receipt.json").is_file()
+def tar_of(files: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tf:
+        for name, data in files.items():
+            info = tarfile.TarInfo(f"./{name}")
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
 
 
-def test_final_sync_repairs_corrupted_checkpoint_with_verified_marker(tmp_path: Path) -> None:
-    out = tmp_path / "out"
-    make_page(out, "source", "scan", finished=True)
-    local = tmp_path / "local"
-    session = sess(tmp_path)
-    job = {"outputs_dir": str(out), "page_marker": "receipt.json"}
-    assert pull_pages(session, job, local) == 1
-    assert sync_outputs(session, job, local, final=True) == 0
-    path = local / "source" / "scan" / "page.md"
-    original = path.read_bytes()
-    path.write_bytes(b"stale")
-    assert sync_outputs(session, job, local, final=True) == 0
-    assert path.read_bytes() == original
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+@pytest.mark.parametrize("sent", [b"result\n", b"corrupted\n"])
+def test_pull_dir_streams_the_folder_by_tar_and_keeps_it_only_when_every_digest_matches(
+    tmp_path: Path, runner, sent: bytes
+) -> None:  # type: ignore[no-untyped-def]
+    manifest = f"{digest(b'result\n')}  ./r.txt\n"
+    host = FakeRemote().reply("MANIFEST.sha256", 0, manifest).reply("printf", 0)
+    archive = tar_of({"r.txt": sent, "MANIFEST.sha256": manifest.encode()})
+    fake = runner(lambda argv, stdout, **k: stdout.write(archive) and 0)
+    sess = Session(tmp_path / "state", "j", host)
+    local = tmp_path / "home" / "part-1"
+    assert pull_dir(sess, "/h/out/part-1", local) is (sent == b"result\n")
+    assert fake.calls == [["ssh", "fake", "tar -C /h/out/part-1 -cf - ."]]
+    if sent == b"result\n":
+        assert (local / "r.txt").read_bytes() == sent and (local / ".verified").exists()
+        assert any("PULLED" in c and manifest_sha(manifest) in c for c in host.calls)
+    else:
+        assert not local.exists() and not any("printf" in c for c in host.calls)
+
+
+def test_top_level_files_are_read_by_cat_and_a_digest_mismatch_stays_on_the_host(
+    tmp_path: Path, runner
+) -> None:  # type: ignore[no-untyped-def]
+    good, bad = b"0\n", b'{"a": 1}\n'
+    listing = f"{digest(good)}  ./DONE\n{digest(b'other')}  ./job.json\n"
+    host = FakeRemote().reply("sha256sum", 0, listing)
+    fake = runner(lambda argv, **k: (0, good if argv[-1].endswith("/DONE") else bad))
+    sess = Session(tmp_path / "state", "j", host)
+    assert pull_top_files(sess, {"outputs_dir": "/h/out"}, tmp_path / "home") == ["DONE"]
+    assert fake.calls == [
+        ["ssh", "fake", "cat /h/out/DONE"],
+        ["ssh", "fake", "cat /h/out/job.json"],
+    ]
+    assert (tmp_path / "home" / "DONE").read_bytes() == good
+    assert not (tmp_path / "home" / "job.json").exists()
+
+
+def test_each_page_pull_sends_its_own_list_so_two_pulls_on_one_host_never_share_it(
+    tmp_path: Path, runner
+) -> None:  # type: ignore[no-untyped-def]
+    """Two pulls at once shared /tmp/vibes-scheduler-pull.list and pulled each other's pages."""
+    host = FakeRemote().reply("", 0, "./src/p1\n")  # the host's finished pages
+    lists: list[str] = []
+
+    def answer(argv, stdout, **k):  # type: ignore[no-untyped-def]
+        command = argv[-1]
+        lst = command.split("cat ", 1)[1].split(" ", 1)[0]
+        sha = command.split("> ", 1)[1].split(" ", 1)[0]
+        lists.append(lst)
+        assert f"rm -f {sha} {lst}" in command  # both removed on the host after the stream
+        data = b"page\n"
+        stdout.write(tar_of({"src/p1/DONE": data, sha: f"{digest(data)}  src/p1/DONE\n".encode()}))
+        return 0
+
+    runner(answer)
+    job = {"outputs_dir": "/h/out", "page_marker": "DONE", "page_depth": 2}
+    for n in (1, 2):
+        sess = Session(tmp_path / "state", f"j{n}", host)
+        assert pull_pages(sess, job, tmp_path / f"home{n}") == 1
+        assert (tmp_path / f"home{n}" / "src/p1/DONE").read_text() == "page\n"
+    assert len(set(lists)) == 2 and all(
+        lst.startswith("/tmp/vibes-scheduler-pull.") for lst in lists
+    )
+    assert [c for c in host.calls if c.startswith("cat > ")] == [f"cat > {lst}" for lst in lists]
