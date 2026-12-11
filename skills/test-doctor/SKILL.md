@@ -139,14 +139,19 @@ Running a gate.
   Vitest twin, the `@heygrady/test-live-data-vitest/setup` setup file, reads the same
   `[tool.pytest.ini_options]` declaration, so the roots live in one place. Tests never load a Hugging Face model or tokenizer (owner, 2026-12-10): stub it at the
   boundary; the HF cache is a live root (`~/.cache/huggingface`, `$HF_HOME`).
-- **No real file system (owner, 2026-12-10).** Tests do not create, copy or fsync real files if it
-  can be helped: the code takes its file system as a parameter and tests pass an in-memory one
-  (TS: an in-memory implementation behind the repo's file-system seam, or `memfs`; Python:
-  `pyfakefs` or an injected fs). Disk guarantees (atomic rename, fsync, links) are not tested at
-  all; error handling is tested with synthetic errors the fake raises (ENOSPC, EACCES, a failed
-  rename). The exception: a native library that opens the file itself (DuckDB, pyarrow, SQLite,
-  sharp) cannot see a fake; those tests keep a tiny real temp folder. Existing real-disk tests
-  burn down slowest first; a new or edited test follows the rule at once.
+- **No real disk (owner, 2026-12-10).** Tests do not write to the SSD.
+  - **Python:** `tmp_path` (and `TMPDIR`) on a RAM disk, through the `vibes-test-ram-temp` plugin
+    (`/dev/shm` on Linux, a RAM disk on macOS): real OS semantics, native speed, no patching. No
+    fake file system: pyfakefs was 2-3x slower per test, hid `/proc`, and leaked module state.
+    Pure parsing takes a stream (`io.BytesIO`) instead of a path.
+  - **TypeScript:** an in-memory implementation behind the repo's file-system seam, or `memfs`
+    (cheap in Node).
+  - **Databases:** a real in-memory database through a connection seam (`:memory:`, schema from
+    the production DDL) when the queries are under test; a stub of our own data-access function
+    when logic above them is. Never mock connections or cursors.
+  - Disk guarantees (atomic rename, fsync, links) are not tested at all; error paths use synthetic
+    errors (a `monkeypatch` or the fake raising ENOSPC, EACCES, a failed rename). Tiny fixtures:
+    a test that copies production-sized data is a scale test, not a unit test.
 - **One seam convention.** A seam is an exported object (`export const search = { offsets: rg }`)
   or a context (a file system set for the test's async scope); a test replaces it in
   `beforeAll`/`beforeEach` and puts the real one back in `afterAll`/`afterEach` (pytest: a
