@@ -1,6 +1,6 @@
 ---
 title: vibes-flow branch refuses while another feature branch is open
-status: open
+status: closed
 track: workflow
 created: 2026-12-10
 ---
@@ -16,9 +16,17 @@ line lives on that branch until it lands, so a second `branch` cannot see the fi
 
 ## Done when
 
-- [ ] `branch` refuses when any local or origin `<type>/<slug>` branch not merged into `main`
+- [x] `branch` refuses when any local or origin `<type>/<slug>` branch not merged into `main`
       carries a BRANCH OPEN commit, naming it and saying to commit there (`--force` for a
       deliberate second branch).
-- [ ] `branch` run while the current branch is such a branch joins it (as it already does when
+- [x] `branch` run while the current branch is such a branch joins it (as it already does when
       the log shows it), never switches.
-- [ ] A test of each case; the work-loop skill's hot-branch section says it.
+- [x] A test of each case; the work-loop skill's hot-branch section says it.
+
+## Log
+
+- 2026-12-11: done. `features/branch/open-elsewhere.ts` lists unlanded `<type>/<slug>` refs
+  (local and `<remote>`) whose own commits carry `Vibes-Flow: open <branch>`; `branch` on `main`
+  refuses over them (`branch-open`) after a pruning fetch, `--force` opens anyway. Joining was
+  already the behaviour on a feature branch. Three tests; run.md and the work-loop hot-branch
+  reference say it.
