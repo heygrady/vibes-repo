@@ -8,6 +8,16 @@ from vibes_test_impacted.select import select
 NO_TESTS_COLLECTED = 5
 
 
+class PytestRunner:
+    """The one place the child pytest runs; tests swap `runner` for a fake (a fixture)."""
+
+    def run(self, command: list[str], cwd: Path) -> int:
+        return subprocess.run(command, cwd=cwd, check=False).returncode
+
+
+runner = PytestRunner()
+
+
 def run(*args: str, base: str | None = None, root: Path | None = None) -> int:
     """Run pytest on the test files the change reaches.
 
@@ -36,5 +46,5 @@ def run(*args: str, base: str | None = None, root: Path | None = None) -> int:
     else:
         print(f"test-impacted: {len(selection.tests)} test files reached", file=sys.stderr)
         command = [sys.executable, "-m", "pytest", *args, *selection.tests]
-    code = subprocess.run(command, cwd=top, check=False).returncode
+    code = runner.run(command, top)
     return 0 if code == NO_TESTS_COLLECTED and not selection.full else code

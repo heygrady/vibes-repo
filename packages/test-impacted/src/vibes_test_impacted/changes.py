@@ -30,11 +30,23 @@ class Change:
     base: str | None = None
 
 
+class GitReader:
+    """The one place git runs: (exit code, stdout, stderr) of `git <args>` in `root`. Tests swap
+    `reader` for a fake (a fixture, restored after) that answers as git would."""
+
+    def run(self, root: Path, *args: str) -> tuple[int, str, str]:
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+        return done.returncode, done.stdout, done.stderr
+
+
+reader = GitReader()
+
+
 def git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
-    if done.returncode:
-        raise RuntimeError(f"git {' '.join(args)}: {done.stderr.strip()}")
-    return done.stdout
+    code, out, err = reader.run(root, *args)
+    if code:
+        raise RuntimeError(f"git {' '.join(args)}: {err.strip()}")
+    return out
 
 
 def since(root: Path, base: str) -> Change:
