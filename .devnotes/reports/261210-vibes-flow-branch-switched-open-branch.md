@@ -4,7 +4,10 @@ From vibes-repo ticket `261210-standards-allowlist-ratchets-in-code-rules` (2026
 
 ## What got in the way
 
-- **`vibes-flow branch` switched the shared tree away from an open hot branch.** At about 20:15
+- **Correction (the lead, 20:40):** the switch was the lead's own `git checkout main` just before
+  `vibes-flow branch`, against the hot-branch rule (never switch). The gap below is still real:
+  `branch` could not see the open branch, so nothing stopped the second one.
+- **A second branch opened over an open hot branch.** At about 20:15
   `yarn vibes-flow branch feat/code-rules-patterns ...` opened the branch and wrote its BRANCH
   OPEN line, committed only on that branch. At 20:21 another session ran `vibes-flow branch
   docs/test-doctor-slow-link ...`, which opened from `origin/main` and checked it out, carrying
