@@ -134,6 +134,12 @@ Running a gate.
   validation command ([references/tiers.md](references/tiers.md), Not a test). The `vibes-test-live-data` pytest plugin
   enforces it: the repo lists its live roots (`live_data_roots`) and any test reading one fails. Tests never load a Hugging Face model or tokenizer (owner, 2026-12-10): stub it at the
   boundary; the HF cache is a live root (`~/.cache/huggingface`, `$HF_HOME`).
+- **No real file system (owner, 2026-12-10).** Tests do not create, copy or fsync real files if it
+  can be helped: the code takes its file system as a parameter and tests pass an in-memory one
+  (TS: an in-memory implementation behind the repo's file-system seam, or `memfs`; Python:
+  `pyfakefs` or an injected fs). Disk guarantees (atomic rename, fsync, links) are not tested at
+  all; error handling is tested with synthetic errors the fake raises (ENOSPC, EACCES, a failed
+  rename).
 - **Test our side of the boundary; trust theirs.** Owner, 2026-11-13: "We don't need to test
   that externally tested things work unless those items have lost trust in some way ... keep our
   tests focused on the mocked contract." An external thing (a library, a tokenizer, a model, a
