@@ -1,7 +1,8 @@
 # test-live-data
 
-A pytest plugin: fast tests never read live data (an archive drive, a live store). A repo turns it
-on in its pytest settings; until then it does nothing.
+A pytest plugin: fast tests never read live data (an archive drive, a live store) and never start
+a real process. The live-data part waits for the repo's roots; the process part is on once
+installed.
 
 ```toml
 [dependency-groups]
@@ -10,6 +11,8 @@ dev = ["vibes-test-live-data"]  # a git source pinned to test-live-data@<version
 [tool.pytest.ini_options]
 live_data_roots = [".archive", ".local/store", "/Volumes/Archive", "~/.cache/huggingface", "$HF_HOME"]
 live_data_baseline = "live-data-baseline.txt"  # optional: offenders still burning down
+process_baseline = "process-baseline.txt"  # optional: tests that still start a process
+# process_guard = false  # turns the process part off (or VIBES_TEST_PROCESS_GUARD=0)
 ```
 
 - A fast test that opens, stats, lists or connects to a path under a root fails, naming the path.
@@ -21,8 +24,15 @@ live_data_baseline = "live-data-baseline.txt"  # optional: offenders still burni
 - Each baseline line is a test id that may still read live data; a baselined test that no longer
   does is listed at the end of the run, to come out of the file.
 
+- A fast test that starts a process (`subprocess.Popen` and so `run`/`check_output`/`call`,
+  `os.system`, `os.posix_spawn*`, `os.fork`/`exec*`, `asyncio.create_subprocess_*`,
+  multiprocessing's spawn) fails, naming the call. Inject the runner and pass a fake, or make it
+  a command. Tests marked `slow` and tests using `pytester` are exempt; `process_baseline` works
+  as the live-data baseline does.
+
 ## What's here
 
 - `vibes_test_live_data`: the plugin (loaded through its `pytest11` entry point).
+- `vibes_test_live_data.processes`: the process guard.
 
 How it works: [docs/](docs/test-live-data.md).
