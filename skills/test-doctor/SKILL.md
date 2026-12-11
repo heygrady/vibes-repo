@@ -70,8 +70,8 @@ exit codes) and how to drive a command in-process.
 4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
    case, a past bug) with no test gets one, through the public surface. First check the branch
    can be reached that way; a branch no input reaches is dead code to flag in your report (or
-   remove with its owner's say), not a test to write. Leave the rest. A real model's contract
-   is the slow tier's narrow case, and an app's pages are e2e's; model quality and real data
+   remove with its owner's say), not a test to write. Leave the rest. A real model is stubbed at
+   its boundary, and an app's pages are e2e's; model quality and real data
    are an eval or a validation command, not a test ([references/tiers.md](references/tiers.md),
    Not a test). Only when even that is impractical does the doc say it is untested, and why.
 5. **Green, then report.** Run the tests from the repo root and from the package folder: a test
@@ -90,26 +90,30 @@ package that needs it and run as a gate at set times:
 | Tier | Runs                                                     | Who declares it                                  | Budget                       |
 | ---- | -------------------------------------------------------- | ------------------------------------------------ | ---------------------------- |
 | Fast | `yarn test`; the ceremony's gate; every commit runs the part it reaches (`test:changed`) | nobody: the root runs every package's `tests/`   | whole suite in seconds; each test well under a second |
-| Slow | `yarn test:slow`; the slow gate                          | the package: a `test:slow` script (TS), `@pytest.mark.slow` (Python) | minutes; the test says its need |
+| Slow | nothing, normally: in practice the skip tier             | legacy only: a `test:slow` script (TS), `@pytest.mark.slow` (Python) | being burned down to none |
 | E2E  | `yarn test:e2e`; the e2e gate                            | the app: a `test:e2e` script and an `e2e/` folder | a minute or two per app     |
 
 The root `test:slow` and `test:e2e` only fan out to the packages that declare them (toolchain
 skill, `references/commands.md`, Root scripts). A package with no such script is not in that
 tier, and nothing else is.
 
-**Slow is a smell**, because a test skipped by default fails far from the change that broke it:
-make it fast, or delete it, and only then mark it slow, for one of two stated needs (a contract
-with a real dependency that has lost trust, see Policies, or a wiring test). Model quality, checking real
-data and speed are commands (an eval, a validation command, a benchmark), not tests. The rules
+**The slow tier is the skip tier** (owner, 2026-12-10). Slow tests are never normally run, so
+they check nothing and are highly suspect: most are not conforming. Write no new slow tests; for
+each one that exists, make it fast (stub the model or process at its boundary, an in-memory file
+system, synthetic errors), turn a real-data check into a command, or delete it. "Keep it slow with
+its need stated" is not a resolution. Virtually nothing qualifies for the live-data opt-out
+(`slow` + `live_data`). Model quality, checking real data and speed are commands (an eval, a
+validation command, a benchmark), not tests. The rules
 and their reasons, CI fit, absent data, declaring slow tests, e2e (Playwright, its own port) and
 what to do when the hooks say "over the time budget": [references/tiers.md](references/tiers.md).
 
-**The gates.** Run the slow gate and the e2e gate for the packages concerned:
+**The gates.** The slow gate is not part of the finish or a release (there is nothing it should
+hold). Run the e2e gate for the apps concerned:
 
-- at the **finish of a ticket** that changed a package with slow tests, or an app with e2e tests
+- at the **finish of a ticket** that changed an app with e2e tests
   (work loop, finish);
-- **before a release** of that package or app;
-- during a **test-doctor** pass on a package that has them.
+- **before a release** of that app;
+- during a **test-doctor** pass on an app that has them.
 
 Not on every commit and not in the commit pass. Hand it to a delegate so the output stays out of
 your context: "Use the test-doctor skill to run the slow gate (or the e2e gate) for `<package>`
