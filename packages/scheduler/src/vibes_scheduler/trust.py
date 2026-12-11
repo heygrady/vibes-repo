@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from . import spec
 from .log import die, say
 from .values import subst
 from .watch import ENVELOPE, telemetry_dir
@@ -134,6 +135,9 @@ def gate(c: Ctx, skip_reason: str | None) -> None:
         return
     if st.envelope and (c.repo.state / st.envelope).is_file():
         c.baseline = c.repo.state / st.envelope
+    if st.level == "untrusted" and spec.ladder_exempt(c.job):
+        say(f"{c.name}: outside the trust ladder (declared): {c.job.get('ladder_reason')}")
+        return
     if st.level != "untrusted":
         what = f"judged against {st.envelope}" if c.baseline else "no burn-in envelope kept"
         say(f"{c.name}: trust key {c.trust_key} is {st.level}; {what}")

@@ -226,6 +226,21 @@ def telemetry_problem(job: dict[str, Any]) -> str | None:
     return None
 
 
+def ladder_exempt(job: dict[str, Any]) -> bool:
+    """A spec that declares `"ladder": false` (with `ladder_reason`) is outside the trust ladder:
+    a utility job (a code snapshot, a sync) whose smoke run would be the run itself."""
+    return job.get("ladder") is False
+
+
+def ladder_problem(job: dict[str, Any]) -> str | None:
+    """The refusal for a `ladder` field the launcher cannot honour; None when it is fine."""
+    if "ladder" in job and job["ladder"] is not False:
+        return "`ladder` is absent (the job climbs the trust ladder) or false with `ladder_reason`"
+    if job.get("ladder") is False and not str(job.get("ladder_reason") or "").strip():
+        return "`ladder: false` needs a `ladder_reason` saying why the job is outside the ladder"
+    return None
+
+
 def plan_command_problem(job: dict[str, Any]) -> str | None:
     """`plan_command`, when present, is a non-empty shell command (docs/spec.md, the plan step)."""
     if "plan_command" not in job:

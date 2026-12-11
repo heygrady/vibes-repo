@@ -177,6 +177,7 @@ def preflight(c: Ctx) -> None:
         or spec.checkpoint_problem(c.job)
         or spec.telemetry_problem(c.job)
         or spec.plan_command_problem(c.job)
+        or spec.ladder_problem(c.job)
     )
     if problem:
         die(f"{c.name}: {problem}")
