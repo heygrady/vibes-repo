@@ -14,9 +14,10 @@ launchers (project 05).
 - `workspace`: `expand_upload`, `closure`, `members`, `problems` (a `workspace` upload entry).
 - `Repo.load(root)` / `Repo.find()`: a repo from its `scheduler.json` (hosts, assets, state).
 - `Ctx(repo, job_file, host, values)` with `commands.run | pull | stop | clean | status`.
-- `spec`: `self_resumes`, `checkpoint_problem`, `held`, `plan_problems`, `resume_problem`, `asset_env`, `asset_check`.
+- `spec`: `self_resumes`, `checkpoint_problem`, `held`, `plan_problems`, `resume_problem`, `asset_env`, `asset_check`, `telemetry_mode`, `telemetry_problem`, `plan_command_problem`.
 - `assets`: `make_manifest`, `push`, `status`, `verify_script`.
 - `environment`: `wants_private_git`, `git_env`, `build_environment` (agent-forwarded build).
+- `watch`: job health: `Watch`, `watch_for`, `judge` (job-doctor on the host), `PLAN_SENTINEL`.
 - `booking`: `busy_line`, `free_line`, `busy_from_job`, `open_busy`, `is_heavy`.
 - `health`: `health_line`, `ghost_scan` (RUNNING jobs older than the host's boot), `ghost_message`.
 - `ssh.Remote`, `ssh.LocalShell` (tests), `ssh.Session`; `values.subst`.

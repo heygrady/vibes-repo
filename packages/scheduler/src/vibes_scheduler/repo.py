@@ -66,6 +66,12 @@ class Host:
     path: tuple[str, ...]
     raw: dict[str, Any]
 
+    @property
+    def host_core(self) -> str | None:
+        """The `host-core` executable on the host (`host_core` in the entry: an absolute path, or
+        a name on the entry's `path`): the driver samples runs with it, pull and status judge."""
+        return str(self.raw.get("host_core") or "").strip() or None
+
 
 @dataclass(frozen=True)
 class Repo:

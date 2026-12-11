@@ -29,6 +29,45 @@ headroom check still reads it.
 | `outputs_elsewhere` | a reason (where the outputs go and who pulls them, e.g. a queue chunk writing to a shared folder): the run folder holds only logs, so a finished run is removable after the age; an empty or absent `outputs_dir` says the same. Staged as the run's `OUTPUTS` file |
 | `requires` | host paths checked after the uploads and before the submit (`$ASSET_<NAME>` expands); every missing one is named at once |
 | `plan` | `{memory_gib, memory_driver, disk_gib, tight?}`: the resource plan fields below |
+| `telemetry` | absent (or true): the run is sampled by `host-core sample`; `false` with `telemetry_reason`; `"self"`: the run script samples itself ([job health](#job-health-sampling-judging-the-plan-step)) |
+| `telemetry_reason` | why a `telemetry: false` run is not sampled (required with it; printed in `run.log`) |
+| `plan_command` | a shell command run before `run.sh`; its stdout is kept as `<outputs_dir>/plan/plan.txt`; the line `[plan] nothing to run` ends the job ok without `run.sh` |
+
+## Job health: sampling, judging, the plan step
+
+Policy: vibes-repo `skills/work-loop/references/job-health.md`. Every run is watched unless its
+spec says why not.
+
+- **Sampled by default.** The driver runs `run.sh` as `host-core sample --out
+  <outputs_dir>/telemetry -- timeout ... bash run.sh`: the sampler is outside the time bound, so
+  a run killed at `max_hours` still gets its last row. `host-core` is the executable the host
+  entry names (`host_core` in hosts.json, [adopting.md](adopting.md)), not the job's venv. The
+  sampler sets `HOST_CORE_PROGRESS` to `telemetry/progress.json`, so the job's
+  `host_core.Progress` lands beside the telemetry. In a container the sampler wraps `podman run`
+  on the host side (it then covers setup and the plan too) and `-e HOST_CORE_PROGRESS` passes the
+  progress path in (`<root>` is mounted at the same path). The folder sits in the outputs, so the
+  final pull brings it home; a job with no `outputs_dir` keeps it in the run folder (judged, not
+  pulled). A host entry with no `host_core`, or a host where that path is missing, runs the job
+  unsampled with one `[driver] telemetry off: ...` line: telemetry never fails a job.
+- **`"telemetry": false`** needs `"telemetry_reason"` (refused otherwise), printed in `run.log`.
+  **`"telemetry": "self"`**: the run script samples itself (no nesting); it should write
+  `<outputs_dir>/telemetry/telemetry.jsonl` so pull and status can judge it.
+- **Judged at pull.** `pull` (and the end of `run`) runs `host-core job-doctor` on the host over
+  `telemetry/telemetry.jsonl` and keeps the report as `telemetry/job-doctor.txt` beside it before
+  the outputs are pulled, so both come home. The verdict line (`status: green|yellow|red ...`)
+  and any findings with their recovery are printed; a red verdict does not change the exit code.
+  No telemetry, no `host_core`, or no host-core on the host: said in one line, never a failure.
+  On the host because host-core is there whenever the run was sampled; the Mac may not have it.
+- **`status`** judges each running run whose `TELEMETRY` pointer (staged in the run folder)
+  names a folder holding `telemetry.jsonl`: `name: slurm N; job-doctor: status: ...`, or
+  `no telemetry`.
+- **The plan step** (`plan_command`; `plan` is the resource plan). The command runs on the host
+  in the run folder with the job env, after setup and before `run.sh`, bounded like the run and
+  not sampled (it reads digests; the telemetry is the work's own). Its stdout is kept as
+  `<outputs_dir>/plan/plan.txt` and echoed to `run.log`. A non-zero exit fails the job without
+  the run. **The sentinel:** a line exactly `[plan] nothing to run` (`watch.PLAN_SENTINEL`) in its
+  stdout ends the job ok (`DONE` 0) without `run.sh`; the pull counts it as a result, so the
+  "no folder held a done marker" check does not fail it.
 
 ## Uploading the uv workspace: `workspace`
 

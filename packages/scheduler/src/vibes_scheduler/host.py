@@ -23,6 +23,7 @@ from .repo import Host, Repo
 from .ssh import Remote, Session
 from .transfer import expand_paths
 from .values import numbers, require_resolved, subst
+from .watch import POINTER, watch_for
 from .workspace import expand_upload
 
 # Where Slurm's cgroup v2 plugin puts each job (a glob: the scope is named per host).
@@ -162,12 +163,19 @@ def probe(c: Ctx) -> None:
 def preflight(c: Ctx) -> None:
     """The job-file rules (docs/spec.md): not held, checkpointed or declared, plan stated,
     assets verified."""
-    problem = spec.held(c.job) or spec.checkpoint_problem(c.job)
+    problem = (
+        spec.held(c.job)
+        or spec.checkpoint_problem(c.job)
+        or spec.telemetry_problem(c.job)
+        or spec.plan_command_problem(c.job)
+    )
     if problem:
         die(f"{c.name}: {problem}")
     warning = spec.end_only_warning(c.job)
     if warning:
         say(f"{c.name}: {warning}")
+    if spec.telemetry_mode(c.job) == "sample" and not c.conf.host_core:
+        say(f"{c.name}: warning: host {c.host} names no host_core; the run is not sampled")
     gaps = spec.plan_problems(c.job)
     if gaps and c.repo.require_plan:
         die(f"{c.name}: the resource plan is incomplete, missing {', '.join(gaps)} (docs/spec.md)")
@@ -250,11 +258,14 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
         body = rewrite((c.repo.root / local).read_text(), c.root, c.name)
         send(f"cat > {c.remote}/{name}", body.encode())
     send(f"cat > {c.remote}/{spec.OUTPUTS_FILE}", spec.outputs_declaration(c.job).encode())
+    watch = watch_for(c.job, c.remote, c.conf.host_core)
+    if watch.telemetry != "off":  # `status` finds a running job's telemetry through it
+        send(f"cat > {c.remote}/{POINTER}", f"{watch.telemetry_dir}\n".encode())
     if req["build"]:
         send(f"cat > {c.remote}/Containerfile", (c.repo.root / req["build"]).read_bytes())
     text = driver(
         c.remote, c.root, list(c.conf.path), hours, req["container"] or None, bool(req["build"]),
-        c.asset_home if c.job.get("assets") else None,
+        c.asset_home if c.job.get("assets") else None, watch,
     )  # fmt: skip
     send(f"cat > {c.remote}/driver.sh", text.encode())
 

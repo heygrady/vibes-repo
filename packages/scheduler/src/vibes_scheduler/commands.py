@@ -29,6 +29,7 @@ from .pull import (
 from .repo import Repo
 from .ssh import Remote, Session
 from .transfer import upload
+from .watch import DRIVER_FOLDERS, PLAN, PLAN_FILE, judge, plan_skipped, status_snippet
 from .workspace import problems as uploads_problems
 
 POLL_S = 30
@@ -55,7 +56,23 @@ def pull_finished(c: Ctx) -> None:
         pass
 
 
+def judge_run(c: Ctx) -> None:
+    """Judge the run's telemetry with job-doctor on the host, before the pull carries the report
+    home (watch.judge); prints the verdict and never changes the exit code."""
+    judge(c.sh, c.job, c.remote, c.conf.host_core)
+
+
+def results_pulled(c: Ctx) -> bool:
+    """A pulled folder of the job's own (not the driver's telemetry or plan), or a plan that said
+    there was nothing to run."""
+    names = [*c.sess.get("synced", []), *c.sess.get("pulled_pages", [])]
+    return any(n not in DRIVER_FOLDERS for n in names) or plan_skipped(
+        c.local_root / PLAN / PLAN_FILE
+    )
+
+
 def pull_all(c: Ctx, code: int) -> int:
+    judge_run(c)
     for attempt in range(1, PULL_ATTEMPTS + 1):
         try:
             pull_finished(c)
@@ -78,11 +95,7 @@ def pull_all(c: Ctx, code: int) -> int:
         say(f"{len(missing)} finished page folder(s) on the host were never pulled into "
             f"{c.local_root}: {', '.join(missing[:5])}; rerun `pull` to retry")  # fmt: skip
         code = code or 1
-    if (
-        code == 0
-        and c.job.get("outputs_dir")
-        and not (c.sess.get("synced") or c.sess.get("pulled_pages"))
-    ):
+    if code == 0 and c.job.get("outputs_dir") and not results_pulled(c):
         say(f"the job succeeded but no {c.job['outputs_dir']}/*/ folder held a done marker")
         code = 1
     if not code:
@@ -267,6 +280,7 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
             if job.get(key) and (repo.root / job[key]).is_file()
         }
         found = [*found, *spec.script_problems(job, texts)]
+        found += [p for p in (spec.telemetry_problem(job), spec.plan_command_problem(job)) if p]
         for line in found:
             say(f"FAIL {path.name}: {line}")
         for line in warned:
@@ -283,6 +297,7 @@ def pull(c: Ctx) -> int:
     sha-verified; a failed job and a declared output that is missing are said out loud."""
     before = len(c.sess.get("pulled_pages", [])) + len(c.sess.get("synced", []))
     code = host_exit(c)
+    judge_run(c)
     pull_finished(c)
     failed = sync_outputs(c.sess, c.job, c.local_root, final=code is not None)
     pull_top_files(c.sess, c.job, c.local_root)
@@ -312,9 +327,10 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
         f'for d in {root}/runs/*/; do [ -d "$d" ] || continue; n=$(basename $d); '
         f'if test -f $d/DONE; then c=$(cat $d/DONE); s="exit $c"; '
         f'[ "$c" = 0 ] || s="FAILED exit $c"; '
-        f'elif test -f $d/SLURM_JOB; then s="slurm $(cat $d/SLURM_JOB)"; else s=idle; fi; '
+        f'elif test -f $d/SLURM_JOB; then s="slurm $(cat $d/SLURM_JOB)"; '
+        f"{status_snippet(conf.host_core)}else s=idle; fi; "
         f'echo "$n: $s"; done',
-        30,
+        60,  # job-doctor reads each running job's telemetry
     )
     if rc != 0:
         return f"host {conf.name} does not answer (ssh {rc})"

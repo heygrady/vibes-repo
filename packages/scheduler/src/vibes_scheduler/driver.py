@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import re
 import shlex
+import textwrap
 from pathlib import Path
 from typing import Any
 
 from .log import die
 from .transfer import sha256_file
+from .watch import Watch, plan_lines, sampler_lines
 
 DEFAULT_REQUEST = {"gpus": 1, "cpus": 8, "mem_gb": 32, "container": False}
 
@@ -105,18 +107,32 @@ def driver(
     image: str | None,
     build: bool = False,
     assets_home: str | None = None,
+    watch: Watch | None = None,
 ) -> str:
     """The batch script: setup (when `SETUP_OK` does not hold the current `SETUP_KEY`; every time
-    in a container), then run bounded by
+    in a container), then the plan step (`watch.plan`, when given), then run bounded by
     `max_hours`, then `DONE` holding the exit code. `assets_home` mounts the replicas read-only
-    in a container."""
+    in a container. `watch` (watch.py) samples the run under host-core: outside the time bound
+    and, for a container, on the host side of it; None renders neither sampling nor a plan."""
     bound = f"timeout --kill-after=5m {int(max_hours * 3600)}s"
     ro = f"-v {assets_home}:{assets_home}:ro " if assets_home else ""
+    sampler = sampler_lines(watch) if watch else "sample=()"
+    plan = watch.plan if watch else None
     if image:  # setup runs in every container (its installs die with it): keep it light
-        inner = shlex.quote(
-            "set -a; . ./job.env; set +a; "
-            'bash setup.sh && echo "[driver] run $(date -u +%FT%TZ)" && bash run.sh'
-        )
+        if plan and watch:
+            steps = (
+                "set -a; . ./job.env; set +a\nbash setup.sh || exit $?\nrc=0; skip=\n"
+                f"{plan_lines(plan, watch.plan_dir)}\n"
+                '[ $rc = 0 ] || exit $rc\n[ -z "$skip" ] || exit 0\n'
+                'echo "[driver] run $(date -u +%FT%TZ)"\nexec bash run.sh\n'
+            )
+        else:
+            steps = (
+                "set -a; . ./job.env; set +a; "
+                'bash setup.sh && echo "[driver] run $(date -u +%FT%TZ)" && bash run.sh'
+            )
+        inner = shlex.quote(steps)
+        progress = "-e HOST_CORE_PROGRESS " if watch and watch.telemetry == "sample" else ""
         make = (
             f"""podman image exists {image} || {{ echo "[driver] building {image} (once)"
   mkdir -p build-context && podman build -q -t {image} -f Containerfile build-context || rc=$?; }}
@@ -127,20 +143,29 @@ def driver(
         body = f"""rc=0
 {make}if [ $rc = 0 ]; then
   echo "[driver] container {image} $(date -u +%FT%TZ) (bounded at {max_hours:g} h)"
-  {bound} podman run --rm --cgroups=disabled --device nvidia.com/gpu=all --ipc=host \\
-    -e CUDA_VISIBLE_DEVICES -v {root}:{root} {ro}-w {remote} {image} bash -c {inner}
+  "${{sample[@]}}" {bound} podman run --rm --cgroups=disabled --device nvidia.com/gpu=all \\
+    --ipc=host -e CUDA_VISIBLE_DEVICES {progress}-v {root}:{root} {ro}-w {remote} {image} \\
+    bash -c {inner}
   rc=$?
 fi"""
     else:
-        body = f"""rc=0
+        planned = (
+            f"""
+if [ $rc = 0 ]; then
+{textwrap.indent(plan_lines(plan, watch.plan_dir, bound), "  ")}
+fi"""
+            if plan and watch
+            else ""
+        )
+        body = f"""rc=0; skip=
 {SETUP_KEY} || rc=1
 if [ $rc = 0 ] && [ "$(cat SETUP_OK 2>/dev/null)" != "$setup_key" ]; then
   echo "[driver] setup $(date -u +%FT%TZ) (key $setup_key)"
   bash setup.sh && echo "$setup_key" > SETUP_OK || rc=$?
-fi
-if [ $rc = 0 ]; then
+fi{planned}
+if [ $rc = 0 ] && [ -z "$skip" ]; then
   echo "[driver] run $(date -u +%FT%TZ) (bounded at {max_hours:g} h)"
-  {bound} bash run.sh
+  "${{sample[@]}}" {bound} bash run.sh
   rc=$?
 fi"""
     lead = f"export PATH={':'.join(path)}:$PATH\n" if path else ""
@@ -150,6 +175,7 @@ exec >> run.log 2>&1
 {lead}set -a; . ./job.env; set +a
 echo "[driver] slurm job ${{SLURM_JOB_ID:-none}}: gpu ${{CUDA_VISIBLE_DEVICES:-none}}, $(nproc) cpu"
 {GPU_GUARDS}
+{sampler}
 {body}
 echo $rc > DONE.tmp; mv DONE.tmp DONE
 exit $rc
