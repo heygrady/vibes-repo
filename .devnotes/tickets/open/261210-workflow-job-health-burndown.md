@@ -511,3 +511,23 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   write fails at once rather than showing up later as a changed key; and hand-written job
   scripts are where it happened, again (the A/B is the next to move onto a checked-in spec).
   Next: wave 4 (the scheduler samples and judges every run; `gpu_pool` moves to host-core).
+- 2026-12-11 09:30 (lead; **fourth domain review**, after wave 2's close). The theme of the last
+  three finds (hand directory label, recipe-named folders trusted by row count, a frozen input
+  written through a link) is one shadow domain: **trust in a store's contents was implicit**. A
+  key, a name, a resume skip or a read was trusted because of where data sat or what it was
+  called, not what it was. Sweeps: (a) row-count skips left in tecmo: `stage_c/links_delta.py`
+  and `stage_c/links_fill.py` (legacy Stage D linker jobs `linker_stage_d*_run.sh`, not in a
+  delivery) and `chain-model annotator/fill.py` (no live caller): fold into the v8.2 retirement
+  tail (retire, or move onto markers if a job still runs them); identity fill's skip is
+  run-scoped. None in football-scans. (b) 11 more frozen input sets on the 5090 were writable:
+  now read-only (`docs/core/gpu-host.md`, "Frozen inputs are read-only"). (c) One `ln -sf` on a
+  file in football-scans' LiLT job: harmless. (d) **v7 readiness gap**: the ratings path does not
+  carry the v7 recipe (`--veteran-gap`, `--admit-extra-labels`, ledger v3) the A/B proved, so the
+  v7 delivery would go by hand again; handed to the ratings-v7 session in tecmo's log: flags in
+  the plan and keyed in READS, a `ratings-v7` profile, dry-run through the `-plan` specs.
+  **Plan:** no reorder. Wave 4 goes ahead (scheduler infra, independent of v7's inputs); the v7
+  readiness items run in the ratings session alongside. Wave 4 gains one item: the scheduler's
+  smoke/burn-in run reports a **plan check** before any delivery (`--dry-run` plan attached to the
+  run, and a refusal when a step to run writes into a recipe-named product that the plan did not
+  rename), so the next stale-store case is caught by a tool, not by a reader. Rebase readiness
+  keeps S9 (location keys) and H7 (reads doctor); H7 is the general answer to "implicit trust".
