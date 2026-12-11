@@ -17,6 +17,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `spec` | the job-file rules: checkpoint, held, resource plan, assets as env | [spec.md](spec.md) |
 | `host`, `commands` | one job on one host: preflight, stage, submit, follow, pull, stop, clean | below |
 | `driver` | the batch script, the Slurm request, the pod-to-host path rewrite | below |
+| `watch` | job health: the sampler around the run, the plan step, job-doctor at pull and status | [spec.md](spec.md#job-health-sampling-judging-the-plan-step) |
 | `environment` | the environment-build step with private git dependencies | [environment.md](environment.md) |
 | `transfer`, `pull` | uploads (tar and sha256-checked parts) and verified pulls | below |
 | `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |
@@ -55,6 +56,8 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
    its outputs) clears its `pulled_pages` and `synced` first: a smoke run of the same name, or a
    host folder cleared by hand, never hides the new run's pages. A finished page folder on the
    host with no copy under `download_to` at the end is said out loud and the run is not a success.
+   Before the pull, `host-core job-doctor` judges the run's telemetry on the host and its report
+   (`telemetry/job-doctor.txt`) comes home with the outputs; the verdict is printed, never fatal.
 
 Details that matter, each with a test:
 
@@ -67,6 +70,9 @@ Details that matter, each with a test:
   hash fails the run loudly; every time in a container), then
   the run bounded by `max_hours` with `timeout --kill-after=5m`, and always writes `DONE` holding
   the exit code. Slurm's `--time` is 15 minutes past the bound, so `DONE` is always written.
+  The run is sampled by `host-core sample` into `<outputs_dir>/telemetry` (the host entry's
+  `host_core`; unsampled with one line when there is none), and a `plan_command` runs between
+  setup and the run ([spec.md](spec.md#job-health-sampling-judging-the-plan-step)).
 - **Containers.** `host.container` is false (host venv), true (the job's `image`), an image name,
   or `{"build": "<Containerfile>"}`: built once on the host, tagged by the file's content.
 - **Cooperative yield** (`yield` in `scheduler.json`): submitting a job that is not a background

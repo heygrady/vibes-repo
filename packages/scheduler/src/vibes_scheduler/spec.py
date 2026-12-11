@@ -199,3 +199,38 @@ def script_problems(job: dict[str, Any], texts: dict[str, str]) -> list[str]:
         "the card down); delete it, nothing replaces it (docs/spec.md)"
         for where in found
     ]
+
+
+def telemetry_mode(job: dict[str, Any]) -> str:
+    """How the run is sampled (docs/spec.md, `telemetry`): "sample" (absent or true: the driver
+    runs `run.sh` under `host-core sample`), "off" (false, with `telemetry_reason`), "self" (the
+    run script samples itself), or "invalid"."""
+    value = job.get("telemetry")
+    if value is None or value is True:
+        return "sample"
+    if value is False:
+        return "off"
+    return "self" if value == "self" else "invalid"
+
+
+def telemetry_problem(job: dict[str, Any]) -> str | None:
+    """The refusal for a `telemetry` field the driver cannot honour; None when it is fine."""
+    mode = telemetry_mode(job)
+    if mode == "invalid":
+        return (
+            f"`telemetry` {job.get('telemetry')!r} is not one of absent (sample), false (with "
+            '`telemetry_reason`) or "self" (docs/spec.md)'
+        )
+    if mode == "off" and not str(job.get("telemetry_reason") or "").strip():
+        return "`telemetry: false` needs a `telemetry_reason` saying why the run is not sampled"
+    return None
+
+
+def plan_command_problem(job: dict[str, Any]) -> str | None:
+    """`plan_command`, when present, is a non-empty shell command (docs/spec.md, the plan step)."""
+    if "plan_command" not in job:
+        return None
+    value = job["plan_command"]
+    if isinstance(value, str) and value.strip():
+        return None
+    return "`plan_command` must be a non-empty shell command (docs/spec.md, the plan step)"

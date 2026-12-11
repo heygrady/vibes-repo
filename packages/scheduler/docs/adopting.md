@@ -37,8 +37,12 @@ own helper. `workspaceData` is optional: runtime folders per uv package for `wor
 `ssh` is an ssh target (a `user@host` or an alias). A host may instead give `user` and
 `environment`, with the machine named by `environments.<environment>.host` in the `environments`
 file (the repo's `vibes.json`), the one place the machine is named. `root` holds `runs/<name>` and
-`shared/`; `path` is prepended to `PATH` for every remote command. Host names and paths live in
-this file, never in the package.
+`shared/`; `path` is prepended to `PATH` for every remote command. `host_core` (optional) is the
+`host-core` executable on the host (an absolute path, or a name on `path`), installed once from a
+pinned vibes-model tag outside any job's venv (`uv tool install` or a venv under `<root>/shared`):
+the driver samples every run with it and `pull` and `status` judge with it; without it runs go
+unsampled with a warning ([spec.md](spec.md#job-health-sampling-judging-the-plan-step)). Host
+names and paths live in this file, never in the package.
 
 ## 3. Run
 
