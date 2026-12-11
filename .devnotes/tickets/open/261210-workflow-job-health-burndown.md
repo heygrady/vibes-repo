@@ -475,3 +475,18 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   (`261210-standards-repo-doctor-pin-sets`).
   Plan: wave 2's open items next (stage `claims` resume; item 6, the ratings path reuse, which v7
   needs), then wave 4 with (c). Rebase readiness gains S9 (a).
+- 2026-12-11 08:00 (lead, wave 2 item 5 finished; **red caught before a delivery**): stage `claims`
+  resume done, and it exposed a worse hole. The identity products (fill, merge, evidence) and claims
+  are corpus product folders named by recipe, and the recipe named the identity data by a hand label
+  (`--directory-version`). The roster rebase changed the data, not the label, so the v7 run would
+  have recomputed identity and then kept the old answers: merge keeps documents it holds, evidence
+  and claims skipped sources whose row counts matched. Fixed in tecmo (`8c7cd452b` and two
+  before): the identity data version is a content digest the plan computes and the producers
+  receive; claims and evidence resume on input-keyed markers. Dry-run unchanged (8 reused, 5 to run).
+  **Lesson (a new Stage 0 check, H9):** a producer that writes into a folder that outlives a run
+  (named by recipe, not by run) must name it by what it read, or check what it read before it
+  resumes, keeps or merges. Review 1's rule was about reuse keys; the same rule applies to product
+  names and resume checks. Two more such stores are worth a look before Paddle 1.8: the links and
+  chain-groups product names (recipe hashes of arguments; their per-source markers are safe, the
+  folder name is not if weights change under one registry version), and S9's location-keyed plan.
+  Wave 2 left: item 6 (ratings path).
