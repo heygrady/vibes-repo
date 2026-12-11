@@ -41,6 +41,11 @@ class Guard:
     def __init__(self, rootdir: Path, roots: list[str], baseline: set[str]):
         prefixes: set[str] = set()
         for root in roots:
+            # `~` and `$VAR` expand, so a root can name a user cache (`~/.cache/huggingface`,
+            # `$HF_HOME`); a root whose variable is unset names nothing and is skipped.
+            root = os.path.expandvars(os.path.expanduser(root))
+            if "$" in root:
+                continue
             path = Path(root) if os.path.isabs(root) else rootdir / root
             prefixes.add(os.path.normpath(path))
             if path.is_symlink():

@@ -132,7 +132,8 @@ Running a gate.
   build the same input on disk, a factory fixture (`make_source(...)` returning a folder) is the
   usual shape. A test never needs big data: shrink it to a fixture, or make the check a
   validation command ([references/tiers.md](references/tiers.md), Not a test). The `vibes-test-live-data` pytest plugin
-  enforces it: the repo lists its live roots (`live_data_roots`) and any test reading one fails.
+  enforces it: the repo lists its live roots (`live_data_roots`) and any test reading one fails. Tests never load a Hugging Face model or tokenizer (owner, 2026-12-10): stub it at the
+  boundary; the HF cache is a live root (`~/.cache/huggingface`, `$HF_HOME`).
 - **Test our side of the boundary; trust theirs.** Owner, 2026-11-13: "We don't need to test
   that externally tested things work unless those items have lost trust in some way ... keep our
   tests focused on the mocked contract." An external thing (a library, a tokenizer, a model, a

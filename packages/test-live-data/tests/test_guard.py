@@ -114,3 +114,18 @@ def test_a_root_that_is_a_link_guards_its_target_too(repo, tmp_path_factory):
         """
     )
     repo.runpytest_subprocess().assert_outcomes(failed=1)
+
+
+def test_a_root_may_name_an_env_var_and_an_unset_one_is_skipped(repo, monkeypatch):
+    monkeypatch.setenv("LIVE_ROOT", str(repo.path / "archive"))
+    monkeypatch.delenv("UNSET_ROOT", raising=False)
+    configure(repo, live_data_roots="$UNSET_ROOT/x\n    $LIVE_ROOT")
+    repo.makepyfile(READS)
+    repo.runpytest_subprocess().assert_outcomes(failed=1)
+
+
+def test_a_root_may_start_with_the_home_folder(repo, monkeypatch):
+    monkeypatch.setenv("HOME", str(repo.path))
+    configure(repo, live_data_roots="~/archive")
+    repo.makepyfile(READS)
+    repo.runpytest_subprocess().assert_outcomes(failed=1)
