@@ -62,6 +62,12 @@ smaller, and is gone or demoted to a plain module when the last pass lands.
   stays a flat file. Apps go deep; they compose many features.
 - **Sibling flat module** (`sync.py` next to `cli.py`): a small helper of the same domain that
   is not a sub-domain yet.
+- **A contract module** (`person_evidence_contract.ts`, `reference_kinds.ts`): types only, when a
+  domain's types are naturally large and shared by its modules and callers (a record shape, a
+  schema, a kinds vocabulary). Name it for the domain's contract, never `types.ts`; it holds that
+  domain's types and nothing else, and the code that implements them imports it. Python: a
+  `contract.py` of dataclasses/TypedDicts. It is the domain's public shape, not a place to park
+  annotations.
 - **Another existing package**: the code is really that package's domain (it uses that domain's
   words and data). Move it there and import it by package name.
 - **A new package** (a promotion), rather than `foo/features/baz/`, when a second package
@@ -100,6 +106,12 @@ smaller, and is gone or demoted to a plain module when the last pass lands.
 - **Proving it loads.** By type checks and the import graph, never by running the file
   (`code-organization`, "Moving code").
 - **Fake progress.** Moving a wrapper while the real logic stays behind does not shrink the domain.
+- **Clearing the check is not the goal.** A file over its size or baseline after a type or lint
+  pass (explicit export types, wrapped signatures, imports) is still a file doing several things:
+  map its domains and split it. Refreshing the baseline to absorb the growth, or moving its
+  annotations to a sibling only so the count drops, makes the error go away without improving the
+  code. A 1,500-line file is usually three to five domains and five to ten small modules; the
+  split also shrinks the import block and the type noise.
 - **A real exemption.** One coherent algorithm, a generated table or a fixed protocol can stay long.
   Record why in `code-rules.json` instead of chopping it into arbitrary pieces.
 

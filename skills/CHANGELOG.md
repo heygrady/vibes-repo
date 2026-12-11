@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.5 (2026-12-11)
+
+### Docs
+
+- docs(split-file): contract modules for large domain types; clearing the check is not the goal (abd9609)
+
 ## 0.18.4 (2026-12-11)
 
 ### Docs
