@@ -20,6 +20,10 @@ job, and noted in the log. Your track and ticket are your branch.
 
 - Other agents' files live in this tree too, so `git add` and `git commit` are all you need here.
   Branch switching, stashes and resets would move everyone's files.
+- **One hot branch at a time.** `vibes-flow branch` on a feature branch joins it; on `main` it
+  refuses (`branch-open`) while another unlanded branch, local or on the remote, carries its open
+  commit, and names it: switch to that branch and commit there. `--force` is for a deliberate
+  second branch only.
 - **Expect your files to move under you.** Another session's commit pass may format and commit
   your work at any time; the hooks and `yarn fmt` autoformat as part of committing. A file that
   changed on disk, or your change landing in a commit you did not make, is normal and nothing is
