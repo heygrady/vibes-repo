@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.3 (2026-12-10)
+
+### Docs
+
+- docs(test-doctor): no real disk: Python tmp_path in RAM, no fake file system (dc09be6)
+
 ## 0.18.2 (2026-12-10)
 
 ### Docs
