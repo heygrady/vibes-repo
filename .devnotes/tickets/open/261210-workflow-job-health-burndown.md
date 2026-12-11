@@ -314,3 +314,24 @@ Waves 0-4 done; wave 5 items each have an owner track and a place on a board.
   mode, though backfill and dry-run are CPU minutes: the scheduler has no per-mode resources, a
   small S5 (run modes) gap to fold into wave 4; (d) tecmo's `steps-resume` ticket named the wrong
   package for the fills (person-claims, not scouting-report-mining); corrected there.
+- 2026-12-10 23:05 (wave 2 proof, tecmo branch `chore/job-health-wave-2-proof`): **item 3 done on
+  the 5090.** Backfill wrote receipts on all 13 steps of the overnight run; dry-run at head
+  `13 reused, 0 to run` (the route steps alone were 10.9 h); with `chain-decide` at version "2":
+  `6 reused, 7 to run`, exactly the step and its readers. Details and both plans: tecmo
+  `261207-stage-and-ratings-path-reuse-unchanged-steps`. Item 4's spec ran (backfill and dry-run;
+  `run` mode not yet). Learnings that move the plan:
+  (a) the first backfill recorded no digests for named corpus products and its test encoded that
+  (fixed: backfill refuses without a product resolver; a test runs the host case);
+  (b) **hidden input S6: identity's candidate data** (person directory, unified-player-data,
+  crosswalk) is read but keyed only on a hand-typed `--directory-version`; the roster rebase just
+  changed both for ratings v7, so reuse would keep stale identity answers. New wave 2 item 7,
+  before the v7 run: key identity on `candidate_cache.fingerprint`. Same class as H6's overlay
+  finding: a file the step reads that the key does not name. Wave 5 candidate: a doctor that lists
+  each step's opened files against its declared reads (one smoke run with file tracing);
+  (c) host-core's GPU readings are host-wide, so a CPU job beside a GPU job is blamed for it
+  (vibes-model `261210-host-core-job-telemetry`); fix before wave 4 judges runs by `job-doctor`;
+  (d) per-mode resources closed in tecmo with a CPU-only plan spec (`stage-path-plan.json`), not
+  waiting for wave 4; the scheduler verifies declared outputs as folders, which the spec now does.
+  Left in wave 2: item 7 (identity fingerprint), the host `external-assets.json` overlay (merge
+  the D.1 pins, do not replace), stage `claims` resume, item 6 (ratings path, Milestone B is
+  closing now).
