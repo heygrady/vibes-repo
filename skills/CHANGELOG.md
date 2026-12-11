@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.0 (2026-12-10)
+
+### Features
+
+- feat(agent-workers): qwen4 workers on our own model through Grok Build (a2c4956)
+
 ## 0.17.13 (2026-12-10)
 
 ### Docs

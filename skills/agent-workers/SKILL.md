@@ -56,6 +56,7 @@ tell a worker to stop by a minute mark. A turn that reaches its limit fails with
 | `hydrogen` | agy low/mid, low             | Rewriting or condensing documents, consistency passes, an audit of one text against another          |
 | `terra`    | Codex mid, low               | Well-specified work: checks against the code, mechanical edits, a second read                        |
 | `sol`      | Codex high, low              | Detailed work with many decisions; `effort: medium` as a brief's first line is the rare exception (it spends the quota fast); never bulk |
+| `qwen4`    | Qwen4 on our GPU, high       | Well-specified work (mechanical edits, code mods, checks against the code) with no quota; `effort: low` or `effort: xhigh` as a brief's first line; it reserves the GPU for the session ([grok-local](references/grok-local.md)) |
 | `haiku`, `sonnet`, `opus` | Claude low, mid, high; low | For a Codex or agy driver: Claude as the other vendor ([other-drivers](references/other-drivers.md)) |
 
 Names and models come from one table (`rig_core.reviewers`), always the family's newest release
@@ -63,9 +64,11 @@ Names and models come from one table (`rig_core.reviewers`), always the family's
 
 - **State:** each agy turn is saved under `~/.gemini/antigravity-cli/` and each Codex thread under
   `~/.codex/sessions/`; a worker's thread must stay on disk to be continued. agy keeps a rolling
-  500 conversations ([agy-jobs state](../agy-jobs/references/state.md)).
+  500 conversations ([agy-jobs state](../agy-jobs/references/state.md)). A `qwen4` turn is a grok session
+  under `~/.grok/sessions/`.
 - **Quota:** quota is the plan's, never keys or credits; the floor is read before each turn.
-  `hydrogen` low and `terra` low are cheap; `sol` is not.
+  `hydrogen` low and `terra` low are cheap; `sol` is not. `qwen4` spends no quota but holds the GPU: the
+  relay reserves it (`up`), and the agent that sent the work releases it (`down`) at its finish.
 
 ## Briefing
 
@@ -99,7 +102,8 @@ result matters.
 ## Sandbox and snags
 
 The repo declares what a worker may do in `.agents/agy-worker.settings.json` (agy),
-`.agents/codex-worker.config.toml` (Codex) and `.agents/claude-worker.settings.json` (Claude). The vendor's sandbox stays on;
+`.agents/codex-worker.config.toml` (Codex), `.agents/claude-worker.settings.json` (Claude) and
+`.agents/grok-worker.sandbox.toml` (qwen4 through grok). The vendor's sandbox stays on;
 `--dangerously-skip-permissions` and its Codex twin are never used.
 
 Read [references/sandbox.md](references/sandbox.md) when a worker hits a permission error, a test
