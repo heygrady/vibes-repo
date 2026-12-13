@@ -295,6 +295,7 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
             if p
         ]
         found += spec.modes_problems(job)
+        warned = [*warned, *filter(None, [spec.code_version_warning(job)])]
         for line in found:
             say(f"FAIL {path.name}: {line}")
         for line in warned:

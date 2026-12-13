@@ -6,6 +6,10 @@
 - **The key.** A digest of the job spec file plus its `code_version` when it declares one (so a
   routine code commit does not reset trust), else plus its setup and run scripts. Any edit to the
   spec (its modes included) is a new key: trust starts over.
+- **Script edits inherit.** A key whose spec file is byte-for-byte a proven key's (`spec_digest`
+  matches one at `provisional` or `trusted`) differs from it only in its scripts: it starts
+  `provisional`, judged against that key's envelope, instead of being refused. Owner (tecmo,
+  2026-12-13): "We should not distrust jobs so easily." A finding still demotes it.
 - **Levels.** `untrusted` (no green smoke and burn-in for the key), `provisional` (both green),
   `trusted` (a green, judged full run after that). A sustained finding (a yellow or red verdict)
   on any run demotes the key to `untrusted`; a failed exit with no finding neither advances nor
@@ -56,6 +60,11 @@ def trust_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
     return h.hexdigest()[:16]
 
 
+def spec_digest(job_file: Path) -> str:
+    """The spec file's own digest: two keys sharing it differ only in their scripts."""
+    return hashlib.sha256(job_file.read_bytes()).hexdigest()[:16]
+
+
 def key_for(repo_root: Path, job_file: Path, values: dict[str, str]) -> str:
     """`trust_key` for a job file read raw (no host needed): what `trust <job>` prints."""
     return trust_key(repo_root, job_file, subst(json.loads(job_file.read_text()), values))
@@ -99,9 +108,10 @@ class Standing:
     envelope: str | None  # the latest green burn-in's envelope (relative to the state folder)
 
 
-def standing(runs: list[dict[str, Any]]) -> Standing:
-    """The key's level from its runs in launch order (the module docstring's rules)."""
-    level, smoke, burnin, envelope = "untrusted", False, False, None
+def standing(runs: list[dict[str, Any]], start: str = "untrusted") -> Standing:
+    """The key's level from its runs in launch order (the module docstring's rules); START is
+    `provisional` for a key that inherits (script edits of a proven key)."""
+    level, smoke, burnin, envelope = start, False, False, None
     for r in runs:
         if r.get("exit") is None:
             continue  # still running, or never pulled
@@ -126,10 +136,37 @@ def key_runs(state: Path, key: str) -> list[dict[str, Any]]:
     return list(load(state)["keys"].get(key, {}).get("runs", []))
 
 
+def level_of(rec: dict[str, Any]) -> Standing:
+    """A recorded key's standing, starting provisional when it inherits."""
+    return standing(rec.get("runs", []), "provisional" if rec.get("inherits") else "untrusted")
+
+
+def proven_twin(state: Path, key: str, digest: str) -> tuple[str, Standing] | None:
+    """Another key with this spec digest at `provisional` or `trusted`: the key this one's script
+    edits came from, the most proven first."""
+    found = [
+        (k, level_of(rec))
+        for k, rec in load(state)["keys"].items()
+        if k != key and rec.get("spec_digest") == digest
+    ]
+    rank = {"trusted": 2, "provisional": 1}
+    found = [f for f in found if f[1].level in rank]
+    return max(found, key=lambda f: rank[f[1].level]) if found else None
+
+
 def gate(c: Ctx, skip_reason: str | None) -> None:
     """Before a submit: a full run needs a provisional or trusted key (else refused, unless
     `skip_reason`), and picks up its burn-in envelope as the baseline (`c.baseline`)."""
-    st = standing(key_runs(c.repo.state, c.trust_key))
+    rec = load(c.repo.state)["keys"].get(c.trust_key, {})
+    st = level_of(rec)
+    if st.level == "untrusted" and not rec.get("runs"):
+        twin = proven_twin(c.repo.state, c.trust_key, spec_digest(c.job_file))
+        if twin:  # a script edit of a proven key: start provisional, judged against its envelope
+            c.inherits, st = twin[0], Standing("provisional", twin[1].envelope)
+            say(
+                f"{c.name}: trust key {c.trust_key} is new, its scripts edited from {twin[0]} "
+                f"({twin[1].level}): it starts provisional, watched and judged"
+            )
     if c.mode != "full":
         say(f"{c.name}: {c.mode} run; trust key {c.trust_key} is {st.level}")
         return
@@ -147,7 +184,8 @@ def gate(c: Ctx, skip_reason: str | None) -> None:
         die(
             f"{c.name}: trust key {c.trust_key} is untrusted (no green smoke and burn-in for this "
             f"spec): run `run {spec_name} --mode smoke`, then `--mode burnin`, or pass "
-            '`--skip-ladder "<reason>"` (written into the run and the trust file)'
+            '`--skip-ladder "<reason>"` (written into the run and the trust file). Declaring '
+            "`code_version` in the spec keeps trust across routine script edits"
         )
     say(f"{c.name}: warning: untrusted, the ladder skipped: {skip_reason}")
 
@@ -169,6 +207,9 @@ def submitted(c: Ctx, skip_reason: str | None) -> None:
     with editing(c.repo.state) as data:
         rec = data["keys"].setdefault(c.trust_key, {"spec": _rel(c), "runs": []})
         rec["code_version"] = c.job.get("code_version")
+        rec["spec_digest"] = spec_digest(c.job_file)
+        if c.inherits:
+            rec.setdefault("inherits", c.inherits)
         rec["runs"] = [r for r in rec["runs"] if not _same(r, entry)] + [entry]
 
 
@@ -188,7 +229,7 @@ def finished(c: Ctx, code: int, verdict: str | None) -> None:
         entry["report"] = verdict
         if envelope:
             entry["envelope"] = envelope
-        level = standing(rec["runs"]).level
+        level = level_of(rec).level
     if v == "unjudged" and code == 0:
         if c.mode == "full":
             say(f"trust: warning: an unjudged full run does not make {c.trust_key} trusted")
@@ -232,7 +273,7 @@ def run_levels(state: Path) -> dict[str, str]:
     """Each run name's key level, from its latest entry: `status` shows it for running jobs."""
     found: dict[str, str] = {}
     for rec in load(state)["keys"].values():
-        level = standing(rec.get("runs", [])).level
+        level = level_of(rec).level
         for r in rec.get("runs", []):
             found[r["run"]] = level
     return found
@@ -240,10 +281,12 @@ def run_levels(state: Path) -> dict[str, str]:
 
 def describe(state: Path, key: str, spec_name: str) -> str:
     """What `trust <job>` prints: the key, its level, its baseline envelope and its runs."""
-    runs = key_runs(state, key)
-    st = standing(runs)
+    rec = load(state)["keys"].get(key, {})
+    runs = list(rec.get("runs", []))
+    st = level_of(rec)
+    inherits = f" (inherits from {rec['inherits']})" if rec.get("inherits") else ""
     lines = [
-        f"{spec_name}: trust key {key}: {st.level}",
+        f"{spec_name}: trust key {key}: {st.level}{inherits}",
         f"baseline envelope: {state / st.envelope if st.envelope else 'none'}",
     ]
     if not runs:

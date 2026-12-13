@@ -210,3 +210,49 @@ def test_a_declared_utility_job_is_outside_the_ladder(world, capsys) -> None:  #
     trust.finished(c, 0, "status: green")
     said = capsys.readouterr().out
     assert "outside the trust ladder (declared)" in said and "untrusted" not in said
+
+
+def test_a_script_edit_of_a_proven_key_starts_provisional(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    job = world.job()
+    proven = world.ctx(job, remote=FakeRemote())
+    with trust.editing(proven.repo.state) as data:
+        data["keys"][proven.trust_key] = {
+            "spec_digest": trust.spec_digest(job),
+            "runs": [entry("smoke"), entry("burnin", envelope="envelopes/e.json")],
+        }
+    (proven.repo.state / "envelopes").mkdir(parents=True)
+    (proven.repo.state / "envelopes" / "e.json").write_text("{}")
+    run_sh = world.repo_root / "jobs" / "run.sh"
+    run_sh.write_text(run_sh.read_text() + "# one more package\n")
+    edited = world.ctx(job, remote=FakeRemote())
+    assert edited.trust_key != proven.trust_key
+    trust.gate(edited, None)  # not refused
+    assert edited.inherits == proven.trust_key
+    assert edited.baseline == proven.repo.state / "envelopes" / "e.json"
+    assert "starts provisional" in capsys.readouterr().out
+    edited.sess["slurm_job"] = "7"
+    trust.submitted(edited, None)
+    rec = trust.load(edited.repo.state)["keys"][edited.trust_key]
+    assert rec["inherits"] == proven.trust_key
+    rec["runs"][-1].update(exit=0, verdict="green")
+    assert trust.level_of(rec).level == "trusted"  # its first green full run
+    rec["runs"].append(entry("full", verdict="red"))
+    assert trust.level_of(rec).level == "untrusted"  # a finding still demotes it
+
+
+def test_a_spec_edit_does_not_inherit(world) -> None:  # type: ignore[no-untyped-def]
+    old = world.job()
+    proven = world.ctx(old, remote=FakeRemote())
+    with trust.editing(proven.repo.state) as data:
+        data["keys"][proven.trust_key] = {"spec_digest": trust.spec_digest(old), "runs": PROVEN}
+    changed = world.ctx(world.job(env={"BATCH": "64"}), remote=FakeRemote())
+    with pytest.raises(SystemExit):
+        trust.gate(changed, None)
+
+
+def test_doctor_warns_when_a_laddered_spec_has_no_code_version(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    repo = world.ctx(world.job(), remote=FakeRemote()).repo
+    assert commands.doctor(repo, [world.job()]) == 0
+    assert "no `code_version`" in capsys.readouterr().out
+    commands.doctor(repo, [world.job(code_version="2026-12-13")])
+    assert "code_version" not in capsys.readouterr().out
