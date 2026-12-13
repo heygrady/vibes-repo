@@ -57,6 +57,7 @@ class Ctx:
         require_resolved(raw, str(job_file))
         self.trust_key = trust_key(repo.root, job_file, whole)
         self.baseline: Path | None = None  # the burn-in envelope a full run is judged against
+        self.inherits: str | None = None  # the proven key this one's scripts were edited from
         self.name: str = raw["name"]
         self.root = self.conf.root
         self.job: dict[str, Any] = rewrite(raw, self.root, self.name)

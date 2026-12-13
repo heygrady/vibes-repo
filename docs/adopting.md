@@ -41,3 +41,4 @@ Link its skills `vibes-package` and `domain-doctor` as well when adopting (vibes
 | `~/projects/stock-vibes`            | 2026-11-07 | GitHub mode (two humans); branch `chore/vibes-adoption` | first collaborator repo; tools are published, so it merges on the owner's word and the ruleset |
 | `~/projects/vibes-package`          | 2026-11-08 | hot branch `main`; no remote     | package policy and tools; takes over pkg-doctor and the package skills |
 | `~/projects/_fun/sklearn-emeans`    | 2026-11-09 | hot branch `main`; no remote     | bootstrapped from text-geometry             |
+| `~/projects/_fun/grok-qwen-scratch` | 2026-12-13 | hot branch `main`; no remote     | scratch/experiment repo; from vibes-repo-example, kept ts and py examples |

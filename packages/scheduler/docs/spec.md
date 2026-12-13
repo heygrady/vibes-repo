@@ -33,7 +33,7 @@ headroom check still reads it.
 | `telemetry_reason` | why a `telemetry: false` run is not sampled (required with it; printed in `run.log`) |
 | `modes` | `{"smoke": {...}, "burnin": {...}, "full": {...}}`: spec fields merged over the spec for `run --mode` ([the trust ladder](#the-trust-ladder-smoke-burn-in-full)) |
 | `ladder` | absent: the job climbs the trust ladder; `false` (with `ladder_reason`): a utility job outside it (a code snapshot, a sync), whose smoke would be the run itself; full runs go untrusted and say so |
-| `code_version` | the trust key's code part: declared, a routine script edit keeps the spec's trust; absent, the setup and run scripts are digested |
+| `code_version` | the trust key's code part: declared, a routine script edit keeps the spec's trust; absent, the setup and run scripts are digested (a script edit then inherits a proven key's trust as `provisional`) and `doctor` warns |
 | `plan_command` | a shell command run before `run.sh`; its stdout is kept as `<outputs_dir>/plan/plan.txt`; the line `[plan] nothing to run` ends the job ok without `run.sh` |
 
 ## Job health: sampling, judging, the plan step
@@ -96,7 +96,14 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
   default `.local/scheduler`), beside the `host-<host>-<name>.json` run records: local and
   gitignored like them. Kept under the **trust key**: a digest of the spec file plus its
   `code_version` when it declares one, else plus its setup and run scripts. Any spec edit (modes
-  included) is a new key: trust starts over. Each key holds the spec path and its runs: mode, run
+  included) is a new key: trust starts over. **Declare `code_version`** (a date) in every laddered
+  spec and bump it only when a change can move what the job uses on the host (model, server flags,
+  batch or input sizes, container); `doctor` warns when it is missing. **A script edit inherits**:
+  a new key whose spec file matches a `provisional` or `trusted` key's byte for byte (its
+  `spec_digest`) differs from it only in its scripts, so it starts `provisional`, judged against
+  that key's envelope, rather than being refused (tecmo owner, 2026-12-13: "We should not distrust
+  jobs so easily"); it records `inherits`, and a finding still demotes it. Each key holds the spec
+  path, its `spec_digest` and its runs: mode, run
   name, Slurm job, host, submitted and finished times, exit code, verdict (`green`, `yellow`,
   `red`, `unjudged`), the verdict line, a burn-in's envelope, a `skip_ladder` reason.
 - **Levels.** `untrusted` (no green smoke and burn-in for the key), `provisional` (both green),
@@ -104,7 +111,8 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
   A sustained finding (`yellow` or `red`) on any run demotes the key to `untrusted`; a non-zero
   exit with no finding neither advances nor demotes.
 - **The gate.** A full run of an untrusted key is refused, naming the smoke and burn-in
-  commands (a hard refusal, lead 2026-12-10). `--skip-ladder "<reason>"` runs it anyway: the
+  commands and `code_version` (a hard refusal, lead 2026-12-10). `--skip-ladder "<reason>"` runs
+  it anyway: the
   reason goes into the run record (the state file's `skip_ladder`) and the trust file; such a run
   never promotes the key.
 - **Unjudged** (no telemetry, no `host_core`, host-core missing on the host): a smoke or burn-in
