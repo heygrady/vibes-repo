@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.11.2 (2026-12-13)
+
+### Fixes
+
+- fix(scheduler): a script edit of a proven spec inherits its trust (fcee552)
+
 ## 0.11.1 (2026-12-11)
 
 ### Fixes
