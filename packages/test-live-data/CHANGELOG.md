@@ -1,5 +1,11 @@
 # vibes-test-live-data
 
+## 0.4.2 (2026-12-13)
+
+### Fixes
+
+- fix(test-live-data): no marker exempts a test from the disk guard (e14eeec)
+
 ## 0.4.1 (2026-12-13)
 
 ### Fixes
