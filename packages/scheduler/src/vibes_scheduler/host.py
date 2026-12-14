@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import spec
+from . import colab, spec
 from .driver import driver, localize_script, render_job_env, request, rewrite, sbatch_args
 from .environment import build_environment, wants_private_git
 from .health import ghost_message, ghost_scan
@@ -70,17 +70,27 @@ class Ctx:
         except (ValueError, OSError) as e:
             die(f"{self.name}: {e}")
         self.remote = f"{self.root}/runs/{self.name}"
-        self.sess = Session(
-            repo.state, f"host-{self.host}-{self.name}", remote or Remote(self.conf.ssh)
+        self.colab_session: str | None = (
+            colab.session_name(repo.label, self.host, self.name) if self.conf.is_colab else None
         )
+        default_remote: Remote = (
+            colab.ColabRemote(self.colab_session) if self.colab_session else Remote(self.conf.ssh)
+        )
+        self.sess = Session(repo.state, f"host-{self.host}-{self.name}", remote or default_remote)
         self.sess.data["ssh_target"] = self.conf.ssh
         self.sess.data["host"] = self.host
+        if self.colab_session:
+            self.sess.data["colab_session"] = self.colab_session
         self.local_root = repo.download_root(self.job)
 
     @property
     def asset_home(self) -> str | None:
+        if self.conf.assets_home:
+            return self.conf.assets_home
         if not self.repo.assets_file:
             return None
+        if self.conf.is_colab:
+            return f"{self.root}/assets"
         return json.loads(self.repo.assets_file.read_text())["home"]
 
     def sh(self, command: str, timeout: float = 60) -> tuple[int, str]:
@@ -91,6 +101,8 @@ class Ctx:
         """The queue state of this run's Slurm job: '' when it is not queued (no job id, or squeue
         does not list it), None when the host could not be read (ssh failed). A failed read is
         never "not queued": the follower would fail a running job (2026-11-20, Slurm 1019)."""
+        if self.conf.is_colab:
+            return colab.process_state(self)
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || {{ echo @@nojob; exit 0; }}; "
             "squeue -h -j $j -o '%T %r' 2>/dev/null; echo @@$?"
@@ -103,6 +115,8 @@ class Ctx:
     def slurm_ended(self) -> bool | None:
         """Slurm's accounting on this run's job: True when it has ended, False while it is still
         active, None when accounting cannot say (no record yet, sacct missing, ssh failed)."""
+        if self.conf.is_colab:
+            return colab.process_ended(self)
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) && "
             "sacct -n -X -P -j $j -o State 2>/dev/null | head -1"
@@ -115,6 +129,8 @@ class Ctx:
     def ghost(self) -> str | None:
         """The warning when this run's Slurm job is listed RUNNING but started before the host's
         last boot (a ghost: nothing of it can be alive); None when it is not, or unreadable."""
+        if self.conf.is_colab:
+            return None
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || exit 3; {ghost_scan('-j $j')}", 30
         )
@@ -127,6 +143,8 @@ class Ctx:
         """The running job's cgroup memory in bytes (``mem``, ``peak``, ``max``: 0 when
         unlimited, ``swap``) and ``idle``, the seconds since run.log last grew; None when the
         host could not be read or the job has no cgroup yet."""
+        if self.conf.is_colab:
+            return None
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || exit 3; "
             f'd=$(ls -d {CGROUP_JOBS}/job_$j 2>/dev/null | head -1); [ -n "$d" ] || exit 3; '
@@ -289,6 +307,9 @@ def submit(c: Ctx, nice: int = 0) -> None:
     stage_files(c, req, hours)
     if wants_private_git(c.job):
         build_environment(c, req, hours)
+    if c.conf.is_colab:
+        colab.launch_detached(c, req)
+        return
     args = shlex.join(sbatch_args(c.name, c.remote, req, hours, nice))
     rc, out = c.sh(f"cd {c.remote} && touch run.log && {args}")
     job_id = out.strip().split(";")[0]

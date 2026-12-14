@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.12.0 (2026-12-14)
+
+### Features
+
+- feat(scheduler): add first-class Google Colab backend over colab-cli (b3085f6)
+
 ## 0.11.2 (2026-12-13)
 
 ### Fixes

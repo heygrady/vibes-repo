@@ -9,8 +9,9 @@ The public surface, by what a caller asks:
 - tests without ssh: `ssh.LocalShell`
 """
 
+from .colab import ColabRemote
 from .host import Ctx
 from .repo import Host, Repo
 from .ssh import LocalShell, Remote, Session
 
-__all__ = ["Ctx", "Host", "LocalShell", "Remote", "Repo", "Session"]
+__all__ = ["ColabRemote", "Ctx", "Host", "LocalShell", "Remote", "Repo", "Session"]

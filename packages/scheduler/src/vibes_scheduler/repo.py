@@ -67,6 +67,42 @@ class Host:
     raw: dict[str, Any]
 
     @property
+    def kind(self) -> str:
+        return str(self.raw.get("kind") or "slurm")
+
+    @property
+    def is_colab(self) -> bool:
+        return self.kind == "colab"
+
+    @property
+    def colab_gpu(self) -> str | None:
+        return str(self.raw.get("gpu") or "").strip() or None
+
+    @property
+    def colab_tpu(self) -> str | None:
+        return str(self.raw.get("tpu") or "").strip() or None
+
+    @property
+    def colab_high_mem(self) -> bool:
+        return bool(self.raw.get("high_mem", False))
+
+    @property
+    def colab_fallback_gpus(self) -> tuple[str, ...]:
+        return tuple(str(g) for g in (self.raw.get("fallback_gpus") or ()) if g)
+
+    @property
+    def colab_auto_stop(self) -> bool:
+        return bool(self.raw.get("auto_stop", True))
+
+    @property
+    def colab_timeout(self) -> float:
+        return float(self.raw.get("provision_timeout_s", 90.0))
+
+    @property
+    def assets_home(self) -> str | None:
+        return str(self.raw.get("assets_home") or "").strip() or None
+
+    @property
     def host_core(self) -> str | None:
         """The `host-core` executable on the host (`host_core` in the entry: an absolute path, or
         a name on the entry's `path`): the driver samples runs with it, pull and status judge."""
@@ -148,6 +184,10 @@ class Repo:
         if name not in data["hosts"]:
             die(f"unknown host {name!r}; {self.hosts_file.name} lists {sorted(data['hosts'])}")
         conf = dict(data["hosts"][name])
+        if str(conf.get("kind") or "slurm") == "colab":
+            root = str(conf.get("root") or "/content/gpu-jobs")
+            path = tuple(conf.get("path") or ("/usr/local/bin", "/usr/bin", "/bin"))
+            return Host(name, "root@colab", root, path, conf)
         return Host(name, self.ssh_target(name, conf), conf["root"], tuple(conf["path"]), conf)
 
     def ssh_target(self, name: str, conf: dict[str, Any]) -> str:

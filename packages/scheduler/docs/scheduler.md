@@ -24,6 +24,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |
 | `booking` | the shared-resource ledger lines | below |
 | `ssh` | `Remote` (the only place ssh is spawned), `LocalShell` for tests, `Session` state | below |
+| `colab` | Google Colab backend (`"kind": "colab"` in `hosts.json`): `ColabRemote` over `colab ssh --proxy-mode`, detached `PID` launch, session provisioning with fallback GPUs, auto-stop on finish | below |
 
 ## How a run goes
 
@@ -87,6 +88,18 @@ Details that matter, each with a test:
   folder, since a missing marker must never cost finished work), `pull_dir` (manifest checked, the
   temporary folder sits beside the destination so a download bound for another volume never lands
   on the internal disk), `pull_top_files`.
+
+## Google Colab hosts (`"kind": "colab"`)
+
+A host entry in `hosts.json` with `"kind": "colab"` runs the same job specs on Google Colab via
+`google-colab-cli` (`colab`). No `ssh` field is needed; `ColabRemote` uses OpenSSH
+`ProxyCommand="colab ssh --proxy-mode -s <session>"` (including `-A` agent forwarding for
+`environment.private_git`). Fields: `gpu` (`T4`, `L4`, `A100`, `G4`, `H100`), optional `tpu`,
+`high_mem`, `fallback_gpus`, `provision_timeout_s` (default 90), `auto_stop` (default `true`:
+terminates the VM once `pull_all` completes so idle Compute Units are never burned), and optional
+`root` (default `/content/gpu-jobs`) and `assets_home`. Because Colab has no Slurm, `driver.sh`
+runs detached (`PID` file), state polls `kill -0`, and `status` reads `colab usage` and
+`colab sessions` without allocating a VM.
 
 ## Booking lines
 
