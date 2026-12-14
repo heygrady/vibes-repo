@@ -514,7 +514,7 @@ requires-dist = [{ name = "pytest", specifier = ">=8.0.0" }]
 
 [[package]]
 name = "vibes-test-ram-temp"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "packages/test-ram-temp" }
 dependencies = [
     { name = "pytest" },
