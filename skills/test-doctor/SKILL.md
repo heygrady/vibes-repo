@@ -125,10 +125,10 @@ Running a gate.
   Several asserts are fine when they check one goal.
 - **Test through the surface.** Import what the package exports, or the module under test; avoid
   reaching into private helpers. A test that breaks on every refactor is pinning the wrong thing.
-- **Fixture trees are built in a temp dir** inside the test (files, a git repo, a fake corpus),
-  not checked in, so each test shows the shape it needs.
-  Every temp folder comes from the package's one cleaning helper (`tmp_path` in pytest), never a
-  bare `mkdtemp`: see the `test-temp-folders` skill.
+- **Fixture trees are data first:** build the rows, dicts or paths a test needs inline, so each
+  test shows the shape it needs (No file system in tests, below). A real folder (a git repo for a
+  child process) is the exception; it comes from the package's one cleaning helper (`tmp_path`
+  in pytest), never a bare `mkdtemp`: see the `test-temp-folders` skill.
 - **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`
   (Python helpers there are fixtures, not functions to import: `from conftest import x` fails
   under pytest's importlib mode); a constant used by one test stays with it. When several files
@@ -170,6 +170,8 @@ Running a gate.
     errors through the seam (ENOSPC, EACCES, a failed rename). Tiny fixtures always.
   - A disk guard with a burndown baseline, like the process guard's, is the ratchet
     (vibes-repo `261213-tests-rarely-write-files`).
+  - How to burn one down, pattern by pattern, with examples:
+    [references/file-system.md](references/file-system.md).
 - **One seam convention.** A seam is an exported object (`export const search = { offsets: rg }`)
   or a context (a file system set for the test's async scope); a test replaces it in
   `beforeAll`/`beforeEach` and puts the real one back in `afterAll`/`afterEach` (pytest: a

@@ -1,10 +1,17 @@
 # vibes-test-ram-temp
 
+> **Being retired (owner, 2026-12-13).** A RAM folder is not the answer: "Tests shouldn't touch the
+> real disk ... a ram disk is not the right solution ... tests that write real files to a disk
+> are silly tests that likely should not exist at all." Consumers drop this plugin at their next
+> pin bump and burn their file-writing tests down instead
+> ([test-doctor, file-system.md](../../skills/test-doctor/references/file-system.md); ticket
+> `261213-tests-rarely-write-files`). The package is deleted once no repo pins it. No new
+> consumers.
+
 A pytest plugin: every run's temp folders live on a RAM disk. `tmp_path` (pytest's base temp) and
 `TMPDIR` (so `tempfile` and child processes) point at a RAM-backed folder: zero SSD writes, native
 speed, real OS semantics (SQLite, pyarrow, DuckDB, subprocesses, locks all work), and no
-monkeypatching. It replaces in-memory fake file systems for Python tests (pyfakefs patched every
-module, was slower, hid `/proc` and leaked module state).
+monkeypatching. (History: it was meant to replace pyfakefs, 2026-12-10; superseded.)
 
 ```toml
 # pyproject.toml (root dev group)
