@@ -144,14 +144,23 @@ Running a gate.
   infrastructure is too slow to run continuously, which means nobody will run it, which means
   there is no point in writing it. Delete it instead." There is no exception list and no
   escape hatch: no `slow`, `disk_io` marker, `:memory:` database, `BytesIO` serialization engine,
-  `pyfakefs`, `memfs`, `tmp_path`, RAM disk or real child process. The only approved patterns:
+  `pyfakefs`, `memfs`, `tmp_path`, RAM disk or real child process. The only approved patterns (nothing real ever runs):
   1. **Pass values, not addresses:** a decision core over plain data, tested thoroughly; a 1-3
      line unbranched I/O shell with no test.
   2. **Fake at your own boundary, never the driver's:** a tiny `Protocol` (TS interface) in
-     domain terms and a test fake over a plain dict or `Map`. Never mock `open`, `pathlib`, `fs`,
-     `subprocess.run` or a database driver. A code path that starts a process gets a seam (inject
-     the runner) and a fake.
-  3. **Delete the test:** after extracting the logic, delete the remaining file, database,
+     domain terms and a test fake over a plain dict or `Map`. A code path that starts a process
+     gets a seam (inject the runner) and a fake. Never stand in an engine that completes the
+     operation (`:memory:`, pyfakefs, memfs, a mocked `open` that returns data to read back).
+  3. **Assert our contract with a resource, never the resource** (owner, 2026-12-13: "we would
+     mock the FS because we _know_ what the standard library does. The test is that _we_ are
+     using it according to our policy"). Where our policy for using a resource has nuance (the
+     argv we build for git or ffmpeg, write-then-rename order, the lock before a write, the
+     flags we pass), replace the call at our seam with a recording fake or mock and assert it was
+     called with the expected arguments, in order where order is the policy. The real operation
+     never runs, ever. Prefer our own seam (an injected runner, writer or store) to patching the
+     standard library; patching is acceptable when there is no seam yet and the assertion is
+     about our arguments. Plain use (read a file, write a file) has no policy: no test.
+  4. **Delete the test:** after extracting the logic, delete the remaining file, database,
      network and subprocess tests, any test that only asserts a file was written, copied, moved or
      deleted, duplicates (one parameterized in-memory test), and any test you are tempted to mark
      slow or skip. You have explicit permission to delete.

@@ -10,7 +10,7 @@ And: "if you think you need real infrastructure in your test you are almost cert
 There is one rule and no exception list: a list of exceptions is a checklist of excuses. No
 `@pytest.mark.slow`, no `disk_io`, no `:memory:` SQLite or DuckDB, no `BytesIO` serialization
 engine, no `pyfakefs` or `memfs`, no `tmp_path`, no RAM disk. You have explicit permission to
-delete. Three moves are approved; everything else is deletion.
+delete. Four moves are approved; everything else is deletion. Nothing real ever runs in a test.
 
 ## 1. Pass values, not addresses
 
@@ -93,11 +93,60 @@ const fake = (m = new Map<string, User>()): UserStore => ({
 });
 ```
 
-Forbidden: mocking `open`, `pathlib`, `fs`, `subprocess.run` or a database driver
-(`cursor.execute`); `:memory:` databases; `pyfakefs`, `memfs`. They are the engine again, only
-smaller. The real adapter behind your interface is a shell, so it gets no test.
+Forbidden: anything that actually performs the operation: `:memory:` databases, `pyfakefs`,
+`memfs`, a mocked `open` or driver that hands data back to read. They are the engine again, only
+smaller. The real adapter behind your interface is a shell, so it gets no test. (Asserting what
+we passed to a call is move 3, not this.)
 
-## 3. Delete the test
+## 3. Assert our contract with a resource, never the resource
+
+Owner, 2026-12-13: "if we did want these test it would be because they codify our standard
+contract we make with that resource. Meaning, we would mock the FS because we _know_ what the
+standard library does. The test is that _we_ are using it according to our policy. And if our
+policy is not at all interesting then we don't need a test. But, if there's nuance or we want to
+ensure this function continues to operate as expected then we're testing that something was
+called with expected arguments. We would never let it complete the full operation, ever."
+
+When our policy for a resource has nuance (the argv for git or ffmpeg, atomic write-then-rename
+order, the lock taken before a write, the flags), swap the call at our seam for a recording fake
+or mock and assert the calls and their order. The real call never runs. Prefer our own seam (an
+injected runner, writer or store) to patching the standard library; patch only when the code has
+no seam yet and the assertion is about our arguments. Plain use (read a file, write a file) has
+no policy, so no test. Nothing here asserts that the disk did something.
+
+```python
+# before: a real file, a real rename, read back
+def test_save_atomic(tmp_path):
+    save_atomic(tmp_path / "out.json", b"{}")
+    assert (tmp_path / "out.json").read_bytes() == b"{}"
+
+
+# after: inject the writer, assert our order and names; nothing runs
+def save_atomic(dst: str, data: bytes, fs: Fs) -> None:
+    tmp = f"{dst}.tmp"
+    fs.write(tmp, data)
+    fs.replace(tmp, dst)  # our policy: write the temp name first, then replace
+
+
+def test_save_atomic_writes_temp_then_replaces():
+    fs = Mock()
+    save_atomic("out.json", b"{}", fs)
+    assert fs.mock_calls == [
+        call.write("out.json.tmp", b"{}"),
+        call.replace("out.json.tmp", "out.json"),
+    ]
+```
+
+```ts
+// a git wrapper: assert the argv we build, the injected runner never spawns
+test("commit passes our flags", async () => {
+  const run = vi.fn(async (_argv: string[]) => "");
+  await gitCommit(run, "msg");
+  expect(run).toHaveBeenCalledWith(["git", "commit", "--no-verify", "-m", "msg"]);
+});
+```
+
+## 4. Delete the test
 
 After extracting the logic, delete what is left. Delete:
 
@@ -109,8 +158,8 @@ After extracting the logic, delete what is left. Delete:
   should not exist; real data, a real model or speed is a command (an eval, a validation command,
   a benchmark: [tiers.md](tiers.md), Not a test), not a test.
 
-Atomic rename, fsync, locks, links and permissions are not tested; the disk's guarantees are not
-ours. An error path is covered by a fake that raises (`OSError` with ENOSPC) through your own
+The disk's guarantees (atomic rename, fsync, locks, links, permissions) are not tested; only our
+arguments to them are, under move 3, and only when our policy is interesting. An error path is covered by a fake that raises (`OSError` with ENOSPC) through your own
 interface.
 
 ## Sources
