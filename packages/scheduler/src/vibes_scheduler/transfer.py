@@ -192,9 +192,11 @@ def upload(sess: Session, repo_root: Path, run_dir: str, spec: dict[str, Any]) -
     small = [f for f in files if f not in big]
     if small:
         _upload_tar(sess, root, small, spec["dest"])
+    max_streams = int(getattr(sess.remote, "max_streams", 6))
+    streams = min(int(spec.get("streams", max_streams)), max_streams)
     for f in big:
         parts_dir = f"{run_dir}/upload-parts"
-        upload_big(sess, root, f, spec["dest"], parts_dir, int(spec.get("streams", 6)), chunk)
+        upload_big(sess, root, f, spec["dest"], parts_dir, streams, chunk)
     for f in spec.get("verify", []):  # sha256 of the big inputs, local against remote
         local = sha256_file(root / f)
         _, out = sess.run(f"sha256sum {shlex.quote(spec['dest'] + '/' + f)}", 600)

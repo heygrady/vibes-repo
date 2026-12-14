@@ -42,6 +42,7 @@ def test_session_name_is_deterministic_safe_and_bounded() -> None:
 
 def test_colab_remote_builds_proxy_command_and_forwards_agent() -> None:
     rem = ColabRemote("vs-demo-job")
+    assert rem.max_streams == 1
     argv = rem.argv("echo hi")
     assert argv[0] == "ssh"
     assert "ProxyCommand=colab ssh --proxy-mode -s vs-demo-job" in argv
@@ -118,7 +119,7 @@ def test_detached_launch_state_stop_and_private_git_on_colab(world: World, runne
     job = world.job("cjob", environment={"private_git": True})
     fake = (
         FakeRemote()
-        .reply("nohup bash driver.sh", 0, "9876\n")
+        .reply("setsid bash driver.sh", 0, "9876\n")
         .reply("kill -0", 0, "RUNNING\n@@0\n")
         .reply("SETUP_OK", 0, "")
         .reply('kill "$p"', 0, "")
@@ -128,6 +129,7 @@ def test_detached_launch_state_stop_and_private_git_on_colab(world: World, runne
     assert c.asset_home == "/content/gpu-jobs/assets"
     pid = colab.launch_detached(c, {"gpus": 1, "cpus": 4, "mem_gb": 16})
     assert pid == "9876" and c.sess["colab_pid"] == "9876"
+    assert any(f"cd {c.remote}; touch run.log; setsid bash driver.sh" in x for x in fake.calls)
     assert c.slurm_state() == "RUNNING"
     assert c.ghost() is None and c.health() is None
     assert commands.stop(c) == 0

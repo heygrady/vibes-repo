@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.12.1 (2026-12-14)
+
+### Fixes
+
+- fix(scheduler): detach Colab driver with setsid and cap uploads to 1 stream (b394460)
+
 ## 0.12.0 (2026-12-14)
 
 ### Features
