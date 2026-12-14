@@ -7,23 +7,15 @@ track's Now or a ticket, then run it again). It is not committed.
 
 **workflow**
 
-- Skills drafted 2026-11-06 and in use at football-scans
-  ([261106-adoption-football-scans](tickets/closed/261106-adoption-football-scans.md)).
-- Delegation model (owner, 2026-11-06): ceremony goes to cheaper agents. Commits to Haiku
-  (`commit-everything`), board and ticket upkeep to Sonnet (`board-upkeep`, new); the working agent
-  stays on the work. See the `work-loop` "Delegate the ceremony" section and
-  [field notes](../docs/field-notes.md).
-- Tone pass on `code-organization` and `toolchain` done 2026-11-06
-  ([261106-workflow-skill-tone-pass](tickets/closed/261106-workflow-skill-tone-pass.md)).
-- Opt-in diagnostic turn (work-loop step 8, `references/diagnostics.md`), on in football-scans
-  and text-geometry. Narrowed 2026-11-06: reports only when a skill got in the way, none from
-  commit or board passes; `.devnotes/reports/` holds only open reports, deleted once handled
-  ([261106-workflow-diagnostics-triage](tickets/closed/261106-workflow-diagnostics-triage.md)).
-- stock-vibes' GitHub flow is parked ([261106-adoption-stock-vibes](tickets/closed/261106-adoption-stock-vibes.md)); the repo survey is decided and ticketed.
-- Git practices closed 2026-12-04: the whole burndown landed (ceremony lock, history-only versioning, GitHub Releases, worker plumbing, shared-tree holds, `vibes:upgrade`, local-only mode, App token gate with `main` rulesets, flow 0.20.1 merge-after-CI fix, publish adapters). Follow-ups parked (triage 2): [Dependabot trial](tickets/parked/261204-repo-vibes-upgrade.md), [local-only customer run](tickets/parked/261204-flow-local-only-mode.md), [Cargo and links adapters](tickets/parked/261204-publish-language-adapters.md); tecmo postponed ([261204-workflow-git-practices](tickets/closed/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md)).
+- CI speed from tecmo, 2026-12-10 on `chore/ci-cache-and-impact`: [warm caches on main](tickets/open/261210-workflow-ci-cache-warm-on-main.md) (tecmo trials `cache-warm.yml` first; then template, toolchain CI reference, repo-doctor, the repos) and [test-impacted scopes a member pyproject change](tickets/open/261210-workflow-test-impacted-pyproject-scope.md).
+- Upgrade-round snags, 2026-12-06 ([ticket](tickets/closed/261206-workflow-upgrade-round-snags.md)) on `fix/upgrade-round`: first pin in one command, Python tags by requires-python, test-impacted on 3.11+, lint rules corrected, the CI git token documented and checked. Customers pick it up at their next `vibes:upgrade`.
+- Slow tests out of the fast tier, 2026-12-06 ([ticket](tickets/open/261206-workflow-slow-tests-fast-tier.md)) on `test/fast-tier`: one real sleep, fixture rebuilds and merged ceremony runs fixed; the hook timeout ticket closed in it. Left: flow's git calls per landing.
+- Lean CI, 2026-12-06 ([ticket](tickets/closed/261206-workflow-lean-ci-one-release.md), [ADR 0004](../docs/decisions/0004-lean-ci-one-release-run.md)): one release run per ceremony, PR-only CI with a light mode, the guide and repo-doctor rules done on `feat/lean-ci`. Customers moved (closed 2026-12-06; Actions-minutes re-tally due 2026-12-13); follow-ups done on `feat/impacted-tests`: [python tests by package](tickets/closed/261206-workflow-python-tests-by-package.md) (`packages/test-impacted`; CI and hooks run only the tests a change reaches, the ceremony's gate stays full) and [release App](tickets/closed/261206-workflow-release-app-still-needed.md) (dropped for `GITHUB_TOKEN`; customers move at their upgrade round).
+- Git practices closed 2026-12-04 (the burndown landed; follow-ups parked): [261204-workflow-git-practices](tickets/closed/261204-workflow-git-practices.md), [project 08](projects/08-git-practices/README.md).
 
 **standards**
 
+- 2026-12-10: code-rules `patterns` rule kind, `baseline --adopt` and `off` `keys` built on `feat/code-rules-patterns`; waiting on the code-rules release, then the tecmo port (owner runs it): [261210-standards-allowlist-ratchets-in-code-rules](tickets/open/261210-standards-allowlist-ratchets-in-code-rules.md).
 - 2026-11-09: open tickets reviewed against the domain rubric ([261109-standards-ticket-review-rubric](tickets/closed/261109-standards-ticket-review-rubric.md)): the pkg-doctor demux merged into [261108-standards-repo-doctor-split](tickets/closed/261108-standards-repo-doctor-split.md); closed: publish-tools, tecmo-disk-burndown, domain-split-watch, hot-pr-branch, keychain-secrets-bin; skills pinning is the open research question ([261107-standards-github-mode-for-vibes-repos](tickets/closed/261107-standards-github-mode-for-vibes-repos.md)).
 - 2026-11-09: test-tiers narrows the slow tier to contract and wiring tests ([261109-test-tiers-slow-needs](tickets/closed/261109-test-tiers-slow-needs.md)); the reports triage filed [pkg-doctor snags](tickets/closed/261109-standards-pkg-doctor-report-snags.md), [flow and hooks snags](tickets/closed/261109-standards-flow-hooks-report-snags.md) and [skill gaps](tickets/closed/261109-standards-skill-gaps-from-reports.md).
 - 2026-11-08: vibes-scheduler plan drafted (project 05, draft, waiting on the owner's read; no code): [261108-standards-vibes-scheduler](tickets/closed/261108-standards-vibes-scheduler.md).
@@ -85,33 +77,49 @@ track's Now or a ticket, then run it again). It is not committed.
 
 ## workflow
 
-| Ticket | Title |
-| --- | --- |
-| [261210-standards-allowlist-ratchets-in-code-rules](tickets/open/261210-standards-allowlist-ratchets-in-code-rules.md) | Hand-written "only shrinks" guards (tecmo ~30) become code-rules pattern rules with the shared baseline; built (`feat/code-rules-patterns`), waiting on the code-rules release, then the tecmo port |
-| [261210-workflow-claimable-log-lines](tickets/open/261210-workflow-claimable-log-lines.md) | vibes-flow commits another session's appended log lines instead of refusing the ceremony |
-| [261210-workflow-ci-cache-warm-on-main](tickets/open/261210-workflow-ci-cache-warm-on-main.md) | CI caches never hit on a new PR: warm them on main in every repo with PR-only CI |
-| [261210-workflow-test-impacted-pyproject-scope](tickets/open/261210-workflow-test-impacted-pyproject-scope.md) | test-impacted: a member's pyproject.toml change runs every test; scope it to the member and its dependents |
+| Ticket | Title | Owner |
+| --- | --- | --- |
+| [261206-workflow-ci-minutes-retally](tickets/open/261206-workflow-ci-minutes-retally.md) | Re-tally Actions minutes per repo after the lean CI |  |
+| [261206-workflow-slow-tests-fast-tier](tickets/open/261206-workflow-slow-tests-fast-tier.md) | Cut slow tests from the fast tier: flow, publish, git-hooks, repo-doctor |  |
+| [261210-workflow-claimable-log-lines](tickets/open/261210-workflow-claimable-log-lines.md) | vibes-flow: another session's appended log lines should not block a ceremony |  |
+| [261210-workflow-job-health-burndown](tickets/open/261210-workflow-job-health-burndown.md) | Job-health burndown: no needless runs, no wasteful runs, across four repos |  |
+| [261210-workflow-test-impacted-pyproject-scope](tickets/open/261210-workflow-test-impacted-pyproject-scope.md) | test-impacted: a member's pyproject.toml change runs every test; scope it to the member and its dependents |  |
+| [261211-vibes-repo-tests-start-processes](tickets/open/261211-vibes-repo-tests-start-processes.md) | vibes-repo's own fast tests that still start processes (87 baselined) |  |
+| [261211-workflow-shared-index-sweeps](tickets/open/261211-workflow-shared-index-sweeps.md) | Commits in a shared tree sweep other sessions' staged files |  |
 
 ## standards
 
-| Ticket | Title |
-| --- | --- |
-| [261109-standards-agy-jobs-to-vibes-model](tickets/open/261109-standards-agy-jobs-to-vibes-model.md) | Move agy-jobs to vibes-model as a labeller-runtime skill: agy, codex, claude |
-| [261109-standards-brand-extension-point](tickets/open/261109-standards-brand-extension-point.md) | Brand extension point and vibes.json "brands" |
-| [261109-standards-code-organization-demux](tickets/open/261109-standards-code-organization-demux.md) | Demux code-organization: repo half stays, package half joins split-file |
-| [261111-standards-archive-drive-policy](tickets/open/261111-standards-archive-drive-policy.md) | Archive drive policy: every top-level folder owned, and backup scope from designations |
+| Ticket | Title | Owner |
+| --- | --- | --- |
+| [261109-standards-agy-jobs-to-vibes-model](tickets/open/261109-standards-agy-jobs-to-vibes-model.md) | Move agy-jobs to vibes-model as a labeller-runtime skill: agy, codex, claude |  |
+| [261109-standards-brand-extension-point](tickets/open/261109-standards-brand-extension-point.md) | Brand extension point and vibes.json "brands" |  |
+| [261109-standards-code-organization-demux](tickets/open/261109-standards-code-organization-demux.md) | Demux code-organization: repo half stays, package half joins split-file |  |
+| [261111-standards-archive-drive-policy](tickets/open/261111-standards-archive-drive-policy.md) | Archive drive policy: every top-level folder owned, and backup scope from designations |  |
+| [261205-standards-file-layout-checks](tickets/open/261205-standards-file-layout-checks.md) | File layout checks: flag small files, key partitions and unportable paths |  |
+| [261210-standards-allowlist-ratchets-in-code-rules](tickets/open/261210-standards-allowlist-ratchets-in-code-rules.md) | Hand-written 'only shrinks' allowlist guards become code-rules custom rules with a baseline |  |
+| [261210-standards-repo-doctor-pin-sets](tickets/open/261210-standards-repo-doctor-pin-sets.md) | repo-doctor pin: move a workspace-sibling set in one step, every member |  |
+| [261211-standards-scheduler-job-health](tickets/open/261211-standards-scheduler-job-health.md) | vibes-scheduler watches every run: sampling, job-doctor, trust ladder, plan check |  |
+| [261213-no-slow-escape-hatch](tickets/open/261213-no-slow-escape-hatch.md) | No slow escape hatch - time budgets instead of a slow tier |  |
+| [261213-tests-rarely-write-files](tickets/open/261213-tests-rarely-write-files.md) | Tests rarely write real files; in-memory when they must |  |
+| [261214-scheduler-colab-backend](tickets/open/261214-scheduler-colab-backend.md) | vibes-scheduler: first-class Google Colab backend via colab-cli | main |
 
 ## adoption
 
-| Ticket | Title |
-| --- | --- |
-| [261106-adoption-tecmo](tickets/open/261106-adoption-tecmo.md) | Pointer: tecmo-super-bowl's adoption of the standard (tecmo's tickets hold the work) |
+| Ticket | Title | Owner |
+| --- | --- | --- |
+| [261106-adoption-tecmo](tickets/open/261106-adoption-tecmo.md) | Pointer: tecmo-super-bowl's adoption of the standard (tecmo's tickets hold the work) |  |
 
 ## documents
 
-| Ticket | Title |
-| --- | --- |
-| [261118-documents-domain-hierarchy-and-length](tickets/open/261118-documents-domain-hierarchy-and-length.md) | Documents as domains: hierarchy, length policy, routing; the doc-rework rig |
+| Ticket | Title | Owner |
+| --- | --- | --- |
+| [261118-documents-domain-hierarchy-and-length](tickets/open/261118-documents-domain-hierarchy-and-length.md) | Documents as domains: hierarchy, length policy, routing; the doc-rework rig |  |
+
+## skills
+
+| Ticket | Title | Owner |
+| --- | --- | --- |
+| [261205-skills-vibes-store-data-releases](tickets/open/261205-skills-vibes-store-data-releases.md) | vibes-store: data releases (a committed lock, a candidate line, retention by default) |  |
 
 ## Parked
 
@@ -124,5 +132,3 @@ Deferred; reopening one (moving it to `open/`) makes it work.
 | [261204-flow-local-only-mode](tickets/parked/261204-flow-local-only-mode.md) | workflow | flow: branch and ceremony work in a repo with no remote (publish.remote \"none\") |
 | [261204-publish-language-adapters](tickets/parked/261204-publish-language-adapters.md) | workflow | publish and repo-doctor links: one adapter per language (node, uv, then Cargo) |
 | [261204-repo-vibes-upgrade](tickets/parked/261204-repo-vibes-upgrade.md) | workflow | repo: one command for the consumer upgrade pass (vibes:upgrade), then try Dependabot |
-| [261211-vibes-repo-tests-start-processes](tickets/open/261211-vibes-repo-tests-start-processes.md) | vibes-repo's own fast tests that still start processes: 4 baselined (was 87) (scheduler 61, test-impacted 25, store 1) | workflow |
-| [261211-workflow-shared-index-sweeps](tickets/open/261211-workflow-shared-index-sweeps.md) | Commits in a shared tree sweep other sessions' staged files: commit by pathspec, never leave files staged |
