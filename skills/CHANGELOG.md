@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.10 (2026-12-13)
+
+### Docs
+
+- docs(test-doctor): tiers names the moves without a count (b365b1c)
+- docs(test-doctor): assert our contract with a resource, never the resource (22b74b2)
+
 ## 0.18.9 (2026-12-13)
 
 ### Docs
