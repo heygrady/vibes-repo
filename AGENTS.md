@@ -35,7 +35,7 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 - **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
   release: claude haiku, sonnet, opus; codex luna, terra, sol; agy hydrogen, hydrogen, neon. Low
   effort unless the task needs medium. Frontier and deprecated models only with a written
-  reason. (Test tiers, fast and slow, are a different thing.) A delegate is written tier-effort: "a mid-low
+  reason. (Test tiers are a different thing; tests use no infrastructure at all: test-doctor, Zero infrastructure in tests.) A delegate is written tier-effort: "a mid-low
   agent". Detail: the `delegate` skill, `references/rigs.md`.
 - **Workers:** hydrogen, terra and sol relays, built for Claude Code (`.claude/agents/`); sandbox settings in `.agents/` (the `agent-workers` skill).
 
@@ -76,7 +76,7 @@ for you. Nothing else is needed; there are no per-agent adapters.
 | `packages/vibes-config-py` | The Python twin: reading `vibes.json` and the no-op helper for Python commands | — |
 | `packages/scheduler` | Portable job launching for a repo with a worker host (`vibes-scheduler`): job-file rules, upload, Slurm submit over ssh, follow and verified pull, asset replicas by version, the private-git environment build, booking lines; project 05 | — |
 | `packages/test-impacted` | Picking the Python tests a change reaches: pytest-impacted over any uv workspace, since a ref or the uncommitted work (`test-impacted`; `vibes-test-impacted`, a git source pinned to `test-impacted@<version>`) | — |
-| `packages/test-live-data` | The fast tier reads no live data: a pytest plugin over declared roots (archive, live store) with a burn-down baseline (`vibes-test-live-data`, a git source pinned to `test-live-data@<version>`) | — |
+| `packages/test-live-data` | The fast tier reads no live data and, under the zero-infrastructure rule (owner 2026-12-13: no test touches a filesystem, database, network or subprocess; delete it), no disk or process: a pytest plugin over declared roots (archive, live store) and guards with burn-down baselines (`vibes-test-live-data`, a git source pinned to `test-live-data@<version>`) | — |
 | `packages/test-live-data-vitest` (TS) | The same rule for Vitest: a setup file over the same declared roots (`@heygrady/test-live-data-vitest/setup`, GitHub Packages) | — |
 | `packages/test-ram-temp` | RETIRING (no macOS RAM disk, owner 2026-12-13; consumers drop it at their next pin bump): a pytest plugin putting `tmp_path` and `TMPDIR` on Linux `/dev/shm` (`vibes-test-ram-temp`, a git source pinned to `test-ram-temp@<version>`) | — |
 | `packages/store` | The data store policy in code (`vibes-store`): the dataset manifest (write once, read, verify); later the store-package interface; project 07 | — |

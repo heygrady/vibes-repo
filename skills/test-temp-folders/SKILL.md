@@ -5,11 +5,13 @@ description: Keep tests and tools from leaking temp folders into $TMPDIR - every
 
 # Test temp folders
 
-**Most tests need no temp folder at all** (owner, 2026-12-13: "tests that write real files to a
-disk are silly tests that likely should not exist at all"): pass data, streams or an in-memory
-store instead (test-doctor skill, No file system in tests; how-to in its
-[file-system reference](../test-doctor/references/file-system.md)). These rules are for the few that
-must: one helper, nothing left behind, and never a RAM disk.
+**Tests make no temp folders** (owner, 2026-12-13: "Do not write tests that touch a filesystem,
+a database, a network, or a subprocess ... Delete it instead"; test-doctor skill, Zero
+infrastructure in tests, and its [reference](../test-doctor/references/infrastructure.md)): pass
+data, extract the logic, or delete the test. No `tmp_path`, no `mkdtemp`, no RAM disk. This skill
+remains for **tools and source code** that make temp files or folders (clean up in `finally`), for
+leftovers from legacy tests being deleted, and for the marker-file check that a run left nothing
+behind. The helper rules below apply to a legacy test until its burndown deletes it.
 
 A fixture that makes a folder and never removes it is invisible in one run and enormous in a
 month. On 2026-11-11, `$TMPDIR` held 17 GB in 220k entries made in two days, about 100k folders a
@@ -27,8 +29,8 @@ Browsers have their own leak, the Chrome code-sign clone: see [browser-lifecycle
   or a `finally`, never as the last line of a test body: a test that throws skips it.
 - **No bare `mkdtemp` or `mkdtempSync` in tests**, and no `tempfile.mkdtemp` in Python tests.
   The helper is the one place that calls it.
-- **Prefer the runner's fixture, for the rare real folder.** pytest has `tmp_path` (and `tmp_path_factory`), which pytest
-  keeps few and prunes; use it. vitest has none built in, so the helper is the fixture.
+- **A legacy test's folder:** until it is deleted, pytest's `tmp_path` (which pytest keeps few and
+  prunes) or the helper in vitest. Never write a new one.
 - **Tools clean up in `finally`.** Source code that makes a temp file or folder removes it in a
   `finally` (or uses `tempfile.TemporaryDirectory`), on the error path too. Tools run for real,
   not only in tests.
@@ -69,16 +71,11 @@ belong to that file. Fixtures that return a root (a repo, a bare remote, a stub 
 ## Python (pytest)
 
 ```python
-def test_reads_config(tmp_path):  # pytest makes it and keeps it from piling up
-    (tmp_path / "vibes.json").write_text("{}")
-
-
-# a tool, or a helper outside a fixture:
+# a tool (not a test): removed on exit and on error
 with tempfile.TemporaryDirectory(prefix="demo-") as scratch:  # removed on exit and on error
     build(Path(scratch))
 ```
 
-A fixture that must outlive one test uses `tmp_path_factory` or `yield` and removes in teardown.
 `tempfile.mkdtemp` returns a folder nothing removes: in a tool, pair it with `try/finally` and
 `shutil.rmtree(..., ignore_errors=True)`.
 

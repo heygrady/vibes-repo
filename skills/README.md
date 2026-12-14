@@ -35,8 +35,8 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `toolchain`         | core     | Vite+, Yarn, uv, ruff, ty, pytest; the command contract; storage             |
 | `package-doctor`    | core     | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)                 |
 | `package-create`    | core     | A new workspace on policy (`yarn pkg-doctor new`)                            |
-| `test-doctor`       | core     | Tests on policy, each with a design goal; the tiers: fast on every commit, slow (a stated need) and e2e as gates |
-| `test-temp-folders` | core     | Tests and tools that need temp folders: for the rare test that needs a real folder: one cleaning helper, cleanup in finally, the marker-file check; tests rarely need one |
+| `test-doctor`       | core     | Tests on policy, each with a design goal; zero infrastructure in tests (no file system, database, network or subprocess; extract the logic, delete the rest); fast on every commit, e2e as a gate |
+| `test-temp-folders` | core     | Tools that make temp folders: cleanup in finally, the marker-file check; tests make none (zero infrastructure) |
 | `browser-lifecycle` | core     | Browsers in tests, tools and agents: which one per use, graceful quit, owned flags, shared Chrome for Testing, clone sweep |
 | `publish`           | core     | Version and release from git history                                        |
 | `cross-repo`        | core     | Packages across repos: link while developing, publish, bump; tickets and handoffs |

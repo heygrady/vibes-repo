@@ -26,10 +26,6 @@ def test_swallowed():
     except AssertionError:
         pass
 
-@pytest.mark.disk_io
-def test_marked(tmp_path):
-    (tmp_path / "a").write_text("x")
-
 @pytest.mark.slow
 def test_slow(tmp_path):
     (tmp_path / "a").write_text("x")
@@ -56,15 +52,15 @@ def repo(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> pytest.P
 
 def test_off_by_default(repo: pytest.Pytester) -> None:
     repo.makeini(INI.format(on="false"))
-    repo.runpytest_inprocess().assert_outcomes(passed=7)
+    repo.runpytest_inprocess().assert_outcomes(passed=6)
 
 
 def test_on_fails_writes_and_temp_folders_but_not_reads_or_exempt_tests(repo) -> None:
     repo.makeini(INI.format(on="true"))
     result = repo.runpytest_inprocess()
     # tempfile fails; tmp_path and slow (no escape hatch) error at setup on their tmp_path; a
-    # swallowed write errors at teardown
-    result.assert_outcomes(passed=4, failed=1, errors=3)
+    # swallowed write errors at teardown; no marker exempts a test
+    result.assert_outcomes(passed=3, failed=1, errors=3)
     result.stdout.fnmatch_lines(["*test_tmp_path*the tmp_path fixture*"])
     result.stdout.fnmatch_lines(["*swallowed*"])
 
@@ -72,7 +68,7 @@ def test_on_fails_writes_and_temp_folders_but_not_reads_or_exempt_tests(repo) ->
 def test_record_writes_the_baseline_then_on_passes_and_reports_fixes(repo, monkeypatch) -> None:
     repo.makeini(INI.format(on="true"))
     monkeypatch.setenv("VIBES_TEST_DISK_GUARD", "record")
-    repo.runpytest_inprocess().assert_outcomes(passed=7)
+    repo.runpytest_inprocess().assert_outcomes(passed=6)
     ids = (repo.path / "disk-baseline.txt").read_text().split()
     assert sorted(i.split("::")[1] for i in ids) == [
         "test_slow",
@@ -83,12 +79,5 @@ def test_record_writes_the_baseline_then_on_passes_and_reports_fixes(repo, monke
     monkeypatch.delenv("VIBES_TEST_DISK_GUARD")
     (repo.path / "disk-baseline.txt").write_text("\n".join([*ids, "test_writes.py::test_pure"]))
     result = repo.runpytest_inprocess()
-    result.assert_outcomes(passed=7)
+    result.assert_outcomes(passed=6)
     result.stdout.fnmatch_lines(["*remove from disk-baseline.txt: test_writes.py::test_pure"])
-
-
-def test_disk_io_over_its_cap_is_a_usage_error(repo) -> None:
-    repo.makeini(INI.format(on="true") + "disk_io_max = 0\n")
-    result = repo.runpytest_inprocess()
-    assert result.ret == pytest.ExitCode.USAGE_ERROR
-    result.stderr.fnmatch_lines(["*1 tests are marked disk_io, over disk_io_max = 0*"])

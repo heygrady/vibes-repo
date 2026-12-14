@@ -24,20 +24,23 @@ patterns; a ratchet).
 
 ## Done when
 
-- test-doctor and test-temp-folders state the ladder (done on `fix/test-ram-temp-no-mac-disk`).
+- test-doctor and test-temp-folders state the zero-infrastructure rule (the ladder, first done on `fix/test-ram-temp-no-mac-disk`, is superseded 2026-12-13).
 - **A disk guard** in `vibes-test-live-data` (beside the process guard, same shape): a fast test
   that opens a file for writing outside pytest's own machinery fails, unless it is listed in a
-  `disk_baseline` burning down or marked; `slow` exempt; a stale baseline entry is reported.
+  `disk_baseline` burning down; no marker exempts it (`disk_io` is gone); a stale baseline entry is reported.
   Its Vitest twin for `node:fs` writes.
 - **test-ram-temp retired:** consumers drop it at their next pin bump; the package is deleted
   once no repo pins it (Linux `/dev/shm` was harmless, but a RAM folder is not the answer).
 - **Burndown per repo**, by package with test-doctor, highest churn first: count with the guard's
-  baseline (tecmo has ~300 test files writing files); each fix applies a pattern (split the
-  read-transform-write sandwich, pass paths not trees, `:memory:`/`BytesIO`, build the config
-  object, parse fixture stdout) and deletes tests that only tested the standard library.
+  baseline (tecmo has ~300 test files writing files). The goal is **deletion after extraction**,
+  not conversion to fakes of engines: each fix extracts the decision logic into a function over
+  plain data (tested in memory), leaves a 1-3 line shell with no test, and deletes the remaining
+  file, database, network and subprocess tests, tests that only assert a file was written, and
+  duplicates. No `:memory:`, `BytesIO` engine, pyfakefs, memfs, `tmp_path` or `slow` on the way.
 
 ## Log
 
 - 2026-12-13: filed from the tecmo appearance session; plugin change on its branch.
 - 2026-12-13: wrote `skills/test-doctor/references/file-system.md` (five patterns, procedure, tmp_path and fake-fs rules), linked it from test-doctor, fixed test-temp-folders, skills README, AGENTS.md row and test-ram-temp README/spec to say the package is retiring. Disk guard still to build.
 - 2026-12-13: owner refined the ladder (ports, not engines): `:memory:` SQLite/DuckDB and `BytesIO` Parquet are not a general answer, only one adapter contract test per adapter class; rung 2 is a port with a fake; stub at the domain boundary, never the driver. test-doctor SKILL.md and `references/file-system.md` (pattern 3 is now the repository boundary) updated.
+- 2026-12-13: owner's final policy on `fix/zero-infrastructure-tests`: "Do not write tests that touch a filesystem, a database, a network, or a subprocess. If you think your test needs real infrastructure (or even a simulated infrastructure engine like pyfakefs, memfs, or sqlite3(":memory:")), you are almost certainly wrong. Any test heavy enough to require real infrastructure is too slow to run continuously, which means nobody will run it, which means there is no point in writing it. Delete it instead." The ladder (adapter contract test, fake fs as quarantine, `tmp_path` last, `disk_io`) is gone: zero escape hatches, three moves (pass values; fake at your own boundary; delete). `references/file-system.md` is now `references/infrastructure.md`; test-doctor, tiers, test-temp-folders, the catalog and test-live-data docs agree; `disk_io` and `disk_io_max` removed from the disk guard (e14eeec9). Retiring the slow tier's mechanics is `261213-no-slow-escape-hatch`.

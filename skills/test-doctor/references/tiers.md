@@ -10,12 +10,16 @@ budget. The root scripts that fan out to them are the toolchain skill's
 **Owner, 2026-12-10: slow tests are never normally run, and they are highly suspect.** A test
 skipped by default checks nothing: nobody sees it fail, and a "slow with its need stated" test
 becomes a parking lot (one wiring test here skipped silently for weeks on a stale Python pin).
-There is no "only then mark it slow". For each slow test:
+There is no "only then mark it slow", and a test that needs real infrastructure (a file system,
+a database, a network, a subprocess) is deleted, not parked here: owner, 2026-12-13, "Any test
+heavy enough to require real infrastructure is too slow to run continuously, which means nobody
+will run it, which means there is no point in writing it. Delete it instead"
+([infrastructure.md](infrastructure.md)). For each slow test:
 
-1. **Make it fast.** A smaller fixture (ten rows, one page, one source, not the corpus); a stub at
-   the boundary (the model, the server, the child process, the drive); an in-memory store
-   with synthetic errors (test-doctor skill, No file system in tests); one case instead of fifty.
-   The real thing is trusted to do what its own tests say; disk guarantees are not tested.
+1. **Make it fast.** A smaller fixture (ten rows, one page, one source, not the corpus); the
+   logic extracted to a function over plain data; a fake of your own interface over a dict
+   (test-doctor skill, Zero infrastructure in tests); one case instead of fifty. The real thing is
+   trusted to do what its own tests say; disk guarantees are not tested.
 2. **Or make it a command,** when what it checks is real data, a real model or a real artifact
    (below, Not a test).
 3. **Or delete it,** when it checks nothing the fast tier does not already check.
@@ -50,6 +54,9 @@ has to pass on any clone. The fix is a small fixture; when the real data is the 
 validation command (Not a test, above), not a slow test.
 
 ## Declaring slow tests (legacy, burning down)
+
+Mechanics only, for tests that still exist; no new ones. Retiring them is the open ticket
+`.devnotes/tickets/open/261213-no-slow-escape-hatch.md`.
 
 - **TypeScript:** name the file `*.slow.test.ts` (the root `vite.config.ts` excludes those unless
   `SLOW_TESTS=1`), and give the package the script that runs them. It runs from the repo root so
@@ -115,7 +122,7 @@ result goes in the ticket's log: `slow gate: 12 passed in 3m40s`.
 
 The fast tier went past the hooks' budget (60 s by default), so the hook stopped it and the commit
 went ahead. Find the slow tests (`uv run pytest --durations=10`,
-`yarn vp test run --reporter=verbose`) and **speed each one up** (The slow tier is the skip tier,
+`yarn vp test run --reporter=verbose`) and **speed each one up or delete it** (The slow tier is the skip tier,
 above); never move one to the slow tier. That is a quick fix: do it as part of the commit or the task you are
 on. If the slowness is in another track's tests, ticket it on that track (work-loop triage).
 

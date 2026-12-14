@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.9 (2026-12-13)
+
+### Docs
+
+- docs(test-doctor): a shared fixture returns data, never a folder (0b5b871)
+- docs(test-doctor): zero infrastructure in tests, delete instead of fake (b191378)
+
 ## 0.18.8 (2026-12-13)
 
 ### Docs
