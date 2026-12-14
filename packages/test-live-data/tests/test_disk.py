@@ -47,6 +47,8 @@ disk_baseline = disk-baseline.txt
 def repo(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> pytest.Pytester:
     monkeypatch.delenv("VIBES_TEST_DISK_GUARD", raising=False)
     monkeypatch.setenv("VIBES_TEST_PROCESS_GUARD", "0")
+    # the RAM-temp plugin (Linux /dev/shm) would remove the outer run's folder at inner exit
+    monkeypatch.setenv("VIBES_TEST_RAM", "0")
     pytester.makepyfile(test_writes=WRITES)
     pytester.makefile(".toml", pyproject="")
     return pytester
