@@ -1,5 +1,11 @@
 # vibes-test-live-data
 
+## 0.4.0 (2026-12-13)
+
+### Features
+
+- feat(test-live-data): a disk guard, opt-in with a recorded baseline (6765c72)
+
 ## 0.3.0 (2026-12-11)
 
 ### Features
