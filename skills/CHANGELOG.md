@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.7 (2026-12-13)
+
+### Fixes
+
+- fix(test-live-data): slow is no escape from the disk guard; disk_io capped (4e63475)
+
 ## 0.18.6 (2026-12-13)
 
 ### Docs
