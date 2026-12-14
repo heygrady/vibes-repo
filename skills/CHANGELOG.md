@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.8 (2026-12-13)
+
+### Docs
+
+- docs(test-doctor): fake the port, contract-test the adapter (14ca31c)
+
 ## 0.18.7 (2026-12-13)
 
 ### Fixes
