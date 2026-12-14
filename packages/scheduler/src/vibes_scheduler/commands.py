@@ -11,7 +11,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import spec, trust
+from . import colab, spec, trust
 from .health import ghost_message, ghost_scan, health_tick
 from .host import Ctx, check_requires, preflight, probe, submit
 from .log import die, say
@@ -216,6 +216,8 @@ def resume(c: Ctx) -> None:
 
 def signal_yield(c: Ctx) -> None:
     """A running background chunk steps aside when another job is submitted (`yield`)."""
+    if c.conf.is_colab:
+        return
     sig = c.repo.yield_signal
     if sig and not c.name.startswith(sig.prefix):
         c.sh(
@@ -229,6 +231,15 @@ def run(
     c: Ctx, rerun: bool = False, do_resume: bool = False, nice: int | None = None,
     no_follow: bool = False, skip_ladder: str | None = None,
 ) -> int:  # fmt: skip
+    if c.conf.is_colab and c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
+        colab.ensure_session(
+            c.colab_session,
+            gpu=c.conf.colab_gpu,
+            tpu=c.conf.colab_tpu,
+            high_mem=c.conf.colab_high_mem,
+            fallback_gpus=c.conf.colab_fallback_gpus,
+            timeout=c.conf.colab_timeout,
+        )
     probe(c)
     c.sh(f"mkdir -p {c.remote}")
     try:
@@ -268,7 +279,15 @@ def run(
     except KeyboardInterrupt:
         say(f"detached; {c.name} keeps running on {c.host}. Rerun the same command to reattach")
         return 130
-    return pull_all(c, code)
+    rc = pull_all(c, code)
+    if (
+        c.conf.is_colab
+        and c.colab_session
+        and c.conf.colab_auto_stop
+        and isinstance(c.sess.remote, colab.ColabRemote)
+    ):
+        colab.stop_session(c.colab_session)
+    return rc
 
 
 def doctor(repo: Repo, job_files: list[Path]) -> int:
@@ -334,6 +353,8 @@ def pull(c: Ctx) -> int:
 
 def status(repo: Repo, host: str | None = None, remote: Remote | None = None) -> str:
     conf = repo.host(host)
+    if conf.is_colab and remote is None:
+        return colab.usage_status(conf.name)
     sess = Session(repo.state, f"host-{conf.name}-status", remote or Remote(conf.ssh))
     root = conf.root
     rc, out = sess.run(
@@ -366,6 +387,14 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
 
 
 def stop(c: Ctx) -> int:
+    if c.conf.is_colab:
+        state = c.slurm_state()
+        if state:
+            c.sh(f'p=$(cat {c.remote}/PID 2>/dev/null) && kill "$p" 2>/dev/null || true', 30)
+        if c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
+            colab.stop_session(c.colab_session)
+        say(f"stopped {c.name} on {c.host}")
+        return 0
     state = c.slurm_state()
     if state is None:
         die(f"cannot read the Slurm queue on {c.host}; nothing cancelled")
@@ -382,6 +411,14 @@ def clean(c: Ctx, force: bool = False) -> int:
     the local copy's manifest equals the host's sha256 manifest, or when the host's own PULLED
     marker matches the folder's manifest (the record is a hint, the host is the check). Many old
     runs at once: `retention.clean_old`."""
+    if (
+        c.conf.is_colab
+        and c.colab_session
+        and isinstance(c.sess.remote, colab.ColabRemote)
+        and not colab.session_exists(c.colab_session)
+    ):
+        say(f"Colab session {c.colab_session} is already stopped")
+        return 0
     state = c.slurm_state()
     if state is None:
         die(f"cannot read the Slurm queue on {c.host}; nothing deleted")
@@ -411,5 +448,7 @@ def clean(c: Ctx, force: bool = False) -> int:
             "`run` or `pull` fetches them, or pass --force"
         )
     c.sh(f"rm -rf {shlex.quote(c.remote)}", timeout=600)
+    if c.conf.is_colab and c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
+        colab.stop_session(c.colab_session)
     say(f"removed {c.remote} (shared caches kept)")
     return 0

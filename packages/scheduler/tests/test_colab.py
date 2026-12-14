@@ -1,0 +1,175 @@
+"""Design goal: a `"kind": "colab"` host runs the same job specs over `colab ssh --proxy-mode`,
+provisions with fallback GPUs when a tier is at capacity, launches detached via PID (no Slurm),
+builds `private_git` directly over `ssh -A`, and stops the Colab session on stop or clean."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+from vibes_scheduler import ColabRemote, Ctx, Repo, colab, commands, environment
+
+from .conftest import FakeRemote, World
+
+
+def _add_colab_host(world: World, name: str = "colab-l4", **extra: Any) -> None:
+    path = world.repo_root / "hosts.json"
+    data = json.loads(path.read_text())
+    data["hosts"][name] = {
+        "kind": "colab",
+        "gpu": "L4",
+        "fallback_gpus": ["T4"],
+        "root": "/content/gpu-jobs",
+        **extra,
+    }
+    path.write_text(json.dumps(data))
+
+
+def test_session_name_is_deterministic_safe_and_bounded() -> None:
+    short = colab.session_name("tecmo", "colab-l4", "Smoke_1")
+    assert short == "vs-tecmo-colab-l4-smoke-1"
+    long_a = colab.session_name("tecmo-super-bowl", "colab-a100", "very-long-job-name-alpha-12345")
+    long_b = colab.session_name("tecmo-super-bowl", "colab-a100", "very-long-job-name-beta-12345")
+    assert len(long_a) <= 48 and len(long_b) <= 48
+    assert long_a != long_b
+    assert long_a == colab.session_name(
+        "tecmo-super-bowl", "colab-a100", "very-long-job-name-alpha-12345"
+    )
+
+
+def test_colab_remote_builds_proxy_command_and_forwards_agent() -> None:
+    rem = ColabRemote("vs-demo-job")
+    argv = rem.argv("echo hi")
+    assert argv[0] == "ssh"
+    assert "ProxyCommand=colab ssh --proxy-mode -s vs-demo-job" in argv
+    assert "StrictHostKeyChecking=no" in argv
+    assert "-A" not in argv
+    assert argv[-2:] == ["root@colab", "echo hi"]
+    forwarded = rem.argv("echo hi", forward_agent=True)
+    assert "-A" in forwarded
+
+
+def test_repo_loads_colab_host_without_ssh_field(tmp_path: Path) -> None:
+    (tmp_path / "scheduler.json").write_text(json.dumps({"hosts": "hosts.json"}))
+    (tmp_path / "hosts.json").write_text(
+        json.dumps(
+            {
+                "default": "c1",
+                "hosts": {
+                    "c1": {
+                        "kind": "colab",
+                        "gpu": "A100",
+                        "fallback_gpus": ["L4", "T4"],
+                        "high_mem": True,
+                        "auto_stop": False,
+                    }
+                },
+            }
+        )
+    )
+    host = Repo.load(tmp_path).host("c1")
+    assert host.is_colab
+    assert host.root == "/content/gpu-jobs"
+    assert host.colab_gpu == "A100"
+    assert host.colab_fallback_gpus == ("L4", "T4")
+    assert host.colab_high_mem is True
+    assert host.colab_auto_stop is False
+
+
+def test_ensure_session_reuses_live_session(runner: Any) -> None:
+    fake = runner(lambda argv, **kw: (0, "READY"))
+    got = colab.ensure_session("vs-live", gpu="L4")
+    assert got == "vs-live"
+    assert fake.calls == [["colab", "status", "-s", "vs-live"]]
+
+
+def test_ensure_session_falls_back_when_primary_gpu_times_out(runner: Any) -> None:
+    def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
+        if argv[1] == "status":
+            return 1, ""
+        if "--gpu" in argv and "A100" in argv:
+            raise subprocess.TimeoutExpired(argv, 90)
+        return 0, "READY"
+
+    fake = runner(answer)
+    got = colab.ensure_session("vs-fb", gpu="A100", fallback_gpus=("L4",), high_mem=True)
+    assert got == "vs-fb"
+    assert ["colab", "new", "-s", "vs-fb", "--gpu", "A100", "--high-mem"] in fake.calls
+    assert ["colab", "new", "-s", "vs-fb", "--gpu", "L4", "--high-mem"] in fake.calls
+
+
+def test_usage_status_reads_usage_and_sessions(runner: Any) -> None:
+    def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
+        if argv[1] == "usage":
+            return 0, "Current balance: 1457.20 compute units"
+        return 0, "[colab] No active sessions found on server."
+
+    runner(answer)
+    out = colab.usage_status("colab-l4")
+    assert "1457.20 compute units" in out
+    assert "No active sessions" in out
+
+
+def test_detached_launch_state_stop_and_private_git_on_colab(world: World, runner: Any) -> None:
+    _add_colab_host(world)
+    job = world.job("cjob", environment={"private_git": True})
+    fake = (
+        FakeRemote()
+        .reply("nohup bash driver.sh", 0, "9876\n")
+        .reply("kill -0", 0, "RUNNING\n@@0\n")
+        .reply("SETUP_OK", 0, "")
+        .reply('kill "$p"', 0, "")
+    )
+    c = Ctx(world.repo(), job, host="colab-l4", remote=fake)
+    assert c.conf.is_colab and c.colab_session
+    assert c.asset_home == "/content/gpu-jobs/assets"
+    pid = colab.launch_detached(c, {"gpus": 1, "cpus": 4, "mem_gb": 16})
+    assert pid == "9876" and c.sess["colab_pid"] == "9876"
+    assert c.slurm_state() == "RUNNING"
+    assert c.ghost() is None and c.health() is None
+    assert commands.stop(c) == 0
+
+    # private_git on Colab runs build.sh directly over ssh -A (never sbatch)
+    runner(lambda argv, **kw: (0, "256 SHA256:key"))
+
+    class EnvRemote(FakeRemote):
+        def __init__(self) -> None:
+            super().__init__()
+            self.built = False
+
+        def run(
+            self, command: str, timeout: float = 60, *, forward_agent: bool = False
+        ) -> tuple[int, str]:
+            self.calls.append(command)
+            if "SETUP_OK" in command:
+                return (0, "") if self.built else (1, "")
+            if "timeout " in command:
+                assert forward_agent is True
+                assert "sbatch" not in command
+                self.built = True
+                return 0, ""
+            return 0, ""
+
+    fake_env = EnvRemote()
+    c_env = Ctx(world.repo(), job, host="colab-l4", remote=fake_env)
+    req = {"gpus": 1, "cpus": 4, "mem_gb": 16, "container": False}
+    environment.build_environment(c_env, req, 1)
+    assert any("build.sh" in call and "sbatch" not in call for call in fake_env.calls)
+
+
+def test_ctx_uses_colab_remote_by_default(world: World, runner: Any) -> None:
+    _add_colab_host(world)
+    job = world.job("cdefault")
+    c = Ctx(world.repo(), job, host="colab-l4")
+    assert isinstance(c.sess.remote, ColabRemote)
+    assert c.sess.remote.session == c.colab_session
+
+    def missing(argv: list[str], **kw: Any) -> Any:
+        raise FileNotFoundError(argv[0])
+
+    runner(missing)
+    with pytest.raises(SystemExit):
+        colab.ensure_session("vs-none", gpu="T4")

@@ -111,14 +111,18 @@ def build_environment(c: Any, req: dict[str, Any], hours: float) -> None:
     conf = c.job.get("environment") or {}
     minutes = int(conf.get("max_minutes", DEFAULT_BUILD_MINUTES))
     wait = int(conf.get("max_wait_minutes", DEFAULT_WAIT_MINUTES))
-    args = sbatch_args(f"{c.name}-env", c.remote, {**req, "time_minutes": minutes}, 0)
-    args = [a for a in args if not a.endswith("driver.sh")]
-    args = [a.replace("slurm.out", "build-slurm.out") for a in args]
-    cmd = shlex.join([*args[:2], "--wait", *args[2:], f"{c.remote}/build.sh"])
-    say(
-        f"{c.name}: building the environment as its own Slurm job "
-        f"(agent forwarded, <= {minutes} min)"
-    )
+    if c.conf.is_colab:
+        cmd = f"timeout {minutes * 60}s bash {shlex.quote(c.remote + '/build.sh')}"
+        say(f"{c.name}: building the environment on Colab (agent forwarded, <= {minutes} min)")
+    else:
+        args = sbatch_args(f"{c.name}-env", c.remote, {**req, "time_minutes": minutes}, 0)
+        args = [a for a in args if not a.endswith("driver.sh")]
+        args = [a.replace("slurm.out", "build-slurm.out") for a in args]
+        cmd = shlex.join([*args[:2], "--wait", *args[2:], f"{c.remote}/build.sh"])
+        say(
+            f"{c.name}: building the environment as its own Slurm job "
+            f"(agent forwarded, <= {minutes} min)"
+        )
     rc, out = sess.remote.run(
         f"export PATH={':'.join(c.conf.path)}:$PATH; cd {c.remote} && touch build.log && {cmd}",
         timeout=(minutes + wait) * 60 + 300,

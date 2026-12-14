@@ -1,0 +1,213 @@
+"""Google Colab backend for `vibes-scheduler`, over `google-colab-cli` (`colab`).
+
+A host entry with `"kind": "colab"` runs the same job specs, uploads, `private_git` builds,
+verified pulls and trust ladder as a Slurm host, using `colab ssh --proxy-mode` as OpenSSH's
+`ProxyCommand`. Because Colab VMs have no Slurm and burn Compute Units while idle, the driver
+launches detached (`nohup ... & echo $! > PID`), state polls `kill -0`, and `run` stops the
+session automatically once outputs are pulled (unless `auto_stop: false`).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import shlex
+import subprocess
+import time
+from typing import Any
+
+from . import processes
+from .log import die, say
+from .ssh import SSH_OPTIONS, Remote
+
+COLAB_SSH_OPTIONS = (
+    *SSH_OPTIONS,
+    "-o", "StrictHostKeyChecking=no",
+    "-o", "UserKnownHostsFile=/dev/null",
+)  # fmt: skip
+
+DEFAULT_PROVISION_TIMEOUT_S = 90.0
+
+
+def session_name(repo_label: str, host_name: str, job_name: str) -> str:
+    """Deterministic, CLI-safe Colab session name for one job on one host."""
+    raw = f"vs-{repo_label}-{host_name}-{job_name}".lower()
+    slug = re.sub(r"[^a-z0-9-]+", "-", raw).strip("-")
+    if len(slug) <= 48:
+        return slug
+    digest = hashlib.sha256(raw.encode()).hexdigest()[:8]
+    return f"{slug[:39].rstrip('-')}-{digest}"
+
+
+class ColabRemote(Remote):
+    """A Colab runtime reached through OpenSSH using `colab ssh --proxy-mode`."""
+
+    def __init__(self, session: str, colab_bin: str = "colab") -> None:
+        super().__init__("root@colab", COLAB_SSH_OPTIONS)
+        self.session = session
+        self.colab_bin = colab_bin
+
+    def argv(self, command: str | None = None, *, forward_agent: bool = False) -> list[str]:
+        proxy = f"{self.colab_bin} ssh --proxy-mode -s {shlex.quote(self.session)}"
+        head = [
+            "ssh",
+            *self.options,
+            "-o",
+            f"ProxyCommand={proxy}",
+            *(["-A"] if forward_agent else []),
+            self.target,
+        ]
+        return head + ([command] if command is not None else [])
+
+
+def session_exists(session: str, colab_bin: str = "colab") -> bool:
+    """True when `colab status -s <session>` reports a live runtime."""
+    try:
+        out = processes.runner.run(
+            [colab_bin, "status", "-s", session],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return False
+    return out.returncode == 0
+
+
+def _accelerator_candidates(
+    gpu: str | None, tpu: str | None, fallback_gpus: tuple[str, ...]
+) -> list[tuple[str | None, str | None]]:
+    if tpu:
+        return [(None, tpu)]
+    if not gpu:
+        return [(None, None)]
+    seen: list[str] = []
+    for item in (gpu, *fallback_gpus):
+        if item and item not in seen:
+            seen.append(item)
+    return [(g, None) for g in seen]
+
+
+def ensure_session(
+    session: str,
+    *,
+    gpu: str | None = None,
+    tpu: str | None = None,
+    high_mem: bool = False,
+    fallback_gpus: tuple[str, ...] = (),
+    timeout: float = DEFAULT_PROVISION_TIMEOUT_S,
+    colab_bin: str = "colab",
+) -> str:
+    """Reuse a live Colab session or provision a fresh one (trying `fallback_gpus` on capacity
+    timeouts or allocation errors)."""
+    if session_exists(session, colab_bin):
+        say(f"reusing live Colab session {session}")
+        return session
+    candidates = _accelerator_candidates(gpu, tpu, fallback_gpus)
+    last_err = ""
+    for cand_gpu, cand_tpu in candidates:
+        argv = [colab_bin, "new", "-s", session]
+        if cand_gpu:
+            argv += ["--gpu", cand_gpu]
+        elif cand_tpu:
+            argv += ["--tpu", cand_tpu]
+        if high_mem:
+            argv.append("--high-mem")
+        label = cand_gpu or cand_tpu or "CPU"
+        say(f"provisioning Colab session {session} ({label})...")
+        try:
+            out = processes.runner.run(argv, capture_output=True, text=True, timeout=timeout)
+        except FileNotFoundError:
+            die(f"`{colab_bin}` is not on PATH; install with `uv tool install google-colab-cli`")
+        except subprocess.TimeoutExpired:
+            last_err = f"timed out after {int(timeout)}s waiting for {label}"
+            say(f"warning: {last_err}")
+            continue
+        if out.returncode == 0:
+            say(f"Colab session {session} ready ({label})")
+            return session
+        err = (out.stderr or out.stdout or "").strip()[-240:]
+        last_err = f"{label} allocation failed ({out.returncode}): {err}"
+        say(f"warning: {last_err}")
+    die(f"could not provision Colab session {session}: {last_err}")
+
+
+def stop_session(session: str, *, colab_bin: str = "colab") -> bool:
+    """Terminate a Colab runtime so it stops consuming Compute Units."""
+    try:
+        out = processes.runner.run(
+            [colab_bin, "stop", "-s", session],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return False
+    if out.returncode == 0:
+        say(f"stopped Colab session {session}")
+        return True
+    return False
+
+
+def usage_status(host_name: str, *, colab_bin: str = "colab") -> str:
+    """Read-only status for a Colab host: account compute-unit balance and active sessions."""
+    lines = [f"host {host_name} (colab)"]
+    for sub in ("usage", "sessions"):
+        try:
+            out = processes.runner.run([colab_bin, sub], capture_output=True, text=True, timeout=30)
+        except FileNotFoundError:
+            return f"host {host_name}: `{colab_bin}` is not on PATH"
+        except subprocess.TimeoutExpired:
+            lines.append(f"-- {sub}: timed out")
+            continue
+        lines.append(f"-- {sub}")
+        body = (out.stdout or out.stderr or "").strip()
+        lines.append(body or "(empty)")
+    return "\n".join(lines)
+
+
+def launch_detached(c: Any, req: dict[str, Any]) -> str:
+    """Start `driver.sh` detached on a Colab VM (no Slurm), recording its PID."""
+    rc, out = c.sh(
+        f"cd {c.remote} && touch run.log && "
+        "nohup bash driver.sh > slurm.out 2>&1 </dev/null & echo $! > PID && cat PID",
+        timeout=30,
+    )
+    pid = out.strip().splitlines()[-1].strip() if out.strip() else ""
+    if rc != 0 or not pid.isdigit():
+        die(f"detached launch failed on {c.host}: {out.strip()[-300:]}")
+    c.sess["colab_pid"] = pid
+    c.sess["colab_session"] = c.colab_session
+    c.sess["launched_at"] = time.time()
+    say(f"started detached pid {pid} on {c.host} (session {c.colab_session}): {c.remote}/run.log")
+    return pid
+
+
+def process_state(c: Any) -> str | None:
+    """Queue-style state for a detached Colab job: 'RUNNING', '', or None on ssh failure."""
+    rc, out = c.sh(
+        f"p=$(cat {c.remote}/PID 2>/dev/null) || {{ echo @@nopid; exit 0; }}; "
+        'kill -0 "$p" 2>/dev/null && echo RUNNING; echo @@0',
+        timeout=30,
+    )
+    if rc != 0 or "@@" not in out:
+        return None
+    body, _, _ = out.rpartition("@@")
+    return body.strip()
+
+
+def process_ended(c: Any) -> bool | None:
+    """True when PID is recorded and no longer alive, False when alive, None when unknown."""
+    rc, out = c.sh(
+        f"p=$(cat {c.remote}/PID 2>/dev/null) || exit 1; "
+        'kill -0 "$p" 2>/dev/null && echo alive || echo dead',
+        timeout=30,
+    )
+    if rc != 0:
+        return None
+    word = out.strip().splitlines()[-1].strip() if out.strip() else ""
+    if word == "dead":
+        return True
+    if word == "alive":
+        return False
+    return None
