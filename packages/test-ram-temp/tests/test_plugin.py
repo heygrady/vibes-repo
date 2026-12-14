@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from vibes_test_ram_temp import mac_mount, prune_dead_runs, ram_root
+from vibes_test_ram_temp import prune_dead_runs, ram_root
 
 
 def test_linux_uses_dev_shm_when_writable() -> None:
@@ -14,26 +14,9 @@ def test_linux_uses_dev_shm_when_writable() -> None:
     assert ram_root("linux", exists=lambda p: True, writable=lambda p: False) is None
 
 
-def test_mac_creates_the_ram_disk_once_when_missing() -> None:
-    mounted: set[Path] = set()
-
-    def create() -> bool:
-        mounted.add(mac_mount())
-        return True
-
-    root = ram_root(
-        "darwin", exists=lambda p: p in mounted, writable=lambda p: True, create_mac=create
-    )
-    assert root == mac_mount()
-
-
-def test_mac_without_a_ram_disk_changes_nothing() -> None:
-    assert (
-        ram_root(
-            "darwin", exists=lambda p: False, writable=lambda p: True, create_mac=lambda: False
-        )
-        is None
-    )
+def test_mac_never_mounts_a_ram_disk() -> None:
+    # owner 2026-12-13: a RAM disk mounted on first run and kept until reboot is not wanted
+    assert ram_root("darwin", exists=lambda p: True, writable=lambda p: True) is None
 
 
 def test_other_platforms_change_nothing() -> None:

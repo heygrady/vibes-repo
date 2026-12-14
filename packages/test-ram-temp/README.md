@@ -14,8 +14,8 @@ vibes-test-ram-temp = { git = "https://github.com/heygrady/vibes-repo.git", tag 
 Installed, it is on: nothing to configure.
 
 - **Linux / CI:** `/dev/shm`.
-- **macOS:** a 1 GiB RAM disk at `/Volumes/VibesTestRAM`, created once per boot on the first run
-  (`hdiutil` + `diskutil`, no sudo). `vibes-test-ram-temp eject` frees it.
+- **macOS:** nothing: pytest's default temp. The plugin never mounts a RAM disk (owner,
+  2026-12-13); `vibes-test-ram-temp eject` removes `/Volumes/VibesTestRAM` left by 0.1.0.
 - Each run uses `pytest-<repo>-<pid>/` there and removes it at the end; folders of killed runs are
   pruned at the next start. xdist workers inherit it.
 - `VIBES_TEST_RAM=0` or an explicit `--basetemp` turns it off; `VIBES_TEST_RAM_ROOT=<folder>`
