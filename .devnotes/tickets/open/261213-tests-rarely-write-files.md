@@ -39,3 +39,4 @@ patterns; a ratchet).
 ## Log
 
 - 2026-12-13: filed from the tecmo appearance session; plugin change on its branch.
+- 2026-12-13: wrote `skills/test-doctor/references/file-system.md` (five patterns, procedure, tmp_path and fake-fs rules), linked it from test-doctor, fixed test-temp-folders, skills README, AGENTS.md row and test-ram-temp README/spec to say the package is retiring. Disk guard still to build.
