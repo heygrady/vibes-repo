@@ -1,5 +1,11 @@
 # vibes-test-live-data
 
+## 0.4.1 (2026-12-13)
+
+### Fixes
+
+- fix(test-live-data): slow is no escape from the disk guard; disk_io capped (4e63475)
+
 ## 0.4.0 (2026-12-13)
 
 ### Features

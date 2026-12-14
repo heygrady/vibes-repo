@@ -68,7 +68,10 @@ call; a swallowed one fails the teardown (an error). Reads are not guarded.
   fails and every test that used the disk is written to `disk_baseline` (baseline entries this
   run did not collect are kept; ones it ran that no longer touch the disk drop out). Then
   `disk_guard = true`.
-- **Exempt:** tests marked `slow` or `disk_io`, and `pytester` runs.
+- **Exempt:** tests marked `disk_io`, and `pytester` runs. `slow` exempts nothing: owner,
+  2026-12-13, a slow marker is an escape hatch that becomes a dumping ground. `disk_io_max = N`
+  caps how many tests may carry `disk_io` (a usage error over it), so that marker cannot become
+  one either.
 - **Baseline:** the same format as the others; a baselined test that wrote nothing is listed at
   the end ("remove from <file>").
 - **Not seen:** a C library opening a path itself (sqlite on a file, pyarrow, Pillow) and a child
@@ -79,7 +82,7 @@ call; a swallowed one fails the teardown (an error). Reads are not guarded.
 
 `tests/test_disk.py` runs inner sessions for the disk guard: off by default; on, a `tmp_path`
 test errors, a `tempfile` write fails, a swallowed write errors at teardown, reads and `disk_io`
-and `slow` tests pass; record writes the baseline, and a baselined clean test is reported.
+tests pass, a `slow` one does not; over `disk_io_max` is a usage error; record writes the baseline, and a baselined clean test is reported.
 
 `tests/test_guard.py` runs an inner pytest session per case, configured as a consumer repo is:
 no roots does nothing; a read under a root fails and names the path; a swallowed error still

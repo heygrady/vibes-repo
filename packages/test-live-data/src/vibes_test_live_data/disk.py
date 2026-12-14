@@ -4,8 +4,10 @@ Owner, 2026-12-13: "Consider that tests that write real files to a disk are sill
 likely should not exist at all." A guarded test fails when it asks for a real temp folder
 (`tmp_path`, `tmp_path_factory`, `tmpdir`, `tmpdir_factory`) or opens a file for writing,
 creates a folder, renames, removes or links a path (Python's own calls; a C library opening a
-path itself is not seen). Exempt: tests marked `slow` or `disk_io` (the rare test of a child
-process's files, locks, links, permissions or atomic rename), and tests using `pytester`.
+path itself is not seen). Exempt: tests marked `disk_io` (the rare test of a child process's
+files, locks, links, permissions or atomic rename), capped by `disk_io_max` so the marker cannot
+become a dumping ground, and tests using `pytester`. `slow` exempts nothing (owner, 2026-12-13:
+a slow marker is an escape hatch that becomes a dumping ground).
 pyfakefs replaces these calls while its `fs` fixture is active, so a quarantined test passes.
 
 Off by default (`disk_guard = false`), because every repo starts with offenders: a repo opts in
@@ -30,7 +32,8 @@ SWITCH = "disk_guard"
 BASELINE = "disk_baseline"
 ENV = "VIBES_TEST_DISK_GUARD"
 _OFF = {"0", "false", "no", "off"}
-_EXEMPT_MARKERS = ("slow", "disk_io")
+_EXEMPT_MARKERS = ("disk_io",)  # not slow: owner 2026-12-13, slow is no escape hatch
+MAX = "disk_io_max"
 _EXEMPT_FIXTURES = ("pytester", "testdir")
 _TEMP_FIXTURES = ("tmp_path", "tmp_path_factory", "tmpdir", "tmpdir_factory")
 _WRITE_MODES = set("wax+")
@@ -141,6 +144,7 @@ def mode(config: pytest.Config) -> str | None:
 def add_options(parser: pytest.Parser) -> None:
     parser.addini(SWITCH, "Fail fast tests that write real files", type="bool", default=False)
     parser.addini(BASELINE, "Test ids that still write real files (burning down)", default="")
+    parser.addini(MAX, "Most tests allowed the disk_io marker (unset: no cap)", default="")
 
 
 _KEY = pytest.StashKey[DiskGuard]()
@@ -162,6 +166,21 @@ def configure(config: pytest.Config) -> None:
     config.pluginmanager.register(DiskPlugin(guard), "vibes_test_disk")
 
 
+def over_cap(config: pytest.Config, items: list[pytest.Item]) -> str | None:
+    """A usage error when more tests carry disk_io than `disk_io_max` allows."""
+    cap = str(config.getini(MAX)).strip()
+    if not cap or mode(config) is None:
+        return None
+    marked = [i.nodeid for i in items if i.get_closest_marker("disk_io")]
+    if len(marked) <= int(cap):
+        return None
+    return (
+        f"{len(marked)} tests are marked disk_io, over disk_io_max = {cap}: make the file system "
+        "disappear from the newest (test-doctor skill, No file system in tests) rather than "
+        "raising the cap"
+    )
+
+
 def unconfigure(config: pytest.Config) -> None:
     guard = config.stash.get(_KEY, None)
     if guard is not None and guard in _STACK:
@@ -180,6 +199,10 @@ class DiskPlugin:
 
     def __init__(self, guard: DiskGuard):
         self.guard = guard
+
+    def pytest_collection_modifyitems(self, config: pytest.Config, items: list[pytest.Item]):
+        if problem := over_cap(config, items):
+            raise pytest.UsageError(problem)
 
     @pytest.hookimpl(tryfirst=True)
     def pytest_runtest_setup(self, item: pytest.Item) -> None:

@@ -62,8 +62,9 @@ def test_off_by_default(repo: pytest.Pytester) -> None:
 def test_on_fails_writes_and_temp_folders_but_not_reads_or_exempt_tests(repo) -> None:
     repo.makeini(INI.format(on="true"))
     result = repo.runpytest_inprocess()
-    # tempfile fails; tmp_path errors at setup; a swallowed write errors at teardown
-    result.assert_outcomes(passed=5, failed=1, errors=2)
+    # tempfile fails; tmp_path and slow (no escape hatch) error at setup on their tmp_path; a
+    # swallowed write errors at teardown
+    result.assert_outcomes(passed=4, failed=1, errors=3)
     result.stdout.fnmatch_lines(["*test_tmp_path*the tmp_path fixture*"])
     result.stdout.fnmatch_lines(["*swallowed*"])
 
@@ -74,6 +75,7 @@ def test_record_writes_the_baseline_then_on_passes_and_reports_fixes(repo, monke
     repo.runpytest_inprocess().assert_outcomes(passed=7)
     ids = (repo.path / "disk-baseline.txt").read_text().split()
     assert sorted(i.split("::")[1] for i in ids) == [
+        "test_slow",
         "test_swallowed",
         "test_tempfile",
         "test_tmp_path",
@@ -83,3 +85,10 @@ def test_record_writes_the_baseline_then_on_passes_and_reports_fixes(repo, monke
     result = repo.runpytest_inprocess()
     result.assert_outcomes(passed=7)
     result.stdout.fnmatch_lines(["*remove from disk-baseline.txt: test_writes.py::test_pure"])
+
+
+def test_disk_io_over_its_cap_is_a_usage_error(repo) -> None:
+    repo.makeini(INI.format(on="true") + "disk_io_max = 0\n")
+    result = repo.runpytest_inprocess()
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*1 tests are marked disk_io, over disk_io_max = 0*"])
