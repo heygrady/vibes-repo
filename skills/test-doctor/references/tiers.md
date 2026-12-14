@@ -18,14 +18,14 @@ will run it, which means there is no point in writing it. Delete it instead"
 
 1. **Make it fast.** A smaller fixture (ten rows, one page, one source, not the corpus); the
    logic extracted to a function over plain data; a fake of your own interface over a dict
-   (test-doctor skill, Zero infrastructure in tests); one case instead of fifty. The real thing is
+   (test-doctor skill, Zero infrastructure in tests), or a mock asserting the arguments we pass; one case instead of fifty. The real thing is
    trusted to do what its own tests say; disk guarantees are not tested.
 2. **Or make it a command,** when what it checks is real data, a real model or a real artifact
    (below, Not a test).
 3. **Or delete it,** when it checks nothing the fast tier does not already check.
 
 "It takes 40 s", "it needs the real corpus", "it needs the real model", "it wires real
-children" are not needs; each is one of the three moves above. Virtually nothing qualifies for
+children" are not needs; each is one of the moves above. Virtually nothing qualifies for
 the live-data opt-out (`slow` + `live_data`); a repo burns its slow tests down to none.
 
 ### Not a test
