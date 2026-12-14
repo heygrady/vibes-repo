@@ -10,19 +10,24 @@ test?" The short rule is in the SKILL.md policy, No file system in tests; this i
 Sources: Feathers, *Working Effectively with Legacy Code* (a test that touches the file system is
 not a unit test; seams); Bernhardt, "Boundaries" (functional core, imperative shell); Khorikov,
 *Unit Testing Principles, Practices, and Patterns* (the file system is an out-of-process
-dependency); Percival and Gregory, *Architecture Patterns with Python*, ch. 3 (sync two folders
-by deciding actions as data, then executing them); Google test sizes (small tests: no file system).
+dependency); Percival and Gregory, *Architecture Patterns with Python* (Cosmic Python: ch. 3, sync two
+folders by deciding actions as data; the Repository pattern); Martin, *Clean Architecture* and
+Cockburn, Hexagonal Architecture (ports and adapters: test behind the boundary, not across it);
+Google test sizes (small tests: no file system).
 
 ## The ladder, climbed only when blocked
 
 Target mix: pure logic about 85%, a storage seam about 10%, a fake file system about 4% (as
 quarantine), real `tmp_path` under 2%. Start at 1; move down one rung only for a named blocker.
 
-1. Pure logic: `str`, `bytes`, `dict`, rows, streams, `PurePosixPath`s in and out.
-2. A storage seam: a dict of path to bytes, `fsspec` memory, the repo's file-system seam.
-3. In-memory backends: `":memory:"`, `io.BytesIO`.
+1. Pure logic: domain objects, typed dicts, lists, `str`, `bytes`, `PurePosixPath`s in and out.
+2. A port: a small `Protocol` or TS interface with an in-memory fake (a dict or list).
+3. One adapter contract test per adapter class: the only home of `":memory:"` and `io.BytesIO`.
 4. A fake file system: `pyfakefs`, `memfs`. Quarantine.
 5. `tmp_path`. Last.
+
+Stub at the domain boundary, never the driver boundary: never mock `cursor.execute`,
+`builtins.open` or `fs.readFileSync`.
 
 Never a RAM disk, `hdiutil`, `diskutil`, `/Volumes/...` or `/dev/shm`: the page cache already keeps
 short-lived files in RAM, and a mounted RAM disk leaks memory and breaks CI. `vibes-test-ram-temp`
@@ -69,12 +74,45 @@ export const selectStale = (paths: string[]) =>
   paths.filter((p) => posix.extname(p) === ".bak" && !posix.basename(p).startsWith("keep_"));
 ```
 
-**3. SQLite, DuckDB, Parquet.** Recognise: `.db` or `.parquet` files in `tmp_path` "because C code
-opens the path". `sqlite3.connect(":memory:")` and `duckdb.connect(":memory:")` run the real
-engine in RAM; build the schema from the production DDL. Arrow, Polars and pandas take a buffer:
-`df.to_parquet(buf := io.BytesIO())`, then `pl.read_parquet(buf)`. In TS, `better-sqlite3` takes
-`":memory:"` and `new Database(buffer)`. If the code under test takes a path, give it a connection
-or buffer (rung 1) rather than a file.
+**3. The repository boundary.** Owner, 2026-12-13: "Recommending :memory: SQLite or BytesIO
+Parquet still encourages agents to wire an infrastructure engine into unit tests, which is just a
+faster version of the same coupling problem." Recognise: a test creates tables and inserts rows
+(in `tmp_path`, `":memory:"` or a `BytesIO` Parquet) to call a function that mixes SQL with
+business math. Business logic takes domain objects; a workflow that must fetch takes a port.
+
+```python
+# before: schema, inserts and SQL just to test the arithmetic
+def test_overdue():
+    con = sqlite3.connect(":memory:")
+    con.executescript(DDL)
+    con.execute("INSERT ...")
+    assert overdue_total(con, as_of) == 30
+
+
+# after: pure function over domain objects; a fake repository for the fetching workflow
+def overdue_total(invoices: list[Invoice], as_of: date) -> int: ...
+
+
+class InvoiceRepo(Protocol):
+    def open_invoices(self) -> list[Invoice]: ...
+
+
+class FakeInvoiceRepo:  # a list behind the same Protocol
+    def __init__(self, invoices):
+        self._invoices = invoices
+
+    def open_invoices(self):
+        return list(self._invoices)
+```
+
+```ts
+interface InvoiceRepo { openInvoices(): Invoice[] }
+const fake = (invoices: Invoice[]): InvoiceRepo => ({ openInvoices: () => invoices });
+```
+
+`":memory:"` SQLite/DuckDB, `better-sqlite3`, and `io.BytesIO` Parquet/Arrow belong only in the
+adapter's one contract test (`SqliteInvoiceRepo`: the SQL, the row mapping, the schema from the
+production DDL). Filtering, pricing, state transitions and formatting never go through one.
 
 **4. Config and fixture files.** Recognise: a `.env`, `.yaml` or `.toml` written per test to flip
 one flag. Build the typed config in the test (`AppConfig(retries=3)`). One parser test passes a
@@ -99,7 +137,7 @@ through the seam.
 Only where the code crosses into the kernel or C and cannot be handed data:
 
 - a child process that reads or writes files (`git`, `ffmpeg`, a compiler);
-- a C or Rust library that opens a path itself where `:memory:` or a buffer cannot serve (SQLite
+- a C or Rust library that opens a path itself where an adapter contract test on `:memory:` or a buffer cannot serve (SQLite
   WAL on a file path, `numpy.memmap`, Pillow decoding a path, a pyarrow dataset directory);
 - kernel semantics the repo owns: advisory locks, symlinks and hard links, permissions,
   watcher events, atomic rename across directories.

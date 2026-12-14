@@ -98,8 +98,8 @@ tier, and nothing else is.
 
 **The slow tier is the skip tier** (owner, 2026-12-10). Slow tests are never normally run, so
 they check nothing and are highly suspect: most are not conforming. Write no new slow tests; for
-each one that exists, make it fast (stub the model or process at its boundary, an in-memory file
-system, synthetic errors), turn a real-data check into a command, or delete it. "Keep it slow with
+each one that exists, make it fast (stub the model or process at its boundary, an in-memory fake
+port, synthetic errors), turn a real-data check into a command, or delete it. "Keep it slow with
 its need stated" is not a resolution. Virtually nothing qualifies for the live-data opt-out
 (`slow` + `live_data`). Model quality, checking real data and speed are commands (an eval, a
 validation command, a benchmark), not tests. The rules
@@ -150,19 +150,30 @@ Running a gate.
   silly tests that likely should not exist at all." Make the file system disappear from the
   test; never fake it by habit, and never mount a RAM disk (`hdiutil`, `diskutil`, `/Volumes`,
   `/dev/shm`: the 2026-12-10 RAM-disk answer is retired). Climb this ladder only when blocked:
-  1. **Pure logic** (most tests): the code under test takes `str`, `bytes`, a `dict`, rows, a
-     stream (`io.StringIO`/`io.BytesIO`) or `PurePosixPath`s; the reading or writing shell is 1-3
-     unbranched lines with no test of its own (functional core, imperative shell).
-  2. **A storage seam:** code that coordinates many files takes a store (a dict of path to
-     bytes, `fsspec` memory, the repo's file-system seam) and the test passes an in-memory one.
-  3. **In-memory backends:** SQLite and DuckDB on `":memory:"` (schema from the production
-     DDL); Parquet, Arrow and Polars through `io.BytesIO`; never a temp file for them.
+  1. **Pure logic** (most tests): business rules take domain objects, typed dicts or lists,
+     never connections, cursors, ORMs, DataFrames from disk or buffers, or file streams; the
+     reading or writing shell is 1-3 unbranched lines with no test of its own (functional core,
+     imperative shell).
+  2. **A port:** state the workflow reads or writes sits behind a small `Protocol` (TS
+     interface); tests inject an in-memory fake backed by a plain dict or list (a fake
+     repository, a dict of path to bytes, the repo's file-system seam), not an engine.
+  3. **One adapter contract test per adapter class:** the only place for SQLite or DuckDB on
+     `":memory:"` or `io.BytesIO` Parquet/Arrow serialization, verifying SQL, ORM mapping or
+     schema translation (schema from the production DDL). Never in business-logic tests.
   4. **A fake file system** (`pyfakefs` scoped to the test, `memfs` in TS): quarantine for legacy
      code whose I/O is tangled with its logic, with a `TODO(test-burndown)`; not a destination.
   5. **`tmp_path`, last:** only where the code crosses into the kernel or C and cannot be given a
      seam: a child process's files, a library that opens a path itself, locks, links,
      permissions, atomic rename. One or two per boundary, marked `@pytest.mark.disk_io` (capped
      by `disk_io_max`); never `slow` to dodge the disk guard.
+  - **Stub at the domain boundary, never the driver boundary** (owner, 2026-12-13: "Mock/stub at
+    the domain boundary, not the driver boundary"): fake your own repository or storage interface
+    returning domain types; never mock `cursor.execute`, `builtins.open` or `fs.readFileSync`.
+  - **Ports, not engines** (owner, 2026-12-13): "Recommending :memory: SQLite or BytesIO Parquet
+    still encourages agents to wire an infrastructure engine into unit tests, which is just a
+    faster version of the same coupling problem." An in-memory database run just to `SELECT` rows
+    for a function to process pays schema, migration and SQL setup for a list of records. Sources:
+    Clean Architecture, Hexagonal Architecture, Cosmic Python (Repository).
   - **Off policy:** testing the standard library (that `write_text` writes, `json.dump` makes
     JSON); a function taking a `Path` only to read it ("path-obsessed": take the data); a temp
     file written to compare two strings; a config file written per flag (build the config
