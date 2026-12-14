@@ -25,7 +25,7 @@ will run it, which means there is no point in writing it. Delete it instead"
 3. **Or delete it,** when it checks nothing the fast tier does not already check.
 
 "It takes 40 s", "it needs the real corpus", "it needs the real model", "it wires real
-children" are not needs; each is one of the three moves above. Virtually nothing qualifies for
+children" are not needs; each is one of the moves above. Virtually nothing qualifies for
 the live-data opt-out (`slow` + `live_data`); a repo burns its slow tests down to none.
 
 ### Not a test
