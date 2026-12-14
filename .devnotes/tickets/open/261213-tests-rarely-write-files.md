@@ -40,3 +40,4 @@ patterns; a ratchet).
 
 - 2026-12-13: filed from the tecmo appearance session; plugin change on its branch.
 - 2026-12-13: wrote `skills/test-doctor/references/file-system.md` (five patterns, procedure, tmp_path and fake-fs rules), linked it from test-doctor, fixed test-temp-folders, skills README, AGENTS.md row and test-ram-temp README/spec to say the package is retiring. Disk guard still to build.
+- 2026-12-13: owner refined the ladder (ports, not engines): `:memory:` SQLite/DuckDB and `BytesIO` Parquet are not a general answer, only one adapter contract test per adapter class; rung 2 is a port with a fake; stub at the domain boundary, never the driver. test-doctor SKILL.md and `references/file-system.md` (pattern 3 is now the repository boundary) updated.
