@@ -35,7 +35,8 @@ disk_guard = true  # opt in once the baseline is recorded (off by default)
 - **Disk guard (opt-in, owner 2026-12-13):** a fast test that asks for `tmp_path`/`tmpdir` (or
   their factories), opens a file for writing, or creates, renames, removes or links a path fails,
   naming the call. Make the file system disappear (test-doctor skill, No file system in tests);
-  a rare test of a child process's files, locks, links or permissions is `@pytest.mark.disk_io`.
+  a rare test of a child process's files, locks, links or permissions is `@pytest.mark.disk_io`,
+  capped by `disk_io_max`; `slow` exempts nothing (owner 2026-12-13: no escape hatch).
   Adopt it: `VIBES_TEST_DISK_GUARD=record` runs the suite and writes every offender to
   `disk_baseline`, then `disk_guard = true`; a baselined test that no longer writes is listed at
   the end. `VIBES_TEST_DISK_GUARD=0` turns it off.

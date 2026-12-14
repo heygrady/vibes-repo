@@ -161,7 +161,8 @@ Running a gate.
      code whose I/O is tangled with its logic, with a `TODO(test-burndown)`; not a destination.
   5. **`tmp_path`, last:** only where the code crosses into the kernel or C and cannot be given a
      seam: a child process's files, a library that opens a path itself, locks, links,
-     permissions, atomic rename. One or two per boundary, and in the slow tier when they spawn.
+     permissions, atomic rename. One or two per boundary, marked `@pytest.mark.disk_io` (capped
+     by `disk_io_max`); never `slow` to dodge the disk guard.
   - **Off policy:** testing the standard library (that `write_text` writes, `json.dump` makes
     JSON); a function taking a `Path` only to read it ("path-obsessed": take the data); a temp
     file written to compare two strings; a config file written per flag (build the config

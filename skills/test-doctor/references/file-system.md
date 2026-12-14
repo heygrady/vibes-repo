@@ -105,7 +105,7 @@ Only where the code crosses into the kernel or C and cannot be handed data:
   watcher events, atomic rename across directories.
 
 One or two such tests per boundary, tiny fixtures, the package's one cleaning helper
-([test-temp-folders](../../test-temp-folders/SKILL.md)), and the slow tier when they spawn a process.
+([test-temp-folders](../../test-temp-folders/SKILL.md)), marked `disk_io` (the disk guard caps it with `disk_io_max`); `slow` is no way around it.
 
 ## Fake file systems are quarantine
 
