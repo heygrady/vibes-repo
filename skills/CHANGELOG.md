@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.11 (2026-12-13)
+
+### Docs
+
+- docs(test-doctor): only mock types you own, never patch the standard library (1ac8da1)
+
 ## 0.18.10 (2026-12-13)
 
 ### Docs

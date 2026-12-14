@@ -107,42 +107,75 @@ policy is not at all interesting then we don't need a test. But, if there's nuan
 ensure this function continues to operate as expected then we're testing that something was
 called with expected arguments. We would never let it complete the full operation, ever."
 
-When our policy for a resource has nuance (the argv for git or ffmpeg, atomic write-then-rename
-order, the lock taken before a write, the flags), swap the call at our seam for a recording fake
-or mock and assert the calls and their order. The real call never runs. Prefer our own seam (an
-injected runner, writer or store) to patching the standard library; patch only when the code has
-no seam yet and the assertion is about our arguments. Plain use (read a file, write a file) has
-no policy, so no test. Nothing here asserts that the disk did something.
+Refined the same day, the principle is London-school interaction testing with **only mock types
+you own** (Freeman and Pryce, _Growing Object-Oriented Software, Guided by Tests_, ch. 8;
+Fowler, "Mocks Aren't Stubs"). Wrap the resource in a thin adapter of ours whose interface
+speaks the domain (`publish(name, payload)`, `archive(name)`, `run_git(args)`), never os flags.
+Orchestration tests inject `Mock(spec=Port)` (TS: a typed spy implementing the interface) and
+assert the call sequence, the arguments and how the result or error is handled. The real adapter
+(`Path.write_bytes`, `shutil.move`) is a few lines with no business logic and has no unit test.
+
+Never patch `builtins.open`, `os`, `shutil`, `pathlib.Path`, `subprocess` or Node's
+`fs`/`child_process` directly, with or without a seam:
+
+1. You test implementation, not intent: `shutil.move` becoming `os.replace` breaks the test
+   though the contract (move the file) did not change.
+2. Stdlib contracts are wide and leaky (`open`'s flags, encoding, context manager).
+3. Patching `builtins.open` or `pathlib.Path` is globally brittle: it intercepts pytest and
+   imports.
+
+Code without a seam gets one (extract the port) before it gets a test. Plain use (read a file,
+write a file) has no policy, so no test. Nothing here asserts that the disk did something.
 
 ```python
-# before: a real file, a real rename, read back
-def test_save_atomic(tmp_path):
-    save_atomic(tmp_path / "out.json", b"{}")
-    assert (tmp_path / "out.json").read_bytes() == b"{}"
+# before: a real file, a real move, read back
+def test_release_build(tmp_path):
+    release_build(tmp_path, "v1")
+    assert (tmp_path / "published" / "v1.bin").exists()
 
 
-# after: inject the writer, assert our order and names; nothing runs
-def save_atomic(dst: str, data: bytes, fs: Fs) -> None:
-    tmp = f"{dst}.tmp"
-    fs.write(tmp, data)
-    fs.replace(tmp, dst)  # our policy: write the temp name first, then replace
+# after: our port speaks the domain; the test injects a Mock of it
+class ArtifactStorage(Protocol):
+    def publish(self, name: str, payload: bytes) -> None: ...
+    def archive(self, name: str) -> None: ...
 
 
-def test_save_atomic_writes_temp_then_replaces():
-    fs = Mock()
-    save_atomic("out.json", b"{}", fs)
-    assert fs.mock_calls == [
-        call.write("out.json.tmp", b"{}"),
-        call.replace("out.json.tmp", "out.json"),
-    ]
+def release_build(storage: ArtifactStorage, name: str, payload: bytes) -> str:
+    storage.publish(name, payload)
+    storage.archive(name)  # our policy: publish first, archive after
+    return name
+
+
+def test_release_build_publishes_then_archives():
+    storage = Mock(spec=ArtifactStorage)
+    assert release_build(storage, "v1", b"x") == "v1"
+    assert storage.mock_calls == [call.publish("v1", b"x"), call.archive("v1")]
+
+
+# the real adapter: a few lines, no business logic, no test
+class DiskStorage:
+    def publish(self, name, payload):
+        (self.root / name).write_bytes(payload)
+
+    def archive(self, name):
+        shutil.move(self.root / name, self.archive_root / name)
 ```
 
 ```ts
-// a git wrapper: assert the argv we build, the injected runner never spawns
-test("commit passes our flags", async () => {
-  const run = vi.fn(async (_argv: string[]) => "");
-  await gitCommit(run, "msg");
-  expect(run).toHaveBeenCalledWith(["git", "commit", "--no-verify", "-m", "msg"]);
+// a Git port in domain terms (not an argv runner shaped like child_process)
+interface Git {
+  commit(message: string): Promise<string>;
+  push(branch: string): Promise<void>;
+}
+
+test("ship commits then pushes the branch", async () => {
+  const calls: string[] = [];
+  const git: Git = {
+    commit: async (m) => (calls.push(`commit ${m}`), "abc123"),
+    push: async (b) => void calls.push(`push ${b}`),
+  };
+  await ship(git, "msg", "docs/x");
+  expect(calls).toEqual(["commit msg", "push docs/x"]);
 });
 ```
 
@@ -169,5 +202,5 @@ is not a unit test; seams). Bernhardt, "Boundaries" (functional core, imperative
 Khorikov, *Unit Testing Principles, Practices, and Patterns* (out-of-process dependencies; do not
 test trivial shells). Percival and Gregory, *Architecture Patterns with Python* (Cosmic Python:
 ch. 3 abstractions, fakes for the Repository). Martin, *Clean Architecture* (the boundary).
-Cockburn, hexagonal architecture (ports and adapters: test behind the port). Google test sizes
+Freeman and Pryce, *Growing Object-Oriented Software, Guided by Tests*, ch. 8 (only mock types you own); Fowler, "Mocks Aren't Stubs". Cockburn, hexagonal architecture (ports and adapters: test behind the port). Google test sizes
 (small tests: no file system, no network, no process, no sleep).

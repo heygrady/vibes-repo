@@ -8,7 +8,7 @@ description: Keep tests and tools from leaking temp folders into $TMPDIR - every
 **Tests make no temp folders** (owner, 2026-12-13: "Do not write tests that touch a filesystem,
 a database, a network, or a subprocess ... Delete it instead"; test-doctor skill, Zero
 infrastructure in tests, and its [reference](../test-doctor/references/infrastructure.md)): pass
-data, extract the logic, assert our arguments to a mocked call (move 3; the real call never runs), or delete the test. No `tmp_path`, no `mkdtemp`, no RAM disk. This skill
+data, extract the logic, assert our calls on a mock of a port we own (move 3; never patch the standard library), or delete the test. No `tmp_path`, no `mkdtemp`, no RAM disk. This skill
 remains for **tools and source code** that make temp files or folders (clean up in `finally`), for
 leftovers from legacy tests being deleted, and for the marker-file check that a run left nothing
 behind. The helper rules below apply to a legacy test until its burndown deletes it.

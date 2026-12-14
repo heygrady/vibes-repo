@@ -149,17 +149,24 @@ Running a gate.
      line unbranched I/O shell with no test.
   2. **Fake at your own boundary, never the driver's:** a tiny `Protocol` (TS interface) in
      domain terms and a test fake over a plain dict or `Map`. A code path that starts a process
-     gets a seam (inject the runner) and a fake. Never stand in an engine that completes the
+     gets a port (inject it) and a fake. Never stand in an engine that completes the
      operation (`:memory:`, pyfakefs, memfs, a mocked `open` that returns data to read back).
   3. **Assert our contract with a resource, never the resource** (owner, 2026-12-13: "we would
      mock the FS because we _know_ what the standard library does. The test is that _we_ are
-     using it according to our policy"). Where our policy for using a resource has nuance (the
-     argv we build for git or ffmpeg, write-then-rename order, the lock before a write, the
-     flags we pass), replace the call at our seam with a recording fake or mock and assert it was
-     called with the expected arguments, in order where order is the policy. The real operation
-     never runs, ever. Prefer our own seam (an injected runner, writer or store) to patching the
-     standard library; patching is acceptable when there is no seam yet and the assertion is
-     about our arguments. Plain use (read a file, write a file) has no policy: no test.
+     using it according to our policy"). Refined the same day, London-school interaction testing
+     with **only mock types you own** (Freeman and Pryce, _Growing Object-Oriented Software,
+     Guided by Tests_, ch. 8; Fowler, "Mocks Aren't Stubs"): wrap the resource in a thin adapter
+     of ours whose interface speaks the domain (`publish(name, payload)`, `archive(name)`,
+     `run_git(args)`), never os flags. An orchestration test injects `Mock(spec=Port)` (TS: a
+     typed spy implementing the interface) and asserts the call sequence, the arguments and how
+     the result or error is handled. The real adapter is a few lines with no business logic and
+     no unit test. **Never patch** `builtins.open`, `os`, `shutil`, `pathlib.Path`, `subprocess`
+     or Node's `fs`/`child_process`, with or without a seam: (1) it tests implementation, not
+     intent (`shutil.move` becoming `os.replace` breaks the test though the contract did not
+     change); (2) stdlib contracts are wide and leaky (`open`'s flags, encoding, context
+     manager); (3) patching `builtins.open` or `pathlib.Path` is globally brittle (it
+     intercepts pytest and imports). Code with no seam gets one (extract the port) before it
+     gets a test. Plain use (read a file, write a file) has no policy: no test.
   4. **Delete the test:** after extracting the logic, delete the remaining file, database,
      network and subprocess tests, any test that only asserts a file was written, copied, moved or
      deleted, duplicates (one parameterized in-memory test), and any test you are tempted to mark

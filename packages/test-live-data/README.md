@@ -28,7 +28,8 @@ disk_guard = true  # opt in once the baseline is recorded (off by default)
 
 - A fast test that starts a process (`subprocess.Popen` and so `run`/`check_output`/`call`,
   `os.system`, `os.posix_spawn*`, `os.fork`/`exec*`, `asyncio.create_subprocess_*`,
-  multiprocessing's spawn) fails, naming the call. Inject the runner and pass a fake (assert the argv we pass, never run it), or make it
+  multiprocessing's spawn) fails, naming the call. Put the process behind a port of ours (domain methods, not argv) and inject `Mock(spec=Port)`
+  or a fake; never patch `subprocess` or `os` (test-doctor skill, Zero infrastructure in tests, move 3), or make it
   a command. Tests marked `slow` and tests using `pytester` are exempt; `process_baseline` works
   as the live-data baseline does.
 

@@ -18,7 +18,7 @@ will run it, which means there is no point in writing it. Delete it instead"
 
 1. **Make it fast.** A smaller fixture (ten rows, one page, one source, not the corpus); the
    logic extracted to a function over plain data; a fake of your own interface over a dict
-   (test-doctor skill, Zero infrastructure in tests), or a mock asserting the arguments we pass; one case instead of fifty. The real thing is
+   (test-doctor skill, Zero infrastructure in tests), or `Mock(spec=Port)` of our own port asserting the calls we make (never a patched stdlib); one case instead of fifty. The real thing is
    trusted to do what its own tests say; disk guarantees are not tested.
 2. **Or make it a command,** when what it checks is real data, a real model or a real artifact
    (below, Not a test).
