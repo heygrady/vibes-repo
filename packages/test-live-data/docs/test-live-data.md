@@ -53,7 +53,33 @@ guard and pops it at unconfigure.
 - **Not seen:** a name bound before the patch (`from os import system` at import time) and
   native code that forks on its own.
 
+## The disk guard
+
+Owner, 2026-12-13: "Consider that tests that write real files to a disk are silly tests that likely
+should not exist at all." The `disk` module patches, once per session, `builtins.open`/`io.open`
+in a write, append, create or update mode, `os.open` with a write flag, and `os.mkdir`,
+`makedirs`, `rename`, `replace`, `remove`, `unlink`, `rmdir`, `symlink`, `link` and
+`shutil.rmtree`; asking for `tmp_path`, `tmp_path_factory`, `tmpdir` or `tmpdir_factory` counts
+as using the disk. From setup to teardown each raises an `AssertionError` naming the test and the
+call; a swallowed one fails the teardown (an error). Reads are not guarded.
+
+- **Off by default** (`disk_guard = false`): every repo starts with offenders, so turning it on at
+  a pin bump would turn suites red. `VIBES_TEST_DISK_GUARD=record` runs it in record mode: nothing
+  fails and every test that used the disk is written to `disk_baseline` (baseline entries this
+  run did not collect are kept; ones it ran that no longer touch the disk drop out). Then
+  `disk_guard = true`.
+- **Exempt:** tests marked `slow` or `disk_io`, and `pytester` runs.
+- **Baseline:** the same format as the others; a baselined test that wrote nothing is listed at
+  the end ("remove from <file>").
+- **Not seen:** a C library opening a path itself (sqlite on a file, pyarrow, Pillow) and a child
+  process; pyfakefs swaps the patched calls for its own while `fs` is active, so a quarantined
+  test passes.
+
 ## Tests
+
+`tests/test_disk.py` runs inner sessions for the disk guard: off by default; on, a `tmp_path`
+test errors, a `tempfile` write fails, a swallowed write errors at teardown, reads and `disk_io`
+and `slow` tests pass; record writes the baseline, and a baselined clean test is reported.
 
 `tests/test_guard.py` runs an inner pytest session per case, configured as a consumer repo is:
 no roots does nothing; a read under a root fails and names the path; a swallowed error still

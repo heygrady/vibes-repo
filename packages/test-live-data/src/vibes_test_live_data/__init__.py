@@ -1,6 +1,7 @@
 """A pytest plugin: fast tests never read live data nor start a process (docs/test-live-data.md).
 
-The process guard is its own module (`processes`), on whenever the plugin is installed.
+The process guard is its own module (`processes`), on whenever the plugin is installed; the disk
+guard (`disk`) is opt-in per repo with a recorded baseline.
 
 Live data is what a repo declares in its pytest settings, `live_data_roots`: an archive drive, its
 link, a live store. An autouse guard fails any test that opens, stats, lists or connects to a path
@@ -24,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from . import processes
+from . import disk, processes
 
 ROOTS = "live_data_roots"
 BASELINE = "live_data_baseline"
@@ -110,6 +111,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addini(ROOTS, "Paths fast tests must not read (archive, live store)", type="linelist")
     parser.addini(BASELINE, "File of test ids that still read live data (burning down)", default="")
     processes.add_options(parser)
+    disk.add_options(parser)
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -117,6 +119,7 @@ def pytest_configure(config: pytest.Config) -> None:
         "markers", "live_data: reads live data (an archive, a live store); only allowed with slow"
     )
     processes.configure(config)
+    disk.configure(config)
     roots = config.getini(ROOTS)
     if not roots:
         return
@@ -133,6 +136,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
 def pytest_unconfigure(config: pytest.Config) -> None:
     processes.unconfigure(config)
+    disk.unconfigure(config)
 
 
 _KEY = pytest.StashKey[Guard]()
