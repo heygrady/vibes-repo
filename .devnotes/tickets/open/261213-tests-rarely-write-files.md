@@ -14,18 +14,27 @@ forever is the absolutely worst way to handle this."
 Done in this ticket's first pass (`fix/test-ram-temp-no-mac-disk`): the plugin never mounts a
 macOS RAM disk; Linux keeps `/dev/shm` (already there, no mount).
 
+Owner, 2026-12-13, second word: "Tests shouldn't touch the real disk. And yet, an permanently
+mounted ram disk is still a terrible idea. And also, a ram disk is not the right solution.
+Consider that tests that write real files to a disk are silly tests that likely should not exist
+at all." Background the owner left: football-scans `.operator/file-tests.md` (Feathers, Bernhardt's
+functional core and imperative shell, Khorikov, Cosmic Python ch. 3; a 4-tier ladder: pure logic
+~85%, storage port ~10%, fake fs ~4% as quarantine, real `tmp_path` <1-2%; five refactor
+patterns; a ratchet).
+
 ## Done when
 
-- test-doctor states the policy: code under test takes data, streams or paths it is handed; a
-  test passes in-memory data (`io.BytesIO`/`StringIO`, in-memory SQLite, a dict of rows) and
-  writes a real file only to test file I/O itself; for those few, an in-memory file system
-  (pyfakefs scoped to that test or module, `memfs` in TS) rather than `tmp_path`.
-- The 2026-12-10 measurement (pyfakefs per test 2-3x slower, module and `/proc` leaks with a
-  shared fake) is re-read against that narrower use: a handful of tests, not every test.
-- A per-repo burndown: count tests touching `tmp_path`/`tempfile` (tecmo has ~300 test files
-  that write files), convert by package with test-doctor, highest-churn first.
-- Whether test-ram-temp still earns a package once few tests write files (Linux CI only), or is
-  retired.
+- test-doctor and test-temp-folders state the ladder (done on `fix/test-ram-temp-no-mac-disk`).
+- **A disk guard** in `vibes-test-live-data` (beside the process guard, same shape): a fast test
+  that opens a file for writing outside pytest's own machinery fails, unless it is listed in a
+  `disk_baseline` burning down or marked; `slow` exempt; a stale baseline entry is reported.
+  Its Vitest twin for `node:fs` writes.
+- **test-ram-temp retired:** consumers drop it at their next pin bump; the package is deleted
+  once no repo pins it (Linux `/dev/shm` was harmless, but a RAM folder is not the answer).
+- **Burndown per repo**, by package with test-doctor, highest churn first: count with the guard's
+  baseline (tecmo has ~300 test files writing files); each fix applies a pattern (split the
+  read-transform-write sandwich, pass paths not trees, `:memory:`/`BytesIO`, build the config
+  object, parse fixture stdout) and deletes tests that only tested the standard library.
 
 ## Log
 
