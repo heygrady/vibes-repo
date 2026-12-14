@@ -1,6 +1,6 @@
 ---
 name: test-doctor
-description: Bring a test file or a package's tests on policy and keep them there - every test has a design goal written in the package's docs/, tests mirror src/ in tests/, nothing slow, flaky, redundant or asserting nothing - without chasing coverage; and the test tiers - the fast tier on every commit (the commit hooks) within seconds, the slow tier as a narrow exception (a contract test against a real model or dependency, a few wiring tests) declared by the package's own test:slow, evals, data validation and benchmarks as commands rather than tests, e2e as its own pathway (test:e2e, Playwright, its own server) for apps, and running the slow and e2e gates through a delegate. Also keeps the docs/ spec the tests check against. Use when asked to "use the test-doctor skill on <package or test file>", at the finish of the work loop for the tests you changed, when a test fails for a reason that is not a goof, when a test or suite is slow or the hooks report a gate over its time budget, when adding a test that needs a real model or big data or checks model accuracy, when adding UI tests to an app, or when the finish or a release calls for the slow or e2e gate. Usually handed to a mid-low agent.
+description: Bring a test file or a package's tests on policy and keep them there - every test has a design goal written in the package's docs/, tests mirror src/ in tests/, nothing slow, flaky, redundant or asserting nothing - without chasing coverage; and the test tiers - the fast tier on every commit (the commit hooks) within seconds, no slow tier (infrastructure tests are deleted, not parked; legacy test:slow mechanics are being retired), evals, data validation and benchmarks as commands rather than tests, e2e as its own pathway (test:e2e, Playwright, its own server) for apps, and running the slow and e2e gates through a delegate. Also keeps the docs/ spec the tests check against. Use when asked to "use the test-doctor skill on <package or test file>", at the finish of the work loop for the tests you changed, when a test fails for a reason that is not a goof, when a test or suite is slow or the hooks report a gate over its time budget, when adding a test that needs a real model or big data or checks model accuracy, when adding UI tests to an app, or when the finish or a release calls for the slow or e2e gate. Usually handed to a mid-low agent.
 ---
 
 # Test doctor
@@ -40,8 +40,7 @@ what the entry file exports or the CLI routes, and a wrong signature is the usua
 command: tests drive `main(argv)` (or the CLI) and check exit codes and what it writes. They get a
 run-level doc (`docs/run.md`: the steps of a run, what it writes, exit codes, the env roots) beside
 the per-module docs. And their outside world never runs in a test: network, browser, downloads and
-remote hosts are stubbed at the boundary or pointed at a temp dir through env-var roots, and the
-doc says so. The `cli-feature` skill has the contract those tests check (help, version, streams,
+remote hosts are faked at the boundary (a tiny interface, a fake over a dict), and the doc says so. The `cli-feature` skill has the contract those tests check (help, version, streams,
 exit codes) and how to drive a command in-process.
 
 ## The happy path
@@ -61,10 +60,10 @@ exit codes) and how to drive a command in-process.
      detail no caller depends on. A test of configuration data (a constant, a dropped list) is
      kept only by turning it into a test of the behavior that data drives ("never lists a dropped
      source", not "the set contains X").
-   - **Fix:** slow (over a second or two: make it fast, make it a command, or drop it; never
+   - **Fix:** slow (over a second or two: make it fast, make it a command, or delete it; never
      slow-tier, [references/tiers.md](references/tiers.md), The slow tier is the skip tier), flaky
      (time, order, network, shared state), or in the wrong place (not mirroring `src/`). An
-     existing slow-tier test gets the same sort: it is a test to make fast or delete, never to
+     existing slow-tier test gets the same sort: it is a test to delete or make fast, never to
      keep; one that scores a model or checks real data moves to an eval or a validation command.
 4. **Gaps.** Read the doc the other way: a behavior that matters (a rule, an id formula, an edge
    case, a past bug) with no test gets one, through the public surface. First check the branch
@@ -98,8 +97,8 @@ tier, and nothing else is.
 
 **The slow tier is the skip tier** (owner, 2026-12-10). Slow tests are never normally run, so
 they check nothing and are highly suspect: most are not conforming. Write no new slow tests; for
-each one that exists, make it fast (stub the model or process at its boundary, an in-memory fake
-port, synthetic errors), turn a real-data check into a command, or delete it. "Keep it slow with
+each one that exists, make it fast (stub the model or process at its boundary, a fake of your own
+interface, synthetic errors), turn a real-data check into a command, or delete it. "Keep it slow with
 its need stated" is not a resolution. Virtually nothing qualifies for the live-data opt-out
 (`slow` + `live_data`). Model quality, checking real data and speed are commands (an eval, a
 validation command, a benchmark), not tests. The rules
@@ -126,9 +125,8 @@ Running a gate.
 - **Test through the surface.** Import what the package exports, or the module under test; avoid
   reaching into private helpers. A test that breaks on every refactor is pinning the wrong thing.
 - **Fixture trees are data first:** build the rows, dicts or paths a test needs inline, so each
-  test shows the shape it needs (No file system in tests, below). A real folder (a git repo for a
-  child process) is the exception; it comes from the package's one cleaning helper (`tmp_path`
-  in pytest), never a bare `mkdtemp`: see the `test-temp-folders` skill.
+  test shows the shape it needs (Zero infrastructure in tests, below). A test makes no folder; a tool
+  that does is the `test-temp-folders` skill's, not a test's.
 - **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`
   (Python helpers there are fixtures, not functions to import: `from conftest import x` fails
   under pytest's importlib mode); a constant used by one test stays with it. When several files
@@ -139,51 +137,29 @@ Running a gate.
   Vitest twin, the `@heygrady/test-live-data-vitest/setup` setup file, reads the same
   `[tool.pytest.ini_options]` declaration, so the roots live in one place. Tests never load a Hugging Face model or tokenizer (owner, 2026-12-10): stub it at the
   boundary; the HF cache is a live root (`~/.cache/huggingface`, `$HF_HOME`).
-- **No real processes (owner, 2026-12-11).** A fast test starts no child process (`subprocess`,
-  `os.system`, `posix_spawn`, `fork`/`exec`, asyncio, multiprocessing; Node's `child_process`): a
-  test that needs one is a smell. Give the code a seam (inject the runner or spawner) and pass a
-  fake, or make the check a command; never move it to the slow tier to dodge the guard. The same
-  two packages enforce it, on once installed: `process_baseline` lists offenders burning down (a
-  stale entry is reported), `slow` tests and `pytester` runs are exempt, and `process_guard =
-  false` or `VIBES_TEST_PROCESS_GUARD=0` turns just this part off.
-- **No file system in tests (owner, 2026-12-13).** "Tests that write real files to a disk are
-  silly tests that likely should not exist at all." Make the file system disappear from the
-  test; never fake it by habit, and never mount a RAM disk (`hdiutil`, `diskutil`, `/Volumes`,
-  `/dev/shm`: the 2026-12-10 RAM-disk answer is retired). Climb this ladder only when blocked:
-  1. **Pure logic** (most tests): business rules take domain objects, typed dicts or lists,
-     never connections, cursors, ORMs, DataFrames from disk or buffers, or file streams; the
-     reading or writing shell is 1-3 unbranched lines with no test of its own (functional core,
-     imperative shell).
-  2. **A port:** state the workflow reads or writes sits behind a small `Protocol` (TS
-     interface); tests inject an in-memory fake backed by a plain dict or list (a fake
-     repository, a dict of path to bytes, the repo's file-system seam), not an engine.
-  3. **One adapter contract test per adapter class:** the only place for SQLite or DuckDB on
-     `":memory:"` or `io.BytesIO` Parquet/Arrow serialization, verifying SQL, ORM mapping or
-     schema translation (schema from the production DDL). Never in business-logic tests.
-  4. **A fake file system** (`pyfakefs` scoped to the test, `memfs` in TS): quarantine for legacy
-     code whose I/O is tangled with its logic, with a `TODO(test-burndown)`; not a destination.
-  5. **`tmp_path`, last:** only where the code crosses into the kernel or C and cannot be given a
-     seam: a child process's files, a library that opens a path itself, locks, links,
-     permissions, atomic rename. One or two per boundary, marked `@pytest.mark.disk_io` (capped
-     by `disk_io_max`); never `slow` to dodge the disk guard.
-  - **Stub at the domain boundary, never the driver boundary** (owner, 2026-12-13: "Mock/stub at
-    the domain boundary, not the driver boundary"): fake your own repository or storage interface
-    returning domain types; never mock `cursor.execute`, `builtins.open` or `fs.readFileSync`.
-  - **Ports, not engines** (owner, 2026-12-13): "Recommending :memory: SQLite or BytesIO Parquet
-    still encourages agents to wire an infrastructure engine into unit tests, which is just a
-    faster version of the same coupling problem." An in-memory database run just to `SELECT` rows
-    for a function to process pays schema, migration and SQL setup for a list of records. Sources:
-    Clean Architecture, Hexagonal Architecture, Cosmic Python (Repository).
-  - **Off policy:** testing the standard library (that `write_text` writes, `json.dump` makes
-    JSON); a function taking a `Path` only to read it ("path-obsessed": take the data); a temp
-    file written to compare two strings; a config file written per flag (build the config
-    object); a folder tree built to test a filter (pass the paths).
-  - Disk guarantees (atomic rename, fsync, links) are not tested; error paths raise synthetic
-    errors through the seam (ENOSPC, EACCES, a failed rename). Tiny fixtures always.
-  - A disk guard with a burndown baseline, like the process guard's, is the ratchet
-    (vibes-repo `261213-tests-rarely-write-files`).
-  - How to burn one down, pattern by pattern, with examples:
-    [references/file-system.md](references/file-system.md).
+- **Zero infrastructure in tests (owner, 2026-12-13).** "Do not write tests that touch a
+  filesystem, a database, a network, or a subprocess. If you think your test needs real
+  infrastructure (or even a simulated infrastructure engine like pyfakefs, memfs, or
+  sqlite3(":memory:")), you are almost certainly wrong. Any test heavy enough to require real
+  infrastructure is too slow to run continuously, which means nobody will run it, which means
+  there is no point in writing it. Delete it instead." There is no exception list and no
+  escape hatch: no `slow`, `disk_io` marker, `:memory:` database, `BytesIO` serialization engine,
+  `pyfakefs`, `memfs`, `tmp_path`, RAM disk or real child process. The only approved patterns:
+  1. **Pass values, not addresses:** a decision core over plain data, tested thoroughly; a 1-3
+     line unbranched I/O shell with no test.
+  2. **Fake at your own boundary, never the driver's:** a tiny `Protocol` (TS interface) in
+     domain terms and a test fake over a plain dict or `Map`. Never mock `open`, `pathlib`, `fs`,
+     `subprocess.run` or a database driver. A code path that starts a process gets a seam (inject
+     the runner) and a fake.
+  3. **Delete the test:** after extracting the logic, delete the remaining file, database,
+     network and subprocess tests, any test that only asserts a file was written, copied, moved or
+     deleted, duplicates (one parameterized in-memory test), and any test you are tempted to mark
+     slow or skip. You have explicit permission to delete.
+
+  Before and after, the delete list and sources: [references/infrastructure.md](references/infrastructure.md).
+  The guards in `vibes-test-live-data` enforce it (live data, processes, disk) with burn-down
+  baselines; the disk guard exempts only `pytester` runs. Retiring the slow tier's mechanics is the open
+  ticket `.devnotes/tickets/open/261213-no-slow-escape-hatch.md`.
 - **One seam convention.** A seam is an exported object (`export const search = { offsets: rg }`)
   or a context (a file system set for the test's async scope); a test replaces it in
   `beforeAll`/`beforeEach` and puts the real one back in `afterAll`/`afterEach` (pytest: a

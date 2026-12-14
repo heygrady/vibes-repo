@@ -3,8 +3,8 @@
 > **Being retired (owner, 2026-12-13).** A RAM folder is not the answer: "Tests shouldn't touch the
 > real disk ... a ram disk is not the right solution ... tests that write real files to a disk
 > are silly tests that likely should not exist at all." Consumers drop this plugin at their next
-> pin bump and burn their file-writing tests down instead
-> ([test-doctor, file-system.md](../../skills/test-doctor/references/file-system.md); ticket
+> pin bump and delete their file-writing tests instead
+> ([test-doctor, infrastructure.md](../../skills/test-doctor/references/infrastructure.md); ticket
 > `261213-tests-rarely-write-files`). The package is deleted once no repo pins it. No new
 > consumers.
 
