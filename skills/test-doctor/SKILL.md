@@ -130,8 +130,8 @@ Running a gate.
 - **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`
   (Python helpers there are fixtures, not functions to import: `from conftest import x` fails
   under pytest's importlib mode); a constant used by one test stays with it. When several files
-  build the same input on disk, a factory fixture (`make_source(...)` returning a folder) is the
-  usual shape. A test never needs big data: shrink it to a fixture, or make the check a
+  build the same input, a factory fixture (`make_source(...)` returning the plain data or a fake
+  store) is the usual shape, never a folder. A test never needs big data: shrink it to a fixture, or make the check a
   validation command ([references/tiers.md](references/tiers.md), Not a test). The `vibes-test-live-data` pytest plugin
   enforces it: the repo lists its live roots (`live_data_roots`) and any test reading one fails; its
   Vitest twin, the `@heygrady/test-live-data-vitest/setup` setup file, reads the same
