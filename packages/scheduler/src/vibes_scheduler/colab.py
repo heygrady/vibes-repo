@@ -42,6 +42,8 @@ def session_name(repo_label: str, host_name: str, job_name: str) -> str:
 class ColabRemote(Remote):
     """A Colab runtime reached through OpenSSH using `colab ssh --proxy-mode`."""
 
+    max_streams = 1  # Colab allows one concurrent SSH session per runtime (HTTP 429 otherwise)
+
     def __init__(self, session: str, colab_bin: str = "colab") -> None:
         super().__init__("root@colab", COLAB_SSH_OPTIONS)
         self.session = session
@@ -169,8 +171,8 @@ def usage_status(host_name: str, *, colab_bin: str = "colab") -> str:
 def launch_detached(c: Any, req: dict[str, Any]) -> str:
     """Start `driver.sh` detached on a Colab VM (no Slurm), recording its PID."""
     rc, out = c.sh(
-        f"cd {c.remote} && touch run.log && "
-        "nohup bash driver.sh > slurm.out 2>&1 </dev/null & echo $! > PID && cat PID",
+        f"cd {c.remote}; touch run.log; "
+        "setsid bash driver.sh > slurm.out 2>&1 </dev/null & echo $! > PID; cat PID",
         timeout=30,
     )
     pid = out.strip().splitlines()[-1].strip() if out.strip() else ""
