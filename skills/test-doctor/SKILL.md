@@ -125,10 +125,10 @@ Running a gate.
   Several asserts are fine when they check one goal.
 - **Test through the surface.** Import what the package exports, or the module under test; avoid
   reaching into private helpers. A test that breaks on every refactor is pinning the wrong thing.
-- **Fixture trees are built in a temp dir** inside the test (files, a git repo, a fake corpus),
-  not checked in, so each test shows the shape it needs.
-  Every temp folder comes from the package's one cleaning helper (`tmp_path` in pytest), never a
-  bare `mkdtemp`: see the `test-temp-folders` skill.
+- **Fixture trees are data first:** build the rows, dicts or paths a test needs inline, so each
+  test shows the shape it needs (No file system in tests, below). A real folder (a git repo for a
+  child process) is the exception; it comes from the package's one cleaning helper (`tmp_path`
+  in pytest), never a bare `mkdtemp`: see the `test-temp-folders` skill.
 - **Fixtures are small and named.** Shared ones in `tests/fixtures.ts` or `tests/conftest.py`
   (Python helpers there are fixtures, not functions to import: `from conftest import x` fails
   under pytest's importlib mode); a constant used by one test stays with it. When several files
@@ -146,19 +146,32 @@ Running a gate.
   two packages enforce it, on once installed: `process_baseline` lists offenders burning down (a
   stale entry is reported), `slow` tests and `pytester` runs are exempt, and `process_guard =
   false` or `VIBES_TEST_PROCESS_GUARD=0` turns just this part off.
-- **No real disk (owner, 2026-12-10).** Tests do not write to the SSD.
-  - **Python:** `tmp_path` (and `TMPDIR`) on a RAM disk, through the `vibes-test-ram-temp` plugin
-    (`/dev/shm` on Linux, a RAM disk on macOS): real OS semantics, native speed, no patching. No
-    fake file system: pyfakefs was 2-3x slower per test, hid `/proc`, and leaked module state.
-    Pure parsing takes a stream (`io.BytesIO`) instead of a path.
-  - **TypeScript:** an in-memory implementation behind the repo's file-system seam, or `memfs`
-    (cheap in Node).
-  - **Databases:** a real in-memory database through a connection seam (`:memory:`, schema from
-    the production DDL) when the queries are under test; a stub of our own data-access function
-    when logic above them is. Never mock connections or cursors.
-  - Disk guarantees (atomic rename, fsync, links) are not tested at all; error paths use synthetic
-    errors (a `monkeypatch` or the fake raising ENOSPC, EACCES, a failed rename). Tiny fixtures:
-    a test that copies production-sized data is a scale test, not a unit test.
+- **No file system in tests (owner, 2026-12-13).** "Tests that write real files to a disk are
+  silly tests that likely should not exist at all." Make the file system disappear from the
+  test; never fake it by habit, and never mount a RAM disk (`hdiutil`, `diskutil`, `/Volumes`,
+  `/dev/shm`: the 2026-12-10 RAM-disk answer is retired). Climb this ladder only when blocked:
+  1. **Pure logic** (most tests): the code under test takes `str`, `bytes`, a `dict`, rows, a
+     stream (`io.StringIO`/`io.BytesIO`) or `PurePosixPath`s; the reading or writing shell is 1-3
+     unbranched lines with no test of its own (functional core, imperative shell).
+  2. **A storage seam:** code that coordinates many files takes a store (a dict of path to
+     bytes, `fsspec` memory, the repo's file-system seam) and the test passes an in-memory one.
+  3. **In-memory backends:** SQLite and DuckDB on `":memory:"` (schema from the production
+     DDL); Parquet, Arrow and Polars through `io.BytesIO`; never a temp file for them.
+  4. **A fake file system** (`pyfakefs` scoped to the test, `memfs` in TS): quarantine for legacy
+     code whose I/O is tangled with its logic, with a `TODO(test-burndown)`; not a destination.
+  5. **`tmp_path`, last:** only where the code crosses into the kernel or C and cannot be given a
+     seam: a child process's files, a library that opens a path itself, locks, links,
+     permissions, atomic rename. One or two per boundary, and in the slow tier when they spawn.
+  - **Off policy:** testing the standard library (that `write_text` writes, `json.dump` makes
+    JSON); a function taking a `Path` only to read it ("path-obsessed": take the data); a temp
+    file written to compare two strings; a config file written per flag (build the config
+    object); a folder tree built to test a filter (pass the paths).
+  - Disk guarantees (atomic rename, fsync, links) are not tested; error paths raise synthetic
+    errors through the seam (ENOSPC, EACCES, a failed rename). Tiny fixtures always.
+  - A disk guard with a burndown baseline, like the process guard's, is the ratchet
+    (vibes-repo `261213-tests-rarely-write-files`).
+  - How to burn one down, pattern by pattern, with examples:
+    [references/file-system.md](references/file-system.md).
 - **One seam convention.** A seam is an exported object (`export const search = { offsets: rg }`)
   or a context (a file system set for the test's async scope); a test replaces it in
   `beforeAll`/`beforeEach` and puts the real one back in `afterAll`/`afterEach` (pytest: a

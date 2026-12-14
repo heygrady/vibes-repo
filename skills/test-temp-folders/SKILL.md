@@ -5,10 +5,11 @@ description: Keep tests and tools from leaking temp folders into $TMPDIR - every
 
 # Test temp folders
 
-**Python temp folders live in RAM** (owner, 2026-12-10): the `vibes-test-ram-temp` pytest plugin
-puts each run's `tmp_path` and `TMPDIR` on `/dev/shm` or a macOS RAM disk and removes them at the
-end, so a Python test's temp folder never reaches the SSD or `$TMPDIR` (test-doctor skill, No real
-disk). The rules below still hold: one helper, nothing left behind.
+**Most tests need no temp folder at all** (owner, 2026-12-13: "tests that write real files to a
+disk are silly tests that likely should not exist at all"): pass data, streams or an in-memory
+store instead (test-doctor skill, No file system in tests; how-to in its
+[file-system reference](../test-doctor/references/file-system.md)). These rules are for the few that
+must: one helper, nothing left behind, and never a RAM disk.
 
 A fixture that makes a folder and never removes it is invisible in one run and enormous in a
 month. On 2026-11-11, `$TMPDIR` held 17 GB in 220k entries made in two days, about 100k folders a
@@ -26,7 +27,7 @@ Browsers have their own leak, the Chrome code-sign clone: see [browser-lifecycle
   or a `finally`, never as the last line of a test body: a test that throws skips it.
 - **No bare `mkdtemp` or `mkdtempSync` in tests**, and no `tempfile.mkdtemp` in Python tests.
   The helper is the one place that calls it.
-- **Prefer the runner's fixture.** pytest has `tmp_path` (and `tmp_path_factory`), which pytest
+- **Prefer the runner's fixture, for the rare real folder.** pytest has `tmp_path` (and `tmp_path_factory`), which pytest
   keeps few and prunes; use it. vitest has none built in, so the helper is the fixture.
 - **Tools clean up in `finally`.** Source code that makes a temp file or folder removes it in a
   `finally` (or uses `tempfile.TemporaryDirectory`), on the error path too. Tools run for real,

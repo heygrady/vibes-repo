@@ -13,8 +13,8 @@ becomes a parking lot (one wiring test here skipped silently for weeks on a stal
 There is no "only then mark it slow". For each slow test:
 
 1. **Make it fast.** A smaller fixture (ten rows, one page, one source, not the corpus); a stub at
-   the boundary (the model, the server, the child process, the drive); an in-memory file system
-   with synthetic errors (test-doctor skill, No real file system); one case instead of fifty.
+   the boundary (the model, the server, the child process, the drive); an in-memory store
+   with synthetic errors (test-doctor skill, No file system in tests); one case instead of fifty.
    The real thing is trusted to do what its own tests say; disk guarantees are not tested.
 2. **Or make it a command,** when what it checks is real data, a real model or a real artifact
    (below, Not a test).

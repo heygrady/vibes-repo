@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.6 (2026-12-13)
+
+### Docs
+
+- docs(skills): add the file-system burndown how-to and align the test docs (4701859)
+- docs(skills): tests make the file system disappear; no ram disks (3274241)
+
 ## 0.18.5 (2026-12-11)
 
 ### Docs
