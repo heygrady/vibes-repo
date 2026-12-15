@@ -39,8 +39,30 @@ def session_name(repo_label: str, host_name: str, job_name: str) -> str:
     return f"{slug[:39].rstrip('-')}-{digest}"
 
 
+def control_path(session: str) -> str:
+    """Short Unix socket path for OpenSSH ControlMaster multiplexing of one Colab session."""
+    return f"/tmp/vscolab-{hashlib.sha256(session.encode()).hexdigest()[:12]}"
+
+
+def close_control(session: str) -> None:
+    """Close any persistent OpenSSH ControlMaster socket for `session`."""
+    try:
+        processes.runner.run(
+            ["ssh", "-O", "exit", "-S", control_path(session), "root@colab"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
+
+
 class ColabRemote(Remote):
-    """A Colab runtime reached through OpenSSH using `colab ssh --proxy-mode`."""
+    """A Colab runtime reached through OpenSSH using `colab ssh --proxy-mode`.
+
+    Uses OpenSSH `ControlMaster=auto` so all staging, upload, poll and pull calls share one
+    WebSocket tunnel instead of tripping Colab's single-SSH-session HTTP 429 limit.
+    """
 
     max_streams = 1  # Colab allows one concurrent SSH session per runtime (HTTP 429 otherwise)
 
@@ -51,15 +73,26 @@ class ColabRemote(Remote):
 
     def argv(self, command: str | None = None, *, forward_agent: bool = False) -> list[str]:
         proxy = f"{self.colab_bin} ssh --proxy-mode -s {shlex.quote(self.session)}"
-        head = [
-            "ssh",
-            *self.options,
-            "-o",
-            f"ProxyCommand={proxy}",
-            *(["-A"] if forward_agent else []),
-            self.target,
-        ]
+        if forward_agent:
+            mux = ["-o", "ControlMaster=no", "-A"]
+        else:
+            mux = [
+                "-o",
+                "ControlMaster=auto",
+                "-o",
+                "ControlPersist=120",
+                "-o",
+                f"ControlPath={control_path(self.session)}",
+            ]
+        head = ["ssh", *self.options, *mux, "-o", f"ProxyCommand={proxy}", self.target]
         return head + ([command] if command is not None else [])
+
+    def run(
+        self, command: str, timeout: float = 60, *, forward_agent: bool = False
+    ) -> tuple[int, str]:
+        if forward_agent:
+            close_control(self.session)
+        return super().run(command, timeout, forward_agent=forward_agent)
 
 
 def session_exists(session: str, colab_bin: str = "colab") -> bool:
@@ -136,6 +169,7 @@ def ensure_session(
 
 def stop_session(session: str, *, colab_bin: str = "colab") -> bool:
     """Terminate a Colab runtime so it stops consuming Compute Units."""
+    close_control(session)
     try:
         out = processes.runner.run(
             [colab_bin, "stop", "-s", session],

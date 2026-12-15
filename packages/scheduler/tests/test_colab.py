@@ -47,10 +47,12 @@ def test_colab_remote_builds_proxy_command_and_forwards_agent() -> None:
     assert argv[0] == "ssh"
     assert "ProxyCommand=colab ssh --proxy-mode -s vs-demo-job" in argv
     assert "StrictHostKeyChecking=no" in argv
+    assert "ControlMaster=auto" in argv
+    assert f"ControlPath={colab.control_path('vs-demo-job')}" in argv
     assert "-A" not in argv
     assert argv[-2:] == ["root@colab", "echo hi"]
     forwarded = rem.argv("echo hi", forward_agent=True)
-    assert "-A" in forwarded
+    assert "-A" in forwarded and "ControlMaster=no" in forwarded
 
 
 def test_repo_loads_colab_host_without_ssh_field(tmp_path: Path) -> None:
