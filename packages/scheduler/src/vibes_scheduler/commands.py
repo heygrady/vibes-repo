@@ -422,7 +422,6 @@ def stop(c: Ctx) -> int:
     return 0
 
 
-
 def clean(c: Ctx, force: bool = False) -> int:
     """Delete a finished job's run folder. A folder counts as pulled when the state says so, when
     the local copy's manifest equals the host's sha256 manifest, or when the host's own PULLED
