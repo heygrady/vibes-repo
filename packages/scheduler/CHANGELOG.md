@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.13.1 (2026-12-14)
+
+### Fixes
+
+- fix(scheduler): keep Colab session alive on smoke/burnin/failure and support VIBES_COLAB_SESSION (04468b0)
+
 ## 0.13.0 (2026-12-14)
 
 ### Features

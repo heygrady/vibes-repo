@@ -286,8 +286,18 @@ def run(
         and c.conf.colab_auto_stop
         and isinstance(c.sess.remote, colab.ColabRemote)
     ):
-        if keep_session:
-            say(f"keeping Colab session {c.colab_session} alive (--keep-session)")
+        if keep_session or c.mode != "full" or rc != 0:
+            why = (
+                "--keep-session"
+                if keep_session
+                else f"mode={c.mode}"
+                if c.mode != "full"
+                else f"exit={rc}"
+            )
+            say(
+                f"keeping Colab session {c.colab_session} alive ({why}; "
+                f"stop with `colab stop -s {c.colab_session}` when done)"
+            )
         else:
             colab.stop_session(c.colab_session)
     return rc
