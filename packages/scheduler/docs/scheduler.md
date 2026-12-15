@@ -19,6 +19,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `driver` | the batch script, the Slurm request, the pod-to-host path rewrite | below |
 | `watch` | job health: the sampler around the run, the plan step, job-doctor at pull and status | [spec.md](spec.md#job-health-sampling-judging-the-plan-step) |
 | `trust` | the proving ladder: run modes' trust key, `job-trust.json`, the full-run gate, burn-in envelopes | [spec.md](spec.md#the-trust-ladder-smoke-burn-in-full) |
+| `serve` | server jobs: the `serve` field, the wrapper that health-checks, probes and stops a server, the clean stop | [spec.md](spec.md#server-jobs-on-the-ladder) |
 | `environment` | the environment-build step with private git dependencies | [environment.md](environment.md) |
 | `transfer`, `pull` | uploads (tar and sha256-checked parts) and verified pulls | below |
 | `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |

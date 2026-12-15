@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import colab, spec
+from . import colab, serve, spec
 from .driver import driver, localize_script, render_job_env, request, rewrite, sbatch_args
 from .environment import build_environment, wants_private_git
 from .health import ghost_message, ghost_scan
@@ -201,6 +201,7 @@ def preflight(c: Ctx) -> None:
         or spec.telemetry_problem(c.job)
         or spec.plan_command_problem(c.job)
         or spec.ladder_problem(c.job)
+        or serve.problem(c.job)
     )
     if problem:
         die(f"{c.name}: {problem}")
@@ -287,11 +288,17 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
         env.update(spec.asset_env(c.job, c.asset_home))
     send = c.sess.remote.send
     send(f"cat > {c.remote}/job.env", render_job_env(env).encode())
-    for local, name in ((c.job["setup_script"], "setup.sh"), (c.job["run_script"], "run.sh")):
+    server = serve.is_server(c.job)  # its run script is server.sh, under serve.py's wrapper
+    run_name = serve.SERVER_SCRIPT if server else "run.sh"
+    for local, name in ((c.job["setup_script"], "setup.sh"), (c.job["run_script"], run_name)):
         body = rewrite((c.repo.root / local).read_text(), c.root, c.name)
         send(f"cat > {c.remote}/{name}", body.encode())
+    if server:
+        send(f"cat > {c.remote}/run.sh", serve.wrapper(c.job, c.mode).encode())
     send(f"cat > {c.remote}/{spec.OUTPUTS_FILE}", spec.outputs_declaration(c.job).encode())
-    watch = watch_for(c.job, c.remote, c.conf.host_core, timebox=c.mode == "burnin")
+    # a burn-in's bound ends it cleanly; so does a server's (it serves until stopped or the bound)
+    timebox = c.mode == "burnin" or server
+    watch = watch_for(c.job, c.remote, c.conf.host_core, timebox=timebox)
     if watch.telemetry != "off":  # `status` finds a running job's telemetry through it
         send(f"cat > {c.remote}/{POINTER}", f"{watch.telemetry_dir}\n".encode())
     send(f"cat > {c.remote}/{MODE_FILE}", f"{c.mode}\n".encode())  # `status` shows it
