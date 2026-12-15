@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/git-hooks",
-  "version": "0.12.4",
+  "version": "0.12.5",
   "description": "Fast, quiet git hooks for the hot branch: format staged files, surface check and test results, commit formatting with a standard message",
   "license": "UNLICENSED",
   "repository": {
