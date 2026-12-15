@@ -104,6 +104,62 @@ def test_ensure_session_falls_back_when_primary_gpu_times_out(runner: Any) -> No
     assert ["colab", "new", "-s", "vs-fb", "--gpu", "L4", "--high-mem"] in fake.calls
 
 
+def test_ensure_session_retries_allocation_failure_until_ready(
+    runner: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [0.0]
+    sleeps: list[float] = []
+    attempts = [0]
+
+    def fake_sleep(dt: float) -> None:
+        sleeps.append(dt)
+        clock[0] += dt
+
+    monkeypatch.setattr(colab.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(colab.time, "sleep", fake_sleep)
+
+    def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
+        if argv[1] == "status":
+            return 1, ""
+        attempts[0] += 1
+        clock[0] += 10.0
+        if attempts[0] < 3:
+            return 1, "503 capacity exhausted"
+        return 0, "READY"
+
+    runner(answer)
+    got = colab.ensure_session("vs-retry", gpu="A100", timeout=180.0, retry_interval=30.0)
+    assert got == "vs-retry"
+    assert attempts[0] == 3
+    assert sleeps == [30.0, 30.0]
+
+
+def test_ensure_session_stops_retrying_when_budget_exhausted(
+    runner: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [0.0]
+
+    def fake_sleep(dt: float) -> None:
+        clock[0] += dt
+
+    monkeypatch.setattr(colab.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(colab.time, "sleep", fake_sleep)
+
+    attempts = [0]
+
+    def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
+        if argv[1] == "status":
+            return 1, ""
+        attempts[0] += 1
+        clock[0] += 40.0
+        return 1, "503 capacity exhausted"
+
+    runner(answer)
+    with pytest.raises(SystemExit):
+        colab.ensure_session("vs-exhaust", gpu="A100", timeout=100.0, retry_interval=30.0)
+    assert attempts[0] == 2
+
+
 def test_usage_status_reads_usage_and_sessions(runner: Any) -> None:
     def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
         if argv[1] == "usage":
