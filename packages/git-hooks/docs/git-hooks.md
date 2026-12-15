@@ -29,7 +29,10 @@ gets formatted and checked, nobody waits minutes, and nobody reads a wall of tes
    pass on that tree (toolchain skill, `references/ci.md`, The CI contract). Full output goes to
    `.git/vibes-hooks/<gate>.log`.
 5. **Summarize** (`src/summary.ts`): `✓ check 4.2s` plus any "N warning(s)" lines; on failure
-   `✗ check failed`, up to 20 error lines and the log path; on timeout, a pointer to speeding up
+   `✗ check failed`, then `failing: <test>, ...` when the run names failing tests
+   (`src/failing-tests.ts`: pytest's `FAILED`/`ERROR` summary, vitest's `FAIL`/`×` lines; the end of
+   a test run is often a duration table or another test's stderr), up to 20 error lines and the log
+   path; on timeout, a pointer to speeding up
    the slow tests (test-doctor skill, tiers) and, for the `test` gate, the three slowest tests the
    last `vibes-flow commit --plan` measured (`recordSlowTests`, `.git/vibes-hooks/slow-tests.json`;
    the killed run writes no per-test report of its own).

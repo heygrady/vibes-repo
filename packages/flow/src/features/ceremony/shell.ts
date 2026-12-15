@@ -1,3 +1,4 @@
+import { failingTests } from "@heygrady/git-hooks";
 import { spawnSync } from "node:child_process";
 
 export interface ShellResult {
@@ -35,14 +36,18 @@ export const realShell =
 const NODE_WARNING = /^(?:\(node:\d+\) \w*Warning: |\(Use `node --trace-warnings)/;
 
 /**
- * The last lines of a command's output: what a refusal quotes. Node's warning lines are left out:
- * a test run's workers print them last, where they pushed the failing test out of the quote
- * (tecmo-super-bowl, 2026-12-10).
+ * The last lines of a command's output: what a refusal or a commit plan quotes. Node's warning
+ * lines are left out: a test run's workers print them last, where they pushed the failing test out
+ * of the quote (tecmo-super-bowl, 2026-12-10). A test run's failing tests lead (`failingTests`):
+ * its end is often a duration table or another test's stderr (tecmo-super-bowl, 2026-12-15).
  */
-export const tail = (text: string, lines = 15): string =>
-  text
+export const tail = (text: string, lines = 15): string => {
+  const failing = failingTests(text);
+  const end = text
     .trim()
     .split("\n")
     .filter((line) => !NODE_WARNING.test(line))
     .slice(-lines)
     .join("\n");
+  return failing.length > 0 ? `failing: ${failing.join(", ")}\n${end}` : end;
+};

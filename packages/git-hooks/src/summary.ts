@@ -1,4 +1,5 @@
 import type { GateResult } from "./gates.ts";
+import { failingTests } from "./failing-tests.ts";
 import { slowestTests } from "./slow-tests.ts";
 
 // oxlint-disable-next-line no-control-regex
@@ -7,6 +8,7 @@ const WARNING = /\b[1-9]\d* warning/i;
 const PROBLEM = /\berror\b|\bfail|FAIL|×|✗|Traceback|AssertionError|^E\s/;
 const NOT_A_PROBLEM = /\b0 error|no (warnings|errors)|0 failed/i;
 const MAX_PROBLEM_LINES = 20;
+const MAX_FAILING_TESTS = 10;
 const CONTEXT = 3;
 
 function lines(text: string): string[] {
@@ -29,7 +31,8 @@ function withContext(all: readonly string[], match: (line: string) => boolean): 
 
 /**
  * A few lines per gate instead of its whole output: one status line, the warning counts on
- * success, the error lines (or the tail) on failure, and where the full log is.
+ * success; on failure the failing tests the run names (`failingTests`), then the error lines (or
+ * the tail), and where the full log is.
  */
 export function summarize(r: GateResult): string[] {
   const time = `${r.seconds.toFixed(1)}s`;
@@ -52,8 +55,20 @@ export function summarize(r: GateResult): string[] {
     problems.length > MAX_PROBLEM_LINES
       ? [`  ... ${problems.length - MAX_PROBLEM_LINES} more`]
       : [];
+  const failing = failingTests(r.output);
+  const named =
+    failing.length > 0
+      ? [
+          `  failing: ${failing.slice(0, MAX_FAILING_TESTS).join(", ")}${
+            failing.length > MAX_FAILING_TESTS
+              ? ` and ${failing.length - MAX_FAILING_TESTS} more`
+              : ""
+          }`,
+        ]
+      : [];
   return [
     `✗ ${r.name} failed ${time}. Log: ${r.log}`,
+    ...named,
     ...shown.map((l) => `  ${l.trim()}`),
     ...more,
   ];
