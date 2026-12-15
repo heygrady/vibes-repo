@@ -30,9 +30,14 @@ DEFAULT_PROVISION_TIMEOUT_S = 90.0
 DEFAULT_PROVISION_RETRY_S = 30.0
 
 
-def session_name(repo_label: str, host_name: str, job_name: str) -> str:
-    """Deterministic, CLI-safe Colab session name for one job on one host."""
-    raw = f"vs-{repo_label}-{host_name}-{job_name}".lower()
+def session_name(repo_label: str, host_name: str, job_name: str | None = None) -> str:
+    """Deterministic, CLI-safe Colab session name for one host (shared across runs on that host
+    when `job_name` is omitted, so chained runs reuse the same GPU)."""
+    raw = (
+        f"vs-{repo_label}-{host_name}-{job_name}".lower()
+        if job_name
+        else f"vs-{repo_label}-{host_name}".lower()
+    )
     slug = re.sub(r"[^a-z0-9-]+", "-", raw).strip("-")
     if len(slug) <= 48:
         return slug

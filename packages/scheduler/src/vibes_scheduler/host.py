@@ -71,7 +71,7 @@ class Ctx:
             die(f"{self.name}: {e}")
         self.remote = f"{self.root}/runs/{self.name}"
         self.colab_session: str | None = (
-            colab.session_name(repo.label, self.host, self.name) if self.conf.is_colab else None
+            colab.session_name(repo.label, self.host) if self.conf.is_colab else None
         )
         default_remote: Remote = (
             colab.ColabRemote(self.colab_session) if self.colab_session else Remote(self.conf.ssh)
