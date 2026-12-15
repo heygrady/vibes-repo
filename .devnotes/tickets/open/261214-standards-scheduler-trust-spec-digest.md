@@ -48,7 +48,7 @@ trust). Either way a text-only edit keeps the key.
 
 ## Done when
 
-- [ ] Spec digest fixed (option 1) with tests: a descriptive-only edit (`about`, `authorization`,
+- [x] Spec digest fixed (option 1) with tests: a descriptive-only edit (`about`, `authorization`,
   `checkpoint`, plan prose, whitespace) keeps the trust key; an edit to a field that changes what
   runs still resets it; the declared field set is in `docs/spec.md`.
 - [ ] Owner has chosen option 2 or 3 for server jobs.
@@ -60,3 +60,16 @@ trust). Either way a text-only edit keeps the key.
 
 - 2026-12-14: filed from tecmo's trust question (lead). Owner decided the spec-digest fix; Owner to
   decide: server job kind (option 2) or document the pattern (option 3).
+- 2026-12-14 (tecmo lead, 20:55): more evidence, then **option 1 built** on
+  `fix/scheduler-trust-spec-digest`. Tecmo's palette-bulk lost its trust tonight because a
+  `code_version` line was added to its spec; the same scheduler pull credited the 11th's smoke
+  run to the new key, so the "re-proof" was a 10-minute burn-in of nothing new. Owner, on it:
+  "This is silly, right? Aren't these trust keys super fragile and creating a lot of rework
+  ceremonies to reprove nothing at all?" then "yes, file the report and fix it". Built: the key
+  and `spec_digest` hash the spec's canonical JSON without `DESCRIPTIVE` fields (`about`,
+  `authorization`, `checkpoint`, `ladder_reason`, `telemetry_reason`, `outputs_elsewhere`, top
+  level and per mode; `plan.memory_driver`); a key with no record carries over the record of the
+  same spec's raw-bytes key (`carry_legacy`, at `run` and `trust`), so the switch re-proves
+  nothing. Two tests; 132 scheduler tests pass; `docs/spec.md` updated. Server jobs (option 2 or
+  3) still open for the owner.
+

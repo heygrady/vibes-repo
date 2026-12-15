@@ -109,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "trust":
         values = dict(kv.split("=", 1) for kv in a.set or [])
         key = trust.key_for(repo.root, Path(a.job), values)
+        legacy = trust.legacy_key_for(repo.root, Path(a.job), values)
+        trust.carry_legacy(repo.state, key, legacy, trust.spec_digest(Path(a.job)))
         print(trust.describe(repo.state, key, Path(a.job).name))
         return 0
     if a.command == "status":
