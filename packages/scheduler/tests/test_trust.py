@@ -250,6 +250,47 @@ def test_a_spec_edit_does_not_inherit(world) -> None:  # type: ignore[no-untyped
         trust.gate(changed, None)
 
 
+def test_a_descriptive_edit_keeps_the_key_and_a_running_edit_does_not(world) -> None:  # type: ignore[no-untyped-def]
+    plan = {"memory_gib": 4, "memory_driver": "one batch"}
+    base = {"about": "first", "authorization": "owner said so", "plan": plan}
+    key = trust.key_for(world.repo_root, world.job(code_version="v1", **base), {})
+    reworded = {
+        "about": "reworded",
+        "authorization": "owner said so, quoted",
+        "checkpoint": "short: reworded too",
+        "plan": {"memory_gib": 4, "memory_driver": "two batches, shared"},
+        "modes": {"smoke": {"about": "a smoke"}},
+    }
+
+    def key_of(**over: object) -> str:
+        return trust.key_for(world.repo_root, world.job(code_version="v1", **over), {})
+
+    assert key_of(**reworded) != key  # a modes block was added: it changes what runs
+    del reworded["modes"]
+    assert key_of(**reworded) == key
+    spaced = world.job(code_version="v1", **base)
+    spaced.write_text(json.dumps(dict(reversed(json.loads(spaced.read_text()).items())), indent=4))
+    assert trust.key_for(world.repo_root, spaced, {}) == key  # reformatted, reordered
+    more = {**base, "plan": {"memory_gib": 8, "memory_driver": "one batch"}}
+    assert key_of(**more) != key
+    assert key_of(env={"B": "2"}, **base) != key
+
+
+def test_a_key_under_the_old_digest_carries_its_record_over(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    job = world.job(code_version="v1")
+    c = world.ctx(job, remote=FakeRemote())
+    assert c.legacy_key != c.trust_key
+    with trust.editing(c.repo.state) as data:
+        data["keys"][c.legacy_key] = {"spec_digest": "raw", "runs": PROVEN}
+    trust.gate(c, None)  # not refused: the proven record came along
+    rec = trust.load(c.repo.state)["keys"][c.trust_key]
+    assert rec["carried_from"] == c.legacy_key
+    assert rec["spec_digest"] == trust.spec_digest(job)
+    assert trust.level_of(rec).level != "untrusted"
+    assert "carries" in capsys.readouterr().out
+    assert not trust.carry_legacy(c.repo.state, c.trust_key, c.legacy_key)  # once
+
+
 def test_doctor_warns_when_a_laddered_spec_has_no_code_version(world, capsys) -> None:  # type: ignore[no-untyped-def]
     repo = world.ctx(world.job(), remote=FakeRemote()).repo
     assert commands.doctor(repo, [world.job()]) == 0

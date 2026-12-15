@@ -94,13 +94,20 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
 
 - **Where trust lives.** `job-trust.json` in the repo's state folder (`scheduler.json` `state`,
   default `.local/scheduler`), beside the `host-<host>-<name>.json` run records: local and
-  gitignored like them. Kept under the **trust key**: a digest of the spec file plus its
-  `code_version` when it declares one, else plus its setup and run scripts. Any spec edit (modes
-  included) is a new key: trust starts over. **Declare `code_version`** (a date) in every laddered
+  gitignored like them. Kept under the **trust key**: a digest of what the spec runs plus its
+  `code_version` when it declares one, else plus its setup and run scripts. What the spec runs is
+  its JSON in canonical form (sorted keys, no whitespace) without the **descriptive fields**:
+  `about`, `authorization`, `checkpoint`, `ladder_reason`, `telemetry_reason`,
+  `outputs_elsewhere` (top level and in each mode) and `plan.memory_driver`. Rewording,
+  reformatting or reordering keeps the key (tecmo owner, 2026-12-14, on the raw-bytes digest:
+  "That seems like a mistake. That's going to invalidate the ladder constantly"); any other spec
+  edit (modes included) is a new key: trust starts over. **A key under the old digest carries
+  over**: a key with no record takes over the record of the same spec's raw-bytes key (scheduler
+  0.13 and earlier) at its first `run` or `trust`, marked `carried_from`. **Declare `code_version`** (a date) in every laddered
   spec and bump it only when a change can move what the job uses on the host (model, server flags,
   batch or input sizes, container); `doctor` warns when it is missing. **A script edit inherits**:
-  a new key whose spec file matches a `provisional` or `trusted` key's byte for byte (its
-  `spec_digest`) differs from it only in its scripts, so it starts `provisional`, judged against
+  a new key whose spec matches a `provisional` or `trusted` key's (its `spec_digest`, the
+  same canonical form) differs from it only in its scripts, so it starts `provisional`, judged against
   that key's envelope, rather than being refused (tecmo owner, 2026-12-13: "We should not distrust
   jobs so easily"); it records `inherits`, and a finding still demotes it. Each key holds the spec
   path, its `spec_digest` and its runs: mode, run

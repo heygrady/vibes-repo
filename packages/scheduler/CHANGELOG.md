@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.13.2 (2026-12-14)
+
+### Fixes
+
+- fix(scheduler): trust key ignores descriptive spec fields; old keys carry over (7ce5e49)
+
 ## 0.13.1 (2026-12-14)
 
 ### Fixes

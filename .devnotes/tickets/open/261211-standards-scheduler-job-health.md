@@ -110,3 +110,4 @@ the wrapping by hand for two tecmo scripts. The scheduler is the one place every
   they name different releases. Ratings v7 is on the owner's hold (bank coreference and identity
   on D.1 first); its readiness is banked, and **the exit test's tecmo half moves to that batched
   delivery**.
+- 2026-12-14: W3 follow-up filed: [261214-standards-scheduler-trust-spec-digest](261214-standards-scheduler-trust-spec-digest.md) (spec-text edits reset trust; server jobs cannot climb the ladder).

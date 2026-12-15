@@ -3,9 +3,15 @@
 - **Where.** `job-trust.json` in the repo's state folder (`scheduler.json` `state`, default
   `.local/scheduler`), beside the `host-<host>-<name>.json` run records: local and gitignored
   like them. Burn-in envelopes are kept beside it under `envelopes/`.
-- **The key.** A digest of the job spec file plus its `code_version` when it declares one (so a
-  routine code commit does not reset trust), else plus its setup and run scripts. Any edit to the
-  spec (its modes included) is a new key: trust starts over.
+- **The key.** A digest of what the spec runs plus its `code_version` when it declares one (so a
+  routine code commit does not reset trust), else plus its setup and run scripts. What the spec
+  runs is its JSON in canonical form without the descriptive fields (`DESCRIPTIVE`: `about`,
+  `authorization`, `checkpoint`, the reasons, `plan.memory_driver`), so rewording, reformatting
+  or reordering keeps the key. Any other spec edit (its modes included) is a new key: trust
+  starts over. Owner (tecmo, 2026-12-14), on the raw-bytes digest: "That seems like a mistake.
+  That's going to invalidate the ladder constantly."
+- **Legacy keys carry over.** A key with no record takes over the record of the same spec's key
+  under the old raw-bytes digest (`legacy_key`), so the change of digest re-proves nothing.
 - **Script edits inherit.** A key whose spec file is byte-for-byte a proven key's (`spec_digest`
   matches one at `provisional` or `trusted`) differs from it only in its scripts: it starts
   `provisional`, judged against that key's envelope, instead of being refused. Owner (tecmo,
@@ -45,10 +51,41 @@ ENVELOPES = "envelopes"  # under the state folder: each green burn-in's envelope
 FINDINGS = ("yellow", "red")  # verdicts holding a sustained finding
 
 
-def trust_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
-    """The digest trust is kept under: the spec file's bytes, plus `code_version` when the spec
-    declares one, else plus its setup and run scripts' bytes."""
-    h = hashlib.sha256(job_file.read_bytes())
+# Spec fields that describe a job without changing what runs on the host: an edit to them keeps
+# the trust key. Top level and in each mode; `plan` keeps its numbers and drops its prose.
+DESCRIPTIVE = frozenset(
+    {
+        "about",
+        "authorization",
+        "checkpoint",
+        "ladder_reason",
+        "telemetry_reason",
+        "outputs_elsewhere",
+    }
+)
+PLAN_PROSE = frozenset({"memory_driver"})
+
+
+def _behaviour(job: dict[str, Any]) -> dict[str, Any]:
+    """The spec without its descriptive fields: what the trust key covers."""
+    out = {k: v for k, v in job.items() if k not in DESCRIPTIVE}
+    if isinstance(out.get("plan"), dict):
+        out["plan"] = {k: v for k, v in out["plan"].items() if k not in PLAN_PROSE}
+    if isinstance(out.get("modes"), dict):
+        out["modes"] = {
+            m: _behaviour(v) if isinstance(v, dict) else v for m, v in out["modes"].items()
+        }
+    return out
+
+
+def _canonical(job_file: Path) -> bytes:
+    """The spec file's behaviour as canonical JSON (sorted keys, no whitespace)."""
+    raw = json.loads(job_file.read_text())
+    return json.dumps(_behaviour(raw), sort_keys=True, separators=(",", ":")).encode()
+
+
+def _digest(spec_bytes: bytes, repo_root: Path, job: dict[str, Any]) -> str:
+    h = hashlib.sha256(spec_bytes)
     version = str(job.get("code_version") or "").strip()
     if version:
         h.update(b"\0code_version\0" + version.encode())
@@ -60,14 +97,48 @@ def trust_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
     return h.hexdigest()[:16]
 
 
+def trust_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
+    """The digest trust is kept under: the spec's behaviour (`_canonical`), plus `code_version`
+    when the spec declares one, else plus its setup and run scripts' bytes."""
+    return _digest(_canonical(job_file), repo_root, job)
+
+
+def legacy_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
+    """The same spec's key under the old digest of the raw file bytes (scheduler <= 0.13)."""
+    return _digest(job_file.read_bytes(), repo_root, job)
+
+
 def spec_digest(job_file: Path) -> str:
-    """The spec file's own digest: two keys sharing it differ only in their scripts."""
-    return hashlib.sha256(job_file.read_bytes()).hexdigest()[:16]
+    """The spec's behaviour digest: two keys sharing it differ only in their scripts."""
+    return hashlib.sha256(_canonical(job_file)).hexdigest()[:16]
+
+
+def carry_legacy(state: Path, key: str, legacy: str, digest: str | None = None) -> bool:
+    """Give KEY the record LEGACY holds when KEY has none (the digest changed, the spec did not).
+    True when a record was carried."""
+    if key == legacy:
+        return False
+    with editing(state) as data:
+        keys = data["keys"]
+        if key in keys or legacy not in keys:
+            return False
+        rec = json.loads(json.dumps(keys[legacy]))
+        rec["carried_from"] = legacy
+        if digest:
+            rec["spec_digest"] = digest
+        keys[key] = rec
+        return True
 
 
 def key_for(repo_root: Path, job_file: Path, values: dict[str, str]) -> str:
     """`trust_key` for a job file read raw (no host needed): what `trust <job>` prints."""
-    return trust_key(repo_root, job_file, subst(json.loads(job_file.read_text()), values))
+    job = subst(json.loads(job_file.read_text()), values)
+    return trust_key(repo_root, job_file, job)
+
+
+def legacy_key_for(repo_root: Path, job_file: Path, values: dict[str, str]) -> str:
+    """`legacy_key` for a job file read raw: what `trust <job>` carries over."""
+    return legacy_key(repo_root, job_file, subst(json.loads(job_file.read_text()), values))
 
 
 def _path(state: Path) -> Path:
@@ -157,6 +228,8 @@ def proven_twin(state: Path, key: str, digest: str) -> tuple[str, Standing] | No
 def gate(c: Ctx, skip_reason: str | None) -> None:
     """Before a submit: a full run needs a provisional or trusted key (else refused, unless
     `skip_reason`), and picks up its burn-in envelope as the baseline (`c.baseline`)."""
+    if carry_legacy(c.repo.state, c.trust_key, c.legacy_key, spec_digest(c.job_file)):
+        say(f"{c.name}: trust key {c.trust_key} carries {c.legacy_key}'s record (new digest)")
     rec = load(c.repo.state)["keys"].get(c.trust_key, {})
     st = level_of(rec)
     if st.level == "untrusted" and not rec.get("runs"):
