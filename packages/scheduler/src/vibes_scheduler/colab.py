@@ -27,6 +27,7 @@ COLAB_SSH_OPTIONS = (
 )  # fmt: skip
 
 DEFAULT_PROVISION_TIMEOUT_S = 90.0
+DEFAULT_PROVISION_RETRY_S = 30.0
 
 
 def session_name(repo_label: str, host_name: str, job_name: str) -> str:
@@ -131,10 +132,11 @@ def ensure_session(
     high_mem: bool = False,
     fallback_gpus: tuple[str, ...] = (),
     timeout: float = DEFAULT_PROVISION_TIMEOUT_S,
+    retry_interval: float = DEFAULT_PROVISION_RETRY_S,
     colab_bin: str = "colab",
 ) -> str:
-    """Reuse a live Colab session or provision a fresh one (trying `fallback_gpus` on capacity
-    timeouts or allocation errors)."""
+    """Reuse a live Colab session or provision a fresh one, retrying allocation errors until
+    `timeout` expires (then trying `fallback_gpus`, if any)."""
     if session_exists(session, colab_bin):
         say(f"reusing live Colab session {session}")
         return session
@@ -149,21 +151,41 @@ def ensure_session(
         if high_mem:
             argv.append("--high-mem")
         label = cand_gpu or cand_tpu or "CPU"
-        say(f"provisioning Colab session {session} ({label})...")
-        try:
-            out = processes.runner.run(argv, capture_output=True, text=True, timeout=timeout)
-        except FileNotFoundError:
-            die(f"`{colab_bin}` is not on PATH; install with `uv tool install google-colab-cli`")
-        except subprocess.TimeoutExpired:
-            last_err = f"timed out after {int(timeout)}s waiting for {label}"
-            say(f"warning: {last_err}")
-            continue
-        if out.returncode == 0:
-            say(f"Colab session {session} ready ({label})")
-            return session
-        err = (out.stderr or out.stdout or "").strip()[-240:]
-        last_err = f"{label} allocation failed ({out.returncode}): {err}"
-        say(f"warning: {last_err}")
+        deadline = time.monotonic() + timeout
+        attempt = 0
+        while True:
+            attempt += 1
+            remaining = deadline - time.monotonic()
+            if attempt > 1 and remaining <= 0:
+                break
+            say(
+                f"provisioning Colab session {session} ({label}"
+                + (f", attempt {attempt}" if attempt > 1 else "")
+                + ")..."
+            )
+            try:
+                out = processes.runner.run(
+                    argv, capture_output=True, text=True, timeout=max(1.0, remaining)
+                )
+            except FileNotFoundError:
+                die(
+                    f"`{colab_bin}` is not on PATH; install with `uv tool install google-colab-cli`"
+                )
+            except subprocess.TimeoutExpired:
+                last_err = f"timed out after {int(timeout)}s waiting for {label}"
+                say(f"warning: {last_err}")
+                break
+            if out.returncode == 0:
+                say(f"Colab session {session} ready ({label})")
+                return session
+            err = (out.stderr or out.stdout or "").strip()[-240:]
+            last_err = f"{label} allocation failed ({out.returncode}): {err}"
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or retry_interval <= 0 or remaining <= retry_interval:
+                say(f"warning: {last_err}")
+                break
+            say(f"warning: {last_err}; retrying in {int(retry_interval)}s ({int(remaining)}s left)")
+            time.sleep(min(retry_interval, remaining))
     die(f"could not provision Colab session {session}: {last_err}")
 
 
