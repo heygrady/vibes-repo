@@ -273,7 +273,8 @@ def apply_mode(job: dict[str, Any], mode: str) -> dict[str, Any]:
     `modes` dropped. A smoke or burn-in run is its own run: `name` and `download_to` get
     `-smoke`/`-burnin` (a mode may set its own `download_to`). A burn-in with no `max_hours` of its
     own is time-boxed at `BURNIN_HOURS`. Raises ValueError for an unknown mode, a malformed
-    `modes`, or a smoke run whose spec does not say how it samples (`modes.smoke`)."""
+    `modes`, or a smoke run whose spec does not say how it samples (`modes.smoke`; a server job's
+    smoke is its health check and probe, serve.py)."""
     if mode not in MODES:
         raise ValueError(f"mode {mode!r} is not one of {', '.join(MODES)}")
     modes = job.get("modes") or {}
@@ -285,7 +286,7 @@ def apply_mode(job: dict[str, Any], mode: str) -> dict[str, Any]:
     locked = [k for k in MODE_LOCKED if k in over]
     if locked:
         raise ValueError(f"modes.{mode} may not set {', '.join(locked)}")
-    if mode == "smoke" and not over:
+    if mode == "smoke" and not over and not isinstance(job.get("serve"), dict):
         raise ValueError(
             "a smoke run needs `modes.smoke` saying how it runs a 5-10% sample (env, args)"
         )

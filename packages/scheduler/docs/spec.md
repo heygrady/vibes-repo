@@ -34,7 +34,36 @@ headroom check still reads it.
 | `modes` | `{"smoke": {...}, "burnin": {...}, "full": {...}}`: spec fields merged over the spec for `run --mode` ([the trust ladder](#the-trust-ladder-smoke-burn-in-full)) |
 | `ladder` | absent: the job climbs the trust ladder; `false` (with `ladder_reason`): a utility job outside it (a code snapshot, a sync), whose smoke would be the run itself; full runs go untrusted and say so |
 | `code_version` | the trust key's code part: declared, a routine script edit keeps the spec's trust; absent, the setup and run scripts are digested (a script edit then inherits a proven key's trust as `provisional`) and `doctor` warns |
+| `serve` | `{health_url, probe, ready_minutes?}`: a server job, whose run script serves until stopped ([server jobs](#server-jobs-on-the-ladder)) |
 | `plan_command` | a shell command run before `run.sh`; its stdout is kept as `<outputs_dir>/plan/plan.txt`; the line `[plan] nothing to run` ends the job ok without `run.sh` |
+
+## Server jobs on the ladder
+
+A job whose run script starts a server that stays up until it is stopped (a model server for a
+session) declares `serve` (owner, tecmo, 2026-12-14: "go with option 2, build the server job
+kind"):
+
+```json
+"serve": {"health_url": "http://127.0.0.1:$PORT/health", "probe": "bash probe.sh", "ready_minutes": 20}
+```
+
+The launcher stages the job's run script as `server.sh` and runs a wrapper as `run.sh` under the
+driver's usual bound and sampler (`serve.py`). The wrapper starts the server and checks
+`health_url` with `curl` every 5 seconds for `ready_minutes` (default 20); the URL and the probe
+are expanded in the job's environment. Then, by mode:
+
+- **smoke:** runs `probe` (a shell command, in the run folder) against the healthy server, stops
+  the server, and exits with the probe's code. No `modes.smoke` is needed.
+- **burnin, full:** serves until `stop`, exiting 0, or until the run's bound, which is a clean end
+  for a server as for a burn-in. A full run ended either way is recorded green or red on the
+  ladder like any other, so a server job can reach `trusted`.
+- **failures:** a server that never answers its health check, or exits on its own, fails the run.
+
+`stop` on a running server job writes `SERVE_STOP` in the run folder, waits up to 3 minutes for
+`DONE`, then pulls, so the run's exit and verdict land in `job-trust.json`. A server that does not
+end in time is cancelled (`scancel`) and said so; a queued one is cancelled at once. The wrapper
+writes `SERVE_HEALTHY` once the server answered. A server's stop signal reaches it as `TERM`,
+then `KILL` after 60 seconds.
 
 ## Job health: sampling, judging, the plan step
 
@@ -82,7 +111,7 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
   anything else replaced; `name` and `modes` cannot be set. A smoke or burn-in is its own run:
   `<name>-smoke` / `<name>-burnin`, and `download_to` gets the same suffix unless the mode sets
   its own. A smoke run needs `modes.smoke` (how it runs a 5-10% sample: env or args), else it is
-  refused. A burn-in with no `max_hours` of its own is time-boxed at 10 minutes, and its bound
+  refused (a server job's smoke is its health check and probe: [server jobs](#server-jobs-on-the-ladder)). A burn-in with no `max_hours` of its own is time-boxed at 10 minutes, and its bound
   ending the run (`timeout`'s 124, or 137 after `--kill-after`) is a clean finish (`DONE` 0); its
   result is its telemetry, so the "no folder held a done marker" check skips it. The mode is
   staged as the run folder's `MODE` and shown by `status` (`name: slurm N (burnin); ...`).

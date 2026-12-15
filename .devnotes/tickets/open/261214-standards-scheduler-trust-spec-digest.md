@@ -51,7 +51,7 @@ trust). Either way a text-only edit keeps the key.
 - [x] Spec digest fixed (option 1) with tests: a descriptive-only edit (`about`, `authorization`,
   `checkpoint`, plan prose, whitespace) keeps the trust key; an edit to a field that changes what
   runs still resets it; the declared field set is in `docs/spec.md`.
-- [ ] Owner has chosen option 2 or 3 for server jobs.
+- [x] Owner has chosen option 2 or 3 for server jobs (option 2).
 - [ ] The chosen change lands with tests and a release.
 - [ ] Tecmo's qwen-serve goes smoke -> burn-in -> full without a skip, and an `about` edit does not
   reset it.
@@ -72,4 +72,14 @@ trust). Either way a text-only edit keeps the key.
   same spec's raw-bytes key (`carry_legacy`, at `run` and `trust`), so the switch re-proves
   nothing. Two tests; 132 scheduler tests pass; `docs/spec.md` updated. Server jobs (option 2 or
   3) still open for the owner.
+- 2026-12-14 (tecmo lead, 21:40): owner: "go with option 2, build the server job kind". Built on
+  `feat/scheduler-server-jobs`: spec `serve: {health_url, probe, ready_minutes?}`; `serve.py`
+  stages the run script as `server.sh` under a wrapper `run.sh` (health check with curl, then
+  smoke = probe and stop, burnin/full = serve until `SERVE_STOP` or the bound, both clean); `stop`
+  on a running server writes `SERVE_STOP`, waits for DONE and pulls, so full runs reach the
+  ladder; smoke needs no `modes.smoke`. Tests assert the wrapper's text per mode, the field
+  rules, staging and the clean stop with a fake host: no process runs (owner: "Mocks are your
+  friend. You NEVER EVER NEVER EVER need to hit real resources in tests"; a first draft ran the
+  wrapper in bash under the slow tier, deleted). `docs/spec.md` "Server jobs on the ladder".
+  Left: tecmo's qwen-serve adopts `serve` and climbs the ladder.
 

@@ -11,7 +11,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import colab, spec, trust
+from . import colab, serve, spec, trust
 from .health import ghost_message, ghost_scan, health_tick
 from .host import Ctx, check_requires, preflight, probe, submit
 from .log import die, say
@@ -323,6 +323,7 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
                 spec.telemetry_problem(job),
                 spec.plan_command_problem(job),
                 spec.ladder_problem(job),
+                serve.problem(job),
             )
             if p
         ]
@@ -414,9 +415,12 @@ def stop(c: Ctx) -> int:
     if not state:
         say(f"{c.name} is not queued or running on {c.host}")
         return 0
+    if serve.is_server(c.job) and "RUNNING" in state and serve.stop_cleanly(c):
+        return pull(c)
     c.sh(f"scancel $(cat {c.remote}/SLURM_JOB)")
     say(f"cancelled {c.name} on {c.host}")
     return 0
+
 
 
 def clean(c: Ctx, force: bool = False) -> int:
