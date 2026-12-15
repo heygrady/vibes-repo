@@ -11,6 +11,7 @@ how packages are shared across repos (yarn link; the Python answer). Not here: t
 
 ## Now
 
+- 2026-12-15: 5090 disk hit 92% (uv link mode, cache clean, free-space floor in the scheduler): [261215-standards-scheduler-host-disk-hygiene](../tickets/open/261215-standards-scheduler-host-disk-hygiene.md).
 - 2026-12-14: scheduler trust key hashes raw spec bytes, owner calls it a bug; fix plus a server-job path (owner picks): [261214-standards-scheduler-trust-spec-digest](../tickets/open/261214-standards-scheduler-trust-spec-digest.md).
 - 2026-12-10: code-rules `patterns` rule kind, `baseline --adopt` and `off` `keys` built on `feat/code-rules-patterns`; waiting on the code-rules release, then the tecmo port (owner runs it): [261210-standards-allowlist-ratchets-in-code-rules](../tickets/open/261210-standards-allowlist-ratchets-in-code-rules.md).
 - 2026-11-09: open tickets reviewed against the domain rubric ([261109-standards-ticket-review-rubric](../tickets/closed/261109-standards-ticket-review-rubric.md)): the pkg-doctor demux merged into [261108-standards-repo-doctor-split](../tickets/closed/261108-standards-repo-doctor-split.md); closed: publish-tools, tecmo-disk-burndown, domain-split-watch, hot-pr-branch, keychain-secrets-bin; skills pinning is the open research question ([261107-standards-github-mode-for-vibes-repos](../tickets/closed/261107-standards-github-mode-for-vibes-repos.md)).
