@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.13.0 (2026-12-14)
+
+### Features
+
+- feat(scheduler): reuse Colab sessions per host and add --keep-session (7d21d9e)
+
 ## 0.12.3 (2026-12-14)
 
 ### Fixes
