@@ -35,6 +35,21 @@ Cleanup done by hand 2026-12-15 (owner-approved): 79 -> 309 GB free, including 4
 - [ ] `status` and job admission warn or refuse below a free-space floor (suggest ~150 GB on the
       5090).
 - [ ] Shared caches (uv cache, shared venvs) count somewhere in disk planning (`disk_gib`).
+- [ ] Versioned assets on a host keep current + previous per asset name; older versions are pruned
+      (the official copy lives on Archive/HF). On the 5090, `~/gpu-jobs/assets` (100 GB, 48
+      folders) held block-type-layer v28..v34 with crossfit/supplement variants, region-layer
+      v19..v27, continuation-layer v17+v21, ad-mask-layer v3+v12.
+- [ ] One HF cache per host, set in host settings (the 5090 had four: gpu-jobs/shared/hf 43 GB,
+      football-scans/shared/hf 8.8 GB, shared/tecmo-hf, ~/.cache/huggingface 2.4 GB). Qwen4 files
+      must survive any move (offline loads).
+- [ ] The code-snapshot step prunes snapshots older than `previous` when it makes a new one (each
+      tecmo snapshot ~6.3 GB, one per job-run commit).
+- [ ] Everything on a host lives under `gpu-jobs/<repo>/` with an `asset.json`; `status` lists
+      untagged top-level folders (strays found: ~/tecmo-job 19 GB, ~/stock-vibes 16 GB,
+      gpu-jobs/zelda-characters 43 GB).
+- [ ] `clean` reports unproven/unfinished runs older than N days so they are pulled or
+      force-cleaned (25 were skipped on 2026-12-15).
+- [ ] Per-repo soft disk budgets on a host, reported by `status`.
 
 ## Log
 
