@@ -59,6 +59,11 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument(
         "--skip-ladder", metavar="REASON", help="run an untrusted spec full anyway, saying why"
     )
+    r.add_argument(
+        "--keep-session",
+        action="store_true",
+        help="keep a Colab session alive after the run finishes (for chained runs)",
+    )
     t = sub.add_parser("trust", help="a job spec's trust key, level and recorded runs")
     t.add_argument("job")
     t.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
@@ -118,7 +123,9 @@ def main(argv: list[str] | None = None) -> int:
             build_parser().error("--skip-ladder takes a reason and applies to a full run")
     c = _ctx(repo, a)
     if a.command == "run":
-        return commands.run(c, a.rerun, a.resume, a.nice, a.no_follow, a.skip_ladder)
+        return commands.run(
+            c, a.rerun, a.resume, a.nice, a.no_follow, a.skip_ladder, a.keep_session
+        )
     if a.command == "pull":
         return commands.pull(c)
     if a.command == "stop":

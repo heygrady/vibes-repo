@@ -29,6 +29,8 @@ def _add_colab_host(world: World, name: str = "colab-l4", **extra: Any) -> None:
 
 
 def test_session_name_is_deterministic_safe_and_bounded() -> None:
+    host_scoped = colab.session_name("tecmo", "colab-a100")
+    assert host_scoped == "vs-tecmo-colab-a100"
     short = colab.session_name("tecmo", "colab-l4", "Smoke_1")
     assert short == "vs-tecmo-colab-l4-smoke-1"
     long_a = colab.session_name("tecmo-super-bowl", "colab-a100", "very-long-job-name-alpha-12345")
@@ -222,10 +224,13 @@ def test_detached_launch_state_stop_and_private_git_on_colab(world: World, runne
 
 def test_ctx_uses_colab_remote_by_default(world: World, runner: Any) -> None:
     _add_colab_host(world)
-    job = world.job("cdefault")
-    c = Ctx(world.repo(), job, host="colab-l4")
+    job_a = world.job("cdefault-smoke")
+    job_b = world.job("cdefault-full")
+    c = Ctx(world.repo(), job_a, host="colab-l4")
+    c2 = Ctx(world.repo(), job_b, host="colab-l4")
     assert isinstance(c.sess.remote, ColabRemote)
     assert c.sess.remote.session == c.colab_session
+    assert c.colab_session == c2.colab_session  # chained runs on one host share the VM
 
     def missing(argv: list[str], **kw: Any) -> Any:
         raise FileNotFoundError(argv[0])

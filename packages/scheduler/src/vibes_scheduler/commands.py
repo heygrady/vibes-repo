@@ -229,7 +229,7 @@ def signal_yield(c: Ctx) -> None:
 
 def run(
     c: Ctx, rerun: bool = False, do_resume: bool = False, nice: int | None = None,
-    no_follow: bool = False, skip_ladder: str | None = None,
+    no_follow: bool = False, skip_ladder: str | None = None, keep_session: bool = False,
 ) -> int:  # fmt: skip
     if c.conf.is_colab and c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
         colab.ensure_session(
@@ -286,7 +286,10 @@ def run(
         and c.conf.colab_auto_stop
         and isinstance(c.sess.remote, colab.ColabRemote)
     ):
-        colab.stop_session(c.colab_session)
+        if keep_session:
+            say(f"keeping Colab session {c.colab_session} alive (--keep-session)")
+        else:
+            colab.stop_session(c.colab_session)
     return rc
 
 
