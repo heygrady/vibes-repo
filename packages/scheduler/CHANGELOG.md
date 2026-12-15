@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.14.0 (2026-12-14)
+
+### Features
+
+- feat(scheduler): server jobs climb the trust ladder (serve: health check, probe, clean stop) (cc10056)
+
 ## 0.13.2 (2026-12-14)
 
 ### Fixes
