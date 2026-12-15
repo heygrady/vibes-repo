@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.12.3 (2026-12-14)
+
+### Fixes
+
+- fix(scheduler): retry Colab allocation errors until provision_timeout_s (92af525)
+
 ## 0.12.2 (2026-12-14)
 
 ### Fixes
