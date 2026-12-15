@@ -226,3 +226,16 @@ describe("ceremony", () => {
     expect(() => ceremony(other.root, { shell: passing })).toThrow(/ceremony-state/);
   });
 });
+
+describe("tail of a red test run", () => {
+  it("leads with the failing tests when the end is a duration table", () => {
+    const out = [
+      "FAILED tools/x/tests/test_refs.py::test_even_split - AssertionError",
+      "============ slowest durations ============",
+      ...Array.from({ length: 20 }, (_, i) => `0.${i}s call packages/z/tests/test_${i}.py::t`),
+    ].join("\n");
+    const quoted = tail(out);
+    expect(quoted.split("\n")[0]).toBe("failing: tools/x/tests/test_refs.py::test_even_split");
+    expect(quoted.split("\n")).toHaveLength(16);
+  });
+});

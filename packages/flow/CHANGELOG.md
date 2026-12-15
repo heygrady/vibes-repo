@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.25.1 (2026-12-15)
+
+### Fixes
+
+- fix(git-hooks): a red test gate names its failing tests first (f8113a8)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.12.5
+
 ## 0.25.0 (2026-12-11)
 
 ### Features

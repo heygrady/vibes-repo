@@ -1,5 +1,11 @@
 # @heygrady/git-hooks
 
+## 0.12.5 (2026-12-15)
+
+### Fixes
+
+- fix(git-hooks): a red test gate names its failing tests first (f8113a8)
+
 ## 0.12.4 (2026-12-11)
 
 ### Notes
