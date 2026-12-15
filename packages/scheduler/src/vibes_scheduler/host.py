@@ -8,6 +8,7 @@ path-rewritten for the host), the run folder `<root>/runs/<name>` and the state 
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import time
 from pathlib import Path
@@ -71,7 +72,9 @@ class Ctx:
             die(f"{self.name}: {e}")
         self.remote = f"{self.root}/runs/{self.name}"
         self.colab_session: str | None = (
-            colab.session_name(repo.label, self.host) if self.conf.is_colab else None
+            (os.environ.get("VIBES_COLAB_SESSION") or colab.session_name(repo.label, self.host))
+            if self.conf.is_colab
+            else None
         )
         default_remote: Remote = (
             colab.ColabRemote(self.colab_session) if self.colab_session else Remote(self.conf.ssh)

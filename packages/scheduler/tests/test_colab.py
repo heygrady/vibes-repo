@@ -238,3 +238,10 @@ def test_ctx_uses_colab_remote_by_default(world: World, runner: Any) -> None:
     runner(missing)
     with pytest.raises(SystemExit):
         colab.ensure_session("vs-none", gpu="T4")
+
+
+def test_colab_session_env_override(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    _add_colab_host(world)
+    monkeypatch.setenv("VIBES_COLAB_SESSION", "vs-custom-live")
+    c = Ctx(world.repo(), world.job("cenv"), host="colab-l4")
+    assert c.colab_session == "vs-custom-live"
