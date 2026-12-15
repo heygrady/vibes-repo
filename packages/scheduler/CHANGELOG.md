@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.12.2 (2026-12-14)
+
+### Fixes
+
+- fix(scheduler): multiplex Colab SSH over ControlMaster to eliminate 429s (a2a537b)
+
 ## 0.12.1 (2026-12-14)
 
 ### Fixes
