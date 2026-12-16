@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.24.0 (2026-12-16)
+
+### Features
+
+- feat(repo-doctor): add storage-small-files warning and storage --init autofix (2abf6db)
+
 ## 0.23.0 (2026-12-16)
 
 ### Features
