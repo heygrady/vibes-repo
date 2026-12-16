@@ -76,6 +76,12 @@ A dataset is any table a second step, a second person or a later run reads. Each
   point reads: 2 ms on pyarrow against 28 to 32 ms on DuckDB). Habit is not a reason.
 - **JSONL** stays only for append-only ledgers a human reads and raw responses as received; both
   are turned into Parquet for readers. **CSV, pickle and joblib** are not dataset formats.
+- **Short-lived research & round data** still follows the no-small-files rule: pack per-round
+  outputs into one Parquet (zstd) or SQLite (WAL), never loose folders of hundreds/thousands of
+  tiny `.json`/`.txt` files.
+- **Image corpora, scans & crops:** use **WebDataset (`.tar` shards, 100–500 MB) + a Parquet
+  index** (or a Parquet binary column for small thumbnails/headshots), never tens of thousands of
+  loose `.png`/`.jpg` files.
 - **A `.duckdb` file** is scratch or a hand-off to a worker (opened read-only), never a record and
   never published; Parquet is the default hand-off. DuckDB as a working store is out: one writing
   process, where SQLite lets others read during a write.
@@ -85,29 +91,42 @@ A dataset is any table a second step, a second person or a later run reads. Each
 
 ## Where each store fits
 
-| Store | Holds | Reached with |
-| --- | --- | --- |
-| **local** (`.local/`) | caches, scratch, leased checkouts; the SQLite working stores | a path |
-| **archive** (USB, NAS) | the record: official copies, raw responses as received, cold data; never worked on in place | a path, after a checkout (`archive-upkeep`) |
-| **R2** | shared Parquet by digest; the meeting point for workers without disk | DuckDB `r2://` with a session secret |
-| **Hugging Face** | models and label datasets, private, versions as revisions | a leased checkout for training and long jobs; `hf://` for ad-hoc reads and workers without disk |
-| **Neon** | app tables, shared registries | app code writes; DuckDB `ATTACH ... (TYPE postgres, READ_ONLY)` reads |
-| **workers** (sync host, RunPod, Actions, Cloudflare) | compute, never a record | checkouts or remote reads ([moving.md](references/moving.md#workers)) |
+Every filesystem or cloud volume organizes by `projects/<repo>/` and carries the **same**
+`asset.json`, lease, and budget contract (`disk-upkeep`): disk resources are managed with the same
+discipline as compute, never left unmonitored.
+
+| Store / Volume | Path contract | Holds | Reached with |
+| --- | --- | --- | --- |
+| **local volume** | `~/projects/<repo>/.local/<asset>` | hot working state: caches, short-leased scratch, SQLite working stores | local path |
+| **archive volume** | `~/projects/<repo>/.archive/<asset>` | cold record on local/USB archive; never worked on in place | local path, after checkout (`archive-upkeep`) |
+| **tailscale-volume** | `tailscale-volume/projects/<repo>/<asset>` | network-shared archive (Tailscale SMB/SFTP), visible to local and `tailscale-gpu` | mounted path or SFTP |
+| **tailscale-gpu-volume** | `tailscale-gpu-volume/projects/<repo>/<asset>` | `tailscale-gpu` host's local NVMe scratch, caches, and active run folders | SSH / job driver |
+| **google-drive** | `google-drive/projects/<repo>/<asset>` | portable shared workspace across every runner (Colab, `tailscale-gpu`, RunPod, Vast.ai); same archive/lease contract | native mount (Colab) or `rclone` |
+| **R2** | bucket by digest | shared Parquet by digest; meeting point for workers without disk | DuckDB `r2://` with a session secret |
+| **Hugging Face** | private repo + rev | models and label datasets, versions as revisions | leased checkout or `hf://` |
+| **Neon** | app database | app tables and shared registries | app code writes; DuckDB read-only |
 
 How to reach each, in Python and TypeScript, as run against the pinned DuckDB:
 [reach.md](references/reach.md).
 
 ## Rules that catch the usual mistakes
 
-- A read goes through the owner's reader and pushes its filters and columns down; never "load it
-  all, then filter", never a copy of a subset (store its ids).
-- A write goes to a temp file, is verified, then renamed; published files are never modified.
+- **Reference, never duplicate:** read through the owner's reader with filter/column pushdown;
+  downstream products store keys/ids + manifest, never copies of GBs of unused upstream rows; eval
+  and training staging hard-links or reads in place, never `cp -r` of datasets or weights.
+- **No thrashing or splashy publishes:** write to a temp file, verify, rename; reuse unchanged
+  partitions by content digest; bound rollbacks (`keep 1` per partition/year) and host replicas
+  (`current + previous`); keep mutable staging under Time Machine–excluded roots.
+- **Upgrade by default & release cascade:** consumers read `current` unless explicitly pinned for a
+  frozen eval with a ticket; publishing a new version includes upgrading live consumers and
+  retiring superseded local/host scratch in the same pass.
 - Publishing is explicit, never a side effect of a read; a copy is verified before its source
   goes ([moving.md](references/moving.md)).
 - Secrets come from the environment into a session `CREATE SECRET`; never
   `CREATE PERSISTENT SECRET`, never a key in SQL text that is logged, a manifest or a URL
   ([reach.md](references/reach.md#secrets)).
-- Every store has a budget in the repo's `docs/storage.md`; going over one is a review, like spend.
+- Every store and volume has a budget in the repo's `docs/storage.md`; going over one is a review,
+  like spend.
 
 ## Adopting it
 
