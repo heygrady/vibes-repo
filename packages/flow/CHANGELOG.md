@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.26.0 (2026-12-16)
+
+### Features
+
+- feat(flow): add non-blocking expired-scratch nudge at finish (9d36837)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.12.6, publish 0.15.7, repo-doctor 0.23.0
+
 ## 0.25.1 (2026-12-15)
 
 ### Fixes
