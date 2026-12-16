@@ -52,6 +52,19 @@ ceremony versioning six packages). In GitHub mode the moment is the ceremony: it
    Before a release of a package with slow tests, or an app with e2e tests, run the slow or
    e2e gate (`test-doctor` skill, Tiers).
 
+## Release cascade (upgrade by default)
+
+When publishing a new **dataset, corpus, or model version**, a release is not finished until its
+cascade is accounted for (owner, 2026-12-16):
+
+1. **Upgrade live consumers by default:** find readers of the previous version and point them at
+   `current` (or the new version); only frozen evals/backtests pin an older version, with a ticket.
+2. **Retire superseded scratch and replicas in the same pass:** once the winner is verified on its
+   record volume, expire or remove the training run's local pulls (`asset.json` `until = today`),
+   bound rollbacks (`keep 1` per partition/year), and prune old host replicas (`current + previous`).
+3. **Surface staleness loudly:** downstream products record their input digests and warn/refuse
+   when built against a superseded upstream.
+
 One package only? There is no per-package flag: everything with changes is versioned together,
 everything with commits since its tag. A package that should wait is not committed to yet.
 
