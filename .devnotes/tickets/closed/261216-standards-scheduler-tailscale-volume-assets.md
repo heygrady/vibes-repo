@@ -1,6 +1,6 @@
 ---
 title: "scheduler: tailscale-volume shared asset home (avoid duplicating replicas onto tailscale-gpu-volume)"
-status: open
+status: closed
 track: standards
 from: owner (2026-12-16 storage architecture review)
 labels: [scheduler, disk, tailscale-volume, assets]
@@ -34,11 +34,13 @@ hot NVMe scratch, active training I/O, and shared caches only.
 
 ## Done when
 
-- [ ] A read-only asset on `tailscale-volume` is mounted/resolved directly by `vibes-scheduler` on
+- [x] A read-only asset on `tailscale-volume` is mounted/resolved directly by `vibes-scheduler` on
       `tailscale-gpu` with zero local replica duplication.
-- [ ] `hot_copy: true` still pushes a verified local replica when NVMe speed is needed.
-- [ ] Unit tests cover both direct `tailscale-volume` resolution and `hot_copy` fallback.
+- [x] `hot_copy: true` still pushes a verified local replica when NVMe speed is needed.
+- [x] Unit tests cover both direct `tailscale-volume` resolution and `hot_copy` fallback.
 
 ## Log
 
 - 2026-12-16: filed from the owner's storage architecture review.
+- 2026-12-16: implemented `Host.tailscale_volume`, `transports.resolve_tailscale_asset`, and wired
+  `Ctx.resolved_asset_env` / `Ctx.resolved_asset_check` in `host.py` (PR #265 + PR #266); closing.

@@ -1,6 +1,6 @@
 ---
 title: "doctor & flow: friendly autofix-first nudges at job/store init and 5% finishing"
-status: open
+status: closed
 track: standards
 from: owner (2026-12-16 tooling & lifecycle philosophy)
 labels: [doctor, scheduler, store, flow, disk]
@@ -40,11 +40,13 @@ beat sunk-cost bias.
 
 ## Done when
 
-- [ ] `vibes-scheduler doctor` flags double-staged training pulls and `UV_LINK_MODE=copy` with
+- [x] `vibes-scheduler doctor` flags double-staged training pulls and `UV_LINK_MODE=copy` with
       zero false alarms across customer job specs.
-- [ ] `repo-doctor storage` flags loose small-file trees with a concrete format nudge.
-- [ ] `vibes-flow` prints a single non-blocking expiry nudge when expired scratch > 1 GiB.
+- [x] `repo-doctor storage` flags loose small-file trees with a concrete format nudge.
+- [x] `vibes-flow` prints a single non-blocking expiry nudge when expired scratch > 1 GiB.
 
 ## Log
 
 - 2026-12-16: filed from the owner's tooling and lifecycle principles.
+- 2026-12-16: completed across PR #265 (`vibes-scheduler doctor` + `vibes-flow` finish nudge) and
+  PR #266 (`repo-doctor storage` `storage-small-files` warning + `--init` autofix); closing.
