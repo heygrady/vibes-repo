@@ -1,5 +1,14 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.12 (2026-12-16)
+
+### Docs
+
+- docs(publish): add upgrade-by-default release cascade section (72ee894)
+- docs(disk-upkeep): standardize five-volume taxonomy without home-hardware specifics (33512b3)
+- docs(vibes-store): unify volume taxonomy (tailscale-volume, google-drive) and anti-churn rules (527d320)
+- docs(disk-upkeep): document repo-doctor storage --expire and nested scratch leases (1c70111)
+
 ## 0.18.11 (2026-12-13)
 
 ### Docs
