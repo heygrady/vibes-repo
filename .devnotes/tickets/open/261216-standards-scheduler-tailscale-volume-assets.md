@@ -1,5 +1,5 @@
 ---
-title: "scheduler: read-only tailscale-volume asset home (avoid duplicating archive replicas onto tailscale-gpu-volume)"
+title: "scheduler: tailscale-volume shared asset home (avoid duplicating replicas onto tailscale-gpu-volume)"
 status: open
 track: standards
 from: owner (2026-12-16 storage architecture review)
@@ -24,8 +24,9 @@ hot NVMe scratch, active training I/O, and shared caches only.
 
 1. Support an optional `tailscale_volume` mount root in host settings (`hosts.json`) so an asset
    whose source lives under `tailscale-volume/projects/<repo>/` resolves directly to its mounted
-   read-only path on `tailscale-gpu` (verified by `MANIFEST.sha256` / `VERIFIED`) without rsyncing
-   a second copy onto `tailscale-gpu-volume`.
+   path on `tailscale-gpu` (verified by `MANIFEST.sha256` / `VERIFIED`, mounted read-only only when
+   a job reads it) without rsyncing a second copy onto `tailscale-gpu-volume`; jobs may also write
+   verified outputs directly to `tailscale-volume/projects/<repo>/` when declared.
 2. Keep local NVMe replica push (`assets push`) as an explicit opt-in per asset (`"hot_copy": true`)
    for assets that require local NVMe IOPS (e.g. SQLite WAL or high-random-read training data).
 3. Enforce the `projects/<repo>/` + `asset.json` contract on `tailscale-gpu-volume` in `status`
