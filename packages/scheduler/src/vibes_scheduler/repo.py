@@ -137,6 +137,23 @@ class Host:
         return float(raw) if raw is not None else None
 
     @property
+    def tailscale_volume(self) -> str | None:
+        """Optional mounted `tailscale-volume` root on this host (e.g. `/mnt/tailscale-volume`),
+        allowing read-only assets to resolve directly without duplicating onto local NVMe."""
+        return str(self.raw.get("tailscale_volume") or "").strip().rstrip("/") or None
+
+    @property
+    def gdrive_mount(self) -> str | None:
+        """Optional native Google Drive mount root (Colab: `/content/drive/MyDrive`)."""
+        default = "/content/drive/MyDrive" if self.is_colab else ""
+        return str(self.raw.get("gdrive_mount") or default).strip().rstrip("/") or None
+
+    @property
+    def rclone_remote(self) -> str | None:
+        """Optional rclone remote name for Google Drive (e.g. `gdrive`)."""
+        return str(self.raw.get("rclone_remote") or "").strip().rstrip(":") or None
+
+    @property
     def host_env(self) -> dict[str, str]:
         """Host-owned environment defaults injected before job-level env."""
         env = {"UV_LINK_MODE": self.uv_link_mode}
