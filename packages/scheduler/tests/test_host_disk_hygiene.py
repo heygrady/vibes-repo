@@ -119,3 +119,20 @@ def test_status_warns_on_low_disk_budget_and_untagged_folder(world) -> None:  # 
     assert "WARNING: host box free disk (90G) is below floor (150G)" in out
     assert "over soft_budget_gib=200G" in out
     assert "untagged top-level folder" in out and "stray-dir" in out
+
+
+def test_doctor_disk_hygiene_warnings() -> None:
+    from vibes_scheduler import spec
+
+    clean = spec.disk_hygiene_warnings({}, {"setup.sh": "uv sync\n", "run.sh": "mv $c $OUT/sel\n"})
+    assert clean == []
+    bad = spec.disk_hygiene_warnings(
+        {"env": {"UV_LINK_MODE": "copy"}},
+        {
+            "setup.sh": "export UV_LINK_MODE=copy\n",
+            "run.sh": 'dest="/workspace/job/out/$name"\ncp -r "$run" "$OUT.tmp/checkpoints"\n',
+        },
+    )
+    assert len(bad) == 3
+    assert any("UV_LINK_MODE=copy" in w for w in bad)
+    assert any("checkpoints/" in w for w in bad)
