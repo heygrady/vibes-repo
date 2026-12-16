@@ -110,3 +110,10 @@ export {
   type BackupRunner,
   tmutilRunner,
 } from "./storage/backup-scope.ts";
+export {
+  expireStorage,
+  type ExpiredItem,
+  type ExpireOptions,
+  type ExpireReport,
+  type SkippedExpiredItem,
+} from "./storage/expire.ts";
