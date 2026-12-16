@@ -116,6 +116,28 @@ did. Watch for it: a domain with its own universe of sub-domains, enough tooling
 need it apart from the core, or a concept so foundational it needs room for its nuances (owner,
 2026-11-09).
 
+## Friendly tools guide the 5%, autofix the rest
+
+Prose policy works when the tooling guides you to it (owner, 2026-12-16). Guiding beats
+admonishing or throwing up roadblocks:
+
+1. **The right thing happens by default.** Scripted ceremony belongs in the tools. If a tool can
+   autofix an issue (formatting, Time Machine backup scope, scaffolding an `asset.json`), do it
+   automatically rather than making an agent read or fix mechanical noise by hand (`yarn fmt`, not
+   hand-fixing line length).
+2. **Clear diagnostics, zero false alarms.** No silent fallbacks and no "unidentified error": say
+   what is missing and how to fix it. Noisy or inaccurate checks waste more time than they save and
+   train agents to ignore the tool.
+3. **Linting owns the 5% finishing work.** The working agent gets the job 95% there; quiet,
+   high-signal doctors (`job-doctor`, `repo-doctor storage`, `vibes-scheduler doctor`) catch the
+   remaining 5%—efficiency, trust, storage contract, and memory contract—which specialist agents
+   can finish cleanly without polluting the main context.
+4. **Nudge at initialization to beat sunk-cost bias.** The highest-leverage moment is when a job,
+   script, or datasource is first initialized. Starting a dataset in a scalable format (Parquet,
+   WebDataset `.tar` + Parquet index, SQLite WAL) and a job with a clean storage contract saves
+   weeks of downstream upkeep; existing high-churn stores are upgraded onto those patterns rather
+   than patched forever.
+
 ## Build the tracks while running the train
 
 The standard is refined by using it. vibes-repo follows its own rules, football-scans is the first
