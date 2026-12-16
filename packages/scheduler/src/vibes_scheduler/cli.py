@@ -23,7 +23,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import assets, commands, retention, spec, trust
+from . import assets, commands, retention, spec, transports, trust
 from .host import Ctx
 from .repo import Repo
 
@@ -98,12 +98,33 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pr.add_argument("--keep", type=int, default=2, help="verified versions to keep per asset (2)")
     pr.add_argument("--dry-run", action="store_true", help="list old replicas without deleting")
+    gsub = sub.add_parser(
+        "gdrive", help="portable google-drive/projects/<repo>/ transport (Colab mount or rclone)"
+    ).add_subparsers(dest="gdrive_command", required=True)
+    gs = gsub.add_parser("stage", parents=[common], help="print or run stage command to Drive")
+    gs.add_argument("local_src", help="local folder of compact shards to stage")
+    gs.add_argument("relative", help="path under projects/<repo>/ (e.g. inputs/ds@abc123)")
+    gs.add_argument("--remote", help="rclone remote name override (default host or gdrive)")
+    gs.add_argument("--dry-run", action="store_true", help="print dry-run command")
+    gp = gsub.add_parser("pull", parents=[common], help="print or run pull command from Drive")
+    gp.add_argument("relative", help="path under projects/<repo>/ (e.g. runs/my-run)")
+    gp.add_argument("local_dst", help="local destination folder")
+    gp.add_argument("--remote", help="rclone remote name override (default host or gdrive)")
+    gp.add_argument("--dry-run", action="store_true", help="print dry-run command")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
     repo = Repo.load(a.repo.resolve()) if a.repo else Repo.find()
+    if a.command == "gdrive":
+        conf = repo.host(a.host)
+        target = transports.gdrive_target(repo, conf, a.relative, remote=a.remote)
+        if a.gdrive_command == "stage":
+            print(transports.gdrive_stage_command(a.local_src, target, dry_run=a.dry_run))
+        else:
+            print(transports.gdrive_pull_command(target, a.local_dst, dry_run=a.dry_run))
+        return 0
     if a.command == "assets":
         if a.assets_command == "manifest":
             assets.make_manifest(repo, a.name, a.version)
