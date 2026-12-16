@@ -120,15 +120,24 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
     }
     // In a family, look through payload directories for nested records without requiring a record
     // for every payload directory. A declared subfamily starts a new set of asset boundaries.
-    if (st.isDirectory() && (container || familyLimit !== undefined)) {
+    // Also descend one level into directories covered by a `/*` scratch wildcard (e.g.
+    // `.local/work/gpu-host/<job>/asset.json`) so per-job leases are never hidden by the parent row.
+    const descendScratchContainer =
+      st.isDirectory() &&
+      !container &&
+      familyLimit === undefined &&
+      asset?.source === "table" &&
+      parentStar?.designation === "scratch";
+    if (st.isDirectory() && (container || familyLimit !== undefined || descendScratchContainer)) {
       const limit = family?.maxLeaseDays ?? familyLimit ?? (family && DEFAULT_SCRATCH_LEASE_DAYS);
-      const childCovered = !family && (covered || asset !== undefined);
+      const childCovered = descendScratchContainer || (!family && (covered || asset !== undefined));
+      const childStar = descendScratchContainer ? undefined : children;
       const entries = readdirSync(abs, { withFileTypes: true });
       for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
         const child = `${rel}/${entry.name}`;
         if (IGNORED.has(entry.name)) continue;
         if (entry.isDirectory() || (container && (!childCovered || children || exact.has(child))))
-          visit(child, children, limit, childCovered);
+          visit(child, childStar, limit, childCovered);
       }
     }
   };
