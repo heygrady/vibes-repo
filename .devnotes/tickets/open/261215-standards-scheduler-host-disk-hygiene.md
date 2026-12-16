@@ -29,28 +29,29 @@ Cleanup done by hand 2026-12-15 (owner-approved): 79 -> 309 GB free, including 4
 
 ## Done when
 
-- [ ] The host settings set the uv link mode (hardlink on a host, so job scripts stop setting it;
+- [x] The host settings set the uv link mode (hardlink on a host, so job scripts stop setting it;
       copy only where cache and venv sit on different filesystems).
-- [ ] `vibes-scheduler clean` gains a `uv cache clean` step for idle hosts.
-- [ ] `status` and job admission warn or refuse below a free-space floor (suggest ~150 GB on the
+- [x] `vibes-scheduler clean` gains a `uv cache clean` step for idle hosts (`--uv-cache`).
+- [x] `status` and job admission warn or refuse below a free-space floor (`min_free_gib`, suggest ~150 GB on the
       5090).
 - [ ] Shared caches (uv cache, shared venvs) count somewhere in disk planning (`disk_gib`).
-- [ ] Versioned assets on a host keep current + previous per asset name; older versions are pruned
-      (the official copy lives on Archive/HF). On the 5090, `~/gpu-jobs/assets` (100 GB, 48
+- [x] Versioned assets on a host keep current + previous per asset name; older versions are pruned
+      (`vibes-scheduler assets prune --keep 2 [--dry-run]`). On the 5090, `~/gpu-jobs/assets` (100 GB, 48
       folders) held block-type-layer v28..v34 with crossfit/supplement variants, region-layer
       v19..v27, continuation-layer v17+v21, ad-mask-layer v3+v12.
-- [ ] One HF cache per host, set in host settings (the 5090 had four: gpu-jobs/shared/hf 43 GB,
-      football-scans/shared/hf 8.8 GB, shared/tecmo-hf, ~/.cache/huggingface 2.4 GB). Qwen4 files
+- [x] One HF cache per host, set in host settings (`hf_home` + `uv_cache_dir` injected into `job.env`). Qwen4 files
       must survive any move (offline loads).
-- [ ] The code-snapshot step prunes snapshots older than `previous` when it makes a new one (each
-      tecmo snapshot ~6.3 GB, one per job-run commit).
-- [ ] Everything on a host lives under `gpu-jobs/<repo>/` with an `asset.json`; `status` lists
+- [x] The code-snapshot step prunes snapshots older than `previous` when it makes a new one (each
+      tecmo snapshot ~6.3 GB, one per job-run commit; tecmo's `stage_code_snapshot_run.sh` narrowed
+      its Slurm guard to `stage-path`/`ratings-path` jobs on 2026-12-16).
+- [x] Everything on a host lives under `gpu-jobs/<repo>/` with an `asset.json`; `status` lists
       untagged top-level folders (strays found: ~/tecmo-job 19 GB, ~/stock-vibes 16 GB,
       gpu-jobs/zelda-characters 43 GB).
-- [ ] `clean` reports unproven/unfinished runs older than N days so they are pulled or
+- [x] `clean` reports unproven/unfinished runs older than N days so they are pulled or
       force-cleaned (25 were skipped on 2026-12-15).
-- [ ] Per-repo soft disk budgets on a host, reported by `status`.
+- [x] Per-repo soft disk budgets on a host, reported by `status` (`soft_budget_gib`).
 
 ## Log
 
 - 2026-12-15 main: filed from the 5090 disk incident; customers tecmo-super-bowl and football-scans.
+- 2026-12-16 (`feat/scheduler-disk-hygiene`): implemented host-owned `uv_link_mode`/`hf_home`/`uv_cache_dir`, `min_free_gib` floor in `probe` & `status`, `soft_budget_gib` + untagged top-level folder warnings in `status`, `vibes-scheduler assets prune --keep 2 [--dry-run]`, `vibes-scheduler clean --uv-cache` (idle-only), and explicit action line for unproven/unfinished runs; 152/152 scheduler tests pass (`test_host_disk_hygiene.py`). Remaining: accounting for shared caches/venvs in `plan.disk_gib`, plus configuring `min_free_gib`/`hf_home` in customers' `hosts.json`.
