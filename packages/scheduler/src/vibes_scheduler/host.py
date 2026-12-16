@@ -23,6 +23,7 @@ from .pull import write_asset_record
 from .repo import Host, Repo
 from .ssh import Remote, Session
 from .transfer import expand_paths
+from .transports import resolve_tailscale_asset
 from .trust import legacy_key, trust_key
 from .values import numbers, require_resolved, subst
 from .watch import BASELINE, MODE_FILE, POINTER, watch_for
@@ -96,6 +97,49 @@ class Ctx:
         if self.conf.is_colab:
             return f"{self.root}/assets"
         return json.loads(self.repo.assets_file.read_text())["home"]
+
+    def resolved_asset_env(self) -> dict[str, str]:
+        """`$ASSET_<NAME>` -> host path, preferring `tailscale-volume` direct mount when the host
+        mounts one and the asset does not opt into `hot_copy: true`."""
+        home = self.asset_home
+        if not home or not self.job.get("assets"):
+            return {}
+        reg_assets = (
+            json.loads(self.repo.assets_file.read_text()).get("assets", {})
+            if self.repo.assets_file and self.repo.assets_file.is_file()
+            else {}
+        )
+        out: dict[str, str] = {}
+        for name, version in sorted((self.job.get("assets") or {}).items()):
+            path, _ = resolve_tailscale_asset(
+                self.conf, self.repo.label, name, version, reg_assets.get(name, {}), home
+            )
+            out[spec.env_name(name)] = path
+        return out
+
+    def resolved_asset_check(self) -> str:
+        """Shell snippet printing `missing <name>@<version>` for any unverified replica or missing
+        `tailscale-volume` asset directory."""
+        home = self.asset_home
+        if not home or not self.job.get("assets"):
+            return "true"
+        reg_assets = (
+            json.loads(self.repo.assets_file.read_text()).get("assets", {})
+            if self.repo.assets_file and self.repo.assets_file.is_file()
+            else {}
+        )
+        parts: list[str] = []
+        for name, version in sorted((self.job.get("assets") or {}).items()):
+            path, is_direct = resolve_tailscale_asset(
+                self.conf, self.repo.label, name, version, reg_assets.get(name, {}), home
+            )
+            check = (
+                f"test -d {shlex.quote(path)}"
+                if is_direct
+                else f"test -f {shlex.quote(f'{path}/VERIFIED')}"
+            )
+            parts.append(f"{check} || echo missing {name}@{version}")
+        return "; ".join(parts) or "true"
 
     def sh(self, command: str, timeout: float = 60) -> tuple[int, str]:
         path = ":".join(self.conf.path)
@@ -246,7 +290,7 @@ def preflight(c: Ctx) -> None:
         die(f"{c.name}: the job names assets but scheduler.json has no `assets` registry")
     check_uploads(c)
     if home:
-        _, missing = c.sh(spec.asset_check(c.job, home), 30)
+        _, missing = c.sh(c.resolved_asset_check(), 30)
         if missing.strip():
             names = ", ".join(line.split()[1] for line in missing.splitlines())
             die(
@@ -275,7 +319,7 @@ def check_requires(c: Ctx) -> None:
     job's asset env names expanded (`$ASSET_CORPUS/x`). All missing paths are named at once."""
     if not c.job.get("requires"):
         return
-    env = spec.asset_env(c.job, c.asset_home) if c.asset_home else {}
+    env = c.resolved_asset_env() if c.asset_home else {}
     exports = "".join(
         f"export {k}={shlex.quote(v)}; " for k, v in {**c.job.get("env", {}), **env}.items()
     )
@@ -302,7 +346,7 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
         **c.job.get("env", {}),
     }
     if c.asset_home:
-        env.update(spec.asset_env(c.job, c.asset_home))
+        env.update(c.resolved_asset_env())
     send = c.sess.remote.send
     send(f"cat > {c.remote}/job.env", render_job_env(env).encode())
     server = serve.is_server(c.job)  # its run script is server.sh, under serve.py's wrapper

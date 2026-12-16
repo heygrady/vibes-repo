@@ -1,6 +1,6 @@
 {
   "name": "@heygrady/publish",
-  "version": "0.15.7",
+  "version": "0.15.8",
   "description": "Versions from git history (conventional commits), with hand-written overrides: the version step and the release step (vibes-publish)",
   "license": "UNLICENSED",
   "repository": {

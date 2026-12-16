@@ -3,6 +3,8 @@ import { formatFindings } from "../finding.ts";
 import { applyBackupScope, backupScopeFindings, tmutilRunner } from "../storage/backup-scope.ts";
 import { checkStorage } from "../storage/check.ts";
 import { expireStorage } from "../storage/expire.ts";
+import { initWorkAssets } from "../storage/init.ts";
+import { smallFilesFindings } from "../storage/small-files.ts";
 
 export default define({
   args: {
@@ -12,6 +14,11 @@ export default define({
       type: "boolean",
       description:
         "Exclude the rebuildable folders from Time Machine (tmutil addexclusion), then report",
+    },
+    init: {
+      type: "boolean",
+      description:
+        "Scaffold missing asset.json (scratch, 3-day lease) on folders under .local/work/, then report",
     },
     expire: {
       type: "boolean",
@@ -58,15 +65,20 @@ export default define({
     }
     const runner = tmutilRunner();
     const note: string[] = [];
+    if (values.init) {
+      const created = initWorkAssets(repo);
+      for (const p of created) note.push(`initialized asset.json (scratch, 3d lease): ${p}`);
+    }
     if (values["apply-backup-scope"]) {
       const done = applyBackupScope(repo, runner, { doc: values.doc });
       for (const p of done) note.push(`excluded from Time Machine: ${p}`);
     }
     const report = checkStorage(repo, { doc: values.doc });
     const backup = backupScopeFindings(repo, report, runner);
+    const smallFiles = smallFilesFindings(repo, report);
     if (!runner.available && values.verbose)
       note.push("backup scope: no tmutil on this machine; nothing to check");
-    const findings = [...report.findings, ...backup];
+    const findings = [...report.findings, ...backup, ...smallFiles];
     if (values.json) {
       console.log(JSON.stringify({ ...report, assets: undefined, findings }, null, 2));
     } else {

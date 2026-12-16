@@ -48,3 +48,6 @@ grows unbounded without monitoring.
 ## Log
 
 - 2026-12-16: filed from the owner's storage architecture review.
+- 2026-12-16: landed `gdrive_target`, `gdrive_stage_command`, `gdrive_pull_command`,
+  `gdrive_asset_record` (`transports.py`), and `vibes-scheduler gdrive stage|pull` CLI in PR #265
+  + PR #266. Remaining: `clean --gdrive --dry-run` audit + `skills/vibes-store/references/moving.md` doc.

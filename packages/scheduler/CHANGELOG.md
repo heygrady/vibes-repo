@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.16.0 (2026-12-16)
+
+### Features
+
+- feat(scheduler): wire tailscale-volume asset resolution and gdrive stage/pull CLI (1116470)
+
 ## 0.15.0 (2026-12-16)
 
 ### Features
