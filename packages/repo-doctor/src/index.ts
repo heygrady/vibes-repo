@@ -117,3 +117,9 @@ export {
   type ExpireReport,
   type SkippedExpiredItem,
 } from "./storage/expire.ts";
+export { initWorkAssets, type InitWorkOptions } from "./storage/init.ts";
+export {
+  DEFAULT_SMALL_FILES_THRESHOLD,
+  smallFilesFindings,
+  type SmallFilesOptions,
+} from "./storage/small-files.ts";
