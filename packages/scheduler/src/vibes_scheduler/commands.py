@@ -374,7 +374,12 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
     rc, out = sess.run(
         f"export PATH={':'.join(conf.path)}:$PATH; nvidia-smi --query-gpu=name,utilization.gpu,"
         f"memory.used,memory.total --format=csv,noheader; free -g | sed -n 2p; "
-        f"mkdir -p {root}/runs && df -h --output=avail {root} | tail -1; echo '-- queue'; "
+        f"mkdir -p {root}/runs && df -BG --output=avail {root} | tail -1; "
+        f"du -sBG {root} 2>/dev/null | awk '{{print \"disk_used \" $1}}'; "
+        f'for d in {root}/*/; do [ -d "$d" ] || continue; n=$(basename "$d"); '
+        'case "$n" in runs|shared|assets|stage-d1-code|stage-d1-state) continue;; esac; '
+        '[ -f "$d/asset.json" ] || echo "untagged $n"; done; '
+        f"echo '-- queue'; "
         f"squeue -o '%.8i %.24j %.10T %.10M %R'; {ghost_scan()}; echo '-- runs'; "
         f'for d in {root}/runs/*/; do [ -d "$d" ] || continue; n=$(basename $d); '
         f'if test -f $d/DONE; then c=$(cat $d/DONE); s="exit $c"; '
@@ -388,8 +393,31 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
         return f"host {conf.name} does not answer (ssh {rc})"
     levels, runs = trust.run_levels(repo.state), False
     lines = []
+    warnings = []
     for line in out.splitlines():
         w = line.split()
+        if len(w) == 1 and w[0].endswith("G") and w[0][:-1].isdigit():
+            avail_gib = float(w[0][:-1])
+            if conf.min_free_gib is not None and avail_gib < conf.min_free_gib:
+                warnings.append(
+                    f"WARNING: host {conf.name} free disk ({avail_gib:.0f}G) is below floor "
+                    f"({conf.min_free_gib:.0f}G)"
+                )
+        if len(w) == 2 and w[0] == "disk_used" and w[1].endswith("G") and w[1][:-1].isdigit():
+            used_gib = float(w[1][:-1])
+            budget = conf.soft_budget_gib
+            suffix = f" (budget {budget:.0f}G)" if budget is not None else ""
+            lines.append(f"disk used under {root}: {used_gib:.0f}G{suffix}")
+            if budget is not None and used_gib > budget:
+                warnings.append(
+                    f"WARNING: {root} uses {used_gib:.0f}G, over soft_budget_gib={budget:.0f}G"
+                )
+            continue
+        if len(w) == 2 and w[0] == "untagged":
+            warnings.append(
+                f"WARNING: untagged top-level folder under {root}: {w[1]} (no asset.json)"
+            )
+            continue
         if len(w) >= 3 and w[0] == "ghost":
             line = ghost_message(w[1], w[2])
         runs = runs or line == "-- runs"
@@ -397,7 +425,7 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
         if runs and rest.startswith("slurm ") and name in levels:  # running: its spec's trust
             line = f"{line}; trust {levels[name]}"
         lines.append(line)
-    return "\n".join(lines)
+    return "\n".join([*warnings, *lines])
 
 
 def stop(c: Ctx) -> int:

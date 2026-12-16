@@ -108,6 +108,44 @@ class Host:
         a name on the entry's `path`): the driver samples runs with it, pull and status judge."""
         return str(self.raw.get("host_core") or "").strip() or None
 
+    @property
+    def uv_link_mode(self) -> str:
+        """Host-owned `UV_LINK_MODE` (hardlink on persistent hosts, copy on Colab)."""
+        default = "copy" if self.is_colab else "hardlink"
+        return str(self.raw.get("uv_link_mode") or default).strip()
+
+    @property
+    def hf_home(self) -> str | None:
+        """Optional single shared `HF_HOME` on the host, injected into every job's env."""
+        return str(self.raw.get("hf_home") or "").strip() or None
+
+    @property
+    def uv_cache_dir(self) -> str | None:
+        """Optional single shared `UV_CACHE_DIR` on the host, injected into every job's env."""
+        return str(self.raw.get("uv_cache_dir") or "").strip() or None
+
+    @property
+    def min_free_gib(self) -> float | None:
+        """Optional host free-space floor in GiB (warn in status, refuse submit below floor)."""
+        raw = self.raw.get("min_free_gib")
+        return float(raw) if raw is not None else None
+
+    @property
+    def soft_budget_gib(self) -> float | None:
+        """Optional per-repo soft disk budget in GiB, reported by `status`."""
+        raw = self.raw.get("soft_budget_gib")
+        return float(raw) if raw is not None else None
+
+    @property
+    def host_env(self) -> dict[str, str]:
+        """Host-owned environment defaults injected before job-level env."""
+        env = {"UV_LINK_MODE": self.uv_link_mode}
+        if self.hf_home:
+            env["HF_HOME"] = self.hf_home
+        if self.uv_cache_dir:
+            env["UV_CACHE_DIR"] = self.uv_cache_dir
+        return env
+
 
 @dataclass(frozen=True)
 class Repo:
