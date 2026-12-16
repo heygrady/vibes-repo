@@ -7,6 +7,7 @@ import { status } from "../../status.ts";
 import { mergeWithDoneLine } from "./done-commit.ts";
 import { land } from "./land.ts";
 import { readPr } from "./pr.ts";
+import { expiredScratchNudge } from "./scratch-nudge.ts";
 import { mergeLocal, toMain } from "./to-main.ts";
 import { waitForChecks, type WaitOptions } from "./wait.ts";
 
@@ -81,6 +82,8 @@ function finishPr(root: string, options: FinishOptions): FinishResult {
   const remote = flowRemote(root)!;
   deleteMergedBranch(root, branch, { vars: options.env, remote });
   say(`clean-up: ${branch} deleted locally and on ${remote} (verified), remotes pruned`);
+  const nudge = expiredScratchNudge(root);
+  if (nudge) say(nudge);
   return { branch, pr, mergeCommit, logFile };
 }
 
@@ -104,5 +107,7 @@ function finishLocal(root: string, options: FinishOptions): FinishResult {
   say(`merge: ${branch} merged into main with --no-ff at ${mergeCommit.slice(0, 7)}`);
   git(root, ["branch", "-q", "-d", branch]);
   say(`clean-up: ${branch} deleted (local-only: no remote to clean)`);
+  const nudge = expiredScratchNudge(root);
+  if (nudge) say(nudge);
   return { branch, mergeCommit, logFile };
 }
