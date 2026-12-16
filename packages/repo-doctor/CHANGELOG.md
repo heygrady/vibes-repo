@@ -1,5 +1,12 @@
 # @heygrady/repo-doctor
 
+## 0.23.0 (2026-12-16)
+
+### Features
+
+- feat(repo-doctor): export expireStorage for downstream flow nudges (8312fc2)
+- feat(repo-doctor): detect nested scratch leases and add storage --expire retention (9c963aa)
+
 ## 0.22.1 (2026-12-11)
 
 ### Fixes
