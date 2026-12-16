@@ -118,9 +118,16 @@ A folder matched by neither a record nor a row is **undesignated**, which is a v
 `yarn repo-doctor storage` (`--json`): lists the assets under `.local/` and the archive's top
 level against the records and the table. Read-only, quick (it measures only budgeted paths), and
 it skips an unmounted archive. It reports undesignated assets, including unrecorded folders
-within families, bad records, checkouts whose record is unverified, missing or expired leases,
-scratch leases over their cap, and assets or families over their own budgets.
-**"The storage doctor is green" means every asset is on policy.** It never deletes.
+within families, bad records, checkouts whose record is unverified, missing or expired leases
+(including per-job `asset.json` records nested under `.local/work/*` containers such as
+`.local/work/gpu-host/<job>`), scratch leases over their cap, and assets or families over their
+own budgets. **"The storage doctor is green" means every asset is on policy.** It never deletes
+unless given `--expire --apply`.
+
+`yarn repo-doctor storage --expire` (`--apply`, `--include-weights`): acts on expired `scratch`
+leases. Dry run by default (prints paths, GiB, and skipped items); `--apply` deletes them.
+Always skips symlinks, sole copies (`record: "this"`), paths referenced by any
+`registry.lock.json`, and folders holding model weights unless `--include-weights` is passed.
 
 ## Backup scope: Time Machine follows the designation
 
