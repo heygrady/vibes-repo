@@ -1,5 +1,13 @@
 # vibes-scheduler
 
+## 0.15.0 (2026-12-16)
+
+### Features
+
+- feat(scheduler): add tailscale-volume and google-drive transport primitives (5ada88b)
+- feat(scheduler): add doctor disk-hygiene warnings and split status module (ed2569e)
+- feat(scheduler): add host disk hygiene (env defaults, floor, assets prune, idle uv clean) (94fff2d)
+
 ## 0.14.0 (2026-12-14)
 
 ### Features

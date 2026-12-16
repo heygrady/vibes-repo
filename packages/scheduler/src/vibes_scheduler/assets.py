@@ -269,3 +269,51 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
         f'echo "$d: $v, $(du -sh "$d" | cut -f1)"; done',
     )
     return out or "(no replicas)"
+
+
+def prune(
+    repo: Repo,
+    keep: int = 2,
+    host: str | None = None,
+    dry_run: bool = False,
+    remote: Remote | None = None,
+) -> str:
+    """Keep the newest `keep` verified versions per asset name under `<home>` (default 2:
+    current + previous) and remove older verified versions. Unverified/partial folders are left
+    alone."""
+    if keep < 1:
+        die("--keep must be at least 1")
+    conf = repo.host(host)
+    home = registry(repo)["home"]
+    q_home = shlex.quote(home)
+    rem = remote or Remote(conf.ssh)
+    listing = ssh(
+        rem,
+        f"mkdir -p {q_home}; cd {q_home}; for d in */*/; do d=${{d%/}}; "
+        '[ -f "$d/VERIFIED" ] || continue; '
+        'echo "$(cat "$d/VERIFIED" | head -1) $d"; done',
+    )
+    by_asset: dict[str, list[tuple[str, str]]] = {}
+    for line in listing.splitlines():
+        parts = line.strip().split(None, 1)
+        if len(parts) != 2 or "/" not in parts[1]:
+            continue
+        ts, rel = parts
+        asset_name = rel.split("/", 1)[0]
+        by_asset.setdefault(asset_name, []).append((ts, rel))
+    lines: list[str] = []
+    removed = 0
+    for _asset_name, items in sorted(by_asset.items()):
+        ordered = sorted(items, key=lambda x: (x[0], x[1]), reverse=True)
+        for _ts, rel in ordered[keep:]:
+            full = f"{home}/{rel}"
+            verb = "would remove" if dry_run else "removing"
+            lines.append(f"{verb} {full}")
+            if not dry_run:
+                ssh(rem, f"chmod -R u+w -- {shlex.quote(full)} && rm -rf -- {shlex.quote(full)}")
+            removed += 1
+    lines.append(
+        f"assets prune ({'dry-run' if dry_run else 'applied'}): {removed} old replica(s) "
+        f"{'would be ' if dry_run else ''}removed (keeping newest {keep} per asset on {conf.name})"
+    )
+    return "\n".join(lines)

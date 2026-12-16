@@ -189,7 +189,20 @@ def probe(c: Ctx) -> None:
             "machine may be asleep or offline) or ask the owner"
         )
     lines = out.splitlines()
-    say(f"host {c.host}: gpu {lines[1].strip()}; {lines[-1].strip()} free under {c.root}")
+    avail_text = lines[-1].strip()
+    say(f"host {c.host}: gpu {lines[1].strip()}; {avail_text} free under {c.root}")
+    avail_digits = avail_text.rstrip("G").strip()
+    if avail_digits.isdigit():
+        avail_gib = float(avail_digits)
+        floor = c.conf.min_free_gib
+        needed = float((c.job.get("plan") or {}).get("disk_gib") or 0)
+        if floor is not None and avail_gib < floor:
+            die(
+                f"host {c.host} has {avail_gib:.0f} GiB free, below min_free_gib={floor:.0f} GiB: "
+                "run `vibes-scheduler clean --older-than 7d --uv-cache` or `assets prune` first"
+            )
+        if needed and avail_gib < needed:
+            die(f"host {c.host} has {avail_gib:.0f} GiB free, below job plan.disk_gib={needed:.0f}")
 
 
 def preflight(c: Ctx) -> None:
@@ -283,7 +296,11 @@ def localize_uploads(c: Ctx) -> None:
 def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     """job.env, setup.sh, run.sh, the Containerfile when built, and driver.sh."""
     localize_uploads(c)
-    env = {**spec.thread_caps(c.job, int(req["cpus"])), **c.job.get("env", {})}
+    env = {
+        **c.conf.host_env,
+        **spec.thread_caps(c.job, int(req["cpus"])),
+        **c.job.get("env", {}),
+    }
     if c.asset_home:
         env.update(spec.asset_env(c.job, c.asset_home))
     send = c.sess.remote.send

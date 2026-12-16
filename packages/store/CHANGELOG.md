@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.6.0 (2026-12-16)
+
+### Features
+
+- feat(store): add WebDataset .tar shard + Parquet index image store helper (1315cbe)
+
 ## 0.5.1 (2026-12-05)
 
 ### Fixes

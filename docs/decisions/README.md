@@ -52,3 +52,4 @@ What gets easier, what gets harder, what we give up. What would make us revisit 
 | [0002](0002-cross-repo-link-and-pin.md)   | Packages across repos: link to develop, pin by tag to ship   | decided (heygrady, 2026-11-07) |
 | [0003](0003-versions-from-git-history.md) | Versions from git history; vibes-publish, not changesets     | decided (heygrady, 2026-12-04) |
 | [0004](0004-lean-ci-one-release-run.md)   | Lean CI: versions on the PR, one release run, CI on PRs only | decided (heygrady, 2026-12-06) |
+| [0005](0005-storage-lifecycle-and-friendly-tools.md) | Storage lifecycle across five volumes and friendly, autofix-first tools | decided (heygrady, 2026-12-16) |

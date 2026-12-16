@@ -2,6 +2,7 @@ import { define } from "gunshi";
 import { formatFindings } from "../finding.ts";
 import { applyBackupScope, backupScopeFindings, tmutilRunner } from "../storage/backup-scope.ts";
 import { checkStorage } from "../storage/check.ts";
+import { expireStorage } from "../storage/expire.ts";
 
 export default define({
   args: {
@@ -12,10 +13,49 @@ export default define({
       description:
         "Exclude the rebuildable folders from Time Machine (tmutil addexclusion), then report",
     },
+    expire: {
+      type: "boolean",
+      description:
+        "List expired scratch assets that can be removed (dry run by default; pass --apply to delete)",
+    },
+    apply: {
+      type: "boolean",
+      description: "With --expire: actually delete the expired scratch folders",
+    },
+    "include-weights": {
+      type: "boolean",
+      description: "With --expire: include expired scratch folders holding model weights",
+    },
     verbose: { type: "boolean", description: "Say when the backup scope is skipped" },
   },
   run: ({ values }) => {
     const repo = process.cwd();
+    if (values.expire) {
+      const res = expireStorage(repo, {
+        doc: values.doc,
+        apply: values.apply,
+        includeWeights: values["include-weights"],
+      });
+      if (values.json) {
+        console.log(JSON.stringify(res, null, 2));
+        return;
+      }
+      const verb = res.applied ? "deleted" : "would delete";
+      for (const item of res.removed) {
+        const gib = (item.bytes / 2 ** 30).toFixed(2);
+        console.log(
+          `${verb} ${item.path} (${gib} GiB${item.until ? `, lease ended ${item.until}` : ""})`,
+        );
+      }
+      for (const item of res.skipped) {
+        console.log(`skipped ${item.path}: ${item.reason}`);
+      }
+      const totalGib = (res.bytesFreed / 2 ** 30).toFixed(2);
+      console.log(
+        `expire (${res.applied ? "applied" : "dry-run"}): ${res.removed.length} folder(s), ${totalGib} GiB, ${res.skipped.length} skipped`,
+      );
+      return;
+    }
     const runner = tmutilRunner();
     const note: string[] = [];
     if (values["apply-backup-scope"]) {

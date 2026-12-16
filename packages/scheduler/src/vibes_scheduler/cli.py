@@ -77,7 +77,10 @@ def build_parser() -> argparse.ArgumentParser:
     cl.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
     cl.add_argument("--mode", choices=spec.MODES, default="full", help=mode_help)
     cl.add_argument("--older-than", help="every finished, proven-pulled run past this age (7d)")
-    cl.add_argument("--dry-run", action="store_true", help="with --older-than: list, delete none")
+    cl.add_argument("--uv-cache", action="store_true", help="clean uv cache when the host is idle")
+    cl.add_argument(
+        "--dry-run", action="store_true", help="with --older-than/--uv-cache: list only"
+    )
     cl.add_argument("--force", action="store_true", help="delete although outputs were not pulled")
     asub = sub.add_parser("assets", help="replicas on the host by name and version").add_subparsers(
         dest="assets_command", required=True
@@ -90,6 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
     pu.add_argument("--version", required=True)
     pu.add_argument("--from-version", help="an asset with a `sqlite` file: seed from this version")
     asub.add_parser("status", parents=[common], help="replicas on the host and whether verified")
+    pr = asub.add_parser(
+        "prune", parents=[common], help="keep newest N verified versions per asset"
+    )
+    pr.add_argument("--keep", type=int, default=2, help="verified versions to keep per asset (2)")
+    pr.add_argument("--dry-run", action="store_true", help="list old replicas without deleting")
     return p
 
 
@@ -101,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
             assets.make_manifest(repo, a.name, a.version)
         elif a.assets_command == "push":
             assets.push(repo, a.name, a.version, a.host, a.from_version)
+        elif a.assets_command == "prune":
+            print(assets.prune(repo, a.keep, a.host, dry_run=a.dry_run))
         else:
             print(assets.status(repo, a.host))
         return 0
@@ -116,10 +126,17 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "status":
         print(commands.status(repo, a.host))
         return 0
-    if a.command == "clean" and (a.job is None) == (a.older_than is None):
-        build_parser().error("clean takes a job file or --older-than, not both or neither")
-    if a.command == "clean" and a.older_than:
-        return retention.clean_old(repo, a.older_than, a.host, dry_run=a.dry_run)
+    if a.command == "clean" and a.job is None and a.older_than is None and not a.uv_cache:
+        build_parser().error("clean takes a job file, --older-than, or --uv-cache")
+    if a.command == "clean" and a.job is not None and (a.older_than is not None or a.uv_cache):
+        build_parser().error("clean takes a job file OR --older-than/--uv-cache, not both")
+    if a.command == "clean" and (a.older_than or a.uv_cache):
+        rc = 0
+        if a.older_than:
+            rc = retention.clean_old(repo, a.older_than, a.host, dry_run=a.dry_run)
+        if rc == 0 and a.uv_cache:
+            rc = retention.clean_uv_cache(repo, a.host, dry_run=a.dry_run)
+        return rc
     if a.command == "run" and a.skip_ladder is not None:
         if a.mode != "full" or not a.skip_ladder.strip():
             build_parser().error("--skip-ladder takes a reason and applies to a full run")

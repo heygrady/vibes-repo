@@ -252,6 +252,27 @@ def code_version_warning(job: dict[str, Any]) -> str | None:
     )
 
 
+def disk_hygiene_warnings(job: dict[str, Any], texts: dict[str, str]) -> list[str]:
+    """Friendly, zero-false-alarm warnings for common disk-churn mistakes in job scripts:
+    `UV_LINK_MODE=copy` (host settings own link mode) and double-staged epoch checkpoints."""
+    warnings: list[str] = []
+    if (job.get("env") or {}).get("UV_LINK_MODE") == "copy":
+        warnings.append(
+            "env sets UV_LINK_MODE=copy: remove it so host settings inject UV_LINK_MODE=hardlink"
+        )
+    for name, text in texts.items():
+        if "UV_LINK_MODE=copy" in text:
+            warnings.append(
+                f"{name} sets UV_LINK_MODE=copy: remove it so host settings inject hardlink mode"
+            )
+        if 'cp -r "$run"' in text and "checkpoints" in text and "out/$" in text:
+            warnings.append(
+                f"{name} stages epochs into out/ and copies $run into checkpoints/: "
+                "stage only the chosen epoch once via mv and prune dead epochs on the host"
+            )
+    return warnings
+
+
 def plan_command_problem(job: dict[str, Any]) -> str | None:
     """`plan_command`, when present, is a non-empty shell command (docs/spec.md, the plan step)."""
     if "plan_command" not in job:

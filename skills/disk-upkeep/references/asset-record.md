@@ -21,13 +21,19 @@ The owner's storage policy, 2026-11-08, in the owner's words (football-scans fir
 
 ## The tiers
 
-| Tier | Holds | Skill |
-| --- | --- | --- |
-| **Local** (`.local/`, the machine) | what belongs on GitHub; code deps and machine caches (the HF cache); **hot datasets only while a job runs here**, checked out with a lease and within budget | `local-upkeep` |
-| **Sync host** (opt-in; e.g. the owner's 5090) | a sync destination for hot datasets, not a system of record. It pulls from GitHub and HF and runs the jobs. "Local is less necessary if we move jobs to 5090." | `local-upkeep` (a `sync` asset) |
-| **Archive** (`.archive/`) | official copies of datasets (moving toward HF), cold storage, anything of value, with some old bloat | `archive-upkeep` |
-| **GitHub** | repos, TS packages, CI | `publish`, `work-loop` |
-| **Hugging Face** | the official home of models and label datasets (private repos); vector products stay on the archive | `archive-upkeep` |
+Every volume organizes by `projects/<repo>/` and carries the **same** `asset.json`, lease, and
+budget contract. Disk resources are managed with the same discipline as compute—including large
+cloud volumes and remote GPU scratch, so nothing grows unbounded without an owner.
+
+| Tier / Volume | Path contract | Holds | Skill |
+| --- | --- | --- | --- |
+| **local volume** | `~/projects/<repo>/.local/<asset>` | hot working state: code deps, machine caches, SQLite working stores, short-leased scratch, and hot datasets only while a job runs locally | `local-upkeep` |
+| **archive volume** | `~/projects/<repo>/.archive/<asset>` | local/USB cold archive: official copies of datasets (moving toward HF), cold storage, raw originals | `archive-upkeep` |
+| **tailscale-volume** | `tailscale-volume/projects/<repo>/<asset>` | network-shared archive over Tailscale (SMB/SFTP), visible to both local and `tailscale-gpu` hosts; same contract as archive | `archive-upkeep` |
+| **tailscale-gpu-volume** | `tailscale-gpu-volume/projects/<repo>/<asset>` | `tailscale-gpu` (SSH+GPU worker) local NVMe scratch, caches, and active runs; never a sole copy, same `asset.json` contract | `local-upkeep` (`sync` / `scratch`) |
+| **google-drive** | `google-drive/projects/<repo>/<asset>` | portable shared workspace reachable from every runner (Colab natively, `tailscale-gpu`/RunPod/Vast.ai via `rclone`); same archive/lease/budget contract | `archive-upkeep` |
+| **GitHub** | repos, TS packages, CI | source code, locks, releases | `publish`, `work-loop` |
+| **Hugging Face** | private repos, revisions | official home of models and label datasets; vector products stay on archive/NAS | `archive-upkeep` |
 
 A copy is a **checkout** of its system of record. The record is where the asset is official;
 local, a sync host and a working copy on the archive are checkouts of it.
@@ -118,9 +124,16 @@ A folder matched by neither a record nor a row is **undesignated**, which is a v
 `yarn repo-doctor storage` (`--json`): lists the assets under `.local/` and the archive's top
 level against the records and the table. Read-only, quick (it measures only budgeted paths), and
 it skips an unmounted archive. It reports undesignated assets, including unrecorded folders
-within families, bad records, checkouts whose record is unverified, missing or expired leases,
-scratch leases over their cap, and assets or families over their own budgets.
-**"The storage doctor is green" means every asset is on policy.** It never deletes.
+within families, bad records, checkouts whose record is unverified, missing or expired leases
+(including per-job `asset.json` records nested under `.local/work/*` containers such as
+`.local/work/gpu-host/<job>`), scratch leases over their cap, and assets or families over their
+own budgets. **"The storage doctor is green" means every asset is on policy.** It never deletes
+unless given `--expire --apply`.
+
+`yarn repo-doctor storage --expire` (`--apply`, `--include-weights`): acts on expired `scratch`
+leases. Dry run by default (prints paths, GiB, and skipped items); `--apply` deletes them.
+Always skips symlinks, sole copies (`record: "this"`), paths referenced by any
+`registry.lock.json`, and folders holding model weights unless `--include-weights` is passed.
 
 ## Backup scope: Time Machine follows the designation
 

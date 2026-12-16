@@ -111,6 +111,39 @@ def clean_old(
         f"{len(removable)} run(s) {'would be ' if dry_run else ''}removed, "
         f"{len(unproven)} unproven or unfinished, {kept} young or active, on {conf.name}"
     )
+    if unproven:
+        say(
+            f"action: {len(unproven)} unproven/unfinished run(s) skipped — "
+            "run `vibes-scheduler pull JOB.json` to fetch outputs or `clean JOB.json --force`"
+        )
+    return 0
+
+
+def clean_uv_cache(
+    repo: Repo,
+    host: str | None = None,
+    remote: Remote | None = None,
+    dry_run: bool = False,
+) -> int:
+    """Run `uv cache clean` on an idle host (0 active Slurm jobs)."""
+    conf = repo.host(host)
+    probe = Session(repo.state, f"host-{conf.name}-retention", remote or Remote(conf.ssh))
+    path = ":".join(conf.path)
+    rc, active = probe.run(f"export PATH={path}:$PATH; squeue -h -o %i", 30)
+    if rc != 0:
+        die(f"cannot read the Slurm queue on {conf.name}; uv cache not cleaned")
+    if active.strip():
+        say(f"host {conf.name} has active Slurm jobs; skipping uv cache clean")
+        return 0
+    cache_env = f"UV_CACHE_DIR={shlex.quote(conf.uv_cache_dir)} " if conf.uv_cache_dir else ""
+    cmd = f"export PATH={path}:$PATH; {cache_env}uv cache clean"
+    if dry_run:
+        say(f"would run on {conf.name}: {cache_env}uv cache clean")
+        return 0
+    rc, out = probe.run(cmd, 600)
+    if rc != 0:
+        die(f"uv cache clean failed on {conf.name}: {out.strip()[-300:]}")
+    say(f"cleaned uv cache on {conf.name}: {out.strip().splitlines()[-1] if out.strip() else 'ok'}")
     return 0
 
 
