@@ -75,7 +75,9 @@ def for_host(job: dict[str, Any], runs_containers: bool) -> tuple[dict[str, Any]
     if not recipe(job) or not runs_containers or not (job.get("host") or {}).get("container"):
         return job, None
     trimmed = {k: v for k, v in job.items() if k != "environment"}
-    note = f"environment.recipe {recipe(job)}: not used here, the container image is the environment"
+    note = (
+        f"environment.recipe {recipe(job)}: not used here, the container image is the environment"
+    )
     return trimmed, note
 
 
