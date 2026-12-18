@@ -36,10 +36,14 @@ A 94 GB crop cache had no record at all, and 73 GB of it was unreachable after a
 
 ## Done when
 
-- [ ] A host folder with no record, a cache over budget, and a keep row with no budget each show
-      in the report with their size, on the 5090 and on Drive.
-- [ ] Fast tests on a fake host and a fake mount.
+- [x] A host folder with no record, a cache over budget, and a keep row with no budget each show
+      in the report with their size, on the 5090 and on Drive. (Real 5090 and Drive dry reads
+      2026-12-18: undesignated and keep-unbounded shown with sizes; no cache is over budget on
+      either today, so that case is proved by the fake host and mount.)
+- [x] Fast tests on a fake host and a fake mount.
 
 ## Log
 
 - 2026-12-18: filed from the football-scans domain review (domain 2).
+- 2026-12-18 (`feat/remote-storage-doctor`): built in vibes-scheduler (it owns host access): `vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]` (`storage.py`, host helper `storage_host.py` staged like env_host; Drive by Colab mount or rclone `lsjson`/`cat` from the Mac). Mac rule names plus `storage-keep-unbounded` (warning) and `storage-keep-grown` (red, >2x `size_gib`); `budget_gib` or the Mac's `budget` text. `--fix` (hosts only) deletes expired scratch and prunes caches over budget oldest first through `host rm`'s safe delete; never keep/sync. The report (no fix) runs after every job beside retention and env eviction; Colab skipped. Real reads: 5090 football-scans share 154 GiB in 70 rows, 35 red (34 expired leases under `shared/overleaf`, `shared/rerank-net-shards`, `shared/serve-*/served`; 1 loose file), 4 keep-unbounded warnings, walk ~1 s; Drive (`gdrive-ro:`) 49 GiB, 4 keep-unbounded (`media-guides` 46.9 GiB). Open: Drive `--fix`; `rclone_remote` hosts whose remote root is already the repo folder need `--gdrive gdrive:`.
+
