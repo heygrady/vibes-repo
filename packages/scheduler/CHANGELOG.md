@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.23.2 (2026-12-18)
+
+### Notes
+
+- Dependency bumps: store 0.10.0
+
 ## 0.23.1 (2026-12-18)
 
 ### Notes
