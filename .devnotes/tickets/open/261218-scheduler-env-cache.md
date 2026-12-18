@@ -97,3 +97,13 @@ whether a *run folder* needs setup again. The environment never outlives or leav
   key, built, saved, the tier keeps both; (d) same recipe again: `ready ... setup skipped`. Rename
   on the Drive mount works. Platform tag there: `ubuntu24.04-py3.13-cuda580-sm89`. Not yet: a
   real recipe's timing (Paddle 1.8 on a fresh session, the done-when's "under a minute").
+- 2026-12-18 15:30 (football-scans): **the 0.21 container rule is wrong for how jobs use containers.** football-scans' images are thin bases (`embed.Containerfile`: ubuntu 24.04, poppler, uv; 113 of 152 job specs use it) and every setup builds its venv on top, in the shared folder; that is where the 5090's duplicate venvs come from. Dropping the recipe on container hosts sends those jobs back to hand-named venvs. Fix (next, after the Drive volume branch, same files): a recipe beside a container is built INSIDE the container into the envs root (bind-mounted like the shared folder), and the key's platform tag includes the image id, so an image rebuild is a new environment. A setup whose image already carries the tool (llama-cpp: llama-server) just links it into ENV_DIR. Colab keeps today's behaviour.
+- 2026-12-18 (vibes-repo, `feat/drive-volume`): the 15:30 fix landed. A recipe beside a container
+  is kept: the driver keys and locks on the host, a build runs `setup.sh` inside the job's image
+  (`driver.container_setup`), the run's container skips setup and gets `ENV_DIR`, `ENV_PLATFORM`
+  and the `UV_*` variables. `<root>/envs` is under the `-v <root>:<root>` mount (its own mount
+  only when outside the root). Platform tag `<host tag>+<image ref>`: for a built image the ref's
+  tag is the Containerfile's 12-hex content hash, so an image rebuild from a changed file is a new
+  key (a podman-only rebuild of the same file is not; the 5090 builds once per tag). 0.21's
+  `envs.for_host` drop rule removed; Colab unchanged. football-scans' `media_guides_qwen_setup.sh`
+  links the image's llama-server into `$ENV_DIR/bin` (uncommitted there, for its session).

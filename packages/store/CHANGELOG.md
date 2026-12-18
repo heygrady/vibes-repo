@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.8.0 (2026-12-18)
+
+### Features
+
+- feat(store): vibes_store.drive, one Drive volume over a mount or rclone, and a read-only SA reader (c329ab2)
+
 ## 0.7.0 (2026-12-18)
 
 ### Features

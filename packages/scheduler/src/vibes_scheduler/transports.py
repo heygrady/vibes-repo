@@ -7,10 +7,11 @@ Every volume organizes by `projects/<repo>/` and carries the same `asset.json` c
 from __future__ import annotations
 
 import json
-import shlex
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
+
+from vibes_store import drive
 
 from .repo import Host, Repo
 
@@ -57,6 +58,12 @@ class GDriveTarget:
     def mounted_path(self) -> str | None:
         return f"{self.mount_root}/{self.project_rel}" if self.mount_root else None
 
+    def volume(self, run: drive.Run | None = None) -> drive.DriveVolume:
+        """The target as a `vibes_store.drive` volume: the host's mount, else rclone."""
+        return drive.volume(
+            mount=self.mount_root, remote=self.remote, path=self.project_rel, run=run
+        )
+
 
 def gdrive_target(
     repo: Repo,
@@ -100,19 +107,9 @@ def gdrive_asset_record(
 
 def gdrive_stage_command(local_src: str, target: GDriveTarget, *, dry_run: bool = False) -> str:
     """Shell command to copy compact shards to Google Drive (rclone or direct mount copy)."""
-    if target.mounted_path:
-        q_src, q_dst = shlex.quote(local_src), shlex.quote(target.mounted_path)
-        prefix = "echo [dry-run] " if dry_run else ""
-        return f"{prefix}mkdir -p {q_dst} && {prefix}cp -a {q_src}/. {q_dst}/"
-    flag = " --dry-run" if dry_run else ""
-    return f"rclone copy{flag} {shlex.quote(local_src)} {shlex.quote(target.rclone_spec)}"
+    return target.volume().copy_in_command(local_src, dry_run=dry_run)
 
 
 def gdrive_pull_command(target: GDriveTarget, local_dst: str, *, dry_run: bool = False) -> str:
     """Shell command to pull verified outputs from Google Drive (rclone or direct mount copy)."""
-    if target.mounted_path:
-        q_src, q_dst = shlex.quote(target.mounted_path), shlex.quote(local_dst)
-        prefix = "echo [dry-run] " if dry_run else ""
-        return f"{prefix}mkdir -p {q_dst} && {prefix}cp -a {q_src}/. {q_dst}/"
-    flag = " --dry-run" if dry_run else ""
-    return f"rclone copy{flag} {shlex.quote(target.rclone_spec)} {shlex.quote(local_dst)}"
+    return target.volume().copy_out_command("", local_dst, dry_run=dry_run)

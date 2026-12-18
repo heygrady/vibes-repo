@@ -116,6 +116,37 @@ def request(job: dict[str, Any], repo_root: Path, image_prefix: str) -> dict[str
     return req
 
 
+# What a container gets from the host's environment store (envs.driver_lines exports them).
+ENV_VARS = (
+    "ENV_DIR", "ENV_PLATFORM", "UV_PROJECT_ENVIRONMENT", "UV_PYTHON_INSTALL_DIR", "UV_CACHE_DIR",
+    "UV_NO_SYNC",
+)  # fmt: skip
+
+
+def container_mounts(root: str, assets_home: str | None, envs_dir: str | None) -> str:
+    """The run's bind mounts: the host root at the same path (the run folder, the shared folder,
+    the uv cache and the envs store under it), the asset replicas read-only, and the envs store
+    on its own only when it lies outside the root."""
+    ro = f"-v {assets_home}:{assets_home}:ro " if assets_home else ""
+    own = envs_dir and not envs_dir.startswith(root.rstrip("/") + "/")
+    return f"-v {root}:{root} " + (f"-v {envs_dir}:{envs_dir} " if own else "") + ro
+
+
+def container_setup(
+    image: str, root: str, remote: str, assets_home: str | None, envs_dir: str
+) -> str:
+    """The build step of a recipe beside a container (`envs.driver_lines(build=...)`): setup.sh
+    runs inside the image, as it does without a recipe, building into `ENV_DIR` under the host's
+    envs store, which the container sees at the same path."""
+    env = "".join(f"-e {k} " for k in ENV_VARS)
+    inner = shlex.quote("set -a; . ./job.env; set +a; bash setup.sh")
+    return (
+        f'podman run --rm --name "$cname" --cgroups=disabled --device nvidia.com/gpu=all '
+        f"--ipc=host -e CUDA_VISIBLE_DEVICES {env}"
+        f"{container_mounts(root, assets_home, envs_dir)}-w {remote} {image} bash -c {inner}"
+    )
+
+
 def driver(
     remote: str,
     root: str,
@@ -126,6 +157,7 @@ def driver(
     assets_home: str | None = None,
     watch: Watch | None = None,
     env: str | None = None,
+    envs_dir: str | None = None,
 ) -> str:
     """The batch script: setup (when `SETUP_OK` does not hold the current `SETUP_KEY`; every time
     in a container), then the plan step (`watch.plan`, when given), then run bounded by
@@ -133,15 +165,17 @@ def driver(
     in a container. `watch` (watch.py) samples the run under host-core: outside the time bound
     and, for a container, on the host side of it; None renders neither sampling nor a plan.
     `env` (`envs.driver_lines`) replaces the run-folder setup with the host's environment store
-    for a job naming `environment.recipe`."""
+    for a job naming `environment.recipe`; beside a container it runs on the host before the
+    container (its build step is `container_setup`), the run's container skips setup and gets the
+    store's variables, and `envs_dir` is the store it mounts."""
     bound = f"timeout --kill-after=5m {int(max_hours * 3600)}s"
-    ro = f"-v {assets_home}:{assets_home}:ro " if assets_home else ""
     sampler = sampler_lines(watch) if watch else "sample=()"
     plan = watch.plan if watch else None
     if image:  # setup runs in every container (its installs die with it): keep it light
+        setup = "" if env else "bash setup.sh || exit $?\n"
         if plan and watch:
             steps = (
-                "set -a; . ./job.env; set +a\nbash setup.sh || exit $?\nrc=0; skip=\n"
+                f"set -a; . ./job.env; set +a\n{setup}rc=0; skip=\n"
                 f"{plan_lines(plan, watch.plan_dir)}\n"
                 '[ $rc = 0 ] || exit $rc\n[ -z "$skip" ] || exit 0\n'
                 'echo "[driver] run $(date -u +%FT%TZ)"\nexec bash run.sh\n'
@@ -149,10 +183,13 @@ def driver(
         else:
             steps = (
                 "set -a; . ./job.env; set +a; "
-                'bash setup.sh && echo "[driver] run $(date -u +%FT%TZ)" && bash run.sh'
+                + ("" if env else "bash setup.sh && ")
+                + 'echo "[driver] run $(date -u +%FT%TZ)" && bash run.sh'
             )
         inner = shlex.quote(steps)
         progress = "-e HOST_CORE_PROGRESS " if watch and watch.telemetry == "sample" else ""
+        if env:
+            progress += "".join(f"-e {k} " for k in ENV_VARS)
         make = (
             f"""podman image exists {image} || {{ echo "[driver] building {image} (once)"
   mkdir -p build-context && podman build -q -t {image} -f Containerfile build-context || rc=$?; }}
@@ -160,13 +197,22 @@ def driver(
             if build
             else ""
         )
+        store = (
+            f"""if [ $rc = 0 ]; then
+{textwrap.indent(env, "  ")}
+fi
+"""
+            if env
+            else ""
+        )
+        go = 'if [ $rc = 0 ] && [ -z "$skip" ]; then' if env else "if [ $rc = 0 ]; then"
         body = f"""rc=0
 {CONTAINER_HYGIENE}
-{make}if [ $rc = 0 ]; then
+{make}{store}{go}
   echo "[driver] container {image} $(date -u +%FT%TZ) (bounded at {max_hours:g} h)"
   "${{sample[@]}}" {bound} podman run --rm --name "$cname" --cgroups=disabled \\
     --device nvidia.com/gpu=all --ipc=host -e CUDA_VISIBLE_DEVICES {progress}\\
-    -v {root}:{root} {ro}-w {remote} {image} \\
+    {container_mounts(root, assets_home, envs_dir if env else None)}-w {remote} {image} \\
     bash -c {inner}
   rc=$?
 fi

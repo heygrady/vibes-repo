@@ -109,6 +109,8 @@ discipline as compute, never left unmonitored.
 | **Hugging Face** | private repo + rev | models and label datasets, versions as revisions | leased checkout or `hf://` |
 | **Neon** | app database | app tables and shared registries | app code writes; DuckDB read-only |
 
+Drive access goes through `vibes_store.drive` (a mount or rclone, one API; `packages/store/docs/drive.md`).
+
 How to reach each, in Python and TypeScript, as run against the pinned DuckDB:
 [reach.md](references/reach.md).
 

@@ -457,12 +457,18 @@ dev = [
 
 [[package]]
 name = "vibes-scheduler"
-version = "0.22.0"
+version = "0.23.0"
 source = { editable = "packages/scheduler" }
+dependencies = [
+    { name = "vibes-store" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "vibes-store", editable = "packages/store" }]
 
 [[package]]
 name = "vibes-store"
-version = "0.7.0"
+version = "0.8.0"
 source = { editable = "packages/store" }
 
 [package.optional-dependencies]

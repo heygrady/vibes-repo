@@ -16,5 +16,8 @@ shares.
   S3-compatible bucket and back, checked against its manifest: [docs](docs/remote.md)
 - `SQLiteNames`, `Move`, `Pin`: names that move with a reason; what a run read:
   [docs](docs/names.md)
+- `vibes_store.drive`: one Google Drive volume (`DriveVolume`: a mount or an rclone remote;
+  `exists`, `ls`, `read_bytes`, `write_bytes`, `copy_in`/`copy_out`, `parity`, `wait_for_mount`) and
+  `vibes_store.drive_sa.ServiceAccountReader`, the read-only by-file-id reader: [docs](docs/drive.md)
 - `StoreError` and `ManifestError`, `Published`, `Damaged`, `PinMissing`, `SchemaUnknown`
 - `vibes_store.testing`: the conformance suite a store's tests run: [docs](docs/conformance.md)

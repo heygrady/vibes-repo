@@ -4,7 +4,7 @@ as `vibes_env_host.py` beside `vibes_env_store.py` and run with the host's `pyth
 - `name`: the environment's name `<recipe>-<key>` and the host's platform tag.
 - `restore` / `save`: the Drive tier; exit 0 done, 1 not done (a miss), 3 no tier (no mount, no
   zstd, which it installs with apt on a root VM such as Colab), each said loudly.
-- `open_tier`: a mounted tier (waited for) or the rclone stub.
+- `open_tier`: a mounted tier (waited for) or an rclone one, both `vibes_store.drive` volumes.
 - `evict-host` / `evict-tier`: the keep rule (newest `keep` per recipe by last use, nothing
   unused past the age, a budget on the tier), never an environment a live run holds.
 """
@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import fcntl
 import importlib
-import json
 import os
 import re
 import shutil
@@ -33,44 +32,6 @@ except ImportError:  # on the host: a script beside vibes_env_store.py
 say, DAY, TAR = store.say, store.DAY, store.TAR
 
 
-class RcloneTier(store.MountTier):
-    """A tier on an rclone remote (`remote:path`), for hosts with no Drive mount. A stub of the
-    same interface: not used by a host today (RunPod and Vast are off; the 5090 keeps its
-    environments and needs no tier)."""
-
-    def __init__(self, spec: str) -> None:
-        self.spec = spec.rstrip("/")
-        self.folder = Path("/nonexistent")
-
-    def _rc(self, *args: str) -> subprocess.CompletedProcess[bytes]:
-        return subprocess.run(["rclone", *args], capture_output=True, check=False)
-
-    def read(self, name: str) -> bytes | None:
-        done = self._rc("cat", f"{self.spec}/{name}")
-        return done.stdout if done.returncode == 0 else None
-
-    def fetch(self, name: str, dest: Path) -> None:
-        if self._rc("copyto", f"{self.spec}/{name}", str(dest)).returncode != 0:
-            raise OSError(f"rclone copyto {self.spec}/{name} failed")
-
-    def put(self, src: Path, name: str) -> None:
-        tmp = f"{self.spec}/.{name}.tmp-{os.getpid()}"
-        if self._rc("copyto", str(src), tmp).returncode != 0:
-            raise OSError(f"rclone copyto {tmp} failed")
-        if self._rc("moveto", tmp, f"{self.spec}/{name}").returncode != 0:
-            raise OSError(f"rclone moveto {self.spec}/{name} failed")
-
-    def names(self) -> list[tuple[str, int, float]]:
-        done = self._rc("lsjson", self.spec)
-        if done.returncode != 0:
-            return []
-        rows = json.loads(done.stdout or b"[]")
-        return [(r["Name"], int(r.get("Size", 0)), 0.0) for r in rows if not r.get("IsDir")]
-
-    def delete(self, name: str) -> None:
-        self._rc("deletefile", f"{self.spec}/{name}")
-
-
 def ensure_zstd(run: Callable[..., object] = subprocess.run) -> bool:
     """zstd on PATH, installing it with apt when the host is a root Debian/Ubuntu VM (Colab's image
     has none, measured 2026-12-18); said loudly. False when it cannot be had."""
@@ -87,22 +48,16 @@ def ensure_zstd(run: Callable[..., object] = subprocess.run) -> bool:
 
 def open_tier(
     spec: str, wait_for: str | None, wait_s: float, sleep: Callable[[float], None] = time.sleep
-) -> store.MountTier | None:
-    """The tier named by `spec` (`rclone:<remote>:<path>` or a mounted folder). A mount is waited
-    for (`wait_for`, at most `wait_s`): None, said loudly, when it never appears."""
-    if spec.startswith("rclone:"):
-        return RcloneTier(spec.removeprefix("rclone:"))
-    gate = Path(wait_for or spec)
-    waited = 0.0
-    while not gate.is_dir():
-        if waited >= wait_s:
-            say(f"WARNING: Drive is not mounted at {gate} after {waited:.0f}s: no Drive tier")
-            return None
-        if waited == 0:
-            say(f"waiting up to {wait_s:.0f}s for the Drive mount at {gate}")
-        sleep(5)
-        waited += 5
-    return store.MountTier(spec)
+) -> store.Tier | None:
+    """The tier named by `spec` (`rclone:<remote>:<path>` or a mounted folder, through
+    `vibes_store.drive`). A mount is waited for (`wait_for`, at most `wait_s`): None, said loudly,
+    when it never appears."""
+    if not spec.startswith("rclone:") and not store.drive.wait_for_mount(
+        wait_for or spec, wait_s, say=say, sleep=sleep
+    ):
+        say("WARNING: no Drive tier")
+        return None
+    return store.Tier(store.drive.from_spec(spec))
 
 
 @dataclass(frozen=True)
@@ -216,7 +171,7 @@ def evict_host(envs: Path, runs: Path, keep: int, max_age_s: float, dry_run: boo
     return 0
 
 
-def scan_tier(tier: store.MountTier) -> tuple[list[Row], list[str]]:
+def scan_tier(tier: store.Tier) -> tuple[list[Row], list[str]]:
     """The tier's entries (by their `.json`) and stray temporary files a day old."""
     files = {n: (size, mtime) for n, size, mtime in tier.names()}
     rows, strays = [], []
@@ -234,7 +189,7 @@ def scan_tier(tier: store.MountTier) -> tuple[list[Row], list[str]]:
 
 
 def evict_tier(
-    tier: store.MountTier,
+    tier: store.Tier,
     keep: int,
     max_age_s: float,
     budget_gib: float | None,
@@ -271,9 +226,10 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("digest")
     n.add_argument("run_dir")
     n.add_argument("envs")
+    n.add_argument("--image")
     for verb in ("restore", "save", "evict-tier", "evict-host"):
         t = sub.add_parser(verb)
-        for flag in ("--tier", "--wait-for", "--envs", "--runs", "--name"):
+        for flag in ("--tier", "--wait-for", "--envs", "--runs", "--name", "--image"):
             t.add_argument(flag)
         t.add_argument("--wait-s", type=float, default=120)
         t.add_argument("--keep", type=int, default=2)
@@ -285,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         if not store.RECIPE.match(a.recipe):
             say(f"recipe {a.recipe!r} is not a plain lower-case name")
             return 2
-        platform = store.read_platform()
+        platform = store.with_image(store.read_platform(), a.image)
         locks = store.locks_digest(Path(a.run_dir))
         key = store.env_key(a.recipe, a.digest, locks, platform, a.envs)
         print(f"{a.recipe}-{key} {platform}")
@@ -300,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     if a.cmd == "evict-tier":
         return evict_tier(tier, a.keep, a.max_age_s, a.budget_gib, a.name, a.dry_run)
-    platform = store.read_platform()
+    platform = store.with_image(store.read_platform(), a.image)
     envs = Path(a.envs)
     if a.cmd == "restore":
         return 0 if store.restore(tier, envs, a.name, platform) else 1

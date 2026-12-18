@@ -78,7 +78,7 @@ Details that matter, each with a test:
 - **The driver** (`driver.driver`) runs setup when `SETUP_OK` does not hold the current
   `SETUP_KEY` (a hash of `setup.sh` and the uploaded `uv.lock`, `pyproject.toml`, `package.json`,
   `yarn.lock` and `requirements*.txt`, so a `--rerun` with new dependencies installs them; no
-  hash fails the run loudly; every time in a container), then
+  hash fails the run loudly; every time in a container, unless the job names a recipe), then
   the run bounded by `max_hours` with `timeout --kill-after=5m`, and always writes `DONE` holding
   the exit code. Slurm's `--time` is 15 minutes past the bound, so `DONE` is always written.
   The run is sampled by `host-core sample` into `<outputs_dir>/telemetry` (the host entry's
@@ -151,7 +151,7 @@ doctor's check (`repo-doctor storage`, ADR 0005) for the repo's folder on a host
   and run with the host's `python3` over the host root (the repo's folder, `shared/` included):
   every `asset.json`, sizes in bytes on disk (hard links once, symlinks not followed). With
   `--gdrive`, a Colab host walks its Drive mount (`<gdrive_mount>/projects/<repo>`); any other
-  reads Drive from the Mac with rclone (`rclone lsjson -R --files-only` for sizes, `rclone cat`
+  reads Drive from the Mac through `vibes_store.drive` over rclone (`rclone lsjson -R --files-only` for sizes, `rclone cat`
   for each record) at `<rclone_remote or gdrive>:projects/<repo>`, or at `SPEC` (`gdrive:` when
   the remote's root is already the repo folder). A Colab VM itself is refused: it is thrown away.
 - **What it sees.** The root's own record is ignored (it declares the repo's share). A folder with
@@ -230,16 +230,29 @@ A job names a **recipe** instead of building its environment in its run folder (
   moved), and in the run `UV_NO_SYNC=1` (`uv run` uses the environment as built, never syncs it).
 - **Refused:** a recipe with `private_git` (not yet); `inputs` without a recipe; a missing input
   file; a recipe name that is not a plain lower-case name.
-- **A recipe beside a container.** One spec may name both: a host that runs containers (a Slurm
-  host) uses the image as the environment and drops the recipe with a line saying so; a host
-  without containers (Colab) ignores the container and builds or restores the recipe.
+- **A recipe beside a container** (the 5090's images are thin bases: football-scans' `embed`
+  image is ubuntu, poppler and uv, and each setup builds its venv on top). The environment is
+  built and used inside the image: the driver keys and locks it on the host, a build runs
+  `setup.sh` in the job's container (`podman run ... bash setup.sh`, `driver.container_setup`),
+  and the run's container skips setup. `<root>/envs` is under the host root the container already
+  mounts at the same path (`-v <root>:<root>`; a store outside the root gets its own mount), and
+  the container gets `ENV_DIR`, `ENV_PLATFORM`, `UV_PROJECT_ENVIRONMENT`,
+  `UV_PYTHON_INSTALL_DIR`, `UV_CACHE_DIR` and `UV_NO_SYNC` (`-e`). The platform tag gains the
+  image reference the launcher submits, `<host tag>+<image>`: for a `{"build": ...}` image that
+  is `localhost/<repo>-<file>:<12 hex of the Containerfile>`, so a changed Containerfile is a new
+  environment (a named image is taken by its reference: pin a tag or digest). Lock, `READY`,
+  `last_used` and `clean --envs` are unchanged. A setup whose image already carries the tool
+  links it into `$ENV_DIR/bin` rather than building it. A container with no recipe runs setup in
+  every container, as before. Colab ignores the container and builds or restores the recipe.
 - Jobs without `recipe` run exactly as before (`SETUP_OK` in the run folder).
 
 **The Drive tier, for hosts that forget** (Colab). Host setting `env_cache`: `"gdrive"` is
 `<gdrive_mount>/projects/<repo>/cache/envs` on a host with a Drive mount (Colab:
 `/content/drive/MyDrive/projects/<repo>/cache/envs`), else `rclone:<rclone_remote>:projects/<repo>/cache/envs`
-(the rclone path is a stub of the same interface, untested on a host: RunPod and Vast are off);
+(the rclone path is the same interface, untested on a host: RunPod and Vast are off);
 an absolute path is a mounted folder. Absent: no tier (the 5090 is persistent and omits it).
+Both go through `vibes_store.drive` (the one Drive module, `packages/store/docs/drive.md`),
+staged on the host as `vibes_drive.py` beside the two env helpers.
 
 - On a miss the driver waits for the mount (`env_cache_wait_s`, default 120 s, the way
   football-scans' `media_guides_run.sh` waits); no mount (or no `zstd`) is a `WARNING` line and
