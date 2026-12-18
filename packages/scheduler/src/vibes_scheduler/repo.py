@@ -131,6 +131,11 @@ class Host:
         return float(raw) if raw is not None else None
 
     @property
+    def retention(self) -> str:
+        """Age past which `clean --older-than` deletes runs on this host (default 7d)."""
+        return str(self.raw.get("retention") or "7d").strip()
+
+    @property
     def soft_budget_gib(self) -> float | None:
         """Optional per-repo soft disk budget in GiB, reported by `status`."""
         raw = self.raw.get("soft_budget_gib")

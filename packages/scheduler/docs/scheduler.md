@@ -121,3 +121,21 @@ All tests run with no network, ssh, Slurm or GPU. `conftest.py` builds a fake ho
 `sbatch` (runs the batch script at once), `squeue`, `timeout`, `df`, `nvidia-smi`, and `LocalShell`
 runs the launcher's ssh commands in a local bash. Each test file's docstring states its design
 goal. Nothing here trains, walks an archive or touches a real host.
+
+## Retention (`clean --older-than`)
+
+The age rule is the spec the retention tests check (`tests/test_retention.py`):
+
+- A run past the age is deleted whether pulled or not; each deletion is logged with its reason
+  ("pulled" or "no pull proof (age rule)"). `--keep-unproven` keeps the older proof rule: only
+  finished runs proven pulled go, the rest are listed.
+- An unfinished run (no `DONE`) goes too, once nothing in its folder has changed for the age,
+  unless Slurm still lists its `SLURM_JOB` or its `PID` file names a live process; an unreadable
+  queue deletes nothing.
+- A run something links into is kept: before deleting, the pass looks for symlinks under the host
+  root whose target is the run or inside it (absolute targets; relative links are not resolved)
+  and reports "a product lives in this run: move it to its record or an asset, then repoint".
+- After a pass, broken links under the host root are a warning list (uv cache git checkouts
+  excluded).
+- After every job the pull step runs the same pass for the repo on that host with the host's
+  `retention` age (`hosts.json`, default `7d`); a failure is said, never raised. Colab hosts skip it.

@@ -7,7 +7,7 @@
     vibes-scheduler [--repo DIR] trust JOB.json [--set K=V ...]
     vibes-scheduler [--repo DIR] trust rejudge JOB.json --run NAME|SLURM [--set K=V ...]
         [--steps FILE] [--telemetry DIR] [--host-core EXE]
-    vibes-scheduler [--repo DIR] clean --older-than 7d [--host H] [--dry-run]
+    vibes-scheduler [--repo DIR] clean --older-than 7d [--host H] [--dry-run] [--keep-unproven]
     vibes-scheduler [--repo DIR] status [--host H]
     vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
     vibes-scheduler [--repo DIR] assets manifest NAME [--version V]
@@ -82,7 +82,12 @@ def build_parser() -> argparse.ArgumentParser:
     cl.add_argument("job", nargs="?", help="a job file (one run), or none with --older-than")
     cl.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
     cl.add_argument("--mode", choices=spec.MODES, default="full", help=mode_help)
-    cl.add_argument("--older-than", help="every finished, proven-pulled run past this age (7d)")
+    cl.add_argument("--older-than", help="every run past this age (7d), pulled or not")
+    cl.add_argument(
+        "--keep-unproven",
+        action="store_true",
+        help="with --older-than: keep finished runs without pull proof, and unfinished ones",
+    )
     cl.add_argument("--uv-cache", action="store_true", help="clean uv cache when the host is idle")
     cl.add_argument(
         "--dry-run", action="store_true", help="with --older-than/--uv-cache: list only"
@@ -171,7 +176,9 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "clean" and (a.older_than or a.uv_cache):
         rc = 0
         if a.older_than:
-            rc = retention.clean_old(repo, a.older_than, a.host, dry_run=a.dry_run)
+            rc = retention.clean_old(
+                repo, a.older_than, a.host, dry_run=a.dry_run, keep_unproven=a.keep_unproven
+            )
         if rc == 0 and a.uv_cache:
             rc = retention.clean_uv_cache(repo, a.host, dry_run=a.dry_run)
         return rc

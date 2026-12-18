@@ -26,6 +26,10 @@ def make_run(root: Path, name: str, *, done: bool = True, marker: bool = False, 
         (run / "PULLED").write_text("abc\n")
     if slurm:
         (run / "SLURM_JOB").write_text(slurm)
+    if not done:  # an unfinished run past the age: nothing in it has moved since
+        old = time.time() - days * 86400
+        for p in (run, *run.iterdir()):
+            os.utime(p, (old, old))
     return run
 
 
@@ -44,17 +48,39 @@ def test_only_old_finished_proven_runs_go(world, capsys) -> None:  # type: ignor
     active = make_run(h, "active", done=False, marker=True, slurm="42")
     squeue = world.bin / "squeue"
     squeue.write_text("#!/bin/bash\necho 42\n")  # job 42 is queued
-    assert clean_old(world.repo(), "7d", remote=LocalShell()) == 0
+    assert clean_old(world.repo(), "7d", remote=LocalShell(), keep_unproven=True) == 0
     out = capsys.readouterr().out
     assert not gone.exists() and not recorded.exists()
     assert unproven.exists() and unfinished.exists() and young.exists() and active.exists()
     assert "not deleted: unproven" in out and "not deleted: unfinished" in out
 
 
+def test_the_age_rule_on_a_real_shell(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    h = world.host_root
+    unproven = make_run(h, "unproven")
+    stale = make_run(h, "stale", done=False)
+    alive = make_run(h, "alive", done=False)
+    (alive / "PID").write_text(f"{os.getpid()}\n")
+    linked = make_run(h, "linked")
+    (h / "stage").mkdir()
+    (h / "stage" / "release").symlink_to(linked / "out")
+    (h / "stage" / "dead").symlink_to(h / "nowhere")
+    old = time.time() - 10 * 86400
+    for d in (stale, alive):
+        for p in (d, *d.iterdir()):
+            os.utime(p, (old, old))
+    (world.bin / "squeue").write_text("#!/bin/bash\n")
+    assert clean_old(world.repo(), "7d", remote=LocalShell()) == 0
+    out = capsys.readouterr().out
+    assert not unproven.exists() and not stale.exists()
+    assert alive.exists() and linked.exists()
+    assert "a product lives in this run" in out  # (-xtype is GNU find: the host's, not macOS's)
+
+
 def test_a_queued_run_is_kept_even_with_done_and_marker(world) -> None:  # type: ignore[no-untyped-def]
     run = make_run(world.host_root, "requeued", marker=True, slurm="42")
     (world.bin / "squeue").write_text("#!/bin/bash\necho 42\n")
-    clean_old(world.repo(), "7d", remote=LocalShell())
+    clean_old(world.repo(), "7d", remote=LocalShell(), keep_unproven=True)
     assert run.exists()
 
 
@@ -83,7 +109,7 @@ def test_nested_output_markers_prove_the_run(world, capsys) -> None:  # type: ig
     changed = make_run(world.host_root, "changed")
     folder = output(changed, "a", marker=True)
     (folder / "late.txt").write_text("new file after the pull\n")
-    clean_old(world.repo(), "7d", remote=LocalShell())
+    clean_old(world.repo(), "7d", remote=LocalShell(), keep_unproven=True)
     out = capsys.readouterr().out
     assert not ok.exists() and partial.exists() and changed.exists()
     assert "not deleted: partial" in out and "b" in out.split("not deleted: partial")[1]
@@ -95,5 +121,5 @@ def test_a_run_whose_outputs_live_elsewhere_is_removable(world) -> None:  # type
     young = make_run(world.host_root, "bg-young", days=1)
     (young / "OUTPUTS").write_text(spec.outputs_declaration({"outputs_elsewhere": "queue"}))
     named_only = make_run(world.host_root, "bg-no-file")  # a name prefix proves nothing
-    clean_old(world.repo(), "7d", remote=LocalShell())
+    clean_old(world.repo(), "7d", remote=LocalShell(), keep_unproven=True)
     assert not chunk.exists() and young.exists() and named_only.exists()

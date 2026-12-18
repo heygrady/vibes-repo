@@ -11,7 +11,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import advice, colab, serve, spec, trust
+from . import advice, colab, retention, serve, spec, trust
 from .health import health_tick
 from .host import Ctx, check_requires, preflight, probe, submit
 from .log import die, say
@@ -106,6 +106,8 @@ def pull_all(c: Ctx, code: int) -> int:
     (c.local_root / "_logs" / ".verified").unlink(missing_ok=True)  # logs grow: always re-pull
     pull_dir(c.sess, c.remote + "/logs", c.local_root / "_logs")
     trust.finished(c, code, verdict)
+    if not c.conf.is_colab:
+        retention.clean_after_job(c.repo, c.host, c.sess.remote)
     return code
 
 
