@@ -10,7 +10,7 @@ Run `agy -p /usage --output-format json` (the CLI answers it with no model call)
 never inside a `stream-json` session.
 
 - Inspect `command.data.groups[].buckets[]` with `window` (five-hour, weekly),
-  `remaining_fraction`, and `reset_time`, per model group (`"Gemini Models"` for hydrogen).
+  `remaining_fraction`, and `reset_time`, per model group (`"Gemini Models"` for helium and neon; legacy hydrogen).
 
 ## codex
 

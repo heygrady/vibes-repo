@@ -1,6 +1,6 @@
 ---
 name: delegate
-description: Hand work to a subagent and oversee it without doing it twice - when to delegate, the rig's low, mid and high model tiers (claude haiku/sonnet/opus, codex luna/terra/sol, agy hydrogen/hydrogen/neon, or any rig that names its own) and effort, the four lanes (lead, detailed, planned, bulk) and which tier suits each, the brief (goal, done-when, the policy to follow, what is already decided, the report wanted), the red, yellow and green report every delegate returns with evidence pointers, what the overseer reads (the report, every red, a sample of yellow, one probe chosen in advance) and does not (the whole output, the work again, a poll loop), how trust is earned per kind of task and when to tighten, picking the cheapest manager that can decide, and layers of managers that roll reports up. Use when spawning any subagent or worker, choosing which model, tier, effort or vendor a task goes to, when a skill says "a mid-low agent" (tier-effort), when the session runs on Codex, agy or another rig, sequencing work across agents, writing a brief, putting a manager in charge of workers, reading a delegate's report, when oversight is costing as much as the work, or when tempted to re-read or re-check what a delegate did.
+description: Hand work to a subagent and oversee it without doing it twice - when to delegate, the rig's low, mid and high model tiers (claude haiku/sonnet/opus, codex luna/terra/sol, agy helium/helium/neon, or any rig that names its own) and effort, the four lanes (lead, detailed, planned, bulk) and which tier suits each, the brief (goal, done-when, the policy to follow, what is already decided, the report wanted), the red, yellow and green report every delegate returns with evidence pointers, what the overseer reads (the report, every red, a sample of yellow, one probe chosen in advance) and does not (the whole output, the work again, a poll loop), how trust is earned per kind of task and when to tighten, picking the cheapest manager that can decide, and layers of managers that roll reports up. Use when spawning any subagent or worker, choosing which model, tier, effort or vendor a task goes to, when a skill says "a mid-low agent" (tier-effort), when the session runs on Codex, agy or another rig, sequencing work across agents, writing a brief, putting a manager in charge of workers, reading a delegate's report, when oversight is costing as much as the work, or when tempted to re-read or re-check what a delegate did.
 ---
 
 # Delegate
@@ -35,16 +35,16 @@ rig, effort and what to do on an unlisted rig. In short:
 
 | Tier | claude | codex | agy      |
 | ---- | ------ | ----- | -------- |
-| low  | haiku  | luna  | hydrogen |
-| mid  | sonnet | terra | hydrogen |
-| high | opus   | sol   | neon     |
+| low  | haiku  | luna  | helium |
+| mid  | sonnet | terra | helium |
+| high | opus   | sol   | neon   |
 
 Prefer the lowest tier that suits and low effort; medium effort when the task is known to
 benefit, never high on the low tier. Frontier models (fable, astra, carbon) are avoided; Gemini
-3.x and argon are deprecated. On **agy**, always delegate through the `swarm` tool
-(`action: "add"`, e.g. `model: "gemini-4-hydrogen-low"`), never the deprecated `invoke_subagent`
-tool (which only exposes deprecated `flash`/`flash_lite`, not hydrogen;
-[references/adapters.md](references/adapters.md)).
+3.x, argon, and carbon are never used, and hydrogen is legacy (phased out in favor of helium). On
+**agy**, always delegate through the `swarm` tool (`action: "add"`, e.g. `model:
+"gemini-helium-low"`), never the deprecated `invoke_subagent` tool (which only exposes deprecated
+`flash`/`flash_lite`, not helium; [references/adapters.md](references/adapters.md)).
 
 ## Lanes
 

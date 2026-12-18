@@ -63,7 +63,7 @@ file path.
 """
     )
     (d / "brief-h1.md").write_text(
-        f"""# Brief for hydrogen: outline, then rewrite (candidates in scratch only)
+        f"""# Brief for helium: outline, then rewrite (candidates in scratch only)
 
 You are the writer in a document-rework rig; a terra auditor checks your work against a fact ledger
 afterwards. The goal is a document that is easier to comprehend, better organized and easier to edit
@@ -199,13 +199,13 @@ def wait(d, out):
 def drive(slug, path):
     d = prepare(slug, path)
     launch(d, "terra", "brief-t1.md", "result-t1.json")
-    launch(d, "hydrogen", "brief-h1.md", "result-h1.json")
+    launch(d, "helium", "brief-h1.md", "result-h1.json")
     tt, ht = wait(d, "result-t1.json")["thread"], wait(d, "result-h1.json")["thread"]
     audit_brief(d, "t2")
     launch(d, "terra", "brief-t2.md", "result-t2.json", tt)
     wait(d, "result-t2.json")
     (d / "brief-h2.md").write_text(
-        f"""# Second pass (hydrogen): the terra audit's findings
+        f"""# Second pass (helium): the terra audit's findings
 
 Same scratch folder and rules as your first turn (candidates only in `out/files/`; no length targets;
 nothing protected changes). Read `{d}/audit-t2.md`. Resolve every finding that is RED, YELLOW,
@@ -217,7 +217,7 @@ when Y" reason; every file over 300 lines at the 100-column count has a contents
 declined, RED/YELLOW/GREEN.
 """
     )
-    launch(d, "hydrogen", "brief-h2.md", "result-h2.json", ht)
+    launch(d, "helium", "brief-h2.md", "result-h2.json", ht)
     wait(d, "result-h2.json")
     reaudit_brief(d, "t3", "t2")
     launch(d, "terra", "brief-t3.md", "result-t3.json", tt)

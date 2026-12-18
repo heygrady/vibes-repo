@@ -107,7 +107,7 @@ succeed for a write mount), reporting each exit code.
 
 ## Codex driving agy workers
 
-A terra or sol worker that starts a hydrogen worker through a relay (cross-rig, Codex driving)
+A terra or sol worker that starts a helium worker through a relay (cross-rig, Codex driving)
 fails inside the Codex sandbox: the launcher reports `worker failed: JSONDecodeError`, and agy
 itself says `open ~/.gemini/antigravity-cli/log/...: operation not permitted`. agy writes its logs
 and crash files under its own state folder, which the Codex sandbox keeps closed.

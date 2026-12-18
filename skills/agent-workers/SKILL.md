@@ -1,12 +1,12 @@
 ---
 name: agent-workers
-description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a hydrogen (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-low subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a hydrogen agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is the agy-jobs skill instead.
+description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a helium (Gemini, through agy; legacy hydrogen phased out), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-low subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a helium agent to", "use a hydrogen agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is the agy-jobs skill instead.
 ---
 
 # Agent workers
 
-This skill owns **delegating repo tasks to another vendor's headless coding agent** (`hydrogen`,
-`terra`, or `sol`) through a **relay**: a thin low-low subagent of the rig driving the session,
+This skill owns **delegating repo tasks to another vendor's headless coding agent** (`helium`,
+`terra`, or `sol`; `hydrogen` is legacy, phased out in favor of `helium`) through a **relay**: a thin low-low subagent of the rig driving the session,
 whose only job is to hand the brief to the worker and bring the reply back. It exists so an agent can hand off repo work to
 another vendor's coding agent without babysitting it, and teaches which worker to pick, how to
 spawn and brief one, and where sandbox, launcher, and onboarding rules live. A worker reads
@@ -31,7 +31,7 @@ Spawn a worker like any subagent and continue it the same way. The relays are bu
 Code agent definitions so far; under Claude Code:
 
 ```text
-Agent(subagent_type: "hydrogen", prompt: <the brief>)
+Agent(subagent_type: "helium", prompt: <the brief>)
 SendMessage(to: <that agent>, message: <the next turn>)
 ```
 
@@ -53,7 +53,7 @@ tell a worker to stop by a minute mark. A turn that reaches its limit fails with
 
 | Worker     | Tier, effort                 | Reach for it when                                                                                    |
 | ---------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `hydrogen` | agy low/mid, low             | Rewriting or condensing documents, consistency passes, an audit of one text against another          |
+| `helium`   | agy low/mid, low             | Rewriting or condensing documents, consistency passes, an audit of one text against another (replaces legacy `hydrogen`, phased out) |
 | `terra`    | Codex mid, low               | Well-specified work: checks against the code, mechanical edits, a second read                        |
 | `sol`      | Codex high, low              | Detailed work with many decisions; `effort: medium` as a brief's first line is the rare exception (it spends the quota fast); never bulk |
 | `qwen4`    | Qwen4 on our GPU, high       | Well-specified work (mechanical edits, code mods, checks against the code) with no quota; `effort: low` or `effort: xhigh` as a brief's first line; it needs the GPU server, which the operator asks for ([grok-local](references/grok-local.md)) |
@@ -67,7 +67,7 @@ Names and models come from one table (`rig_core.reviewers`), always the family's
   500 conversations ([agy-jobs state](../agy-jobs/references/state.md)). A `qwen4` turn is a grok session
   under `~/.grok/sessions/`.
 - **Quota:** quota is the plan's, never keys or credits; the floor is read before each turn.
-  `hydrogen` low and `terra` low are cheap; `sol` is not. `qwen4` spends no quota but holds the GPU: the
+  `helium` low and `terra` low are cheap; `sol` is not. `qwen4` spends no quota but holds the GPU: the
   operator asks for its server (`up`, then `down`); the relay never reserves it.
 
 ## Briefing

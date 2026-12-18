@@ -100,6 +100,7 @@ xAI keys are stripped from the turn's environment; memory, web search and auto-u
    [subagents.toggle]            # the repo's relays must never start from a worker
    terra = false
    sol = false
+   helium = false
    hydrogen = false
    qwen4 = false
    ```

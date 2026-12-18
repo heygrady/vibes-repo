@@ -1,6 +1,6 @@
 ---
 name: commit-everything
-description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first - under a relaxed, good-enough contract. The finish of the work loop, handed to a low-low agent (haiku, luna or hydrogen, whichever rig drives the session). A scoped pass commits only the paths it is given (`--paths`, a worker's result with `--paths-from`) in a busy tree. Use when asked to "use the commit-everything skill", "get everything committed", "commit everything", "commit it all", or to commit a named set of paths or a worker's changes.
+description: Get everything in the repo committed using atomic conventional commits by package - the whole working tree, every agent's changes, formatted and checked first - under a relaxed, good-enough contract. The finish of the work loop, handed to a low-low agent (haiku, luna or helium, whichever rig drives the session). A scoped pass commits only the paths it is given (`--paths`, a worker's result with `--paths-from`) in a busy tree. Use when asked to "use the commit-everything skill", "get everything committed", "commit everything", "commit it all", or to commit a named set of paths or a worker's changes.
 ---
 
 # Commit everything
@@ -17,7 +17,7 @@ You need only the code in front of you. The intent behind the work is already wr
 history through your commits too. A fresh agent or one reused from last time works equally well.
 
 You are a low-low agent, the driving rig's low tier at low effort: haiku under Claude Code, luna under Codex,
-hydrogen under agy, or whatever a repo names for another rig
+helium under agy, or whatever a repo names for another rig
 ([delegate/references/rigs.md](../delegate/references/rigs.md)). The pass is mechanical on
 purpose, so the cheapest tier does it well; nothing here needs a bigger model.
 
@@ -152,7 +152,7 @@ or cut it short.
    workspace folder name, `skills/<name>`'s name, `repo`, `devnotes` or one the repo adds (`vibes-hooks.json`
    `commitMsg.scopes.extra`); the hook refuses any other and names the nearest. Write it from the diff. Then a blank line and the
    trailer: `Committed-by: <your model> (<effort>), commit pass`, naming the real model, not
-   its tier (`haiku (low)`, `luna (low)`, `hydrogen (low)`); the effort is the one you were
+   its tier (`haiku (low)`, `luna (low)`, `helium (low)`); the effort is the one you were
    started with, or `default effort` if you were not told or your rig cannot set one.
 6. **Commit only your paths:** `git add <paths>` (always first: a new file is unknown to
    `git commit -- <path>` until added), then `git commit -m "..." -- <paths>`. Naming

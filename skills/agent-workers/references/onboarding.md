@@ -8,7 +8,7 @@ example is football-scans (2026-11-13); its files are the templates beside this 
 | Need                                                        | Check                                                         |
 | ----------------------------------------------------------- | ------------------------------------------------------------- |
 | `rig-core` in the repo's Python environment                 | `uv run python -c "import rig_core.worker"`                   |
-| `agy` on the PATH, signed in to the plan                    | `agy models` lists `gemini-4-hydrogen-low`                    |
+| `agy` on the PATH, signed in to the plan                    | `agy models` lists `gemini-helium-low`                        |
 | Codex signed in to the ChatGPT plan (binary ships with rig-core) | `uv run rig-core quota` reads both accounts              |
 | Skills that agy can load                                    | `yarn pkg-doctor` shows no `skill-link` warning (step 1)      |
 
@@ -62,18 +62,19 @@ The template reads `changed_by_repo` and `commit_requested` from the result, whi
 releases after 0.18.0 write: a repo pinned at 0.18.0 or older keeps its old relay (the shell
 snapshot) until its rig-core pin moves, and then takes the template and the pin together. Copy the Codex
 template too if Codex sessions drive here. Copy
-`templates/relay-agent.claude.md` to `.claude/agents/hydrogen.md`, `terra.md` and `sol.md`. In each,
-change every `hydrogen` (frontmatter name, the launcher command, the status line), the
+`templates/relay-agent.claude.md` to `.claude/agents/helium.md`, `terra.md` and `sol.md`
+(keep `hydrogen.md` only as a legacy alias if needed, phased out in favor of `helium`). In each,
+change every `helium` (frontmatter name, the launcher command, the status line), the
 description (the rows in SKILL.md say what each is for), and the settings file it mentions
 (`codex-worker.config.toml` for terra and sol). For a `qwen4` relay, the changes are in
 [grok-local.md](grok-local.md#the-relay). A session started after the files exist has the
 agent types. For Codex drivers, copy `templates/relay-agent.codex.toml` to
-`.codex/agents/hydrogen.toml` (and a Claude worker's name if wanted); for Claude workers, copy
+`.codex/agents/helium.toml` (and a Claude worker's name if wanted); for Claude workers, copy
 `templates/claude-worker.settings.json` to `.agents/claude-worker.settings.json`.
 
 ## 4. Probe, once per vendor
 
-Save this as a brief and run it through the launcher for `hydrogen` and for `terra`, swapping in
+Save this as a brief and run it through the launcher for `helium` and for `terra`, swapping in
 the repo's own commands:
 
 ```text
@@ -92,7 +93,7 @@ Then list the skills that were listed to you at the start.
 ```
 
 ```sh
-uv run python -m rig_core.worker hydrogen --brief probe.md --out probe.json --minutes 5
+uv run python -m rig_core.worker helium --brief probe.md --out probe.json --minutes 5
 ```
 
 | The probe says                                             | It means                                 | Do                                              |

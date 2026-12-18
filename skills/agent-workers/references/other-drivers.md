@@ -16,11 +16,11 @@ on 2026-12-03 (vibes-repo `.devnotes/projects/06-rig-tiers/reports/261203-relays
 ## Codex drives: an agent definition
 
 Copy [templates/relay-agent.codex.toml](../templates/relay-agent.codex.toml) to
-`.codex/agents/<worker>.toml` (hydrogen, and a Claude worker if wanted: `haiku`, `sonnet`, `opus`)
+`.codex/agents/<worker>.toml` (helium, and a Claude worker if wanted: `haiku`, `sonnet`, `opus`)
 and change every `<worker>`. Codex finds project agents in a trusted project and starts them by
 name; the relay runs on luna, low effort.
 
-- **Reaching agy from inside a Codex worker** (terra or sol itself starting a hydrogen relay) also
+- **Reaching agy from inside a Codex worker** (terra or sol itself starting a helium relay) also
   needs agy's state folder writable: an opt-in, never the default
   ([sandbox.md](sandbox.md#codex-driving-agy-workers)).
 - The `model` slug is Codex's concrete name for luna; `rig-core reviewers --check` reports when a
@@ -40,7 +40,7 @@ built-ins (`self`, `research`, `image-generator`), so a brief says "swarm", neve
    line with the thread id.
 3. A later turn: `post_message` with `@<worker>-relay thread <id> <the next turn>`.
 
-The swarm agent runs on hydrogen low (agy has no lower tier). Probed: an agy worker started a terra
+The swarm agent runs on helium low (agy has no lower tier; legacy hydrogen is phased out). Probed: an agy worker started a terra
 relay this way, got its reply, and continued the same terra thread on a second turn.
 
 ## A Claude worker

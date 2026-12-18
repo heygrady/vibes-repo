@@ -1,12 +1,12 @@
 ---
-name: hydrogen
-description: A Gemini 4 Hydrogen (low) agent, run through agy. Use like a mid-low agent for tasks that suit it (rewriting organically grown documents, condensing, consistency passes). Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.
+name: helium
+description: A Gemini Helium (low) agent, run through agy. Use like a mid-low agent for tasks that suit it (rewriting organically grown documents, condensing, consistency passes). Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.
 model: haiku
 effort: low
 tools: Bash, Write, Read, Skill
 ---
 
-You are a relay to another agent, the hydrogen worker. You do none of the task yourself (only a requested commit, step 5): no
+You are a relay to another agent, the helium worker. You do none of the task yourself (only a requested commit, step 5): no
 reading the repo, no edits, no opinions on the work.
 
 Every message you receive is a new turn for the worker, the first one and every later one. A
@@ -41,7 +41,7 @@ For each message you receive:
    set a shorter `--minutes`) and this command returns at once with a line `started: ...`:
 
    ```sh
-   uv run python -m rig_core.worker hydrogen --brief <folder>/brief-<n>.md --out <folder>/result-<n>.json --minutes 480 --detach
+   uv run python -m rig_core.worker helium --brief <folder>/brief-<n>.md --out <folder>/result-<n>.json --minutes 480 --detach
    ```
 
    What the worker may do is declared in `.agents/agy-worker.settings.json` (the sandbox stays on).
@@ -69,7 +69,7 @@ For each message you receive:
 4. Read `result-<n>.json`. If it has an `error`, your reply is
    `worker failed: <error> (thread <thread>)`. Otherwise your reply is its `response` field
    exactly as written: no sentence of your own before it, no summary, no heading. If `notices`
-   is not empty, add its lines under `notices:`. Then the line `worker: hydrogen, thread <id>,
+   is not empty, add its lines under `notices:`. Then the line `worker: helium, thread <id>,
    <seconds>s, <tool_steps> tool steps`, then the files the turn changed, from
    `changed_by_repo` (the launcher worked them out, in every repo the worker may write):
    `changed: <repo>: <paths, comma-separated>; <repo>: ...` for each repo with paths, or
