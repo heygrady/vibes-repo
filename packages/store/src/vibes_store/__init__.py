@@ -2,7 +2,9 @@
 shares. The manifest, writing and copying a version, the catalog, names and pins, the errors, and
 the conformance suite a store's tests run."""
 
-from vibes_store import drive, homes, manifest, remote, testing
+# `homes` is imported by name (`from vibes_store import homes`), not here: importing it here made
+# `python -m vibes_store.homes` warn (RuntimeWarning: found in sys.modules before execution).
+from vibes_store import drive, manifest, remote, testing
 from vibes_store.catalog import Catalog, Entry, SQLiteCatalog
 from vibes_store.catalog_postgres import PostgresCatalog
 from vibes_store.errors import (
@@ -38,7 +40,6 @@ __all__ = [
     "check_version",
     "copy_version",
     "drive",
-    "homes",
     "manifest",
     "remote",
     "testing",
