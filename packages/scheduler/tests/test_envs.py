@@ -248,6 +248,7 @@ def test_clean_envs_stages_the_helper_and_runs_the_keep_rule(world, capsys) -> N
     assert envs.clean_envs(world.repo(), remote=host, dry_run=True) == 0
     sent = [c for c in host.calls if c.startswith("mkdir -p")]
     assert any("vibes_env_store.py" in c for c in sent) and any(envs.HELPER in c for c in sent)
+    assert any("vibes_drive.py" in c for c in sent)  # vibes_store.drive, staged beside them
     run = [c for c in host.calls if "evict-host" in c][0]
     assert "--keep 2 --max-age-s 1209600" in run and "--dry-run" in run
     assert "would be removed" in capsys.readouterr().out

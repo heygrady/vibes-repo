@@ -1,9 +1,9 @@
 """The environment store on a host, and its Drive tier: run on the host by the driver and by
 `clean`, and imported by the launcher and its tests (docs/scheduler.md#environments).
 
-Stdlib only, no package imports: the launcher stages this file on the host as
-`vibes_env_store.py` (beside `env_host.py` as `vibes_env_host.py`) for the host's `python3`
-(3.10 or later).
+Stdlib only, no package imports but `vibes_store.drive` (itself stdlib only): the launcher stages
+this file on the host as `vibes_env_store.py` (beside `env_host.py` as `vibes_env_host.py` and
+`vibes_store/drive.py` as `vibes_drive.py`) for the host's `python3` (3.10 or later).
 
 This module holds the key (`env_key`, the platform tag) and the Drive tier
 (`<recipe>-<key>.tar.zst` + `.json`, sha-checked `restore` and `save`); `env_host` holds eviction
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import importlib
 import json
 import os
 import re
@@ -24,6 +25,11 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+
+try:
+    from vibes_store import drive
+except ImportError:  # on the host: vibes_store/drive.py staged beside this file as vibes_drive.py
+    drive = importlib.import_module("vibes_drive")
 
 RECIPE = re.compile(r"^[a-z0-9][a-z0-9._]*(?:-[a-z0-9._]+)*$")
 NAME = re.compile(r"^(?P<recipe>[a-z0-9][a-z0-9._-]*)-(?P<key>[0-9a-f]{16})$")
@@ -128,36 +134,43 @@ class Meta:
             return None
 
 
-class MountTier:
-    """A tier folder on a mounted filesystem (Colab's Drive mount)."""
+class Tier:
+    """The Drive tier over a `vibes_store.drive` volume (a mount or rclone): the five verbs
+    `restore`, `save` and eviction use."""
 
-    def __init__(self, folder: str) -> None:
-        self.folder = Path(folder)
+    def __init__(self, volume: drive.DriveVolume) -> None:
+        self.volume = volume
 
     def read(self, name: str) -> bytes | None:
         try:
-            return (self.folder / name).read_bytes()
+            return self.volume.read_bytes(name)
         except OSError:
             return None
 
     def fetch(self, name: str, dest: Path) -> None:
-        shutil.copyfile(self.folder / name, dest)
+        self.volume.copy_out(name, dest)
 
     def put(self, src: Path, name: str) -> None:
-        """Copy under a temporary name, then rename: a reader never sees half a file."""
-        self.folder.mkdir(parents=True, exist_ok=True)
-        tmp = self.folder / f".{name}.tmp-{os.getpid()}"
-        shutil.copyfile(src, tmp)
-        os.replace(tmp, self.folder / name)
+        """Copy in whole: a temporary then a rename on a mount, one upload through rclone."""
+        self.volume.copy_in(src, name)
 
     def names(self) -> list[tuple[str, int, float]]:
         """(name, bytes, mtime) of every file in the tier."""
-        if not self.folder.is_dir():
+        try:
+            entries = self.volume.ls()
+        except OSError:
             return []
-        return [(p.name, p.stat().st_size, p.stat().st_mtime) for p in self.folder.iterdir()]
+        return [(e.path, e.size, e.mtime) for e in entries if not e.is_dir]
 
     def delete(self, name: str) -> None:
-        (self.folder / name).unlink(missing_ok=True)
+        self.volume.delete(name)
+
+
+class MountTier(Tier):
+    """A tier folder on a mounted filesystem (Colab's Drive mount)."""
+
+    def __init__(self, folder: str) -> None:
+        super().__init__(drive.MountVolume(folder))
 
 
 Unpack = Callable[[Path, Path], None]
@@ -193,9 +206,7 @@ def sha256_of(path: Path) -> str:
     return h.hexdigest()
 
 
-def restore(
-    tier: MountTier, envs: Path, name: str, platform: str, unpack: Unpack = zstd_unpack
-) -> bool:
+def restore(tier: Tier, envs: Path, name: str, platform: str, unpack: Unpack = zstd_unpack) -> bool:
     """Restore `<envs>/<name>` from the tier: True when it is whole (`READY`). A missing entry,
     another platform or a sha mismatch is a miss; a bad entry is deleted, so the build's save
     replaces it."""
@@ -236,7 +247,7 @@ def restore(
     return True
 
 
-def touch_tier(tier: MountTier, meta: Meta, envs: Path, now: float | None = None) -> None:
+def touch_tier(tier: Tier, meta: Meta, envs: Path, now: float | None = None) -> None:
     """Rewrite the tier's `.json` with this use, so its eviction reads last use, not build."""
     tmp = envs / f".meta-{meta.name}.json"
     try:
@@ -248,7 +259,7 @@ def touch_tier(tier: MountTier, meta: Meta, envs: Path, now: float | None = None
         tmp.unlink(missing_ok=True)
 
 
-def save(tier: MountTier, envs: Path, name: str, platform: str, pack: Pack = zstd_pack) -> bool:
+def save(tier: Tier, envs: Path, name: str, platform: str, pack: Pack = zstd_pack) -> bool:
     """Save a whole environment to the tier when the tier lacks it: the archive first, the
     `.json` last (a reader takes the `.json` as the commit). True when saved."""
     if tier.read(name + ".json") is not None:

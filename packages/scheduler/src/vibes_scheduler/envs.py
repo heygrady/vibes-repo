@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from vibes_store import drive
+
 from . import colab, env_host, env_store
 from .log import say
 from .repo import Host, Repo
@@ -27,9 +29,10 @@ HELPER = "vibes_env_host.py"  # the entry; it imports vibes_env_store.py beside 
 
 
 def helper_files() -> dict[str, bytes]:
-    """The host helper's two files by their staged names: beside the run (the driver) and under
-    `<root>/envs/.tool` (`clean`)."""
+    """The host helper's three files by their staged names: beside the run (the driver) and under
+    `<root>/envs/.tool` (`clean`). `vibes_drive.py` is `vibes_store.drive`, the one Drive module."""
     return {
+        "vibes_drive.py": Path(drive.__file__).read_bytes(),
         "vibes_env_store.py": Path(env_store.__file__).read_bytes(),
         HELPER: Path(env_host.__file__).read_bytes(),
     }

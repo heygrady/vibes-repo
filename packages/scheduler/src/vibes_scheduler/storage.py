@@ -2,7 +2,8 @@
 261218-standards-remote-storage-doctor, docs/scheduler.md#storage-doctor).
 
 The rows come from `storage_host` (staged and run on the host, or on Colab over its Drive mount)
-or from rclone on the Mac (`rclone lsjson -R --files-only` sizes, `rclone cat` each record);
+or from rclone on the Mac through `vibes_store.drive` (`rclone lsjson -R --files-only` sizes,
+`rclone cat` each record);
 the findings carry the Mac doctor's rule names. `--fix` prunes caches over budget, oldest first,
 and deletes scratch past its lease, both through `safe_delete`; never `keep` or `sync`.
 """
@@ -16,6 +17,8 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
+
+from vibes_store import drive
 
 from . import processes, storage_host
 from .log import die, say
@@ -130,28 +133,28 @@ def run_helper(sess: Session, tool_dir: str, *args: str) -> Any:
 
 
 def rclone_rows(spec: str) -> list[dict[str, Any]]:
-    """The rows of a Drive folder read from the Mac: one listing, then each record."""
-    done = processes.runner.run(
-        ["rclone", "lsjson", "-R", "--files-only", spec], capture_output=True, text=True
-    )
-    if done.returncode != 0:
-        die(f"rclone lsjson {spec} failed: {(done.stderr or '').strip()[-300:]}")
-    files = json.loads(done.stdout or "[]")
+    """The rows of a Drive folder read from the Mac (`vibes_store.drive` over rclone): one
+    listing, then each record."""
+    vol = drive.RcloneVolume(spec, run=lambda argv, **kw: processes.runner.run(argv, **kw))
+    try:
+        files = vol.ls(recursive=True, files_only=True)
+    except drive.DriveError as e:
+        die(str(e))
     sizes: dict[str, int] = {}
     kids: dict[str, set[tuple[str, bool]]] = {}
     records: dict[str, str] = {}
     for f in files:
-        parts = f["Path"].split("/")
+        parts = f.path.split("/")
         for i in range(len(parts)):
             rel = "/".join(parts[:i])
-            sizes[rel] = sizes.get(rel, 0) + int(f.get("Size", 0))
+            sizes[rel] = sizes.get(rel, 0) + f.size
             kids.setdefault(rel, set()).add((parts[i], i < len(parts) - 1))
-        sizes[f["Path"]] = int(f.get("Size", 0))
+        sizes[f.path] = f.size
         if parts[-1] == "asset.json":
-            cat = processes.runner.run(
-                ["rclone", "cat", f"{spec}/{f['Path']}"], capture_output=True, text=True
-            )
-            records["/".join(parts[:-1])] = cat.stdout if cat.returncode == 0 else "<unreadable>"
+            try:
+                records["/".join(parts[:-1])] = vol.read_bytes(f.path).decode()
+            except (drive.DriveError, UnicodeDecodeError):
+                records["/".join(parts[:-1])] = "<unreadable>"
     return storage_host.classify(
         records, lambda rel: sorted(kids.get(rel, ())), lambda rel: sizes.get(rel, 0)
     )

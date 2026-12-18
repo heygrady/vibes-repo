@@ -151,7 +151,7 @@ doctor's check (`repo-doctor storage`, ADR 0005) for the repo's folder on a host
   and run with the host's `python3` over the host root (the repo's folder, `shared/` included):
   every `asset.json`, sizes in bytes on disk (hard links once, symlinks not followed). With
   `--gdrive`, a Colab host walks its Drive mount (`<gdrive_mount>/projects/<repo>`); any other
-  reads Drive from the Mac with rclone (`rclone lsjson -R --files-only` for sizes, `rclone cat`
+  reads Drive from the Mac through `vibes_store.drive` over rclone (`rclone lsjson -R --files-only` for sizes, `rclone cat`
   for each record) at `<rclone_remote or gdrive>:projects/<repo>`, or at `SPEC` (`gdrive:` when
   the remote's root is already the repo folder). A Colab VM itself is refused: it is thrown away.
 - **What it sees.** The root's own record is ignored (it declares the repo's share). A folder with
@@ -238,8 +238,10 @@ A job names a **recipe** instead of building its environment in its run folder (
 **The Drive tier, for hosts that forget** (Colab). Host setting `env_cache`: `"gdrive"` is
 `<gdrive_mount>/projects/<repo>/cache/envs` on a host with a Drive mount (Colab:
 `/content/drive/MyDrive/projects/<repo>/cache/envs`), else `rclone:<rclone_remote>:projects/<repo>/cache/envs`
-(the rclone path is a stub of the same interface, untested on a host: RunPod and Vast are off);
+(the rclone path is the same interface, untested on a host: RunPod and Vast are off);
 an absolute path is a mounted folder. Absent: no tier (the 5090 is persistent and omits it).
+Both go through `vibes_store.drive` (the one Drive module, `packages/store/docs/drive.md`),
+staged on the host as `vibes_drive.py` beside the two env helpers.
 
 - On a miss the driver waits for the mount (`env_cache_wait_s`, default 120 s, the way
   football-scans' `media_guides_run.sh` waits); no mount (or no `zstd`) is a `WARNING` line and
