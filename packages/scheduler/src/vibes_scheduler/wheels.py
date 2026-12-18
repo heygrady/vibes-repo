@@ -6,11 +6,12 @@ Hosts have no GitHub credential, by design. A job names the private packages it 
 repo's `uv.lock`, where each is a git source pinned to a commit. At `run` the launcher builds a
 wheel for exactly that commit on the Mac (which has the credential: `git fetch` of the one commit,
 then `uv build --wheel` of its subdirectory), cached by name and commit under the repo's state
-folder, and uploads the job's set to `<run>/wheels/` with a `constraints.txt` pinning each
-version. Setup gets `UV_FIND_LINKS` and `UV_CONSTRAINT` pointing there, so a plain
+folder, and uploads the job's set to `<run>/wheels/` with `requirements-private.txt` pinning
+each version. Setup gets `UV_FIND_LINKS` and `UV_CONSTRAINT` pointing there, so a plain
 `uv pip install vibes-store` installs the shipped wheel. Private packages the named ones depend on
-(in the lock) come too. The wheels join the recipe's key (`envs.recipe_digest`), so a version or
-commit bump builds a new environment (docs/scheduler.md#private-packages).
+(in the lock) come too. The wheels join the recipe's key (`envs.recipe_digest`), and the pin file
+the driver's `SETUP_KEY` for a job with no recipe, so a version or commit bump sets up again
+(docs/scheduler.md#private-packages).
 """
 
 from __future__ import annotations
@@ -26,7 +27,9 @@ from . import processes
 from .log import die, say
 
 FOLDER = "wheels"  # under the run folder on the host
-CONSTRAINTS = "constraints.txt"
+# a `requirements*.txt` name, so the driver's SETUP_KEY covers it: a job with no recipe sets up
+# again when a pin moves
+CONSTRAINTS = "requirements-private.txt"
 
 
 @dataclass(frozen=True)
@@ -117,8 +120,6 @@ def problem(job: dict[str, Any], repo_root: Path) -> str | None:
     names = conf["packages"]
     if not isinstance(names, list) or not all(isinstance(n, str) and n for n in names):
         return "environment.packages: a list of package names from the repo's uv.lock"
-    if names and not conf.get("recipe"):
-        return "`environment.packages` needs `environment.recipe` (the wheels join its key)"
     try:
         locked(repo_root, names)
     except ValueError as e:
@@ -163,7 +164,7 @@ def build(pkg: Locked, cache: Path) -> Path:
 
 
 def stage(repo_root: Path, state: Path, job_name: str, names: list[str]) -> Staged | None:
-    """Build (or reuse) the job's wheels and gather them, with `constraints.txt`, in
+    """Build (or reuse) the job's wheels and gather them, with the pin file, in
     `<state>/wheels/jobs/<job>/` for the upload. None when the job names no packages."""
     if not names:
         return None
@@ -180,7 +181,7 @@ def stage(repo_root: Path, state: Path, job_name: str, names: list[str]) -> Stag
         wheel = build(pkg, cache)
         shutil.copy2(wheel, folder / wheel.name)
         files.append(wheel.name)
-    pins = "".join(f"{p.name}=={p.version}\n" for p in pkgs)
+    pins = "".join(f"# {p.name} at {p.commit}\n{p.name}=={p.version}\n" for p in pkgs)
     (folder / CONSTRAINTS).write_text(pins)
     say(f"{job_name}: private packages as wheels: {', '.join(files)}")
     return Staged(folder, [*files, CONSTRAINTS], [p.pin for p in pkgs])

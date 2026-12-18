@@ -285,7 +285,7 @@ Host settings (`hosts.json`): `env_cache`, `env_cache_wait_s`, `env_cache_budget
 ## Private packages
 
 Hosts have no GitHub credential, by design, so a private package (a git source in the repo's
-`uv.lock`) cannot be fetched there. A job names the ones it needs beside its recipe (ticket
+`uv.lock`) cannot be fetched there. A job names the ones it needs (ticket
 `261218-standards-scheduler-private-packages`; `wheels.py`):
 
 ```json
@@ -298,18 +298,22 @@ Hosts have no GitHub credential, by design, so a private package (a git source i
   credential) into a temporary folder, then `uv build --wheel <subdirectory>`. Wheels are cached
   by name and commit in `<state>/wheels/<name>-<commit 12>/`, so a pin builds once; a failed
   build stops the run with the tool's last lines and keeps nothing.
-- **Uploaded with the job** to `<run>/wheels/`: the wheels and a `constraints.txt` pinning each
-  to its locked version (staged in `<state>/wheels/jobs/<job>/`).
+- **Uploaded with the job** to `<run>/wheels/`: the wheels and `requirements-private.txt`
+  pinning each to its locked version, with its commit as a comment (staged in
+  `<state>/wheels/jobs/<job>/`).
 - **What setup gets** (in `job.env`, so the host venv, a recipe's container build and Colab all
-  see it): `UV_FIND_LINKS=<run>/wheels` and `UV_CONSTRAINT=<run>/wheels/constraints.txt`. A plain
+  see it): `UV_FIND_LINKS=<run>/wheels` and `UV_CONSTRAINT=<run>/wheels/requirements-private.txt`. A plain
   `uv pip install vibes-store` installs the shipped wheel at the locked version. A
   `uv sync --frozen` of a lock with git sources still reaches for git: install private packages
   with `uv pip install` (a job setting its own `UV_FIND_LINKS` or `UV_CONSTRAINT` is overridden).
-- **Keyed.** The wheels' file names (which carry versions) and their locked commits join the
-  recipe digest (`envs.recipe_digest`), so a version or commit bump builds a new environment and
-  an unchanged lock reuses the ready one (the wheels are uploaded either way; they are small).
-- **Refused:** `packages` without a recipe (the wheels need its key); a name not in `uv.lock`; a
-  name whose lock entry is not a git source (a registry package installs on the host as it is).
+- **Keyed.** With a recipe, the wheels' file names (which carry versions) and their locked
+  commits join the recipe digest (`envs.recipe_digest`), so a version or commit bump builds a new
+  environment and an unchanged lock reuses the ready one. With no recipe, the pin file's name
+  matches the driver's `SETUP_KEY` (`requirements*.txt`), so setup runs again when a pin moves;
+  in a container with no recipe setup runs every time anyway. The wheels are uploaded either
+  way (they are small).
+- **Refused:** a name not in `uv.lock`; a name whose lock entry is not a git source (a registry
+  package installs on the host as it is).
 - This replaces `environment.private_git` (deprecated, still working: agent forwarding into a
   setup Slurm job, no container, no recipe; [environment.md](environment.md)), container images
   baked with private source, and per-repo shipping of installed packages.

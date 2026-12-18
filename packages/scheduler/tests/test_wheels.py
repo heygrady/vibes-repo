@@ -4,10 +4,12 @@ recipe key moving with the wheels. git and uv are stubbed; no process starts."""
 
 from __future__ import annotations
 
+from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
 from vibes_scheduler import envs, wheels
+from vibes_scheduler.driver import SETUP_KEY
 from vibes_scheduler.host import stage_files, stage_wheels
 
 from .conftest import KeepingRemote
@@ -66,9 +68,10 @@ def test_the_lock_gives_the_named_package_and_its_private_dependencies(tmp_path:
 def test_refusals(tmp_path: Path) -> None:
     lock(tmp_path)
     ok = {"environment": {"recipe": "embed", "packages": ["vibes-store"]}}
+    plain = {"environment": {"packages": ["vibes-store"]}}  # no recipe: SETUP_KEY reads the pins
     assert wheels.problem(ok, tmp_path) is None and wheels.problem({}, tmp_path) is None
+    assert wheels.problem(plain, tmp_path) is None
     bad = {
-        "no recipe": {"environment": {"packages": ["vibes-store"]}},
         "registry": {"environment": {"recipe": "e", "packages": ["pyarrow"]}},
         "missing": {"environment": {"recipe": "e", "packages": ["nope"]}},
         "not a list": {"environment": {"recipe": "e", "packages": "vibes-store"}},
@@ -121,17 +124,28 @@ def test_run_ships_the_wheels_and_points_setup_at_them(world, runner) -> None:  
     stage_wheels(c)
     assert c.wheels is not None
     up = c.job["uploads"][-1]
-    assert up["dest"] == f"{c.remote}/wheels" and "constraints.txt" in up["paths"]
+    assert up["dest"] == f"{c.remote}/wheels" and wheels.CONSTRAINTS in up["paths"]
     staged = Path(up["root"])
     assert sorted(p.name for p in staged.iterdir()) == sorted(up["paths"])
-    assert (staged / "constraints.txt").read_text() == (
-        "vibes-scheduler==0.23.2\nvibes-store==0.10.0\n"
-    )
+    pins = (staged / wheels.CONSTRAINTS).read_text().splitlines()
+    assert [p for p in pins if not p.startswith("#")] == [
+        "vibes-scheduler==0.23.2",
+        "vibes-store==0.10.0",
+    ]
+    assert f"# vibes-store at {SHA}" in pins
     stage_files(c, {"container": False, "build": None, "cpus": 1}, 1.0)
     sent = {cmd.split("/")[-1]: data.decode() for cmd, data in remote.sent.items()}
     assert f"export UV_FIND_LINKS={c.remote}/wheels\n" in sent["job.env"]
-    assert f"export UV_CONSTRAINT={c.remote}/wheels/constraints.txt\n" in sent["job.env"]
+    assert f"export UV_CONSTRAINT={c.remote}/wheels/{wheels.CONSTRAINTS}\n" in sent["job.env"]
     keyed = envs.plan_for(c.repo, c.conf, c.job, None, c.wheels.key)
     unkeyed = envs.plan_for(c.repo, c.conf, c.job)
     assert keyed and unkeyed and keyed.digest != unkeyed.digest
     assert keyed.digest in sent["driver.sh"]
+
+
+def test_with_no_recipe_the_pin_file_is_part_of_the_setup_key() -> None:
+    """A job with no recipe sets up in its run folder when SETUP_OK lacks the current SETUP_KEY,
+    which hashes every `requirements*.txt` it finds: the pin file is one, so a moved pin sets up
+    again."""
+    assert "-name 'requirements*.txt'" in SETUP_KEY
+    assert fnmatch(wheels.CONSTRAINTS, "requirements*.txt")
