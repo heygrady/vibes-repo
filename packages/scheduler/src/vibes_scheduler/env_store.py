@@ -62,6 +62,12 @@ def platform_tag(os_release: str, py: tuple[int, int], smi: str | None) -> str:
     return f"{head}-cuda{m[1]}-sm{m[2]}{m[3]}"
 
 
+def with_image(platform: str, image: str | None) -> str:
+    """The platform tag of an environment built and used inside a container: the host's tag plus
+    the image reference (`+<image>`), so a rebuilt image (a new Containerfile hash) is a new key."""
+    return platform + "+" + re.sub(r"\s+", "_", image) if image else platform
+
+
 def read_platform() -> str:
     """This host's platform tag (`platform_tag` over /etc/os-release, python3, nvidia-smi)."""
     try:

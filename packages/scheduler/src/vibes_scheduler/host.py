@@ -15,7 +15,15 @@ from pathlib import Path
 from typing import Any
 
 from . import colab, envs, serve, spec
-from .driver import driver, localize_script, render_job_env, request, rewrite, sbatch_args
+from .driver import (
+    container_setup,
+    driver,
+    localize_script,
+    render_job_env,
+    request,
+    rewrite,
+    sbatch_args,
+)
 from .environment import build_environment, wants_private_git
 from .health import ghost_message, ghost_scan
 from .log import die, say
@@ -263,9 +271,6 @@ def preflight(c: Ctx) -> None:
     )
     if problem:
         die(f"{c.name}: {problem}")
-    c.job, note = envs.for_host(c.job, runs_containers=not c.conf.is_colab)
-    if note:
-        say(f"{c.name}: {note}")
     warning = spec.end_only_warning(c.job)
     if warning:
         say(f"{c.name}: {warning}")
@@ -370,13 +375,23 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     send(f"cat > {c.remote}/{BASELINE}", c.baseline.read_bytes() if c.baseline else b"")
     if req["build"]:
         send(f"cat > {c.remote}/Containerfile", (c.repo.root / req["build"]).read_bytes())
-    plan = envs.plan_for(c.repo, c.conf, c.job)
+    image = req["container"] or None
+    assets = c.asset_home if c.job.get("assets") else None
+    # a recipe beside a container is built and used inside the image, keyed by it (Colab as before)
+    plan = envs.plan_for(c.repo, c.conf, c.job, None if c.conf.is_colab else image)
+    lines = None
     if plan:  # the host's environment store, not a setup in the run folder
         envs.send_helper(c.sess, c.remote)
+        lines = envs.driver_lines(
+            plan,
+            c.remote,
+            container_setup(plan.image, c.root, c.remote, assets, plan.envs)
+            if plan.image
+            else "bash setup.sh",
+        )
     text = driver(
-        c.remote, c.root, list(c.conf.path), hours, req["container"] or None, bool(req["build"]),
-        c.asset_home if c.job.get("assets") else None, watch,
-        envs.driver_lines(plan, c.remote) if plan else None,
+        c.remote, c.root, list(c.conf.path), hours, image, bool(req["build"]), assets, watch,
+        lines, plan.envs if plan else None,
     )  # fmt: skip
     send(f"cat > {c.remote}/driver.sh", text.encode())
 

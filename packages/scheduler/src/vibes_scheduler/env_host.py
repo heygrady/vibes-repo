@@ -226,9 +226,10 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("digest")
     n.add_argument("run_dir")
     n.add_argument("envs")
+    n.add_argument("--image")
     for verb in ("restore", "save", "evict-tier", "evict-host"):
         t = sub.add_parser(verb)
-        for flag in ("--tier", "--wait-for", "--envs", "--runs", "--name"):
+        for flag in ("--tier", "--wait-for", "--envs", "--runs", "--name", "--image"):
             t.add_argument(flag)
         t.add_argument("--wait-s", type=float, default=120)
         t.add_argument("--keep", type=int, default=2)
@@ -240,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         if not store.RECIPE.match(a.recipe):
             say(f"recipe {a.recipe!r} is not a plain lower-case name")
             return 2
-        platform = store.read_platform()
+        platform = store.with_image(store.read_platform(), a.image)
         locks = store.locks_digest(Path(a.run_dir))
         key = store.env_key(a.recipe, a.digest, locks, platform, a.envs)
         print(f"{a.recipe}-{key} {platform}")
@@ -255,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     if a.cmd == "evict-tier":
         return evict_tier(tier, a.keep, a.max_age_s, a.budget_gib, a.name, a.dry_run)
-    platform = store.read_platform()
+    platform = store.with_image(store.read_platform(), a.image)
     envs = Path(a.envs)
     if a.cmd == "restore":
         return 0 if store.restore(tier, envs, a.name, platform) else 1

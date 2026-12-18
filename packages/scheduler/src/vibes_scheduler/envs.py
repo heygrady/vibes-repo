@@ -52,7 +52,7 @@ def recipe(job: dict[str, Any]) -> str | None:
 
 def problem(job: dict[str, Any], repo_root: Path) -> str | None:
     """Why a job's `environment.recipe` cannot run, or None. A recipe beside a container is fine:
-    the host decides which applies (`for_host`)."""
+    the environment is built inside the image and keyed by it (`Plan.image`)."""
     conf = job.get("environment") or {}
     name = conf.get("recipe")
     if not name:
@@ -68,20 +68,6 @@ def problem(job: dict[str, Any], repo_root: Path) -> str | None:
     if missing:
         return f"environment.inputs not found in the repo: {', '.join(missing)}"
     return None
-
-
-def for_host(job: dict[str, Any], runs_containers: bool) -> tuple[dict[str, Any], str | None]:
-    """The job as a host runs it. A host that runs the job's container (a Slurm host, the 5090)
-    takes the image as the environment, so the recipe is dropped with a line saying so; a host
-    without containers (Colab) ignores the container and builds or restores the recipe. One spec
-    serves both (football-scans' Qwen jobs: the llama.cpp image on the 5090, a recipe on Colab)."""
-    if not recipe(job) or not runs_containers or not (job.get("host") or {}).get("container"):
-        return job, None
-    trimmed = {k: v for k, v in job.items() if k != "environment"}
-    note = (
-        f"environment.recipe {recipe(job)}: not used here, the container image is the environment"
-    )
-    return trimmed, note
 
 
 def recipe_digest(repo_root: Path, setup_script: str, inputs: list[str]) -> str:
@@ -106,6 +92,7 @@ class Plan:
     keep: int = 2
     max_age_s: float = 14 * env_store.DAY
     budget_gib: float | None = None
+    image: str | None = None  # the container the env is built and used in: part of its platform
 
 
 def tier_of(repo: Repo, conf: Host) -> tuple[str | None, str | None]:
@@ -123,7 +110,9 @@ def tier_of(repo: Repo, conf: Host) -> tuple[str | None, str | None]:
     return raw.rstrip("/"), None
 
 
-def plan_for(repo: Repo, conf: Host, job: dict[str, Any]) -> Plan | None:
+def plan_for(repo: Repo, conf: Host, job: dict[str, Any], image: str | None = None) -> Plan | None:
+    """The recipe job's plan on this host; `image` is the container it runs in (`request`'s
+    image reference: for a built image, its tag is the Containerfile's content hash)."""
     name = recipe(job)
     if not name:
         return None
@@ -140,20 +129,29 @@ def plan_for(repo: Repo, conf: Host, job: dict[str, Any]) -> Plan | None:
         keep=int(conf.raw.get("env_keep", 2)),
         max_age_s=parse_age(str(conf.raw.get("env_retention") or "14d")) * 60.0,
         budget_gib=float(budget) if budget is not None else None,
+        image=image,
     )
+
+
+def image_arg(plan: Plan) -> str:
+    return f" --image {shlex.quote(plan.image)}" if plan.image else ""
 
 
 def tier_args(plan: Plan) -> str:
     q = shlex.quote
     wait = f" --wait-for {q(plan.wait_for)}" if plan.wait_for else ""
-    return f"--tier {q(plan.tier or '')}{wait} --wait-s {plan.wait_s:g} --envs {q(plan.envs)}"
+    return (
+        f"--tier {q(plan.tier or '')}{wait} --wait-s {plan.wait_s:g} --envs {q(plan.envs)}"
+        + image_arg(plan)
+    )
 
 
-def driver_lines(plan: Plan, remote: str) -> str:
+def driver_lines(plan: Plan, remote: str, build: str = "bash setup.sh") -> str:
     """The driver's environment step, in place of the run-folder setup: key the environment, take
-    its lock, use it when `READY`, else restore it from the tier, else build it with `setup.sh`
-    (`ENV_DIR` to build into) and save it; then hold the lock shared for the run, so `clean`
-    never evicts an environment in use. Sets rc on failure; a failed build leaves nothing."""
+    its lock, use it when `READY`, else restore it from the tier, else build it with `build`
+    (`setup.sh`, or `driver.container_setup` to run it inside the job's image; `ENV_DIR` to build
+    into) and save it; then hold the lock shared for the run, so `clean` never evicts an
+    environment in use. Sets rc on failure; a failed build leaves nothing."""
     q = shlex.quote
     py = f"python3 {q(remote + '/' + HELPER)}"
     root = plan.envs.rsplit("/", 1)[0]
@@ -176,7 +174,7 @@ def driver_lines(plan: Plan, remote: str) -> str:
 mkdir -p {q(plan.envs)} || rc=1
 export UV_CACHE_DIR="${{UV_CACHE_DIR:-{root}/cache/uv}}"
 read -r env_name env_platform \\
-  < <({py} name {q(plan.recipe)} {plan.digest} {q(remote)} {q(plan.envs)})
+  < <({py} name {q(plan.recipe)} {plan.digest} {q(remote)} {q(plan.envs)}{image_arg(plan)})
 [ -n "$env_name" ] && [ -n "$env_platform" ] \\
   || {{ echo "[driver] cannot key the environment"; rc=1; }}
 if [ $rc = 0 ]; then
@@ -191,7 +189,7 @@ if [ $rc = 0 ]; then
   else
 {restore}    if [ $tr != 0 ]; then
       echo "[driver] environment build $(date -u +%FT%TZ): $env_name ($env_platform)"
-      rm -rf "$ENV_DIR" && mkdir -p "$ENV_DIR" && bash setup.sh || rc=$?
+      rm -rf "$ENV_DIR" && mkdir -p "$ENV_DIR" && {build} || rc=$?
     fi
     if [ $tr != 0 ] && [ $rc = 0 ]; then
       printf 'recipe %s\\nplatform %s\\nbuilt_at %s\\n' {q(plan.recipe)} "$env_platform" \\

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from vibes_scheduler import envs
+from vibes_scheduler.driver import container_setup, driver
 from vibes_scheduler.env_host import Row, evict_host, evict_tier, evictions, open_tier, scan_host
 from vibes_scheduler.env_store import (
     DAY,
@@ -24,6 +25,7 @@ from vibes_scheduler.env_store import (
     platform_tag,
     restore,
     save,
+    with_image,
 )
 
 from .conftest import FakeRemote
@@ -95,14 +97,47 @@ def test_recipe_refusals(tmp_path: Path) -> None:
     assert all(envs.problem(job, tmp_path) for job in bad)
 
 
-def test_a_container_host_takes_the_image_and_colab_takes_the_recipe() -> None:
-    job = {"environment": {"recipe": "llama-server"}, "host": {"container": {"build": "x"}}}
-    on_slurm, note = envs.for_host(job, runs_containers=True)
-    assert "environment" not in on_slurm and note and "container image" in note
-    on_colab, note = envs.for_host(job, runs_containers=False)
-    assert on_colab is job and note is None
-    plain = {"environment": {"recipe": "p"}}
-    assert envs.for_host(plain, runs_containers=True) == (plain, None)
+def test_a_recipe_beside_a_container_is_built_inside_it_and_keyed_by_the_image() -> None:
+    """0.21 dropped the recipe on a container host; the images are thin bases, so the recipe is
+    kept, its build runs in the image and the image reference joins the platform tag."""
+    host = "ubuntu24.04-py3.12-cuda580-sm120"
+    image = "localhost/fs-embed:3636350f2e02"
+    assert with_image(host, None) == host
+    assert with_image(host, image) == f"{host}+{image}"
+    rebuilt = with_image(host, "localhost/fs-embed:0123456789ab")
+    keys = {
+        env_key("p", "d", "l", tag, "/r/envs") for tag in (host, with_image(host, image), rebuilt)
+    }
+    assert len(keys) == 3
+    build = container_setup(image, "/r", "/r/runs/n", None, "/r/envs")
+    plan = envs.Plan("embed", "d" * 64, "/r/envs", image=image)
+    text = envs.driver_lines(plan, "/r/runs/n", build)
+    assert f"/r/envs --image {image})" in text
+    assert (
+        text.index('[ -f "$ENV_DIR/READY" ]')
+        < text.index(f"{image} bash -c")
+        < text.index('> "$ENV_DIR/READY"')
+    )
+    assert "--image" not in envs.driver_lines(envs.Plan("p", "d", "/r/envs"), "/r/runs/n")
+
+
+def test_a_container_run_carries_the_envs_mount_and_env_dir() -> None:
+    image = "localhost/fs-embed:3636350f2e02"
+    plan = envs.Plan("embed", "d" * 64, "/r/envs", image=image)
+    lines = envs.driver_lines(
+        plan, "/r/runs/n", container_setup(image, "/r", "/r/runs/n", None, "/r/envs")
+    )
+    text = driver("/r/runs/n", "/r", [], 1, image, env=lines, envs_dir="/r/envs")
+    setup = next(line for line in text.splitlines() if f"{image} bash -c" in line)
+    run = text[text.index('"${sample[@]}"') :]
+    for cmd in (setup, run):
+        assert "-e ENV_DIR " in cmd and "-e UV_PROJECT_ENVIRONMENT " in cmd and "-v /r:/r " in cmd
+    assert "bash setup.sh" in setup and "setup.sh" not in run
+    assert text.index("flock -s 9") < text.index('"${sample[@]}"')
+    elsewhere = driver("/r/runs/n", "/r", [], 1, image, env=lines, envs_dir="/data/envs")
+    assert "-v /data/envs:/data/envs " in elsewhere
+    plain = driver("/r/runs/n", "/r", [], 1, image)  # no recipe: as before, setup in the run
+    assert "ENV_DIR" not in plain and "bash setup.sh && " in plain
 
 
 def test_a_colab_host_tiers_on_its_drive_mount(world) -> None:  # type: ignore[no-untyped-def]
