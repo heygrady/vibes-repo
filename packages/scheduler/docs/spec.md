@@ -90,6 +90,13 @@ spec says why not.
   and any findings with their recovery are printed; a red verdict does not change the exit code.
   No telemetry, no `host_core`, or no host-core on the host: said in one line, never a failure.
   On the host because host-core is there whenever the run was sampled; the Mac may not have it.
+- **Judged by step** (host-core >= 0.10). A multi-step job marks its steps with
+  `host_core.mark_step(name, kind)` (`kind` `gpu` or `cpu`, declared by the job); the sampler sets
+  `HOST_CORE_STEPS` to `telemetry/steps.jsonl`, and a self-sampling run script that wants marks
+  sets it there itself. `host-core job-doctor` judges by that file when it is beside the
+  telemetry: GPU findings only within GPU steps, memory creep only within one step, each finding
+  naming its step (host-core's docs, step-aware judging). A full run that resumes after recorded
+  steps marks and samples only the steps it runs, so it is judged on its remaining steps.
 - **`status`** judges each running run whose `TELEMETRY` pointer (staged in the run folder)
   names a folder holding `telemetry.jsonl`: `name: slurm N; job-doctor: status: ...`, or
   `no telemetry`.
@@ -154,6 +161,16 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
 - **Unjudged** (no telemetry, no `host_core`, host-core missing on the host): a smoke or burn-in
   with exit 0 counts as green with a printed warning, so a host without host-core does not block
   every job; an unjudged full run never makes a key `trusted` (it stays `provisional`).
+- **Re-judging a run.** `vibes-scheduler trust rejudge JOB.json --run NAME|SLURM [--set K=V]
+  [--steps FILE] [--telemetry DIR] [--host-core EXE]` runs the local `host-core job-doctor` over a
+  recorded, pulled run's telemetry (`<download_to>/telemetry`, or `--telemetry`): for a verdict
+  an older doctor gave, before step-aware judging say. `--steps` gives the marks of a run that
+  wrote none (reconstructed from its step logs). The new verdict is a new entry inserted beside
+  the old one (`rejudged: true`, `rejudged_at`, `doctor` from `host-core --version`, `previous`
+  verdict and line, `steps`); the old entry is kept, marked `rejudged_by`, and the level skips it.
+  The level then follows the rules above: nothing is bypassed, the verdict is the doctor's. A full
+  run is judged against the envelope the key held before it; a burn-in re-judged green keeps its
+  new envelope (`envelopes/<key>-<slurm>-rejudged.json`). `trust JOB.json` shows both entries.
 - **The envelope.** A burn-in is judged with `--envelope-out <outputs_dir>/telemetry/envelope.json`
   (pulled with the telemetry). After a green burn-in the launcher copies it into
   `<state>/envelopes/<key>-<slurm job>.json` (the record names it). A full run stages the latest

@@ -12,7 +12,7 @@ launchers (project 05).
   the commands (`vibes_scheduler.cli`).
 - `vibes-scheduler doctor JOB.json...`: uploads that miss uv workspace closure paths.
 - `vibes-scheduler run JOB.json --mode smoke|burnin|full [--skip-ladder REASON]` and
-  `vibes-scheduler trust JOB.json`: the proving ladder ([spec.md](docs/spec.md#the-trust-ladder-smoke-burn-in-full)).
+  `vibes-scheduler trust JOB.json` (and `trust rejudge JOB.json --run R` with the current doctor): the proving ladder ([spec.md](docs/spec.md#the-trust-ladder-smoke-burn-in-full)).
 - `workspace`: `expand_upload`, `closure`, `members`, `problems` (a `workspace` upload entry).
 - `Repo.load(root)` / `Repo.find()`: a repo from its `scheduler.json` (hosts, assets, state).
 - `Ctx(repo, job_file, host, values, mode=...)` with `commands.run | pull | stop | clean | status`.
@@ -21,6 +21,7 @@ launchers (project 05).
 - `environment`: `wants_private_git`, `git_env`, `build_environment` (agent-forwarded build).
 - `watch`: job health: `Watch`, `watch_for`, `judge` (job-doctor on the host), `PLAN_SENTINEL`.
 - `trust`: `trust_key`, `standing`, `gate`, `describe` (`job-trust.json` in the state folder).
+- `rejudge`: `rejudge` (the current job doctor over a recorded run's pulled telemetry).
 - `booking`: `busy_line`, `free_line`, `busy_from_job`, `open_busy`, `is_heavy`.
 - `health`: `health_line`, `ghost_scan` (RUNNING jobs older than the host's boot), `ghost_message`.
 - `ssh.Remote`, `ssh.LocalShell` (tests), `ssh.Session`; `values.subst`.

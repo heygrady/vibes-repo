@@ -5,6 +5,8 @@
     vibes-scheduler [--repo DIR] pull|stop JOB.json [--mode M] [--set K=V ...] [--host H]
     vibes-scheduler [--repo DIR] clean JOB.json [--mode M] [--set K=V ...] [--force]
     vibes-scheduler [--repo DIR] trust JOB.json [--set K=V ...]
+    vibes-scheduler [--repo DIR] trust rejudge JOB.json --run NAME|SLURM [--set K=V ...]
+        [--steps FILE] [--telemetry DIR] [--host-core EXE]
     vibes-scheduler [--repo DIR] clean --older-than 7d [--host H] [--dry-run]
     vibes-scheduler [--repo DIR] status [--host H]
     vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
@@ -23,7 +25,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import assets, commands, retention, spec, transports, trust
+from . import assets, commands, rejudge, retention, spec, transports, trust
 from .host import Ctx
 from .repo import Repo
 
@@ -65,8 +67,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="keep a Colab session alive after the run finishes (for chained runs)",
     )
     t = sub.add_parser("trust", help="a job spec's trust key, level and recorded runs")
-    t.add_argument("job")
+    t.add_argument("words", nargs="+", metavar="[rejudge] JOB", help="JOB, or rejudge JOB")
     t.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
+    t.add_argument("--run", help="rejudge: the recorded run (its name or Slurm job)")
+    t.add_argument("--steps", type=Path, help="rejudge: step marks for a run that wrote none")
+    t.add_argument("--telemetry", type=Path, help="rejudge: the telemetry folder (default: pulled)")
+    t.add_argument("--host-core", default="host-core", help="rejudge: the local host-core")
     sub.add_parser("pull", parents=[job], help="pull a job's finished pages")
     sub.add_parser("status", parents=[common], help="GPU, memory, disk, queue and runs")
     d = sub.add_parser("doctor", help="uploads: hand lists that miss workspace closure paths")
@@ -139,10 +145,21 @@ def main(argv: list[str] | None = None) -> int:
         return commands.doctor(repo, [Path(j) for j in a.jobs])
     if a.command == "trust":
         values = dict(kv.split("=", 1) for kv in a.set or [])
-        key = trust.key_for(repo.root, Path(a.job), values)
-        legacy = trust.legacy_key_for(repo.root, Path(a.job), values)
-        trust.carry_legacy(repo.state, key, legacy, trust.spec_digest(Path(a.job)))
-        print(trust.describe(repo.state, key, Path(a.job).name))
+        rejudging = a.words[0] == "rejudge"
+        if len(a.words) != (2 if rejudging else 1):
+            build_parser().error("trust takes JOB.json, or rejudge JOB.json --run R")
+        if rejudging != bool(a.run) or (not rejudging and (a.steps or a.telemetry)):
+            build_parser().error("--run, --steps and --telemetry go with rejudge (needs --run)")
+        job_file = Path(a.words[-1])
+        if rejudging:
+            return rejudge.rejudge(
+                repo, job_file, values, a.run, steps=a.steps, telemetry=a.telemetry,
+                host_core=a.host_core,
+            )  # fmt: skip
+        key = trust.key_for(repo.root, job_file, values)
+        legacy = trust.legacy_key_for(repo.root, job_file, values)
+        trust.carry_legacy(repo.state, key, legacy, trust.spec_digest(job_file))
+        print(trust.describe(repo.state, key, job_file.name))
         return 0
     if a.command == "status":
         print(commands.status(repo, a.host))
