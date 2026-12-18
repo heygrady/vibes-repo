@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.18.1 (2026-12-18)
+
+### Fixes
+
+- fix(scheduler): container jobs remove their podman container and dead ones Slurm left (fe9c8b1)
+
 ## 0.18.0 (2026-12-17)
 
 ### Features
