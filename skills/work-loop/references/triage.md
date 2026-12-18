@@ -1,15 +1,21 @@
 # Triage: something is red
 
-A check, test, build or warning fails, yours or not. The default is **just fix it**: assume it is
-a normal goof (a long line, a test out of step with a new field) and make things nice. Then notice
-whether that was the wrong call.
+A check, test, build, format or warning fails, yours or not. The default is **fix what you hold**:
+fix it yourself, or hand it to a subagent to repair, without interrupting another session for it.
+Then notice whether that was the wrong call.
+
+## Formatting is a repo contract
+
+`yarn fmt` (and the repo's other formatters) is always safe to run at any time, on any file.
+Committing format changes — including in files other agents touched — is fine. Formatting is never
+a blocker.
 
 ## The three answers
 
-| What it is                                                               | Do                                                                                                                                         |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| A goof: lint, format, a long line, an unused import, a stale test        | **Fix it now**, whoever wrote it. One log line if it was someone else's.                                                                   |
-| Hot: the files are in active use (a live job loads them, a track's Now has them in flight) and the fix can wait | **Ticket it and move on.** File it on, or point it at, the track that holds the files, in that track's Now, so its agent picks it up at its own board ceremony. Name the diagnosis ([devnotes.md](devnotes.md), Tickets). |
+| What it is | Do |
+| --- | --- |
+| A red test, check, lint, format or stale test (yours or another session's) | **Fix it now**, or hand it to a subagent to repair. Do not interrupt the other session for it. One log line if it was someone else's. |
+| Hot file: another agent is actively editing those exact lines right now (check with Rex if in doubt, [hot-branch.md](hot-branch.md)), or a live job loads them, and the fix can wait | **Ticket it and move on.** File it on, or point it at, the track that holds the files, in that track's Now, so its agent picks it up at its own board ceremony. Name the diagnosis ([devnotes.md](devnotes.md), Tickets). |
 | Broken for real: a regression, data at risk, a failure that blocks others | **Raise the alarm: stop and tell the operator** (the person running your session). File the ticket first, then hand them a message to pass on (below). |
 
 Then report: fixed, ticketed (which ticket, which track), or what the owner should do.
@@ -42,8 +48,9 @@ sessions).
 - **Set it and forget it.** Over the line (hot, or another track's job)? File the ticket where its
   owner will see it and move on. No watchers, polling or monitors waiting for the moment it frees
   up, unless your own task genuinely needs that timing.
-- **Be patient with active development.** Red in someone's in-flight work is usually their next
-  step. Fix the obvious bits; leave the rest to them, noted under their track.
+- **Do not interrupt another session for a red test or check.** Fix it yourself or hand it to a
+  subagent to repair. Defer only on a hot file another agent is editing right now (inspect
+  read-only with `rex capture` when in Rex, [hot-branch.md](hot-branch.md)).
 - **A red that keeps coming back** is a lingering issue, not a goof: fix the cause, or ticket it
   with who should.
 

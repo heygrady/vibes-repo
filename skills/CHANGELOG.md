@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.13 (2026-12-17)
+
+### Docs
+
+- docs(skills): fix what you hold on the hot branch; Rex for reading other sessions (6bdedb0)
+
 ## 0.18.12 (2026-12-16)
 
 ### Docs

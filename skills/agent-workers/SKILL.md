@@ -75,8 +75,9 @@ Names and models come from one table (`rig_core.reviewers`), always the family's
 Follow [delegate](../delegate/SKILL.md) for the brief and report structure. A worker starts with
 no context from your session; brief it as you would a mid-low agent:
 
-- Say it is one of several agents on a shared branch, then state the task, the files, what done
-  looks like, and what to report.
+- Say it is one of several agents on a shared branch ([work-loop/references/hot-branch.md](../work-loop/references/hot-branch.md);
+  formatting touched files is always safe), then state the task, the files, what done looks like,
+  and what to report.
 - The sandbox refuses writes to `.git`, so a worker never commits itself. Each turn the relay
   reports the files it changed in each repo (`changed:`, relay step 4, from the launcher's
   `changed_by_repo`), and you commit them with the rest of your task at your finish. When a

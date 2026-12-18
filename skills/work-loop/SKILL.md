@@ -37,7 +37,9 @@ signs off on anything.
   date.
 - **Improvements, not laws.** Any recorded decision can be revisited when there is a reason; write
   the new direction next to the old one rather than arguing in chat.
-- **Fix bugs you find**, wherever they are, and leave what you touch better than you found it.
+- **Fix what you hold.** Fix bugs you find while you are thinking about it; do not punt at a
+  domain boundary or stop to ask when ownership is unclear (take the default answer and define the
+  default outcome; [references/hot-branch.md](references/hot-branch.md)).
 - **Stop and ask only for the stop list:**
   - money: anything billable, new paid plans;
   - data that cannot be rebuilt: deleting or overwriting originals, archives, other people's data;
@@ -103,12 +105,14 @@ Everyone works on the **hot branch**: the feature-branch hot branch (`<type>/<sl
 `git add` and `git commit` only—never switch, stash or reset. When a task starts in a shared tree,
 run `yarn vibes-flow status` first: a `lock:` line is another session's release ceremony, so make
 no edits until it ends (the lock stops commits, not edits; an edit during a ceremony is swept into
-it or lost). **Others' dirty files are normal:** `status` names the ticket or declaration that
-claims each; leave them to their owner. A whole-tree commit pass may commit them, and that is
-fine, unless the package is declared. To keep yours out while it waits (a pin, a long job):
+it or lost). **Others' dirty files are normal:** leave uncommitted work alone unless you are fixing a bug or red
+check you found or running formatting; coordinate only on a hot file actively being edited right now
+or around ceremonies and big jobs. A whole-tree commit pass may commit them, and that is fine,
+unless the package is declared. To keep yours out while it waits (a pin, a long job):
 `vibes-flow working <package> --for 2h "<ticket>: <why>"`; later commit it with `--paths` and
-end it with `working <package> --done`. Message another session only to point at a declaration.
-Read
+end it with `working <package> --done`. In Rex (`REX_BLOCK` set), inspect other sessions read-only
+with `rex block ls` and `rex capture` — never type into another pane
+([references/hot-branch.md](references/hot-branch.md)). Read
 [references/hot-branch.md](references/hot-branch.md) when coordinating on the shared branch,
 expecting files to move under you, or scheduling a repo or heavy-local job; read
 [references/worktree.md](references/worktree.md) when a change cannot land in small green passes;
@@ -142,11 +146,13 @@ Run the repo's commands: `yarn fmt`, `yarn check`, `yarn test` (`toolchain` skil
 a legacy Deno-first repo has the same names as `deno task`s until it migrates). While editing, run
 the focused test instead.
 
-- Formatting is always safe, on any file, whoever wrote it: run it freely and keep what it does.
-- **Something red, anyone's: just fix it.** Assume a normal goof (a long line, a test out of step)
-  and make things nice; one log line if it was someone else's.
-- **Hot or not yours to finish** (a live job loads it, another track has it in flight): ticket it
-  on that track's Now so its agent picks it up at its board ceremony, and move on. No watchers.
+- **Formatting is a repo contract:** `yarn fmt` (and other repo formatters) is always safe to run
+  and commit, including in files other agents touched; never a blocker
+  ([references/triage.md](references/triage.md)).
+- **Something red, anyone's: fix it or hand it to a subagent.** Do not interrupt another session
+  for a red test or check you found; one log line if it was someone else's.
+- **Hot file** (another agent is editing it right now, or a live job loads it): ticket it on that
+  track's Now so its agent picks it up at its board ceremony, and move on. No watchers.
 - **Broken for real**: raise the alarm. File a ticket on the owning track, then stop and tell the
   operator, with a message they can pass to that track's agent.
 - Read [references/triage.md](references/triage.md) when something is red for details and the

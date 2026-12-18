@@ -8,6 +8,32 @@ rule has one home. Read [SKILL.md](../SKILL.md) for the full work loop,
 [github-mode.md](github-mode.md) when working in a GitHub-mode repo, and
 [processes.md](processes.md) when spawning background pools or servers.
 
+## What needs coordination
+
+- **Fix what you hold.** Do it while you are thinking about it; do not punt work at a domain
+  boundary or stop to ask when ownership is unclear. Take the default answer and define the default
+  outcome yourself.
+- **Coordinate only when needed:**
+  - a **hot file** another agent is actively editing right now;
+  - **shared ceremonies and big jobs** that genuinely need coordination: releases, merges to
+    `main`, repo jobs, heavy-local jobs, shared GPU bookings, corpus runs, and the commit pass on a
+    busy tree.
+
+## Checking other sessions (Rex)
+
+Many sessions run in Rex panes. When you need to know what another session is running, what it
+expects, or what it is waiting on — questions logs and the job queue cannot answer — check
+read-only with Rex:
+
+- Check whether you are in Rex: `REX_BLOCK` is set in the environment, or run `rex whoami --json`.
+- List other sessions' panes by label: `rex block ls`.
+- Read a pane's screen without touching it: `rex capture -b <block-id> --trim`.
+
+The `rex` skill (`rex skill show`, or the loaded `rex` skill where installed) is the reference.
+Reading never interrupts another session. Never type into another pane (`rex send`, `rex send-key`)
+to coordinate: that interrupts it. Messages between sessions still go through the session-to-session
+channel ([cross-repo](../../cross-repo/SKILL.md), Messages between sessions).
+
 ## Baseline
 
 Everyone works on the **hot branch**: the one branch checked out in the main tree, shared by every

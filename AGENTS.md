@@ -38,6 +38,8 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
   reason. (Test tiers are a different thing; tests use no infrastructure at all: test-doctor, Zero infrastructure in tests.) A delegate is written tier-effort: "a mid-low
   agent". Detail: the `delegate` skill, `references/rigs.md`.
 - **Workers:** hydrogen, terra and sol relays, built for Claude Code (`.claude/agents/`); sandbox settings in `.agents/` (the `agent-workers` skill).
+- **In Rex?** (`REX_BLOCK` set): read the `rex` skill (`rex skill show`) to inspect other sessions
+  read-only when coordinating on the hot branch (`work-loop` `references/hot-branch.md`).
 
 - Work loop; GitHub mode, shared hot PR branch: `main` only by merged PR from the one feature
   branch checked out in the tree (work-loop `references/github-mode.md`; look for it before
