@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.6.1 (2026-12-17)
+
+### Fixes
+
+- fix(store): image shard reads seek to the member instead of scanning the tar (d1f1889)
+
 ## 0.6.0 (2026-12-16)
 
 ### Features
