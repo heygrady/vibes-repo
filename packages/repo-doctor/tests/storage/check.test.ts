@@ -192,6 +192,21 @@ describe("storage doctor", () => {
     ]);
   });
 
+  it("accepts a gdrive: record and rejects one with an empty path", () => {
+    const dir = repo({
+      ".local/work/ok/asset.json": asset({
+        designation: "checkout",
+        record: "gdrive:media-guides",
+        verified: "2026-12-17",
+        lease: { who: "a", why: "b", until: "2099-01-01" },
+      }),
+      ".local/work/bad/asset.json": asset({ designation: "keep", record: "gdrive:" }),
+    });
+    expect(rules(checkStorage(dir, { ...at, roots: [".local"] }))).toEqual([
+      "storage-bad-record .local/work/bad",
+    ]);
+  });
+
   it("measures only budgeted assets, and flags those over", () => {
     const dir = repo({ ".local/store/blocks.sqlite": "x" });
     const seen: string[] = [];
