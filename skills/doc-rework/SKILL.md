@@ -1,6 +1,6 @@
 ---
 name: doc-rework
-description: Rework a Markdown document that grew organically (a skill, a reference, a policy page, an AGENTS.md) so it is easier to comprehend, better organized and easier to edit next time, without losing a rule - diagnose it against the document policy (contradictions, redundancy, mixed purposes, buried path, incident stories as rules), agree a new outline before any prose, rewrite to the outline, audit against a fact ledger, and prove the result with a comprehension test and a placement test. Other vendors' agents do the reading and writing (hydrogen writes, terra audits) and a small Claude manager decides. Use when asked to "clean up", "polish", "reorganize", "reorganize a skill", "rework" or "de-bloat" a document or a folder of them, when a document has grown messy, repeats itself, causes context overload or contradicts another, or when asked to "use hydrogen to rewrite".
+description: Rework a Markdown document that grew organically (a skill, a reference, a policy page, an AGENTS.md) so it is easier to comprehend, better organized and easier to edit next time, without losing a rule - diagnose it against the document policy (contradictions, redundancy, mixed purposes, buried path, incident stories as rules), agree a new outline before any prose, rewrite to the outline, audit against a fact ledger, and prove the result with a comprehension test and a placement test. Other vendors' agents do the reading and writing (helium writes, terra audits) and a small Claude manager decides. Use when asked to "clean up", "polish", "reorganize", "reorganize a skill", "rework" or "de-bloat" a document or a folder of them, when a document has grown messy, repeats itself, causes context overload or contradicts another, or when asked to "use helium to rewrite".
 ---
 
 # Rework a document
@@ -22,7 +22,7 @@ is spent on decisions.
 
 | Role    | Who              | Does                                                                     |
 | ------- | ---------------- | ------------------------------------------------------------------------ |
-| Writer  | `hydrogen`       | The survey, the outline, the rewrite, the second pass on findings        |
+| Writer  | `helium`         | The survey, the outline, the rewrite, the second pass on findings        |
 | Auditor | `terra`          | The ledger, the diagnosis, the audits, the reader tests                  |
 | Manager | Mid-low agent  | Briefs, approving the outline and drop rules, deciding disputed drops, reporting |
 | Lead    | the main session | Chooses files, settles contradictions, reads, installs, formats, commits |
@@ -45,7 +45,7 @@ Run the rig from the `football-scans` root (home base; its `.agents/` sandbox li
   Run `drive` in the background (`run_in_background`) and wait with one until-loop on its log; do not
   poll. Several documents at once are fine (each its own slug), but not two of one skill's files
   that move facts between them.
-- By hand: `uv run --no-sync python -m rig_core.worker <hydrogen|terra> --brief <file> --out <file>
+- By hand: `uv run --no-sync python -m rig_core.worker <helium|terra> --brief <file> --out <file>
 [--thread <id>] --minutes 480 --detach`. Pass `--minutes 480` yourself: a repo that pins an older
   rig-core still defaults a detached turn to 60 minutes, and a short limit kills a working turn.
 - Briefs and results live in `.local/work/<scratch>/` with an `asset.json`.
@@ -111,7 +111,7 @@ other and run together. `scripts/rig.py drive` does steps 1 to 8 below except th
    skill) as a verdict, not only "no fact lost".
 7. **Decide**, by the manager: each `changed`, `dropped`, or `repeated` item (and any disputed
    trim) is `restore`, `trim`, `fine` or `lead`.
-8. **Second pass and re-audit:** the writer (`hydrogen`) makes a second pass on the auditor's
+8. **Second pass and re-audit:** the writer (`helium`) makes a second pass on the auditor's
    findings (both accidental losses and remaining `repeated` or low-value bloat), and the auditor
    re-audits, each in its own conversation, at most three rounds. On the re-audit the auditor also
    re-reads its own first verdicts.

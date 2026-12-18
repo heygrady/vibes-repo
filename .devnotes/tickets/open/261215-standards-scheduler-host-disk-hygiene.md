@@ -35,6 +35,18 @@ Cleanup done by hand 2026-12-15 (owner-approved): 79 -> 309 GB free, including 4
 - [x] `status` and job admission warn or refuse below a free-space floor (`min_free_gib`, suggest ~150 GB on the
       5090).
 - [ ] Shared caches (uv cache, shared venvs) count somewhere in disk planning (`disk_gib`).
+- [x] `clean --older-than` applies the age rule itself (football-scans owner rule: host runs past
+  7 days are junk even without pull proof). 2026-12-18: the dry run on the 5090 removed 4 runs and
+  skipped 72 as unproven (26 GB); the lead deleted them by hand. Unproven old runs should go by
+  default, logged, with `--keep-unproven` for the rare case; unfinished runs past the age go too
+  unless a live process holds them.
+- [x] `clean --older-than` runs after every job finishes (autofix, not a report), per ADR 0005.
+- [x] `clean` never deletes a run that something links into: before deleting it, look for symlinks
+  under the host root pointing into the run (`find <root> -type l -lname '<run>/*'`) and keep and
+  report it ("a product lives in this run: move it to its record or an asset, then repoint"); after
+  a pass, report new broken links (`find <root> -xtype l`). 2026-12-18: an old run deleted by hand
+  without pull proof held a live documents release that tecmo's stage path linked into; the job
+  failed at once.
 - [x] Versioned assets on a host keep current + previous per asset name; older versions are pruned
       (`vibes-scheduler assets prune --keep 2 [--dry-run]`). On the 5090, `~/gpu-jobs/assets` (100 GB, 48
       folders) held block-type-layer v28..v34 with crossfit/supplement variants, region-layer
@@ -55,3 +67,4 @@ Cleanup done by hand 2026-12-15 (owner-approved): 79 -> 309 GB free, including 4
 
 - 2026-12-15 main: filed from the 5090 disk incident; customers tecmo-super-bowl and football-scans.
 - 2026-12-16 (`feat/scheduler-disk-hygiene`): implemented host-owned `uv_link_mode`/`hf_home`/`uv_cache_dir`, `min_free_gib` floor in `probe` & `status`, `soft_budget_gib` + untagged top-level folder warnings in `status`, `vibes-scheduler assets prune --keep 2 [--dry-run]`, `vibes-scheduler clean --uv-cache` (idle-only), and explicit action line for unproven/unfinished runs; 152/152 scheduler tests pass (`test_host_disk_hygiene.py`). Remaining: accounting for shared caches/venvs in `plan.disk_gib`, plus configuring `min_free_gib`/`hf_home` in customers' `hosts.json`.
+- 2026-12-18: implemented the age rule (`--keep-unproven` for the old one; unfinished runs go unless Slurm/PID holds them), the linked-into guard with a broken-link warning, and the after-job pass (host `retention`, default 7d) in `retention.py`; focused tests in `test_retention.py`.

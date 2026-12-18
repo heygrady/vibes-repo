@@ -32,24 +32,29 @@ in its report. Expect it to fill its context faster.
 
 ## The tiers
 
-| Tier     | For                                                                        | claude | codex | agy      |
-| -------- | -------------------------------------------------------------------------- | ------ | ----- | -------- |
-| low      | Bulk and mechanical passes: the commit pass, tagging, scans, rough drafts  | haiku  | luna  | hydrogen |
-| mid      | The workhorse: planned work with a decent process and stable policy        | sonnet | terra | hydrogen |
-| high     | Detailed work with many decisions in it                                     | opus   | sol   | neon     |
-| frontier | Experimental. Avoid it; use it only for a named, rare case with the owner's go | fable  | astra | carbon   |
+| Tier     | For                                                                        | claude | codex | agy    |
+| -------- | -------------------------------------------------------------------------- | ------ | ----- | ------ |
+| low      | Bulk and mechanical passes: the commit pass, tagging, scans, rough drafts  | haiku  | luna  | helium |
+| mid      | The workhorse: planned work with a decent process and stable policy        | sonnet | terra | helium |
+| high     | Detailed work with many decisions in it                                     | opus   | sol   | neon   |
+| frontier | Experimental. Avoid it; use it only for a named, rare case with the owner's go | fable  | astra | carbon |
 
-- **agy has two tiers, not three.** Hydrogen is approved for both low and mid work, and neon is
-  its high tier. Gemini's models do not line up with the other vendors' three tiers. The quota
-  tier is what the table follows.
-- **Deprecated:** the Gemini 3.x line (hydrogen, low, replaced it) and argon (neon replaced
-  it). Treat carbon as deprecated too: it costs too much to try. Off policy, not forbidden (below).
+- **agy has two active tiers, not three** (ignoring Free and Enterprise-only models). **Gemini
+  Helium** (`gemini-helium-low`, `-medium`, `-high`, `-xhigh` — note `gemini-helium-*`, not
+  `gemini-4-helium-*`) is the workhorse approved for both low and mid work (same tier as Sonnet),
+  replacing legacy **Gemini Hydrogen** (`gemini-4-hydrogen-*`, phased out in favor of Helium).
+  **Gemini Neon** (`gemini-4-neon-*`) is the high/best tier (same tier as Opus). Gemini's models
+  do not line up with the other vendors' three tiers; the quota tier is what the table follows.
+- **Never use:** `Gemini Carbon` (`gemini-4-carbon-*`), `Gemini Argon` (enterprise-only), or any
+  `Gemini 3.x` line (`3.8 Flash`, `3.7 Flash`, `3.6 Flash`, `3.1 Pro`, `flash`, `flash_lite`,
+  `pro`). Keep `hydrogen` only as a legacy backward-compatible alias where needed, phased out in
+  favor of `helium`. Off policy, not forbidden (below).
 
 ## Always the latest release
 
 A tier names a model **family**, and the family means its newest release on the rig: sol is
-whichever GPT sol the vendor ships now (6.0, then 6.2), terra moves to 6.2 when it ships, hydrogen
-to 4.1. Nobody decides an upgrade; it is the default, and "the low tier at low effort on the
+whichever GPT sol the vendor ships now (6.0, then 6.2), terra moves to 6.2 when it ships, helium
+to its newest release (legacy hydrogen is phased out). Nobody decides an upgrade; it is the default, and "the low tier at low effort on the
 current rig" gets better for free.
 
 - **Text names tiers, never versions.** "Low tier, low effort" stays true across every release;
@@ -77,9 +82,9 @@ fallbacks. We want graceful upgrade paths."
 | Level | Looks like | When |
 | --- | --- | --- |
 | Tier and effort | `mid-low`, `high-medium` | Delegating in skills and briefs: the session's own rig's models |
-| Vendor or family, and effort | `terra-low` = `codex-mid-low`, `neon-low` = `agy-high-low` | Tools that run a chosen model on purpose: a label rig's reviewer, a worker, vendor docs |
-| A family alone | `terra`, `sol`, `neon` | Allowed: newest release, low effort; prefer a form with the effort |
-| An off-policy model | `carbon`, `argon`, `gpt-6-sol`, `gemini-3.8-flash` | Allowed only with a written reason |
+| Vendor or family, and effort | `terra-low` = `codex-mid-low`, `helium-low` = `agy-mid-low`, `neon-low` = `agy-high-low` | Tools that run a chosen model on purpose: a label rig's reviewer, a worker, vendor docs |
+| A family alone | `terra`, `sol`, `helium`, `neon` | Allowed: newest release, low effort; prefer a form with the effort |
+| An off-policy model | `carbon`, `argon`, `gpt-6-sol`, `gemini-3.8-flash`, `gemini-3.1-pro` | Never use without a written reason (legacy `hydrogen` is phased out in favor of `helium`) |
 
 Owner, 2026-12-03: "terra-low is the same as codex-mid-low and distinct from mid-low, which would
 be for whatever the host harness is, which is the preferred for most cases unless we're in
@@ -119,7 +124,7 @@ launch a mid-low agent."
 - **Use the driving rig's own tier first.** Another vendor's agent at the same tier (the
   `agent-workers` skill) is the way to spread work across quotas, not the default.
 - **Name the real model wherever a skill asks for it.** A commit trailer, a lane note or a trust
-  row says `luna (low)` or `hydrogen (low)`, not the tier. That is how the record learns which
+  row says `luna (low)` or `helium (low)`, not the tier. That is how the record learns which
   model does which task well.
 
 ## A rig not listed here

@@ -1,5 +1,15 @@
 # vibes-store
 
+## 0.7.0 (2026-12-18)
+
+### Features
+
+- feat(store): ImageShardCache, an appendable segmented image cache over WebDataset shards (2f7dfc1)
+
+### Fixes
+
+- fix(store): ImageShardCache is thread-safe and keeps the buffer readable during a flush (68eff5e)
+
 ## 0.6.1 (2026-12-17)
 
 ### Fixes

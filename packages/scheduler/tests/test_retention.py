@@ -1,5 +1,7 @@
-"""Design goal: `clean --older-than` deletes only finished runs past the age that are proven
-pulled, lists every other run with the reason, and never touches an active or young one."""
+"""Design goal: `clean --older-than` applies the age rule (a run past the age goes, pulled or not,
+logged with its reason; `--keep-unproven` keeps the proof rule), never touches an active or young
+run or one a symlink points into, warns about broken links, and the after-job pass never fails
+the job."""
 
 from __future__ import annotations
 
@@ -9,7 +11,7 @@ from pathlib import Path
 import pytest
 from vibes_scheduler import LocalShell, spec
 from vibes_scheduler.pull import PULLED, host_manifest, manifest_sha
-from vibes_scheduler.retention import clean_old, parse_age
+from vibes_scheduler.retention import clean_after_job, clean_old, parse_age
 from vibes_scheduler.ssh import Session
 
 from .conftest import FakeRemote
@@ -29,12 +31,23 @@ def test_an_unreadable_queue_deletes_nothing(world) -> None:  # type: ignore[no-
 
 
 def test_dry_run_deletes_nothing(world, capsys) -> None:  # type: ignore[no-untyped-def]
-    host = FakeRemote().reply("squeue -h -o %i", 0, "proven old marker\n").reply("rm -rf", 0, "")
+    host = quiet_host("proven old marker\n")
     clean_old(world.repo(), "7d", remote=host, dry_run=True)
     assert not any("rm -rf" in c for c in host.calls)
     assert "would remove" in capsys.readouterr().out
     clean_old(world.repo(), "7d", remote=host)
-    assert f"rm -rf -- {world.host_root}/runs/proven" in host.calls[-1]
+    assert any(c.startswith(f"rm -rf -- {world.host_root}/runs/proven") for c in host.calls)
+
+
+def quiet_host(listing: str) -> FakeRemote:
+    """A host listing `listing`, with no links into any run and none broken."""
+    return (
+        FakeRemote()
+        .reply("squeue -h -o %i", 0, listing)
+        .reply("-lname", 0, "")
+        .reply("-xtype l", 0, "")
+        .reply("rm -rf", 0, "")
+    )
 
 
 def output(run: Path, name: str, *, marker: bool = False, subs: tuple[str, ...] = ()) -> Path:
@@ -72,7 +85,7 @@ def test_a_record_must_cover_every_output_folder(world) -> None:  # type: ignore
     record(world, "full", synced=["a", "b"])
     record(world, "pages", pulled_pages=["src/p1", "src/p2"])
     record(world, "halfpages", pulled_pages=["src/p1"])
-    host = FakeRemote().reply("squeue -h -o %i", 0, "".join(f"{n} old none\n" for n in folders))
+    host = quiet_host("".join(f"{n} old none\n" for n in folders))
     for name, outs in folders.items():
         listing = ""
         for o, subs in outs.items():
@@ -81,8 +94,7 @@ def test_a_record_must_cover_every_output_folder(world) -> None:  # type: ignore
         host.reply(f"cd {runs}/{name} || exit 3", 0, listing)
     # no folder holds a PULLED marker: only the local record can prove it
     host.reply("MANIFEST.sha256", 0, "e3b0  ./r.txt\n").reply("/PULLED 2>/dev/null", 1, "")
-    host.reply("rm -rf", 0)
-    clean_old(world.repo(), "7d", remote=host)
+    clean_old(world.repo(), "7d", remote=host, keep_unproven=True)
     removed = sorted(c.rsplit("/", 1)[1] for c in host.calls if c.startswith("rm -rf"))
     assert removed == ["full", "pages"]
 
@@ -94,3 +106,46 @@ def test_outputs_declaration() -> None:
     assert spec.outputs_declaration(
         {"outputs_dir": "/q", "outputs_elsewhere": "shared\nqueue"}
     ) == ("elsewhere: shared queue\n")
+
+
+def test_the_age_rule_deletes_unproven_and_unfinished_with_reasons(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    listing = "gone old none\nstale unfinished none\nlive active -\nnew young none\n"
+    host = quiet_host(listing)
+    clean_old(world.repo(), "7d", remote=host)
+    removed = sorted(c.rsplit("/", 1)[1] for c in host.calls if c.startswith("rm -rf"))
+    assert removed == ["gone", "stale"]
+    out = capsys.readouterr().out
+    assert "no pull proof (age rule)" in out and "unfinished and untouched" in out
+    assert not any("OUTPUTS" in c for c in host.calls)  # the rule needs no proof lookup
+
+
+def test_keep_unproven_keeps_the_proof_rule(world) -> None:  # type: ignore[no-untyped-def]
+    host = quiet_host("stale unfinished none\n")
+    clean_old(world.repo(), "7d", remote=host, keep_unproven=True)
+    assert not any(c.startswith("rm -rf") for c in host.calls)
+
+
+def test_a_run_something_links_into_is_kept(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    host = quiet_host("gone old none\nfree old none\n")
+    host.reply(f"{world.host_root}/runs/gone/*", 0, "/elsewhere/documents-release\n")
+    clean_old(world.repo(), "7d", remote=host)
+    removed = [c.rsplit("/", 1)[1] for c in host.calls if c.startswith("rm -rf")]
+    assert removed == ["free"]
+    out = capsys.readouterr().out
+    assert "a product lives in this run" in out and "/elsewhere/documents-release" in out
+
+
+def test_broken_links_are_a_warning_after_a_pass(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    host = quiet_host("gone old none\n").reply("-xtype l", 0, "/h/stage/dead\n")
+    assert clean_old(world.repo(), "7d", remote=host) == 0
+    assert "WARNING: 1 broken link(s)" in capsys.readouterr().out
+    assert "git-v0" in [c for c in host.calls if "-xtype l" in c][0]  # uv git checkouts skipped
+
+
+def test_the_after_job_pass_uses_the_host_retention_and_never_fails(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    assert world.repo().host(None).retention == "7d"
+    host = quiet_host("gone old none\n")
+    clean_after_job(world.repo(), None, host)
+    assert any(c.startswith("rm -rf") for c in host.calls)
+    clean_after_job(world.repo(), None, FakeRemote())  # nothing answers: said, not raised
+    assert "retention pass after the job skipped" in capsys.readouterr().out

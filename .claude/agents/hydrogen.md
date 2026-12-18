@@ -1,6 +1,6 @@
 ---
 name: hydrogen
-description: A Gemini 4 Hydrogen (low) agent, run through agy. Use like a mid-low agent for tasks that suit it (rewriting organically grown documents, condensing, consistency passes, an audit of one text against another). Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.
+description: LEGACY (phased out in favor of helium) - A Gemini 4 Hydrogen (low) agent, run through agy. Prefer the helium relay for new work. Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.
 model: haiku
 effort: low
 tools: Bash, Write, Read, Skill

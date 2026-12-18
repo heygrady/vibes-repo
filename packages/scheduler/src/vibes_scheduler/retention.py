@@ -1,15 +1,15 @@
 """Bulk retention: `clean --older-than 7d` across every run on a host.
 
-A run is deleted only when it is finished (a DONE file), older than the age, not queued or
-running in Slurm, and proven pulled: its run folder holds the PULLED marker a verified pull
-wrote, or every output folder of the run is proven: its own PULLED marker matches its current
-manifest, or the local session record covers it (its name, or all its page folders, synced).
-Output folders come from the run's `OUTPUTS` file (`dir <path>` lines, written at launch) and
-default to `<run>/out/*/`. A run whose `OUTPUTS` says `elsewhere: <why>` (its job declares no
-outputs of its own, such as a queue chunk writing into a shared folder with its own puller) has
-nothing to lose and is removable after the age. Every other run is listed with the reason and
-left alone. Local copies are not read here (they need a job file; `clean JOB.json`
-checks them).
+The age rule is the owner's: a run past the age is junk. A run is deleted when it is older than
+the age (finished: its DONE file; unfinished: nothing in the run folder touched since) and
+nothing holds it: not queued or running in Slurm, no live PID in its PID file, and no symlink
+under the host root pointing into it (a product lives there: it is kept and reported). Every
+deletion is logged with its reason: "pulled" (the run's PULLED marker) or the age rule alone.
+`--keep-unproven` keeps the old rule for finished runs: only proven pulled ones go (the run's
+PULLED marker, or every output folder of the run proven by its own marker or the local session
+record; `OUTPUTS` `elsewhere:` runs hold nothing to lose), and the rest, and all unfinished
+runs, are listed with the reason. After a pass, broken symlinks under the host root are listed
+as a warning. Local copies are not read here (`clean JOB.json` checks them).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def parse_age(text: str) -> int:
 @dataclass(frozen=True)
 class RunRow:
     name: str
-    state: str  # active | unfinished | young | old
+    state: str  # active | unfinished (past the age) | young | old (finished past the age)
     marker: bool
 
 
@@ -53,8 +53,12 @@ def list_runs(sess: Session, root: str, path: Sequence[str], minutes: int) -> li
         'q=$(squeue -h -o %i) || exit 4; q=" $(echo $q) "; '
         'for d in */; do n=${d%/}; [ -d "$n" ] || continue; j=$(cat "$n/SLURM_JOB" 2>/dev/null); '
         'if [ -n "$j" ]; then case "$q" in *" $j "*) echo "$n active -"; continue;; esac; fi; '
+        'p=$(cat "$n/PID" 2>/dev/null); '
+        'if [ -n "$p" ]; then kill -0 "$p" 2>/dev/null && { echo "$n active -"; continue; }; fi; '
         f'm=none; [ -f "$n/{PULLED}" ] && m=marker; '
-        'if [ ! -f "$n/DONE" ]; then echo "$n unfinished $m"; '
+        'if [ ! -f "$n/DONE" ]; then '
+        f'if [ -z "$(find "$n" -maxdepth 1 -mmin -{minutes})" ]; then echo "$n unfinished $m"; '
+        'else echo "$n young $m"; fi; '
         f'elif [ -n "$(find "$n/DONE" -mmin +{minutes})" ]; then echo "$n old $m"; '
         'else echo "$n young $m"; fi; done'
     )
@@ -69,14 +73,37 @@ def list_runs(sess: Session, root: str, path: Sequence[str], minutes: int) -> li
     return rows
 
 
+def linked_into(sess: Session, root: str, run_dir: str) -> list[str] | None:
+    """Symlinks under the host root pointing into `run_dir` (absolute targets; links inside the
+    run itself do not count). None when the host could not answer: then the run is kept."""
+    q = shlex.quote(run_dir)
+    script = (
+        f"find {shlex.quote(root)} -path {q} -prune -o -type l "
+        f"\\( -lname {shlex.quote(run_dir + '/*')} -o -lname {q} \\) -print 2>/dev/null; true"
+    )
+    rc, out = sess.run(script, 300)
+    return None if rc != 0 else [x for x in out.splitlines() if x]
+
+
+def broken_links(sess: Session, root: str, uv_cache_dir: str | None) -> list[str]:
+    """Broken symlinks under the host root, minus uv cache git checkouts."""
+    skip = "-not -path '*/git-v0/*' -not -path '*/.cache/uv/*'"
+    if uv_cache_dir and SAFE_PATH.match(uv_cache_dir):
+        skip += f" -not -path {shlex.quote(uv_cache_dir + '/*')}"
+    rc, out = sess.run(f"find {shlex.quote(root)} -xtype l {skip} 2>/dev/null; true", 300)
+    return [x for x in out.splitlines() if x] if rc == 0 else []
+
+
 def clean_old(
     repo: Repo,
     older_than: str,
     host: str | None = None,
     remote: Remote | None = None,
     dry_run: bool = False,
+    keep_unproven: bool = False,
 ) -> int:
-    """Delete finished, proven-pulled runs older than `older_than`; list what it cannot prove."""
+    """Delete runs older than `older_than` (the age rule; see the module doc), logging each
+    deletion's reason; keep any run a symlink points into, and warn about broken links."""
     conf = repo.host(host)
     minutes = parse_age(older_than)
     probe = Session(repo.state, f"host-{conf.name}-retention", remote or Remote(conf.ssh))
@@ -85,38 +112,71 @@ def clean_old(
         die(f"cannot read the runs or the Slurm queue on {conf.name}; nothing deleted")
     removable, unproven, kept = [], [], 0
     for row in rows:
+        run_dir = f"{conf.root}/runs/{row.name}"
         if not SAFE_NAME.match(row.name):
             unproven.append((row.name, "unusual folder name; left alone"))
-        elif row.state == "active":
-            kept += 1  # queued or running: not ours to judge
+        elif row.state in ("active", "young"):
+            kept += 1  # queued, running or inside the age: not ours to judge
         elif row.state == "unfinished":
-            unproven.append((row.name, "no DONE file (unfinished); left alone"))
-        elif row.state == "young":
-            kept += 1
+            if keep_unproven:
+                unproven.append((row.name, "no DONE file (unfinished); left alone"))
+            else:
+                removable.append((row.name, f"unfinished and untouched past {older_than}"))
         elif row.marker:
-            removable.append(row.name)
+            removable.append((row.name, "pulled (PULLED marker)"))
+        elif not keep_unproven:
+            removable.append((row.name, f"older than {older_than}, no pull proof (age rule)"))
         else:
-            why = unproven_reason(repo, conf.name, probe, f"{conf.root}/runs/{row.name}", row.name)
+            why = unproven_reason(repo, conf.name, probe, run_dir, row.name)
             if why is None:
-                removable.append(row.name)
+                removable.append((row.name, "pulled (outputs proven)"))
             else:
                 unproven.append((row.name, why))
     for name, why in unproven:
         say(f"not deleted: {name}: {why}")
-    for name in removable:
-        say(f"{'would remove' if dry_run else 'removing'} {conf.root}/runs/{name}")
-        if not dry_run:
-            probe.run(f"rm -rf -- {shlex.quote(f'{conf.root}/runs/{name}')}", 600)
+    deleted = 0
+    for name, why in removable:
+        run_dir = f"{conf.root}/runs/{name}"
+        links = linked_into(probe, conf.root, run_dir)
+        if links is None:
+            say(f"not deleted: {name}: cannot look for links into it; left alone")
+        elif links:
+            say(
+                f"not deleted: {name}: a product lives in this run: move it to its record or "
+                f"an asset, then repoint: {', '.join(links)}"
+            )
+            unproven.append((name, "linked into"))
+        else:
+            say(f"{'would remove' if dry_run else 'removing'} {run_dir}: {why}")
+            deleted += 1
+            if not dry_run:
+                probe.run(f"rm -rf -- {shlex.quote(run_dir)}", 600)
     say(
-        f"{len(removable)} run(s) {'would be ' if dry_run else ''}removed, "
-        f"{len(unproven)} unproven or unfinished, {kept} young or active, on {conf.name}"
+        f"{deleted} run(s) {'would be ' if dry_run else ''}removed, "
+        f"{len(unproven)} unproven, unfinished or linked, {kept} young or active, on {conf.name}"
     )
     if unproven:
         say(
-            f"action: {len(unproven)} unproven/unfinished run(s) skipped — "
-            "run `vibes-scheduler pull JOB.json` to fetch outputs or `clean JOB.json --force`"
+            f"action: {len(unproven)} run(s) skipped (see above); `vibes-scheduler pull JOB.json` "
+            "fetches outputs, `clean JOB.json --force` deletes one"
         )
+    if not dry_run:
+        broken = broken_links(probe, conf.root, conf.uv_cache_dir)
+        if broken:
+            more = f" (+{len(broken) - 20} more)" if len(broken) > 20 else ""
+            shown = ", ".join(broken[:20]) + more
+            say(f"WARNING: {len(broken)} broken link(s) under {conf.root} on {conf.name}: {shown}")
     return 0
+
+
+def clean_after_job(repo: Repo, host: str | None, remote: Remote | None = None) -> None:
+    """Run the retention pass for this repo on this host with the host's configured age after a
+    job finishes. Never fatal: a failure is said, not raised."""
+    try:
+        conf = repo.host(host)
+        clean_old(repo, conf.retention, host, remote)
+    except (Exception, SystemExit) as e:
+        say(f"retention pass after the job skipped: {type(e).__name__}: {e}")
 
 
 def clean_uv_cache(

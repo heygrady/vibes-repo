@@ -14,7 +14,7 @@ cleanup rules, and `rig-core peak`.
 repo root. The relays use the detached form for every turn:
 
 ```sh
-uv run python -m rig_core.worker hydrogen --brief brief.md --out result.json --detach [--thread <id>]
+uv run python -m rig_core.worker helium --brief brief.md --out result.json --detach [--thread <id>]
 uv run python -m rig_core.worker wait --out result.json --seconds 150   # exit 0 done, 3 still running: call again
 uv run python -m rig_core.worker stop --out result.json                 # end the turn and its processes
 uv run python -m rig_core.worker status --dir <folder>                  # turns found by their state files

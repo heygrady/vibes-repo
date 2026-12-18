@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.19.0 (2026-12-18)
+
+### Features
+
+- feat(scheduler): clean --older-than applies the age rule, guards linked runs, runs per job (69e1314)
+
 ## 0.18.1 (2026-12-18)
 
 ### Fixes
