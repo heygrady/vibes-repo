@@ -250,3 +250,22 @@ def test_an_unreadable_tier_record_is_a_miss(tmp_path: Path, bad: str) -> None:
     (tmp_path / "drive").mkdir()
     (tmp_path / "drive" / f"p-{K}.json").write_text(bad)
     assert not restore(MountTier(str(tmp_path / "drive")), tmp_path, f"p-{K}", "cpu", unpack)
+
+
+def test_a_root_vm_without_zstd_gets_it_from_apt(monkeypatch) -> None:
+    from vibes_scheduler import env_host
+
+    have = {"apt-get": "/usr/bin/apt-get"}
+    monkeypatch.setattr(env_host.shutil, "which", lambda name: have.get(name))
+    monkeypatch.setattr(env_host.os, "geteuid", lambda: 0)
+    calls = []
+
+    def fake_run(cmd, **_kw):
+        calls.append(cmd)
+        have["zstd"] = "/usr/bin/zstd"
+
+    assert env_host.ensure_zstd(fake_run) is True
+    assert calls == [["apt-get", "install", "-y", "-qq", "zstd"]]
+    del have["zstd"]
+    monkeypatch.setattr(env_host.os, "geteuid", lambda: 1000)
+    assert env_host.ensure_zstd(fake_run) is False  # no root: no install, the tier is skipped

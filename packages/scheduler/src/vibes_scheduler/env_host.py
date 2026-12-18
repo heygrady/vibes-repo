@@ -3,7 +3,7 @@ as `vibes_env_host.py` beside `vibes_env_store.py` and run with the host's `pyth
 
 - `name`: the environment's name `<recipe>-<key>` and the host's platform tag.
 - `restore` / `save`: the Drive tier; exit 0 done, 1 not done (a miss), 3 no tier (no mount, no
-  zstd), each said loudly.
+  zstd, which it installs with apt on a root VM such as Colab), each said loudly.
 - `open_tier`: a mounted tier (waited for) or the rclone stub.
 - `evict-host` / `evict-tier`: the keep rule (newest `keep` per recipe by last use, nothing
   unused past the age, a budget on the tier), never an environment a live run holds.
@@ -69,6 +69,20 @@ class RcloneTier(store.MountTier):
 
     def delete(self, name: str) -> None:
         self._rc("deletefile", f"{self.spec}/{name}")
+
+
+def ensure_zstd(run: Callable[..., object] = subprocess.run) -> bool:
+    """zstd on PATH, installing it with apt when the host is a root Debian/Ubuntu VM (Colab's image
+    has none, measured 2026-12-18); said loudly. False when it cannot be had."""
+    if shutil.which("zstd"):
+        return True
+    if shutil.which("apt-get") is None or os.geteuid() != 0:
+        return False
+    say("no zstd on this host: installing it with apt-get (once per VM)")
+    env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
+    run(["apt-get", "install", "-y", "-qq", "zstd"], env=env, check=False,
+        stdout=subprocess.DEVNULL)  # fmt: skip
+    return shutil.which("zstd") is not None
 
 
 def open_tier(
@@ -278,8 +292,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "evict-host":
         return evict_host(Path(a.envs), Path(a.runs), a.keep, a.max_age_s, a.dry_run)
-    if a.cmd in ("restore", "save") and shutil.which("zstd") is None:
-        say("WARNING: no zstd on this host: the Drive tier is skipped (apt-get install zstd)")
+    if a.cmd in ("restore", "save") and not ensure_zstd():
+        say("WARNING: no zstd on this host and no root apt to add it: the Drive tier is skipped")
         return 3
     tier = open_tier(a.tier, a.wait_for, a.wait_s)
     if tier is None:
