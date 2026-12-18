@@ -90,3 +90,10 @@ whether a *run folder* needs setup again. The environment never outlives or leav
   `env_keep`, `env_retention`; `clean --envs`. Same absolute path (store path in the key), not
   `--relocatable`. Open: recipe + `private_git`, a first real Colab restore (zstd on the image?),
   the rclone tier is an untested stub. Done-when items wait for phase 4 adoption.
+- 2026-12-18 12:15-12:18: proved on the live Colab L4 (football-scans `env-cache-smoke`, branch
+  scheduler, `env_cache: "gdrive"` on `colab-l4`): (a) cold: zstd installed by apt (Colab's image
+  has none; fix 0025c878), built, saved to `projects/football-scans/cache/envs` (0.1 GiB);
+  (b) local copy deleted, same recipe: restored from Drive, setup not run; (c) a changed pin: new
+  key, built, saved, the tier keeps both; (d) same recipe again: `ready ... setup skipped`. Rename
+  on the Drive mount works. Platform tag there: `ubuntu24.04-py3.13-cuda580-sm89`. Not yet: a
+  real recipe's timing (Paddle 1.8 on a fresh session, the done-when's "under a minute").
