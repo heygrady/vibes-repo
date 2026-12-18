@@ -55,7 +55,10 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
    thrashing in swap shows within minutes instead of at its time bound. `run`, `stop` and `clean` refuse to act on
    an unreadable queue rather than read it as empty.
 5. **Pull** (`pull`): every file is checked against the sha256 the host computed; a folder is
-   placed by rename; plain files at the top of `outputs_dir` come too; the pull folder is tagged
+   placed by rename, and a pull never deletes what it did not bring: a local folder holding files
+   the pulled copy lacks is kept beside it as `<name>.before-pull-<stamp>` with a warning
+   (2026-12-17: a gap-fill run pulled into a product folder and the replace deleted ~12,000
+   earlier pages), so `download_to` belongs in scratch, never over a product; plain files at the top of `outputs_dir` come too; the pull folder is tagged
    with an `asset.json` lease when the repo declares a `pullRecord`. The state file
    (`host-<host>-<name>.json`) is keyed by job name, so a fresh submit (not `--resume`, which keeps
    its outputs) clears its `pulled_pages` and `synced` first: a smoke run of the same name, or a

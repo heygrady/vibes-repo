@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.16.1 (2026-12-17)
+
+### Fixes
+
+- fix(scheduler): a folder pull never deletes local files the pulled copy lacks (7701592)
+
 ## 0.16.0 (2026-12-16)
 
 ### Features

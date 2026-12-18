@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import time
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
@@ -93,10 +94,35 @@ def held_locally(local_dir: Path, manifest: str) -> bool:
     return True
 
 
+def set_aside(local_dir: Path, incoming: Path) -> None:
+    """Clear `local_dir` for a verified incoming copy without losing a file: when every local file
+    is also in the incoming copy, the old folder is removed (each file is replaced); when it holds
+    files the incoming copy lacks, it is renamed beside itself to `<name>.before-pull-<stamp>` and
+    said out loud. A pull never deletes what it did not bring (2026-12-17: a gap-fill run pulled
+    into a folder that held earlier runs' pages, and the replace deleted ~12,000 of them)."""
+    theirs = {p.relative_to(incoming) for p in incoming.rglob("*") if p.is_file()}
+    bookkeeping = (".verified", "PULLED")
+    extra = [
+        p
+        for p in local_dir.rglob("*")
+        if p.is_file() and p.name not in bookkeeping and p.relative_to(local_dir) not in theirs
+    ]
+    if not extra:
+        shutil.rmtree(local_dir)
+        return
+    aside = local_dir.with_name(f"{local_dir.name}.before-pull-{time.strftime('%Y%m%d-%H%M%S')}")
+    local_dir.rename(aside)
+    say(
+        f"warning: {local_dir} held {len(extra)} file(s) the pulled copy lacks "
+        f"(e.g. {extra[0].relative_to(local_dir)}); kept the old folder as {aside.name}"
+    )
+
+
 def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
     """Download one remote folder with a sha256 manifest check, then place it at `local_dir`.
     Idempotent: an existing verified copy of the same files (same manifest) is kept; another
-    run's copy is replaced. The temporary folder sits beside the destination, so a download bound
+    run's copy is replaced only when the pulled copy holds all of its files, else it is set
+    aside (`set_aside`). The temporary folder sits beside the destination, so a download bound
     for another volume never lands on the internal disk, and the verified copy moves by rename."""
     manifest = host_manifest(sess, remote_dir)
     if manifest is None:
@@ -132,7 +158,7 @@ def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
         if bad:
             return False
         if local_dir.exists():
-            shutil.rmtree(local_dir)
+            set_aside(local_dir, tmp / "x")
         (tmp / "x").rename(local_dir)
         (local_dir / ".verified").write_text(f"{total} files sha256-verified\n")
         mark_pulled(sess, remote_dir, manifest)
