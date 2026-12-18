@@ -346,3 +346,24 @@ def test_doctor_reads_the_longest_full_run_for_a_tight_max_hours(world, capsys) 
     assert "under 3x the longest recorded full run (3.0 h): raise it to at least 9" in (
         capsys.readouterr().out
     )
+
+
+def test_a_pulled_run_proves_the_key_it_was_submitted_under(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    # tecmo 2026-12-18: a smoke submitted under the old spec, pulled after the spec changed,
+    # was credited to the new key; the new key had never run a smoke
+    smoke = world.ctx(world.job(modes=SMOKE), remote=FakeRemote(), mode="smoke")
+    smoke.sess.data["slurm_job"] = "9"
+    trust.submitted(smoke, None)
+    old_key = smoke.trust_key
+    smoke.trust_key = "new-key"  # the spec changed between submit and pull
+    trust.finished(smoke, 0, "status: green")
+    assert trust.key_runs(smoke.repo.state, "new-key") == []
+    assert trust.key_runs(smoke.repo.state, old_key)[-1]["verdict"] == "green"
+    assert f"submitted under key {old_key}" in capsys.readouterr().out
+
+
+def test_a_failed_exit_is_never_printed_green(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    smoke = world.ctx(world.job(modes=SMOKE), remote=FakeRemote(), mode="smoke")
+    finish(smoke, 1, "status: green")
+    out = capsys.readouterr().out
+    assert "smoke failed, exit 1 (job doctor: green)" in out and "untrusted" in out
