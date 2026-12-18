@@ -115,3 +115,35 @@ def test_each_page_pull_sends_its_own_list_so_two_pulls_on_one_host_never_share_
         lst.startswith("/tmp/vibes-scheduler-pull.") for lst in lists
     )
     assert [c for c in host.calls if c.startswith("cat > ")] == [f"cat > {lst}" for lst in lists]
+
+
+def _pull_one(tmp_path: Path, runner, local: Path, files: dict[str, bytes]) -> bool:  # type: ignore[no-untyped-def]
+    manifest = "".join(f"{digest(d)}  ./{n}\n" for n, d in files.items())
+    host = FakeRemote().reply("MANIFEST.sha256", 0, manifest).reply("printf", 0)
+    archive = tar_of({**files, "MANIFEST.sha256": manifest.encode()})
+    runner(lambda argv, stdout, **k: stdout.write(archive) and 0)
+    return pull_dir(Session(tmp_path / "state", "j", host), "/h/out/src", local)
+
+
+def test_a_pull_that_lacks_local_files_sets_the_old_folder_aside_instead_of_deleting_it(
+    tmp_path: Path, runner
+) -> None:  # type: ignore[no-untyped-def]
+    """2026-12-17: a gap-fill pull replaced guide folders whole, deleting ~12,000 earlier pages."""
+    local = tmp_path / "home" / "src"
+    (local / "scan-0001").mkdir(parents=True)
+    (local / "scan-0001" / "page.json").write_text("earlier run\n")
+    (local / ".verified").write_text("1 files sha256-verified\n")
+    assert _pull_one(tmp_path, runner, local, {"scan-0002/page.json": b"gap fill\n"})
+    assert (local / "scan-0002" / "page.json").read_bytes() == b"gap fill\n"
+    [aside] = [p for p in local.parent.iterdir() if p.name.startswith("src.before-pull-")]
+    assert (aside / "scan-0001" / "page.json").read_text() == "earlier run\n"
+
+
+def test_a_pull_that_holds_every_local_file_replaces_the_folder(tmp_path: Path, runner) -> None:  # type: ignore[no-untyped-def]
+    local = tmp_path / "home" / "src"
+    local.mkdir(parents=True)
+    (local / "r.txt").write_text("old\n")
+    (local / ".verified").write_text("1 files sha256-verified\n")
+    assert _pull_one(tmp_path, runner, local, {"r.txt": b"new\n"})
+    assert (local / "r.txt").read_bytes() == b"new\n"
+    assert [p.name for p in local.parent.iterdir()] == ["src"]
