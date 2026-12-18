@@ -64,10 +64,10 @@ whether a *run folder* needs setup again. The environment never outlives or leav
 
 ## Do (phases)
 
-1. Host env store + recipe keys in the scheduler: spec field, key, build-once-with-lock, `READY`,
+1. [x] Host env store + recipe keys in the scheduler: spec field, key, build-once-with-lock, `READY`,
    `ENV_DIR` for the run, `last_used`, `clean` eviction (current + previous, 14 days), status lines.
-2. Drive tier: restore before build, save after build, on Colab via the mount; manifest and sha
-   check; budget-aware eviction on Drive.
+2. [x] Drive tier: restore before build, save after build, on Colab via the mount; manifest and sha
+   check; budget-aware eviction on Drive. (Code and fast tests; not yet run on a real Colab.)
 3. Assets (weights, binaries) through the same store.
 4. Adopt: football-scans' Paddle 1.8 and Qwen (Colab first), then its 5090 setups folded into a
    handful of recipes; tecmo's after.
@@ -84,3 +84,9 @@ whether a *run folder* needs setup again. The environment never outlives or leav
 ## Log
 
 - 2026-12-18: filed from the owner's direction and the measurements above (football-scans session).
+- 2026-12-18: phases 1 and 2 landed on `feat/scheduler-env-cache` (`envs.py`, host helper
+  `env_store.py` + `env_host.py`; docs/scheduler.md#environments). Spec `environment.recipe` +
+  `inputs`; hosts.json `env_cache` (`"gdrive"`), `env_cache_wait_s`, `env_cache_budget_gib`,
+  `env_keep`, `env_retention`; `clean --envs`. Same absolute path (store path in the key), not
+  `--relocatable`. Open: recipe + `private_git`, a first real Colab restore (zstd on the image?),
+  the rclone tier is an untested stub. Done-when items wait for phase 4 adoption.
