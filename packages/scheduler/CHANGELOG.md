@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.21.0 (2026-12-18)
+
+### Features
+
+- feat(scheduler): a recipe beside a container: the container host uses the image, Colab the recipe (3c6ef01)
+
 ## 0.20.0 (2026-12-18)
 
 ### Features

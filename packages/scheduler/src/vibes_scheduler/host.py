@@ -263,6 +263,9 @@ def preflight(c: Ctx) -> None:
     )
     if problem:
         die(f"{c.name}: {problem}")
+    c.job, note = envs.for_host(c.job, runs_containers=not c.conf.is_colab)
+    if note:
+        say(f"{c.name}: {note}")
     warning = spec.end_only_warning(c.job)
     if warning:
         say(f"{c.name}: {warning}")
