@@ -60,7 +60,8 @@ A process is an orphan when both hold:
   in today's log names it.
 
 The test already guards live work, so not knowing which agent made the process is not a reason to
-keep it.
+keep it. When unsure whether a live process belongs to another active session in Rex, inspect its
+pane read-only first ([hot-branch.md](hot-branch.md), Checking other sessions).
 
 ## Not orphans
 

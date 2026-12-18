@@ -17,7 +17,9 @@ yellow, green issues so that oversight can redirect without doubling all of the 
 ## When to delegate
 
 - Delegate work that is independent, has a clear done-when, and would fill your context with
-  reading you do not need to keep: a survey, a burndown, a doctor pass, the ceremony.
+  reading you do not need to keep: a survey, a burndown, a doctor pass, repairing a red test or
+  check you found ([work-loop/references/triage.md](../work-loop/references/triage.md)), or the
+  ceremony.
 - Do it yourself when it is a handful of tool calls, a lookup whose target you know, or a
   decision that is yours.
 - Pick the lane first (below), then the cheapest agent in it that is trusted for that kind of

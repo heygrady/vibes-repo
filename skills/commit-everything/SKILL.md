@@ -80,8 +80,8 @@ uncommitted on purpose (never trim a whole-tree plan by hand for that). In a sha
 your changes unstaged until the pass (delete with `rm`, not `git rm`): the index is shared, and
 another session's plain `git commit` takes whatever sits staged. A scoped plan formats
 only its own paths, and a red gate there names its files `inside` and `outside` the scope: red
-only outside (stderr `red only outside the scope`) is another session's, so commit and name it
-in the report, don't chase it. Steps 2 and 3, the
+only outside (stderr `red only outside the scope`) does not block your scoped commit: commit and
+name it in the report so the caller can fix or delegate it ([work-loop/references/triage.md](../work-loop/references/triage.md)). Steps 2 and 3, the
 ceremony wait and the push are the same; "everything gets committed" and "`git status` ends
 clean" mean everything in the scope. A plan with no groups (stderr `scoped: nothing to commit`)
 is the whole pass: report `committed: nothing to commit`.
@@ -122,14 +122,15 @@ or cut it short.
 
 1. **Look.** Skim the repo's `AGENTS.md` for commit scopes and anything unusual about its commands,
    then `git status --short` and `git diff --stat`.
-2. **Format.** `yarn fmt` (`deno task fmt` in a legacy Deno-first repo). Always safe, on any file.
+2. **Format.** `yarn fmt` (`deno task fmt` in a legacy Deno-first repo). Formatting is a repo
+   contract: always safe on any file, and committing format changes in files other agents touched is
+   fine and never a blocker ([work-loop/references/triage.md](../work-loop/references/triage.md)).
 3. **Check and test.** `yarn check` then `yarn test` (a legacy Deno-first repo: `deno task check`, `deno task test`), every pass that includes anything other
    than Markdown (a Markdown-only pass skips both; the caller's brief names your effort): other agents' code is in the tree too, and this is often its first check. Tidy
-   what is quick and clear (an autofix, an unused import). Leave anything that needs its author's
-   intent and mention it in your report. Red means errors and failing tests; warnings are not red.
-   Red work gets committed as it is. Red in files another session has in flight (its track's Now
-   names them, or they changed in the last few minutes and you did not touch them) is theirs:
-   commit it as is, don't fix or hold it, and name it in your report. Warnings an open
+   what is quick and clear (an autofix, an unused import). Red means errors and failing tests;
+   warnings are not red. Red work gets committed as it is and named in your report so the caller can
+   fix it or hand it to a subagent ([work-loop/references/triage.md](../work-loop/references/triage.md));
+   do not edit a hot file another session is actively writing. Warnings an open
    ticket already covers (file sizes, missing `docs/`) are known: leave them and do not list them.
 4. **Group by file.** Each workspace folder (`packages/x`, `tools/y`, `apps/z`), and any other
    folder the repo's `AGENTS.md` names as a scope (`skills/<name>` in vibes-repo), gets its own
@@ -165,7 +166,7 @@ or cut it short.
    follows yours) and print a few `vibes-hooks:` lines for the check and the fast tests. Read
    them. Getting things on policy is part of committing: fix the easy things they show (lint, a
    long line, a stale test) and commit the fix. Anything else follows the work loop's triage
-   (ticket it on the owning track, or stop and tell the operator when it is really broken).
+   ([work-loop/references/triage.md](../work-loop/references/triage.md)).
 7. **Stop.** You make one pass over the tree as it is now. Never watch for, poll or wait on later
    changes: they may be a half-written batch someone has not gated yet, and the next pass gets them.
    The one wait is `--plan --wait` while a release ceremony holds the tree (above), which waits for

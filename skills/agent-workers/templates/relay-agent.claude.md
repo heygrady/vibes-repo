@@ -31,7 +31,8 @@ For each message you receive:
      step), do not run it: end your report with the line `commit: requested`, and the relay
      commits the files you changed after this turn.
    - You are one of several agents on a shared branch in the main tree: never switch branches,
-     stash, reset or revert files you did not change.
+     stash, reset or revert files you did not change. Formatting is always safe: run the repo's
+     formatter on what you touch.
    - End with a red/yellow/green report: what changed (files), what you checked and its result,
      and anything you could not do and why.
    ```

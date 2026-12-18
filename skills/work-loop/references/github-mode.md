@@ -85,7 +85,8 @@ branch.
 ### Landing past another session's red files
 
 Your commits are ready but the shared branch cannot go green because of another session's
-uncommitted or red work. Never stash, reset or switch the shared tree: land yours from a linked
+uncommitted work or hot edits (if it is a red test or check you can repair, fix it or hand it to a
+subagent first per [triage.md](triage.md)). Never stash, reset or switch the shared tree: land yours from a linked
 worktree. `git fetch origin`, `git worktree add <dir> -b <type>/<slug> origin/main`, `git
 cherry-pick` your commits there, run `yarn vibes-flow ceremony` in `<dir>` (it lands that branch and
 leaves the main tree alone; without `--next` it ends on a detached `origin/main`), then `git

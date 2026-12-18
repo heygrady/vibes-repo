@@ -24,6 +24,8 @@ no PRs or issues." or "No remote: nothing is pushed.">
   `git commit` are all you need. Big changes (a split, a move, a rename
   across the repo) are repo jobs: log `- REPO JOB: <what>, HH:MM, about N min.`, land it in
   small green passes, log it done.
+- **In Rex?** (`REX_BLOCK` set): read the `rex` skill (`rex skill show`) to inspect other sessions
+  read-only when coordinating on the hot branch (`work-loop` `references/hot-branch.md`).
 - **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
   release: claude haiku, sonnet, opus; codex luna, terra, sol; agy hydrogen, hydrogen, neon. Low
   effort unless the task needs medium. Frontier and deprecated models only with a written
