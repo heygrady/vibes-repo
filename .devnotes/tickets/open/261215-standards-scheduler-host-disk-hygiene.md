@@ -35,6 +35,12 @@ Cleanup done by hand 2026-12-15 (owner-approved): 79 -> 309 GB free, including 4
 - [x] `status` and job admission warn or refuse below a free-space floor (`min_free_gib`, suggest ~150 GB on the
       5090).
 - [ ] Shared caches (uv cache, shared venvs) count somewhere in disk planning (`disk_gib`).
+- [ ] `clean --older-than` applies the age rule itself (football-scans owner rule: host runs past
+  7 days are junk even without pull proof). 2026-12-18: the dry run on the 5090 removed 4 runs and
+  skipped 72 as unproven (26 GB); the lead deleted them by hand. Unproven old runs should go by
+  default, logged, with `--keep-unproven` for the rare case; unfinished runs past the age go too
+  unless a live process holds them.
+- [ ] `clean --older-than` runs after every job finishes (autofix, not a report), per ADR 0005.
 - [x] Versioned assets on a host keep current + previous per asset name; older versions are pruned
       (`vibes-scheduler assets prune --keep 2 [--dry-run]`). On the 5090, `~/gpu-jobs/assets` (100 GB, 48
       folders) held block-type-layer v28..v34 with crossfit/supplement variants, region-layer
