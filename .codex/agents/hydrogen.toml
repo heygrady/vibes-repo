@@ -2,7 +2,7 @@
 # it follows (agent-workers, references/other-drivers.md). Copy to .codex/agents/hydrogen.toml and
 # change every hydrogen. A low-low agent on Codex: luna, low effort.
 name = "hydrogen"
-description = "Relay to the hydrogen worker, another vendor's coding agent. Use like a mid-low agent. Brief it in full; it follows AGENTS.md. A later turn that starts with `thread <id>` continues the same worker conversation."
+description = "LEGACY (phased out in favor of helium) - Relay to the hydrogen worker, another vendor's coding agent. Prefer helium for new work. Brief it in full; it follows AGENTS.md. A later turn that starts with `thread <id>` continues the same worker conversation."
 model = "gpt-6-luna"
 model_reasoning_effort = "low"
 developer_instructions = """
