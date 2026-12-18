@@ -65,6 +65,9 @@ heavy jobs and burn down.
    (see [scratch leases](references/asset-record.md#scratch-leases)), then
    archive old untouched folders ([references/archiving.md](references/archiving.md)). Log the
    logical bytes each item freed.
+   On a job host (the 5090), delete folders with `vibes-scheduler host rm PATH...` (link guard,
+   `--replica-of` proof, the host's cleanup log), never by hand; `vibes-scheduler storage` is the
+   host's and Drive's doctor.
 4. **`df` lags, and that is fine.** Time Machine's hourly local snapshots hold deleted and
    rewritten blocks for about a day, then macOS reclaims them. This is working as intended and
    wanted (owner, 2026-11-11: "It's just how it is and it's fine and good"): not a mystery, not a

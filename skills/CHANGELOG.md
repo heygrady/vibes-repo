@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.19.2 (2026-12-18)
+
+### Docs
+
+- docs(skills): disk-upkeep deletes host folders with vibes-scheduler host rm (38652cd)
+
 ## 0.19.1 (2026-12-18)
 
 ### Docs

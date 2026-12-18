@@ -1,5 +1,16 @@
 # vibes-scheduler
 
+## 0.22.0 (2026-12-18)
+
+### Features
+
+- feat(scheduler): storage doctor for host and Drive folders, run after every job (354cdec)
+- feat(scheduler): host rm safe delete with link guard, replica proof and host cleanup log (0ef8a9b)
+
+### Fixes
+
+- fix(scheduler): a pulled run proves the key it was submitted under; failed exits never print green (3abf34d)
+
 ## 0.21.0 (2026-12-18)
 
 ### Features
