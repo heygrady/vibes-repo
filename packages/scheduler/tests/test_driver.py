@@ -63,3 +63,19 @@ def test_job_env_quotes_values_and_skips_public_key() -> None:
 def test_every_job_is_submitted_without_requeue(tmp_path: Path) -> None:
     args = sbatch_args("n", "/r/runs/n", request({}, tmp_path, "r"), 1)
     assert "--no-requeue" in args
+
+
+def test_a_container_job_removes_its_container_and_dead_ones_slurm_left() -> None:
+    """Slurm kills conmon with the job, so podman never cleans up: the driver names the container
+    for its job, removes it after the run and on TERM, and first removes running-looking
+    containers whose conmon is gone (2026-12-18, six dead "Up" records on the 5090)."""
+    text = driver("/r/runs/n", "/r", [], 1, "img:1")
+    sweep = text.index("{{.State.ConmonPid}}")
+    trap = text.index("trap 'podman rm -f -t 0 --ignore \"$cname\" >/dev/null 2>&1; exit 143' TERM")
+    run = text.index('podman run --rm --name "$cname" --cgroups=disabled')
+    after = text.index('podman rm -f -t 0 --ignore "$cname" >/dev/null 2>&1\ntrap - TERM')
+    done = text.index("echo $rc > DONE.tmp")
+    assert 'cname="job-${SLURM_JOB_ID:-$$}"' in text
+    assert 'kill -0 "$cp" 2>/dev/null && continue' in text
+    assert sweep < trap < run < after < done
+    assert "podman" not in driver("/r/runs/n", "/r", [], 1, None)

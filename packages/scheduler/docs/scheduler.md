@@ -84,7 +84,10 @@ Details that matter, each with a test:
   `host_core`; unsampled with one line when there is none), and a `plan_command` runs between
   setup and the run ([spec.md](spec.md#job-health-sampling-judging-the-plan-step)).
 - **Containers.** `host.container` is false (host venv), true (the job's `image`), an image name,
-  or `{"build": "<Containerfile>"}`: built once on the host, tagged by the file's content.
+  or `{"build": "<Containerfile>"}`: built once on the host, tagged by the file's content. The
+  container is named `job-<slurm id>` and the driver removes it itself, after the run and on
+  TERM, because Slurm kills conmon with the job and podman's own cleanup never runs; it first
+  removes any container podman calls running whose conmon is gone.
 - **Cooperative yield** (`yield` in `scheduler.json`): submitting a job that is not a background
   chunk touches a signal file in the chunks' shared folder while a chunk runs, so it steps aside.
 - **Pulls.** `pull_pages` (finished parts holding `page_marker`, `page_depth` levels down),
