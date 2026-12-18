@@ -21,7 +21,7 @@ export interface Asset {
   readonly path: string;
   readonly source: "file" | "table";
   readonly designation: RowDesignation;
-  /** `github:<repo>`, `hf:<repo>@<rev>`, `archive:<path>`, `external:<who>` or `this`. */
+  /** `github:<repo>`, `hf:<repo>@<rev>`, `archive:<path>`, `gdrive:<path>`, `external:<who>` or `this`. */
   readonly record?: string;
   /** The date a copy at `record` was verified (counts or hashes matched). */
   readonly verified?: string;
@@ -35,7 +35,7 @@ export interface Asset {
 
 export const DEFAULT_SCRATCH_LEASE_DAYS = 7;
 
-const RECORD = /^(github:.+|hf:.+@.+|archive:.+|external:.+|this)$/;
+const RECORD = /^(github:.+|hf:.+@.+|archive:.+|gdrive:.+|external:.+|this)$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isDate = (s: string): boolean => {
@@ -63,7 +63,7 @@ export function parseAsset(path: string, text: string): Asset | string {
     return `designation must be one of ${DESIGNATIONS.join(", ")}`;
   const record = str(o.record);
   if (record && !isRecord(record))
-    return `record "${record}" is not github:, hf:<repo>@<rev>, archive:, external: or this`;
+    return `record "${record}" is not github:, hf:<repo>@<rev>, archive:, gdrive:<path>, external: or this`;
   const verified = str(o.verified);
   if (verified && !isDate(verified)) return "verified must be a YYYY-MM-DD date";
   let lease: Lease | undefined;

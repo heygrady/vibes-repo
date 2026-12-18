@@ -35,6 +35,9 @@ cloud volumes and remote GPU scratch, so nothing grows unbounded without an owne
 | **GitHub** | repos, TS packages, CI | source code, locks, releases | `publish`, `work-loop` |
 | **Hugging Face** | private repos, revisions | official home of models and label datasets; vector products stay on archive/NAS | `archive-upkeep` |
 
+`gdrive:<path>` records name an rclone path on the repo's Google Drive remote, e.g.
+`gdrive:media-guides`, the `google-drive/projects/<repo>/<asset>` layout above.
+
 A copy is a **checkout** of its system of record. The record is where the asset is official;
 local, a sync host and a working copy on the archive are checkouts of it.
 
@@ -68,7 +71,7 @@ One small file at the top of the asset's folder. Minimal; omit what does not app
 | Field | Meaning |
 | --- | --- |
 | `designation` | `keep`, `archive`, `cache`, `scratch`, `checkout` or `sync` (below) |
-| `record` | where the asset is official: `github:<repo>`, `hf:<repo>@<rev>`, `archive:<path under .archive/>`, `external:<who>` (another repo's data we only read), or `this` (the only copy) |
+| `record` | where the asset is official: `github:<repo>`, `hf:<repo>@<rev>`, `archive:<path under .archive/>`, `gdrive:<rclone path on the repo's Drive>` (a verified copy elsewhere, like `archive:`; the doctor checks only the form, never reaches Drive), `external:<who>` (another repo's data we only read), or `this` (the only copy) |
 | `verified` | `YYYY-MM-DD`: the day a copy at `record` was matched by file count and size, or by hash (`storage.md`). No date, not verified |
 | `owner` | repo and track |
 | `purpose` | what it is and who reads it (the readers, found by content, not by full path) |
