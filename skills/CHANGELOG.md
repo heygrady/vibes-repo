@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.19.1 (2026-12-18)
+
+### Docs
+
+- docs(vibes-store): growing image caches use ImageShardCache (cfba384)
+- docs(skills): roll out Gemini Helium workhorse tier (4504531)
+
 ## 0.19.0 (2026-12-18)
 
 ### Features
