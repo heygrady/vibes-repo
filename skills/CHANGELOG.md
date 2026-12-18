@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.18.14 (2026-12-17)
+
+### Docs
+
+- docs(work-loop): job-health trust levels: reds block, yellows warn (215b8d3)
+
 ## 0.18.13 (2026-12-17)
 
 ### Docs
