@@ -41,6 +41,12 @@ Cleanup done by hand 2026-12-15 (owner-approved): 79 -> 309 GB free, including 4
   default, logged, with `--keep-unproven` for the rare case; unfinished runs past the age go too
   unless a live process holds them.
 - [ ] `clean --older-than` runs after every job finishes (autofix, not a report), per ADR 0005.
+- [ ] `clean` never deletes a run that something links into: before deleting it, look for symlinks
+  under the host root pointing into the run (`find <root> -type l -lname '<run>/*'`) and keep and
+  report it ("a product lives in this run: move it to its record or an asset, then repoint"); after
+  a pass, report new broken links (`find <root> -xtype l`). 2026-12-18: an old run deleted by hand
+  without pull proof held a live documents release that tecmo's stage path linked into; the job
+  failed at once.
 - [x] Versioned assets on a host keep current + previous per asset name; older versions are pruned
       (`vibes-scheduler assets prune --keep 2 [--dry-run]`). On the 5090, `~/gpu-jobs/assets` (100 GB, 48
       folders) held block-type-layer v28..v34 with crossfit/supplement variants, region-layer
