@@ -457,7 +457,7 @@ dev = [
 
 [[package]]
 name = "vibes-scheduler"
-version = "0.18.0"
+version = "0.18.1"
 source = { editable = "packages/scheduler" }
 
 [[package]]
