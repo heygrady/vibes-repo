@@ -1,5 +1,16 @@
 # vibes-scheduler
 
+## 0.24.0 (2026-12-18)
+
+### Features
+
+- feat(scheduler): environment.packages works without a recipe via SETUP_KEY (9de3989)
+- feat(scheduler): private packages onto hosts as locked wheels built on the Mac (4a88fa2)
+
+### Notes
+
+- Dependency bumps: store 0.10.1
+
 ## 0.23.2 (2026-12-18)
 
 ### Notes
