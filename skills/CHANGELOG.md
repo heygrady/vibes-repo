@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.19.0 (2026-12-18)
+
+### Features
+
+- feat(repo-doctor): the asset record accepts gdrive:<path> (rclone path on Drive) (a0a5b4e)
+
 ## 0.18.14 (2026-12-17)
 
 ### Docs
