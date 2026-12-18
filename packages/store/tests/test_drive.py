@@ -6,6 +6,7 @@ tmp folder (no process, no network)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -30,7 +31,8 @@ def stub_rclone(root: Path) -> tuple[drive.Run, list[list[str]]]:
         assert argv[0] == "rclone"
         verb, *args = argv[1:]
         flags = {a for a in args if a.startswith("-")}
-        pos = [a for a in args if not a.startswith("-")]
+        skip = {args[i + 1] for i, a in enumerate(args) if a in ("--include", "--hash-type")}
+        pos = [a for a in args if not a.startswith("-") and a not in skip]
         out, code = b"", 0
         if verb == "lsjson":
             p = where(pos[0])
@@ -40,14 +42,22 @@ def stub_rclone(root: Path) -> tuple[drive.Run, list[list[str]]]:
                 out = json.dumps({"Path": p.name, "IsDir": p.is_dir()}).encode()
             else:
                 walk = p.rglob("*") if "-R" in flags else p.iterdir()
+                inc = args[args.index("--include") + 1] if "--include" in args else None
                 rows = [
                     {
                         "Path": q.relative_to(p).as_posix(),
                         "Size": -1 if q.is_dir() else q.stat().st_size,
                         "IsDir": q.is_dir(),
+                        "ID": f"id-{q.name}",
+                        **(
+                            {"Hashes": {"md5": md5_of(q)}}
+                            if "--hash" in flags and not q.is_dir()
+                            else {}
+                        ),
                     }
                     for q in walk
                     if not ("--files-only" in flags and q.is_dir())
+                    and (inc is None or drive._glob_match(inc, q.relative_to(p).as_posix()))
                 ]
                 out = json.dumps(rows).encode()
         elif verb == "cat":
@@ -58,13 +68,15 @@ def stub_rclone(root: Path) -> tuple[drive.Run, list[list[str]]]:
         elif verb == "rcat":
             where(pos[0]).parent.mkdir(parents=True, exist_ok=True)
             where(pos[0]).write_bytes(kw["input"])
-        elif verb in ("copy", "copyto"):
+        elif verb in ("copy", "copyto", "move", "moveto"):
             src, dst = (where(x) if x.startswith("fake:") else Path(x) for x in pos)
             if src.is_dir():
                 shutil.copytree(src, dst, dirs_exist_ok=True)
             else:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dst)
+            if verb.startswith("move"):  # the stub keeps the empty source folders away
+                shutil.rmtree(src) if src.is_dir() else src.unlink()
         elif verb == "deletefile":
             where(pos[0]).unlink(missing_ok=True)
         else:
@@ -111,6 +123,36 @@ def test_files_and_folders_go_in_and_out(vol: drive.DriveVolume, tmp_path: Path)
     assert (tmp_path / "back" / "sub" / "two.bin").read_bytes() == b"22"
     assert (tmp_path / "x" / "solo.bin").read_bytes() == b"1"
     assert vol.child("runs").read_bytes("r1/one.bin") == b"1"
+
+
+def test_ls_filters_by_glob_and_fills_md5(vol: drive.DriveVolume) -> None:
+    vol.write_bytes("g/y/a/guide.pdf", b"pdf")
+    vol.write_bytes("g/y/a/source.json", b"{}")
+    vol.write_bytes("g/y/guide.pdf", b"shallow")
+    vol.write_bytes("g/y/a/b/guide.pdf", b"deep")
+    got = vol.ls("g", recursive=True, files_only=True, include="*/*/guide.pdf")
+    assert [e.path for e in got] == ["y/a/guide.pdf"]
+    assert got[0].md5 is None
+    hashed = vol.ls("g", recursive=True, files_only=True, include="*/*/source.json", hashes=True)
+    want = hashlib.md5(b"{}").hexdigest()  # noqa: S324
+    assert [(e.path, e.md5) for e in hashed] == [("y/a/source.json", want)]
+    assert hashed[0].id in (None, "id-source.json")  # a mount has no id
+    names = {e.path for e in vol.ls("g", recursive=True, files_only=True, include="guide.pdf")}
+    assert names == {"y/a/guide.pdf", "y/guide.pdf", "y/a/b/guide.pdf"}
+
+
+def test_move_in_leaves_nothing_local(vol: drive.DriveVolume, tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    (src / "sub").mkdir(parents=True)
+    (src / "a.bin").write_bytes(b"1")
+    (src / "sub" / "b.bin").write_bytes(b"22")
+    vol.move_in(src, "m/dir")
+    assert not src.exists() or not any(src.rglob("*"))
+    assert vol.read_bytes("m/dir/sub/b.bin") == b"22"
+    solo = tmp_path / "solo.bin"
+    solo.write_bytes(b"s")
+    vol.move_in(solo, "m/solo.bin")
+    assert not solo.exists() and vol.read_bytes("m/solo.bin") == b"s"
 
 
 def test_parity_names_what_differs(vol: drive.DriveVolume, tmp_path: Path) -> None:
