@@ -1,5 +1,15 @@
 # vibes-scheduler
 
+## 0.20.0 (2026-12-18)
+
+### Features
+
+- feat(scheduler): job environments by recipe key, shared host store, Drive tier and eviction (c48def6)
+
+### Fixes
+
+- fix(scheduler): the env Drive tier installs zstd on a root VM (Colab has none) (0025c87)
+
 ## 0.19.0 (2026-12-18)
 
 ### Features
