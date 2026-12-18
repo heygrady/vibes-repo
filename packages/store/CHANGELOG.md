@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.10.1 (2026-12-18)
+
+### Fixes
+
+- fix(store): python -m vibes_store.homes runs without a RuntimeWarning (f8fe90f)
+
 ## 0.10.0 (2026-12-18)
 
 ### Features
