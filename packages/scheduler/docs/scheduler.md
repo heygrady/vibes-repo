@@ -112,6 +112,8 @@ terminates the VM once `pull_all` completes so idle Compute Units are never burn
 runs detached (`PID` file), state polls `kill -0`, and `status` reads `colab usage` and
 `colab sessions` without allocating a VM.
 
+**Never set `high_mem`** (Colab's `--high-mem`): it costs far more and none of our projects has ever needed it; the standard shape already brings plenty of RAM (A100/G4/H100: about 80 GB). Turn it on only after a smoke test hits a real host-RAM limit and you can show why the job needs the RAM; write that reason beside the host entry.
+
 ## Queue jobs
 
 A job with a `queue` field works through a list of items until the product holds them all
