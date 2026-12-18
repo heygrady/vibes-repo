@@ -25,7 +25,8 @@ and trust-ladder rules.
   deterministic `session_name`, `ensure_session` (with optional `fallback_gpus`), `stop_session`,
   and `usage_summary`.
 - `repo.py`: `"kind": "colab"` host entries in `hosts.json` (`gpu`, `tpu`, `high_mem`,
-  `fallback_gpus`, `auto_stop`, optional `assets_home`), no `ssh` field required.
+  `fallback_gpus`, `auto_stop`, optional `assets_home`), no `ssh` field required. `high_mem` stays
+  `false`: never needed so far (owner, 2026-12-18); it needs a smoke test that hits a RAM limit first.
 - `host.py` / `commands.py` / `environment.py`: detached `nohup` driver launch (`PID` file
   instead of `sbatch`/`SLURM_JOB`), `kill -0` state polling, direct `ssh -A` environment build
   for `private_git`, `colab usage` + `colab sessions` in `status`, and automatic `colab stop`

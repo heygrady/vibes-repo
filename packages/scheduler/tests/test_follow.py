@@ -1,5 +1,6 @@
 """The follower fails a job only when the job has really left the queue: a failed host read, or a
-squeue that does not list a job Slurm accounting still has as active, keeps it followed."""
+squeue that does not list a job Slurm accounting still has as active, keeps it followed; only a
+watchdog (the queue loop's) may call a host gone, after LOST_POLLS failed reads in a row."""
 
 from __future__ import annotations
 
@@ -130,3 +131,20 @@ def test_follow_warns_once_about_a_ghost_and_keeps_following(world, monkeypatch,
     assert commands.follow(ctx) == 1
     out = capsys.readouterr().out
     assert out.count("GHOST") == 1 and "keeps following" in out
+
+
+class Gone(commands.Watchdog):
+    def __init__(self) -> None:
+        self.asked = 0
+
+    def lost(self) -> bool:
+        self.asked += 1
+        return True
+
+
+def test_follow_gives_up_on_a_lost_host_only_when_the_watchdog_says_so(world, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(commands.time, "sleep", lambda s: None)
+    host = FakeRemote().reply("DONE", 255, "")
+    dog = Gone()
+    assert commands.follow(world.ctx(world.job(), remote=host), dog) == commands.SESSION_LOST
+    assert dog.asked == 1 and len(host.calls) == commands.LOST_POLLS
