@@ -110,6 +110,9 @@ discipline as compute, never left unmonitored.
 | **Neon** | app database | app tables and shared registries | app code writes; DuckDB read-only |
 
 Drive access goes through `vibes_store.drive` (a mount or rclone, one API; `packages/store/docs/drive.md`).
+Where each product lives is declared once per repo in `storage/homes.json` (record, mirrors, a
+reading per machine) and resolved by `vibes_store.homes.home(name)`, which raises rather than guess
+(`packages/store/docs/homes.md`); code never hard-codes a product's folder.
 
 How to reach each, in Python and TypeScript, as run against the pinned DuckDB:
 [reach.md](references/reach.md).
