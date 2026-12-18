@@ -21,6 +21,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `trust` | the proving ladder: run modes' trust key, `job-trust.json`, the full-run gate, burn-in envelopes | [spec.md](spec.md#the-trust-ladder-smoke-burn-in-full) |
 | `serve` | server jobs: the `serve` field, the wrapper that health-checks, probes and stops a server, the clean stop | [spec.md](spec.md#server-jobs-on-the-ladder) |
 | `environment` | the environment-build step with private git dependencies | [environment.md](environment.md) |
+| `envs`, `env_store`, `env_host` | job environments by recipe: the host store, the Drive tier, eviction (`env_store`/`env_host` also run on the host) | [below](#environments) |
 | `transfer`, `pull` | uploads (tar and sha256-checked parts) and verified pulls | below |
 | `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |
 | `booking` | the shared-resource ledger lines | below |
@@ -139,3 +140,73 @@ The age rule is the spec the retention tests check (`tests/test_retention.py`):
   excluded).
 - After every job the pull step runs the same pass for the repo on that host with the host's
   `retention` age (`hosts.json`, default `7d`); a failure is said, never raised. Colab hosts skip it.
+
+## Environments
+
+A job names a **recipe** instead of building its environment in its run folder (ticket
+`261218-scheduler-env-cache`, GitHub Actions' cache applied to job hosts):
+
+```json
+"setup_script": "jobs/paddle_vl18_setup.sh",
+"environment": {"recipe": "paddle18", "inputs": ["packages/ocr-paddle/pins.txt"]}
+```
+
+- **The key.** The environment is `<host root>/envs/<recipe>-<key>/`. `key` is 16 hex of sha256
+  over the recipe name, the setup script as written (before the host path rewrite, so the run's
+  name never enters it), each `inputs` file (repo-relative, read on the Mac), the uploaded lock
+  files the driver's `SETUP_KEY` reads (`uv.lock`, `pyproject.toml`, `package.json`, `yarn.lock`,
+  `requirements*.txt` under the run folder), the host's **platform tag**, and the store's absolute
+  path. Same recipe and inputs on the same platform = one environment for every job and run.
+- **The platform tag** (`ENV_PLATFORM`), computed on the host:
+  `<os id><version>-py<M.m>-cuda<driver major>-sm<compute cap>` (`ubuntu22.04-py3.12-cuda570-sm89`),
+  `...-cpu` with no `nvidia-smi`, `...-gpu-unknown` when it answers oddly.
+- **Built once.** The driver takes `flock -x` on `<name>.lock`; a `READY` environment skips setup
+  (`[driver] environment <name> ready (...): setup skipped`); otherwise it restores from the
+  Drive tier, or runs `setup.sh` with `ENV_DIR` to build into and writes `READY` when it exits 0.
+  A failed build deletes the folder (`nothing kept`). A second run waiting on the lock finds
+  `READY` and skips. Then the lock is held shared for the whole run (`clean` cannot evict an
+  environment in use), `last_used` (`<name>.last_used`) is touched, and the run's `job.env` gets
+  `export ENV_DIR=...`.
+- **What a job may assume**, in setup and run: `ENV_DIR` (the environment; read-only by
+  convention once `READY`), `ENV_PLATFORM`, `UV_PROJECT_ENVIRONMENT=$ENV_DIR/venv` (unless the job
+  sets its own: a plain `uv sync --frozen` in setup builds into the store),
+  `UV_PYTHON_INSTALL_DIR=$ENV_DIR/python` (a uv-managed interpreter lives inside the environment,
+  so a restored copy has it), `UV_CACHE_DIR=<host root>/cache/uv` (one uv cache per host for
+  every recipe, unless the host's `uv_cache_dir` or the job sets one; existing caches are not
+  moved), and in the run `UV_NO_SYNC=1` (`uv run` uses the environment as built, never syncs it).
+- **Refused:** a recipe with `private_git` (not yet) or with a container (`host.container`: the
+  image is its environment); `inputs` without a recipe; a missing input file; a recipe name that
+  is not a plain lower-case name.
+- Jobs without `recipe` run exactly as before (`SETUP_OK` in the run folder).
+
+**The Drive tier, for hosts that forget** (Colab). Host setting `env_cache`: `"gdrive"` is
+`<gdrive_mount>/projects/<repo>/cache/envs` on a host with a Drive mount (Colab:
+`/content/drive/MyDrive/projects/<repo>/cache/envs`), else `rclone:<rclone_remote>:projects/<repo>/cache/envs`
+(the rclone path is a stub of the same interface, untested on a host: RunPod and Vast are off);
+an absolute path is a mounted folder. Absent: no tier (the 5090 is persistent and omits it).
+
+- On a miss the driver waits for the mount (`env_cache_wait_s`, default 120 s, the way
+  football-scans' `media_guides_run.sh` waits); no mount (or no `zstd`) is a `WARNING` line and
+  the build goes on, with `WARNING: no Drive tier on this host: <name> built, not saved`.
+- Restore: `<recipe>-<key>.json` (`name`, `bytes`, `sha256`, `platform`, `built_at`, `last_used`)
+  then `<recipe>-<key>.tar.zst`, copied to the host, size and sha256 checked, unpacked beside the
+  store and renamed in; its `last_used` on Drive is rewritten. A copy for another platform is a
+  miss; a sha or size mismatch deletes the Drive entry and builds (the save then replaces it).
+- Save, after a build, only when the tier lacks the entry: the archive, then the `.json` (the
+  commit), each written to a temporary name and renamed.
+- **Same absolute path, not `--relocatable`.** An environment restores only at the path it was
+  built at: every host builds under its own `<root>/envs` (Colab's root is `/content/gpu-jobs`
+  on every session), and the store path is part of the key, so two hosts with different roots
+  never share an entry. `uv venv --relocatable` fixes only the venv's scripts; the interpreter
+  path, `.pth` files, compiled extensions and non-Python builds still hold absolute paths.
+
+**Eviction** (`clean --envs`, also part of `clean --older-than` and the after-job pass): per
+recipe keep the newest `env_keep` (2) keys by last use; drop any unused past `env_retention`
+(`14d`); drop a build that never finished; never one whose lock a run holds or that a run with no
+`DONE` names in its `job.env`; `--dry-run` lists. On the tier the same rule, plus
+`env_cache_budget_gib` (least recently used first, never the environment just saved); stray
+temporary files a day old go. Evictions are logged like run deletions
+(`removing environment <path>: <why>`). Eviction on the tier also runs after each save.
+
+Host settings (`hosts.json`): `env_cache`, `env_cache_wait_s`, `env_cache_budget_gib`,
+`env_keep`, `env_retention`.

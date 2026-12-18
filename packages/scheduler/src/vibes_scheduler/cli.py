@@ -8,6 +8,7 @@
     vibes-scheduler [--repo DIR] trust rejudge JOB.json --run NAME|SLURM [--set K=V ...]
         [--steps FILE] [--telemetry DIR] [--host-core EXE]
     vibes-scheduler [--repo DIR] clean --older-than 7d [--host H] [--dry-run] [--keep-unproven]
+    vibes-scheduler [--repo DIR] clean --envs [--host H] [--dry-run]
     vibes-scheduler [--repo DIR] status [--host H]
     vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
     vibes-scheduler [--repo DIR] assets manifest NAME [--version V]
@@ -25,7 +26,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import assets, commands, rejudge, retention, spec, transports, trust
+from . import assets, commands, envs, rejudge, retention, spec, transports, trust
 from .host import Ctx
 from .repo import Repo
 
@@ -90,7 +91,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cl.add_argument("--uv-cache", action="store_true", help="clean uv cache when the host is idle")
     cl.add_argument(
-        "--dry-run", action="store_true", help="with --older-than/--uv-cache: list only"
+        "--envs",
+        action="store_true",
+        help="evict environments by the keep rule (host store and its Drive tier)",
+    )
+    cl.add_argument(
+        "--dry-run", action="store_true", help="with --older-than/--uv-cache/--envs: list only"
     )
     cl.add_argument("--force", action="store_true", help="delete although outputs were not pulled")
     asub = sub.add_parser("assets", help="replicas on the host by name and version").add_subparsers(
@@ -169,16 +175,19 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "status":
         print(commands.status(repo, a.host))
         return 0
-    if a.command == "clean" and a.job is None and a.older_than is None and not a.uv_cache:
-        build_parser().error("clean takes a job file, --older-than, or --uv-cache")
-    if a.command == "clean" and a.job is not None and (a.older_than is not None or a.uv_cache):
-        build_parser().error("clean takes a job file OR --older-than/--uv-cache, not both")
-    if a.command == "clean" and (a.older_than or a.uv_cache):
+    bulk = a.command == "clean" and (a.older_than is not None or a.uv_cache or a.envs)
+    if a.command == "clean" and a.job is None and not bulk:
+        build_parser().error("clean takes a job file, --older-than, --uv-cache or --envs")
+    if a.command == "clean" and a.job is not None and bulk:
+        build_parser().error("clean takes a job file OR --older-than/--uv-cache/--envs, not both")
+    if bulk:
         rc = 0
         if a.older_than:
             rc = retention.clean_old(
                 repo, a.older_than, a.host, dry_run=a.dry_run, keep_unproven=a.keep_unproven
             )
+        if rc == 0 and (a.envs or a.older_than):
+            rc = envs.clean_envs(repo, a.host, dry_run=a.dry_run)
         if rc == 0 and a.uv_cache:
             rc = retention.clean_uv_cache(repo, a.host, dry_run=a.dry_run)
         return rc
