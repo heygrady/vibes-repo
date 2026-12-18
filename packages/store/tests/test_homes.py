@@ -121,8 +121,13 @@ def test_detect_machine(tmp_path: Path) -> None:
         homes.detect_machine({}, "linux", content)
 
 
-def test_main(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_main(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VIBES_MACHINE", "mac")
     r = repo(tmp_path)
     assert homes.main(["check", str(r)]) == 0
     assert homes.main(["home", "nope", str(r)]) == 1
     assert "no product" in capsys.readouterr().err
+    assert homes.main(["home", "bios", str(r)]) == 0
+    assert capsys.readouterr().out.strip() == str(r / ".archive" / "bios")

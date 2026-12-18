@@ -179,8 +179,8 @@ class Homes:
 
     def home(self, name: str, machine: str | None = None) -> Path:
         """The folder `name` is read from on this machine; raises when it declares no reading."""
-        machine = machine or detect_machine()
         prod = self.product(name)
+        machine = machine or detect_machine()
         if machine not in prod.read:
             raise HomesError(
                 f"product {name!r} has no reading on machine {machine!r} "
