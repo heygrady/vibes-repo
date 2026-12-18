@@ -1,7 +1,7 @@
 """One Google Drive volume (docs/drive.md): a folder on Drive reached through a mount (Colab's
 `/content/drive/MyDrive`, or any host with one) or through an rclone remote (the Mac, a cloud
 GPU), with one set of operations: `exists`, `ls`, `read_bytes`/`read_json`, `write_bytes`,
-`copy_in`/`copy_out`, `delete`, `parity`, and `wait_for_mount`.
+`copy_in`/`copy_out`, `move_in`, `delete`, `parity`, and `wait_for_mount`.
 
 Stdlib only, no package-relative imports: vibes-scheduler stages this file on a host as
 `vibes_drive.py` for the host's `python3` (3.10 or later), so it must import alone.
@@ -13,8 +13,10 @@ an upload whole, so `copyto`/`rcat` go straight to the name.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -39,6 +41,8 @@ class Entry:
     size: int
     is_dir: bool = False
     mtime: float = 0.0  # 0.0 when unknown (rclone listings)
+    md5: str | None = None  # only with `ls(hashes=True)`; None for folders or no hash
+    id: str | None = None  # Drive's file id with `ls(hashes=True)` through rclone; None on a mount
 
 
 @dataclass(frozen=True)
@@ -69,6 +73,24 @@ def _join(base: str, rel: str) -> str:
     return f"{base}{rel}" if base.endswith((":", "/")) else f"{base}/{rel}"
 
 
+def _glob_match(pattern: str, path: str) -> bool:
+    """rclone filter globs: `*` stays inside one path part, `**` crosses parts, `?` is one
+    character; a pattern with no `/` matches the name at any depth."""
+    if "/" not in pattern:
+        path = path.rsplit("/", 1)[-1]
+    rx = re.escape(pattern.lstrip("/")).replace(r"\*\*", "\x00").replace(r"\*", "[^/]*")
+    rx = rx.replace("\x00", ".*").replace(r"\?", "[^/]")
+    return re.fullmatch(rx, path) is not None
+
+
+def _md5(path: Path) -> str:
+    digest = hashlib.md5()  # noqa: S324 (Drive's own checksum, not security)
+    with path.open("rb") as f:
+        while chunk := f.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _local_files(local: Path) -> dict[str, int]:
     if local.is_file():
         return {local.name: local.stat().st_size}
@@ -95,6 +117,8 @@ class DriveVolume:
         recursive: bool = False,
         sizes: bool = True,
         files_only: bool = False,
+        include: str | None = None,
+        hashes: bool = False,
     ) -> list[Entry]:
         raise NotImplementedError
 
@@ -116,6 +140,11 @@ class DriveVolume:
 
     def copy_out(self, rel: str, local: Path) -> None:
         """The file `rel` to `local`, or the folder `rel`'s contents into `local`."""
+        raise NotImplementedError
+
+    def move_in(self, local: Path, rel: str = "") -> None:
+        """Like `copy_in`, then nothing is left local: the file is gone, or the folder with
+        everything under it."""
         raise NotImplementedError
 
     def delete(self, rel: str) -> None:
@@ -168,6 +197,8 @@ class MountVolume(DriveVolume):
         recursive: bool = False,
         sizes: bool = True,
         files_only: bool = False,
+        include: str | None = None,
+        hashes: bool = False,
     ) -> list[Entry]:
         base = self._path(rel)
         if not base.is_dir():
@@ -175,13 +206,13 @@ class MountVolume(DriveVolume):
         out = []
         for p in sorted(base.rglob("*") if recursive else base.iterdir()):
             is_dir = p.is_dir()
-            if is_dir and files_only:
+            name = p.relative_to(base).as_posix()
+            if (is_dir and files_only) or (include and not _glob_match(include, name)):
                 continue
             st = p.stat() if sizes else None
             size = 0 if is_dir or st is None else st.st_size
-            out.append(
-                Entry(p.relative_to(base).as_posix(), size, is_dir, st.st_mtime if st else 0)
-            )
+            md5 = _md5(p) if hashes and not is_dir else None
+            out.append(Entry(name, size, is_dir, st.st_mtime if st else 0, md5))
         return out
 
     def read_bytes(self, rel: str) -> bytes:
@@ -214,6 +245,13 @@ class MountVolume(DriveVolume):
             return
         local.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, local)
+
+    def move_in(self, local: Path, rel: str = "") -> None:
+        self.copy_in(local, rel)
+        if local.is_dir():
+            shutil.rmtree(local)
+        else:
+            local.unlink()
 
     def delete(self, rel: str) -> None:
         self._path(rel).unlink(missing_ok=True)
@@ -272,14 +310,26 @@ class RcloneVolume(DriveVolume):
         recursive: bool = False,
         sizes: bool = True,
         files_only: bool = False,
+        include: str | None = None,
+        hashes: bool = False,
     ) -> list[Entry]:
         args = ["lsjson"] + (["-R"] if recursive else []) + (["--files-only"] if files_only else [])
         if not sizes:
             args += ["--no-modtime", "--no-mimetype"]
+        if hashes:
+            args += ["--hash", "--hash-type", "md5"]
+        if include:
+            args += ["--include", include]
         spec = _join(self.root, rel)
         rows = json.loads(self._ok(self._rc(*args, spec), f"lsjson {spec}") or b"[]")
         return [
-            Entry(r["Path"], max(int(r.get("Size", 0)), 0), bool(r.get("IsDir")))
+            Entry(
+                r["Path"],
+                max(int(r.get("Size", 0)), 0),
+                bool(r.get("IsDir")),
+                md5=(r.get("Hashes") or {}).get("md5"),
+                id=r.get("ID") if hashes else None,
+            )
             for r in rows
             if not (files_only and r.get("IsDir"))
         ]
@@ -305,6 +355,17 @@ class RcloneVolume(DriveVolume):
         stat = json.loads(self._ok(self._rc("lsjson", "--stat", spec), f"lsjson --stat {spec}"))
         verb = "copy" if stat.get("IsDir") else "copyto"
         self._ok(self._rc(verb, spec, str(local)), f"{verb} {spec}")
+
+    def move_in(self, local: Path, rel: str = "") -> None:
+        if local.is_dir():
+            spec = _join(self.root, rel)
+            self._ok(
+                self._rc("move", "--delete-empty-src-dirs", str(local), spec),
+                f"move {local} {spec}",
+            )
+            return
+        spec = _join(self.root, rel or local.name)
+        self._ok(self._rc("moveto", str(local), spec), f"moveto {spec}")
 
     def delete(self, rel: str) -> None:
         self._rc("deletefile", _join(self.root, rel))

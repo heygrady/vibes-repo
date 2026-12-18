@@ -14,10 +14,16 @@ read-only module ([below](#the-service-account-reader)).
 - `from_spec(spec)`: `rclone:<remote>:<path>` is rclone, anything else a mounted folder (the
   scheduler's `env_cache` spec).
 - `DriveVolume` (paths relative to the volume, `/`-separated, no `..`):
-  - `exists(rel="")`, `ls(rel="", *, recursive=False, sizes=True, files_only=False) -> [Entry]`
-    (`Entry(path, size, is_dir, mtime)`; `mtime` is 0.0 from rclone)
+  - `exists(rel="")`, `ls(rel="", *, recursive=False, sizes=True, files_only=False, include=None,
+    hashes=False) -> [Entry]` (`Entry(path, size, is_dir, mtime, md5, id)`; `mtime` is 0.0 from
+    rclone). `include` is a glob on the relative path (rclone `--include` semantics: `*` stays in
+    one part, `**` crosses, no `/` matches the name at any depth; the mount filters alike).
+    `hashes=True` fills `md5` (rclone `--hash --hash-type md5`; a mount computes it) and `id`
+    (rclone's Drive file id; None on a mount).
   - `read_bytes(rel)`, `read_json(rel)`; `write_bytes(rel, data)`, `write_json(rel, obj)`
   - `copy_in(local, rel="")`, `copy_out(rel, local)`: a file, or a folder's contents
+  - `move_in(local, rel="")`: `copy_in`, then nothing is left local (rclone `move
+    --delete-empty-src-dirs` / `moveto`; a mount copies, then deletes)
   - `delete(rel)` (one file; missing is fine), `child(rel)` (a volume one folder down)
   - `copy_in_command(local, rel="", *, dry_run)`, `copy_out_command(rel, local, *, dry_run)`: the
     folder copy as one shell line for the machine that holds the volume (`cp -a` on a mount,
