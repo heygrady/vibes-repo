@@ -2,6 +2,7 @@
 
 Replaces tens of thousands of loose `.png`/`.jpg` files with 100-500 MB `.tar` shards plus an
 `index.parquet` mapping `(key -> shard, member, sha256, size_bytes, ext, metadata_json)`.
+`ImageShardCache` keeps a growing, rebuildable cache as appendable segments of such sets.
 """
 
 from __future__ import annotations
@@ -9,8 +10,10 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
+import shutil
 import tarfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -177,3 +180,114 @@ class ImageShardReader:
         if verify and hashlib.sha256(data).hexdigest() != row["sha256"]:
             raise ValueError(f"sha256 mismatch for {key} in {row['shard']}")
         return data
+
+
+SEGMENTS_DIR = "segments"
+
+
+class ImageShardCache:
+    """A rebuildable image cache that grows run by run without loose files (ADR 0005).
+
+    `root/segments/<segment>/` each hold one `write_image_shards` set (`.tar` shards and an
+    `index.parquet`). A run looks keys up across every segment (`get`), buffers what it makes
+    (`add`), and writes the buffer as a new segment (`flush`, also when the buffer passes a
+    shard's worth of bytes). `compact` rewrites every segment into one, dropping the keys `keep`
+    rejects (crops orphaned by a key change, entries past a budget), then removes the old
+    segments. A segment appears only when whole: it is written under a temporary name and renamed.
+    """
+
+    def __init__(self, root: Path, *, max_shard_bytes: int = DEFAULT_SHARD_BYTES) -> None:
+        self.root = root
+        self.max_shard_bytes = max_shard_bytes
+        self._buffer: list[ImageItem] = []
+        self._buffer_bytes = 0
+        self._readers: dict[str, ImageShardReader] = {}
+        self._seq = 0
+
+    def segments(self) -> list[Path]:
+        """Whole segments, oldest first (names sort by write time)."""
+        seg_root = self.root / SEGMENTS_DIR
+        if not seg_root.is_dir():
+            return []
+        return sorted(
+            p for p in seg_root.iterdir()
+            if p.is_dir() and not p.name.startswith(".") and (p / INDEX_FILE).exists()
+        )  # fmt: skip
+
+    def _reader(self, segment: Path) -> ImageShardReader:
+        reader = self._readers.get(segment.name)
+        if reader is None:
+            reader = self._readers[segment.name] = ImageShardReader(segment)
+        return reader
+
+    def get(self, key: str, *, verify: bool = False) -> bytes | None:
+        """The newest bytes stored for `key`: the unflushed buffer first, then newest segment."""
+        for item in reversed(self._buffer):
+            if item.key == key:
+                return item.data
+        for segment in reversed(self.segments()):
+            data = self._reader(segment).get(key, verify=verify)
+            if data is not None:
+                return data
+        return None
+
+    def __contains__(self, key: str) -> bool:
+        if any(item.key == key for item in self._buffer):
+            return True
+        return any(self._reader(s).info(key) is not None for s in self.segments())
+
+    def add(self, item: ImageItem) -> Path | None:
+        """Buffer one image; returns the new segment when the buffer was flushed."""
+        self._buffer.append(item)
+        self._buffer_bytes += len(item.data)
+        return self.flush() if self._buffer_bytes >= self.max_shard_bytes else None
+
+    def _new_segment_name(self) -> str:
+        import time
+
+        self._seq += 1
+        return f"{time.strftime('%Y%m%dT%H%M%S', time.gmtime())}-{os.getpid()}-{self._seq:04d}"
+
+    def _write_segment(self, items: list[ImageItem]) -> Path:
+        name = self._new_segment_name()
+        seg_root = self.root / SEGMENTS_DIR
+        tmp = seg_root / f".{name}.tmp"
+        write_image_shards(items, tmp, max_shard_bytes=self.max_shard_bytes)
+        final = seg_root / name
+        tmp.replace(final)
+        return final
+
+    def flush(self) -> Path | None:
+        """Write the buffer as a new segment; None when the buffer is empty."""
+        if not self._buffer:
+            return None
+        segment = self._write_segment(self._buffer)
+        self._buffer, self._buffer_bytes = [], 0
+        return segment
+
+    def compact(self, keep: Callable[[str], bool] | None = None) -> Path | None:
+        """Rewrite every segment into one, newest copy of each key wins, dropping keys `keep`
+        rejects; the old segments are removed after the new one is whole. None when empty."""
+        self.flush()
+        old = self.segments()
+        if not old:
+            return None
+        seen: set[str] = set()
+        items: list[ImageItem] = []
+        for segment in reversed(old):
+            reader = self._reader(segment)
+            for key in reader.keys():
+                if key in seen or (keep is not None and not keep(key)):
+                    continue
+                seen.add(key)
+                row = reader.info(key) or {}
+                data = reader.get(key)
+                if data is None:
+                    continue
+                meta = json.loads(row.get("metadata_json") or "{}")
+                items.append(ImageItem(key=key, ext=row.get("ext", ""), data=data, metadata=meta))
+        new = self._write_segment(items) if items else None
+        for segment in old:
+            shutil.rmtree(segment)
+            self._readers.pop(segment.name, None)
+        return new
