@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import colab, envs, serve, spec, wheels
+from . import colab, envs, queue_spec, serve, spec, wheels
 from .driver import (
     container_setup,
     driver,
@@ -270,6 +270,7 @@ def preflight(c: Ctx) -> None:
         or serve.problem(c.job)
         or envs.problem(c.job, c.repo.root)
         or wheels.problem(c.job, c.repo.root)
+        or queue_spec.problem(c.job, c.conf)
     )
     if problem:
         die(f"{c.name}: {problem}")
@@ -368,15 +369,21 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
         env.update(c.wheels.env(c.remote))
     if c.asset_home:
         env.update(c.resolved_asset_env())
+    queue = queue_spec.QueueSpec.of(c.job)  # run.sh counts what is left, then runs the job's step
+    if queue:
+        env.update(queue_spec.env_for(queue, c.conf, c.repo.label, c.name, c.remote, hours))
     send = c.sess.remote.send
     send(f"cat > {c.remote}/job.env", render_job_env(env).encode())
     server = serve.is_server(c.job)  # its run script is server.sh, under serve.py's wrapper
-    run_name = serve.SERVER_SCRIPT if server else "run.sh"
+    run_name = serve.SERVER_SCRIPT if server else queue_spec.JOB_RUN if queue else "run.sh"
     for local, name in ((c.job["setup_script"], "setup.sh"), (c.job["run_script"], run_name)):
         body = rewrite((c.repo.root / local).read_text(), c.root, c.name)
         send(f"cat > {c.remote}/{name}", body.encode())
     if server:
         send(f"cat > {c.remote}/run.sh", serve.wrapper(c.job, c.mode).encode())
+    if queue:
+        for command, body in queue_spec.stage_commands(c.remote):
+            send(command, body)
     send(f"cat > {c.remote}/{spec.OUTPUTS_FILE}", spec.outputs_declaration(c.job).encode())
     # a burn-in's bound ends it cleanly; so does a server's (it serves until stopped or the bound)
     timebox = c.mode == "burnin" or server

@@ -20,6 +20,11 @@ launchers (project 05).
   ([safe delete](docs/scheduler.md#safe-delete-host-rm)).
 - `vibes-scheduler run JOB.json --mode smoke|burnin|full [--skip-ladder REASON]` and
   `vibes-scheduler trust JOB.json` (and `trust rejudge JOB.json --run R` with the current doctor): the proving ladder ([spec.md](docs/spec.md#the-trust-ladder-smoke-burn-in-full)).
+- `vibes-scheduler queue run|status JOB.json [--set K=V ...] [--host H]`: a queue job (`queue`
+  field) to its end from the Mac: the ladder once under one run name, full chunks until the VM
+  counts nothing left from the product, restarts on a refusal or a lost Colab session,
+  `max_failures` in a row stop it, the declared mirror kept after each chunk
+  ([queue jobs](docs/scheduler.md#queue-jobs)).
 - `workspace`: `expand_upload`, `closure`, `members`, `problems` (a `workspace` upload entry).
 - `Repo.load(root)` / `Repo.find()`: a repo from its `scheduler.json` (hosts, assets, state).
 - `Ctx(repo, job_file, host, values, mode=...)` with `commands.run | pull | stop | clean | status`.

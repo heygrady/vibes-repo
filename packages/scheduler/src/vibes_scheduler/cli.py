@@ -4,6 +4,7 @@
         [--host H] [--rerun | --resume] [--nice N] [--no-follow] [--skip-ladder REASON]
     vibes-scheduler [--repo DIR] pull|stop JOB.json [--mode M] [--set K=V ...] [--host H]
     vibes-scheduler [--repo DIR] clean JOB.json [--mode M] [--set K=V ...] [--force]
+    vibes-scheduler [--repo DIR] queue run|status JOB.json [--set K=V ...] [--host H]
     vibes-scheduler [--repo DIR] trust JOB.json [--set K=V ...]
     vibes-scheduler [--repo DIR] trust rejudge JOB.json --run NAME|SLURM [--set K=V ...]
         [--steps FILE] [--telemetry DIR] [--host-core EXE]
@@ -33,6 +34,7 @@ from . import (
     assets,
     commands,
     envs,
+    queue_live,
     rejudge,
     retention,
     safe_delete,
@@ -82,6 +84,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="keep a Colab session alive after the run finishes (for chained runs)",
     )
+    qp = sub.add_parser(
+        "queue", parents=[common], help="a queue job to its end: ladder once, chunks, mirror"
+    )
+    qp.add_argument("queue_command", choices=("run", "status"))
+    qp.add_argument("job")
+    qp.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
     t = sub.add_parser("trust", help="a job spec's trust key, level and recorded runs")
     t.add_argument("words", nargs="+", metavar="[rejudge] JOB", help="JOB, or rejudge JOB")
     t.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
@@ -191,6 +199,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(assets.status(repo, a.host))
         return 0
+    if a.command == "queue":
+        values = dict(kv.split("=", 1) for kv in a.set or [])
+        if a.queue_command == "status":
+            return queue_live.status(repo, Path(a.job), values)
+        return queue_live.run(repo, Path(a.job), a.host, values)
     if a.command == "doctor":
         return commands.doctor(repo, [Path(j) for j in a.jobs])
     if a.command == "trust":

@@ -97,7 +97,8 @@ def pull_all(c: Ctx, code: int) -> int:
             f"{c.local_root}: {', '.join(missing[:5])}; rerun `pull` to retry")  # fmt: skip
         code = code or 1
     burnin = c.mode == "burnin"  # a time-boxed burn-in's result is its telemetry
-    if code == 0 and c.job.get("outputs_dir") and not burnin and not results_pulled(c):
+    queue = bool(c.job.get("queue"))  # a chunk's result is the product's count (the queue loop)
+    if code == 0 and c.job.get("outputs_dir") and not (burnin or queue) and not results_pulled(c):
         say(f"the job succeeded but no {c.job['outputs_dir']}/*/ folder held a done marker")
         code = 1
     if not code:
@@ -125,22 +126,47 @@ def gone_verdict(ended: bool | None, unlisted: int) -> str:
     return "gone" if unlisted + 1 >= GONE_POLLS else "wait"
 
 
-def follow(c: Ctx) -> int:
-    """Tail run.log and pull finished folders until DONE. Network loss is waited out."""
-    last_lines, last_sync, last_state, unlisted = 0, 0.0, "", 0
+# `follow` returns this when its `Watchdog` says the host is gone (a Colab session Colab ended):
+# nothing is left to pull, and the caller (the queue loop) starts the chunk again.
+SESSION_LOST = 75
+LOST_POLLS = 20  # host read failures in a row (10 min at POLL_S) before the watchdog is asked
+
+
+class Watchdog:
+    """What a long follower is told (the queue loop's hooks; plain `follow` needs none): each
+    run.log line, and after LOST_POLLS failed reads in a row, whether the host is gone for good."""
+
+    def line(self, text: str) -> None:
+        return None
+
+    def lost(self) -> bool:
+        return False
+
+
+def follow(c: Ctx, watchdog: Watchdog | None = None) -> int:
+    """Tail run.log and pull finished folders until DONE. Network loss is waited out, unless the
+    `watchdog` says the host is gone (`SESSION_LOST`)."""
+    last_lines, last_sync, last_state, unlisted, failed = 0, 0.0, "", 0, 0
     next_health: float | None = None
     while True:
         rc, out = c.sh(f"cat {c.remote}/DONE 2>/dev/null; echo @@; wc -l < {c.remote}/run.log", 30)
         if rc != 0 or "@@" not in out:
+            failed += 1
+            if watchdog and failed % LOST_POLLS == 0 and watchdog.lost():
+                say(f"the host is gone ({failed} failed reads): {c.name} ends here")
+                return SESSION_LOST
             say(f"host read failed (ssh {rc}); retrying. The job keeps running on the host")
             time.sleep(POLL_S)
             continue
+        failed = 0
         done, _, lines = out.partition("@@")
         lines = lines.strip()
         if lines.isdigit() and int(lines) > last_lines:
             _, tail = c.sh(f"tail -n {min(15, int(lines) - last_lines)} {c.remote}/run.log", 30)
             for line in tail.splitlines():
                 print("  | " + line[:220], flush=True)
+                if watchdog:
+                    watchdog.line(line)
             last_lines = int(lines)
         if done.strip():
             first = done.strip().split()[0]
@@ -232,6 +258,7 @@ def signal_yield(c: Ctx) -> None:
 def run(
     c: Ctx, rerun: bool = False, do_resume: bool = False, nice: int | None = None,
     no_follow: bool = False, skip_ladder: str | None = None, keep_session: bool = False,
+    watchdog: Watchdog | None = None,
 ) -> int:  # fmt: skip
     if c.conf.is_colab and c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
         colab.ensure_session(
@@ -278,10 +305,12 @@ def run(
         if no_follow:
             say(f"{c.name} queued; not following (`pull` fetches its finished pages)")
             return 0
-        code = follow(c)
+        code = follow(c, watchdog)
     except KeyboardInterrupt:
         say(f"detached; {c.name} keeps running on {c.host}. Rerun the same command to reattach")
         return 130
+    if code == SESSION_LOST:
+        return code  # nothing to pull from a host that is gone
     rc = pull_all(c, code)
     if (
         c.conf.is_colab

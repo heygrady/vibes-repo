@@ -27,6 +27,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |
 | `booking` | the shared-resource ledger lines | below |
 | `ssh` | `Remote` (the only place ssh is spawned), `LocalShell` for tests, `Session` state | below |
+| `queue_spec`, `queue_host`, `queue_loop`, `queue_live` | queue jobs: the `queue` field, the host count (`vibes_queue.py`), the Mac loop to the queue's end | [below](#queue-jobs) |
 | `colab` | Google Colab backend (`"kind": "colab"` in `hosts.json`): `ColabRemote` over `colab ssh --proxy-mode`, detached `PID` launch, session provisioning with fallback GPUs, auto-stop on finish | below |
 
 ## How a run goes
@@ -110,6 +111,89 @@ terminates the VM once `pull_all` completes so idle Compute Units are never burn
 `root` (default `/content/gpu-jobs`) and `assets_home`. Because Colab has no Slurm, `driver.sh`
 runs detached (`PID` file), state polls `kill -0`, and `status` reads `colab usage` and
 `colab sessions` without allocating a VM.
+
+## Queue jobs
+
+A job with a `queue` field works through a list of items until the product holds them all
+(ticket `261218-standards-scheduler-queue-jobs`; it replaces football-scans' hand-written chunk
+drivers). The scheduler owns the loop; what is left, and how an item becomes a receipt, are the
+repo's.
+
+```json
+"queue": {
+  "items": "gdrive:media-guides-ocr/queue/${QUEUE}.txt",
+  "done": "gdrive:media-guides-ocr/pages",
+  "left": "media_guides_drive:left",
+  "python": "/workspace/ocr18-venv/bin/python",
+  "chunk_hours": 21,
+  "max_failures": 3,
+  "mirror": [".archive/media-guides-ocr/pages"],
+  "drive": "gdrive:",
+  "on_mount_wait": "rex split --split=below -- colab drivemount -s {session}"
+}
+```
+
+- **Paths.** `items` (the queue file, one item per line) and `done` (the product whose contents
+  are the receipts) are `gdrive:<rel>`, under the repo's Drive folder (`projects/<repo>/<rel>`),
+  or a host path (`/workspace/...` is rewritten like every job path). On the VM a `gdrive:` path
+  is under the host's `gdrive_mount` (Colab: `/content/drive/MyDrive`); a host with no mount is
+  refused, since a VM never gets the owner's rclone token. On the Mac (the mirror) it is rclone
+  at `drive` (football-scans' `gdrive:` is already rooted at its repo folder), default
+  `<rclone_remote or gdrive>:projects/<repo>`.
+- **What is left** (`left`, the repo's hook) is computed on the VM from the product, never from
+  host state, so a fresh VM, a restarted chunk or a cleared run folder all get the same answer.
+  `module:function` is imported under `python` (default `python3`; the job's `env` gives it a
+  `PYTHONPATH`) and called as `function(items: Path, done: Path) -> Iterable[str]`; anything else
+  is a shell command run with `QUEUE_ITEMS` and `QUEUE_DONE` set, printing one item per line.
+- **On the host.** The launcher stages `vibes_queue.py` (`queue_host.py`, stdlib) and
+  `vibes_drive.py` in the run folder, writes the job's `run_script` as `queue-run.sh` and a
+  wrapper as `run.sh`: wait for the Drive mount (`mount_wait_s`, default 3600, saying `waiting
+  for Drive mount`), count (`queue/left.txt`, `queue/state.json` with `items` and `before`), run
+  nothing when nothing is left (`<name> is done`, `queue/EMPTY`), else `queue-run.sh`, then count
+  again (`after`). job.env gives the run step `QUEUE_LEFT` (its work list), `QUEUE_ITEMS`,
+  `QUEUE_DONE`, `QUEUE_DIR`, `QUEUE_NAME` and `QUEUE_CHUNK_SECONDS` (`chunk_hours`, capped by the
+  mode's `max_hours`: the job stops taking items by then; `max_hours` is the hard bound and must
+  be at least `chunk_hours`). A queue chunk's ssh pull is never failed for pulling nothing: the
+  product is its result.
+- **`vibes-scheduler queue run JOB.json [--set K=V ...] [--host H]`**, a long-running Mac loop
+  (`queue_loop.drive_queue`, the world behind `queue_live.Live`). The run name is the spec's
+  `name` with the `--set` values, the same for every chunk (the trust key includes the name, so
+  the queue earns trust once; never put a timestamp in it). Each step is `run --rerun
+  --keep-session` in the next rung the trust ladder still needs (smoke, then burn-in; none once
+  the key is provisional, a burn-in for an open danger), then full chunks. After each step the
+  loop reads `queue/state.json` over ssh.
+  - **Failures** (each counted, the count reset by a good step): a refusal (preflight, the trust
+    gate, a host that does not answer), an exit other than 0 or 124 (the driver's bound: items
+    finish by receipt), a lost host, and a full chunk that ends green with nothing done (`after`
+    not below `before`). `max_failures` (default 3) in a row stop the loop (exit 1) and stop the
+    Colab session; a failed step waits 2 minutes before the next.
+  - **A lost host.** On a Colab host each step's watchdog asks, after `LOST_POLLS` (20, 10 min)
+    failed reads in a row, whether the session still exists (`colab status`): gone ends the step
+    (`commands.SESSION_LOST`, nothing to pull) and the next step provisions a new session; alive
+    takes back a stale ssh slot (`colab ssh --force`). A persistent host waits out network loss.
+  - **The Drive mount.** When the VM says `waiting for Drive mount`, the loop says the
+    `colab drivemount -s <session>` line once per step and runs `on_mount_wait` (a Mac shell
+    command, `{session}` filled in) once.
+  - **The mirror.** After each step that counted, each `mirror` target (repo-relative or
+    absolute, on the Mac) is checked against the Drive product by name and size
+    (`vibes_store.drive` `parity`) and copied when out of step, then checked again; a mirror never
+    deletes (files only in the target are counted and kept), and a failed mirror is a line, not a
+    failure.
+  - **Done** when a count says nothing is left (`after` 0, or `before` 0 and no run): the mirror
+    is kept, the Colab session stopped, exit 0.
+  - **Restart-safe.** `<state>/queue-<name>.json` holds the phase, the failures in a row, the
+    steps, the last count and the mirror line, and the loop's pid (a second loop on the same
+    queue is refused). A running chunk is reattached (`run`'s own rule); Ctrl-C detaches (130)
+    and is not a failure. A queue that was done or stopped starts again with its count cleared.
+- **`vibes-scheduler queue status JOB.json [--set K=V ...]`** prints the phase, whether the loop
+  runs, left and done of the items (the VM's last count, with its time), failures in a row of
+  `max_failures`, the steps, the trust level, the last step and the mirror line, from the Mac's
+  state alone (no host, no Drive).
+- Refused at preflight: unknown `queue` fields, a missing `items`, `done` or `left`,
+  `chunk_hours` past `max_hours`, Drive paths on a host with no mount, `mirror` with a `done`
+  that is not on Drive, and a server job (`serve`).
+- Tests: `test_queue_spec.py`, `test_queue_loop.py`, `test_queue_live.py`, the watchdog in
+  `test_follow.py`; the wrapper in a real bash is `selftest/shell_queue.py`.
 
 ## Booking lines
 
