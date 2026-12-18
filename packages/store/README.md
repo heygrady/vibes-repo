@@ -19,5 +19,7 @@ shares.
 - `vibes_store.drive`: one Google Drive volume (`DriveVolume`: a mount or an rclone remote;
   `exists`, `ls`, `read_bytes`, `write_bytes`, `copy_in`/`copy_out`, `parity`, `wait_for_mount`) and
   `vibes_store.drive_sa.ServiceAccountReader`, the read-only by-file-id reader: [docs](docs/drive.md)
+- `vibes_store.homes`: product homes from the repo's `storage/homes.json` (`home(name)` for this
+  machine, `record`, `mirrors`, `check`; no fallbacks): [docs](docs/homes.md)
 - `StoreError` and `ManifestError`, `Published`, `Damaged`, `PinMissing`, `SchemaUnknown`
 - `vibes_store.testing`: the conformance suite a store's tests run: [docs](docs/conformance.md)
