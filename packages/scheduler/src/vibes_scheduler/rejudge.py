@@ -66,7 +66,7 @@ def rejudge(
 ) -> int:
     """Re-judge a recorded run (the module docstring); 0 when judged, 1 when the doctor failed."""
     key = trust.key_for(repo.root, job_file, values)
-    trust.carry_legacy(repo.state, key, trust.legacy_key_for(repo.root, job_file, values))
+    trust.carry_priors(repo.state, key, trust.prior_keys_for(repo.root, job_file, values))
     runs = trust.key_runs(repo.state, key)
     entry = runs[_pick(runs, run)]
     if entry.get("exit") is None:
@@ -103,20 +103,20 @@ def rejudge(
         line = report.splitlines()[0]
         verdict = trust.word(line)
         kept = None
-        if mode == "burnin" and verdict == "green" and out_env.is_file():
+        if mode == "burnin" and verdict in ("green", "yellow") and out_env.is_file():
             rel = f"{trust.ENVELOPES}/{key}-{entry.get('slurm_job') or 'run'}-rejudged.json"
             (repo.state / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(out_env, repo.state / rel)
             kept = rel
     print(report)
-    return _record(repo, key, entry, line, verdict, _doctor_version(exe), steps, kept)
+    return _record(repo, key, entry, report, verdict, _doctor_version(exe), steps, kept)
 
 
 def _record(
     repo: Repo,
     key: str,
     entry: dict[str, Any],
-    line: str,
+    report: str,
     verdict: str,
     doctor: str,
     steps: Path | None,
@@ -127,7 +127,7 @@ def _record(
     new = {k: v for k, v in entry.items() if k not in ("rejudged_by", "envelope", "previous")}
     new.update(
         verdict=verdict,
-        report=line,
+        report=report,
         rejudged=True,
         rejudged_at=at,
         doctor=doctor,
@@ -137,6 +137,9 @@ def _record(
         new["steps"] = str(steps)
     if envelope:
         new["envelope"] = envelope
+    warned = trust.finding_lines(report, "yellow")
+    if warned:
+        new["warnings"] = warned
     with trust.editing(repo.state) as data:
         runs = data["keys"][key]["runs"]
         i = _pick(runs, str(entry.get("slurm_job") or entry["run"]))

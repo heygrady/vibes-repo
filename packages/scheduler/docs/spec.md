@@ -33,7 +33,9 @@ headroom check still reads it.
 | `telemetry_reason` | why a `telemetry: false` run is not sampled (required with it; printed in `run.log`) |
 | `modes` | `{"smoke": {...}, "burnin": {...}, "full": {...}}`: spec fields merged over the spec for `run --mode` ([the trust ladder](#the-trust-ladder-smoke-burn-in-full)) |
 | `ladder` | absent: the job climbs the trust ladder; `false` (with `ladder_reason`): a utility job outside it (a code snapshot, a sync), whose smoke would be the run itself; full runs go untrusted and say so |
-| `code_version` | the trust key's code part: declared, a routine script edit keeps the spec's trust; absent, the setup and run scripts are digested (a script edit then inherits a proven key's trust as `provisional`) and `doctor` warns |
+| `code_version` | a manual switch in the trust key: bump it when a change can move what the job uses on the host; script edits alone keep the key |
+| `steps` | `[{"name", "kind": "gpu"\|"cpu"}]`: the steps the job marks with `host_core.mark_step`; part of the trust key, and what `doctor` checks the scripts against |
+| `trust_env` | env names beyond the built-in resource-shaping ones that the trust key covers |
 | `serve` | `{health_url, probe, ready_minutes?}`: a server job, whose run script serves until stopped ([server jobs](#server-jobs-on-the-ladder)) |
 | `plan_command` | a shell command run before `run.sh`; its stdout is kept as `<outputs_dir>/plan/plan.txt`; the line `[plan] nothing to run` ends the job ok without `run.sh` |
 
@@ -130,34 +132,49 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
 
 - **Where trust lives.** `job-trust.json` in the repo's state folder (`scheduler.json` `state`,
   default `.local/scheduler`), beside the `host-<host>-<name>.json` run records: local and
-  gitignored like them. Kept under the **trust key**: a digest of what the spec runs plus its
-  `code_version` when it declares one, else plus its setup and run scripts. What the spec runs is
-  its JSON in canonical form (sorted keys, no whitespace) without the **descriptive fields**:
-  `about`, `authorization`, `checkpoint`, `ladder_reason`, `telemetry_reason`,
-  `outputs_elsewhere` (top level and in each mode) and `plan.memory_driver`. Rewording,
-  reformatting or reordering keeps the key (tecmo owner, 2026-12-14, on the raw-bytes digest:
-  "That seems like a mistake. That's going to invalidate the ladder constantly"); any other spec
-  edit (modes included) is a new key: trust starts over. **A key under the old digest carries
-  over**: a key with no record takes over the record of the same spec's raw-bytes key (scheduler
-  0.13 and earlier) at its first `run` or `trust`, marked `carried_from`. **Declare `code_version`** (a date) in every laddered
-  spec and bump it only when a change can move what the job uses on the host (model, server flags,
-  batch or input sizes, container); `doctor` warns when it is missing. **A script edit inherits**:
-  a new key whose spec matches a `provisional` or `trusted` key's (its `spec_digest`, the
-  same canonical form) differs from it only in its scripts, so it starts `provisional`, judged against
-  that key's envelope, rather than being refused (tecmo owner, 2026-12-13: "We should not distrust
-  jobs so easily"); it records `inherits`, and a finding still demotes it. Each key holds the spec
-  path, its `spec_digest` and its runs: mode, run
-  name, Slurm job, host, submitted and finished times, exit code, verdict (`green`, `yellow`,
-  `red`, `unjudged`), the verdict line, a burn-in's envelope, a `skip_ladder` reason.
-- **Levels.** `untrusted` (no green smoke and burn-in for the key), `provisional` (both green),
-  `trusted` (a green, judged full run after that). Green is exit 0 and a `status: green` verdict.
-  A sustained finding (`yellow` or `red`) on any run demotes the key to `untrusted`; a non-zero
-  exit with no finding neither advances nor demotes.
-- **The gate.** A full run of an untrusted key is refused, naming the smoke and burn-in
-  commands and `code_version` (a hard refusal, lead 2026-12-10). `--skip-ladder "<reason>"` runs
-  it anyway: the
-  reason goes into the run record (the state file's `skip_ladder`) and the trust file; such a run
-  never promotes the key.
+  gitignored like them. Kept under the **trust key**: a digest of what shapes the job's resources
+  (tecmo owner, 2026-12-17: "a check that crudely checks for file modification is not ideal"):
+  `name`, `host`, `assets`, `steps`, `serve`, `ladder`, `telemetry`, the numbers of `plan`
+  (`memory_gib`, `disk_gib`, `tight`), the `env` entries whose names say model, workers, batch,
+  size, sources, memory or GPU (and any name the spec lists in `trust_env`), the same projection
+  of each mode, and `code_version` when declared. **Scripts, paths, prose, ordinary env values
+  and `max_hours` keep the key and its baselines.** `code_version` (a date) is the manual
+  switch: bump it when a change can move what the job uses on the host and the fields above do
+  not say so. **Older keys carry over**: a key with no record takes over the record of the same
+  spec's key under the digest of scheduler 0.14-0.17, else the raw-bytes key of 0.13 and earlier
+  (marked `carried_from`) at its first `run` or `trust`; a spec matching a recorded key's
+  `spec_digest` (the whole spec, scripts aside) starts `provisional` from it (`inherits`), judged
+  against its envelope (tecmo owner, 2026-12-13: "We should not distrust jobs so easily"). Each
+  key holds the spec path, its `spec_digest` and its runs: mode, run name, Slurm job, host,
+  submitted and finished times, exit code, verdict (`green`, `yellow`, `red`, `unjudged`), the
+  doctor's report, `warnings` (yellow findings), `steps_ran`, a burn-in's envelope, a
+  `skip_ladder` reason.
+- **Levels.** `untrusted` (no green smoke and burn-in for the key), `provisional` (both clean),
+  `trusted` (a clean, judged full run after that). Clean is exit 0 and a `green` or `yellow`
+  verdict. **Red is a danger, yellow is drift** (host-core's job doctor decides: red is
+  `vram_spillover`, `swap_thrash`, `rate_regression`, `crash_under_load` and memory creep of 8 GiB
+  or more; yellow is `gpu_starved`, `disk_hammering`, `envelope_breach` and moderate creep, each
+  judged against its own step's baseline). A yellow finding is a warning on the run record and
+  printed, and never demotes. A red run does not count, a trusted key drops to `provisional`, and
+  the key has an **open danger** shown by `trust`: the next full run is refused until a burn-in
+  with no red finding clears it (a smoke's danger: a smoke). `--skip-ladder` still runs and does
+  not clear it. A non-zero exit with no finding neither advances nor demotes.
+- **The gate.** A full run of an untrusted key, or of a key with an open danger, is refused,
+  naming the commands (a hard refusal, lead 2026-12-10). `--skip-ladder "<reason>"` runs it
+  anyway: the reason goes into the run record (the state file's `skip_ladder`) and the trust file;
+  such a run never promotes the key or clears a danger.
+- **Overrides.** `trust JOB.json` shows how many of the key's full runs skipped the ladder. A
+  second `--skip-ladder` in a row on a key prints that the rule or the spec is wrong, not the
+  run: ticket it, then fix the check or the job.
+- **Resumed runs.** A burn-in is the start of the full run when the job resumes into the same run
+  folder. A full run resuming after recorded steps is judged on the steps it runs: the doctor
+  judges each marked step against that step's envelope (`steps` in the envelope) and lists them
+  (`steps=1 (train)`), and the record keeps `steps_ran`.
+- **Design advice.** `vibes-scheduler doctor JOB.json` prints `advice <job>: ...` lines, never a
+  failure: no `modes.smoke` (or `serve` probe); no resume (`self_resumes`, `page_marker`, or a
+  script that resumes); a `plan.memory_gib` whose `memory_driver` names no measurement; scripts
+  that mark steps with no `steps` list of `{name, kind: gpu|cpu}` in the spec; `max_hours` under
+  2 h or under 3x the longest full run the key holds (`share-the-5090`).
 - **Unjudged** (no telemetry, no `host_core`, host-core missing on the host): a smoke or burn-in
   with exit 0 counts as green with a printed warning, so a host without host-core does not block
   every job; an unjudged full run never makes a key `trusted` (it stays `provisional`).

@@ -151,9 +151,10 @@ def judge(
     host_core: str | None, envelope: bool = False,
 ) -> str | None:  # fmt: skip
     """Run job-doctor on the host over the job's telemetry and print its verdict (and, when it
-    found anything, its findings); return the verdict line, None when nothing was judged. Never
-    raises and never changes an exit code. A full run is judged against the run folder's
-    `BASELINE.json` when it holds one; `envelope` (a burn-in) keeps the run's envelope."""
+    found anything, its findings); return the whole report (its first line is the verdict line),
+    None when nothing was judged. Never raises and never changes an exit code. A full run is
+    judged against the run folder's `BASELINE.json` when it holds one; `envelope` (a burn-in)
+    keeps the run's envelope."""
     mode = spec.telemetry_mode(job)
     if mode == "off":
         say(f"job-doctor: telemetry off (declared): {job.get('telemetry_reason')}")
@@ -181,7 +182,7 @@ def judge(
     say(f"job-doctor: {lines[0]} ({tdir}/{REPORT})")
     for line in lines[1:]:
         say(f"  {line}")
-    return lines[0]
+    return "\n".join(lines)
 
 
 def status_snippet(host_core: str | None) -> str:

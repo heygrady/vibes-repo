@@ -3,23 +3,35 @@
 - **Where.** `job-trust.json` in the repo's state folder (`scheduler.json` `state`, default
   `.local/scheduler`), beside the `host-<host>-<name>.json` run records: local and gitignored
   like them. Burn-in envelopes are kept beside it under `envelopes/`.
-- **The key.** A digest of what the spec runs plus its `code_version` when it declares one (so a
-  routine code commit does not reset trust), else plus its setup and run scripts. What the spec
-  runs is its JSON in canonical form without the descriptive fields (`DESCRIPTIVE`: `about`,
-  `authorization`, `checkpoint`, the reasons, `plan.memory_driver`), so rewording, reformatting
-  or reordering keeps the key. Any other spec edit (its modes included) is a new key: trust
-  starts over. Owner (tecmo, 2026-12-14), on the raw-bytes digest: "That seems like a mistake.
-  That's going to invalidate the ladder constantly."
-- **Legacy keys carry over.** A key with no record takes over the record of the same spec's key
-  under the old raw-bytes digest (`legacy_key`), so the change of digest re-proves nothing.
-- **Script edits inherit.** A key whose spec file is byte-for-byte a proven key's (`spec_digest`
-  matches one at `provisional` or `trusted`) differs from it only in its scripts: it starts
-  `provisional`, judged against that key's envelope, instead of being refused. Owner (tecmo,
-  2026-12-13): "We should not distrust jobs so easily." A finding still demotes it.
-- **Levels.** `untrusted` (no green smoke and burn-in for the key), `provisional` (both green),
-  `trusted` (a green, judged full run after that). A sustained finding (a yellow or red verdict)
-  on any run demotes the key to `untrusted`; a failed exit with no finding neither advances nor
-  demotes. A full run of an untrusted key is refused unless `--skip-ladder "<reason>"`.
+- **The key** (owner, tecmo, 2026-12-17: "a check that crudely checks for file modification is
+  not ideal"). A digest of what shapes the job's resources (`shaping`): `name`, `host` (the
+  request), `assets`, `steps`, `serve`, `ladder`, `telemetry`, `plan`'s numbers, the `env` entries
+  whose names say size, model, workers, batch, sources, memory or GPU (`SHAPING_ENV`, plus any
+  name in the spec's `trust_env`), the same projection of each mode, and `code_version` when
+  declared. Scripts, paths, prose, ordinary env values and `max_hours` do not enter it: editing
+  them keeps the key and its baselines. `code_version` is the manual "I changed resource behaviour"
+  switch.
+- **Older keys carry over.** A key with no record takes over the record of the same spec's key
+  under the digest of scheduler 0.14-0.17 (the whole spec plus `code_version` or scripts,
+  `behaviour_key`), else under the raw-bytes digest of 0.13 and earlier (`legacy_key`), so the
+  change of digest re-proves nothing. A spec that matches a recorded key's `spec_digest` (the
+  whole spec, scripts aside) starts `provisional` from it (`inherits`), judged against its
+  envelope. Owner (tecmo, 2026-12-13): "We should not distrust jobs so easily."
+- **Levels.** `untrusted` (no green smoke and burn-in for the key), `provisional` (both), `trusted`
+  (a judged full run after that). A verdict is **red** (a danger) or **yellow** (drift): the doctor
+  decides (host-core `job_doctor`: red is `vram_spillover`, `swap_thrash`, `rate_regression`,
+  `crash_under_load`, creep of 8 GiB or more; yellow is `gpu_starved`, `disk_hammering`,
+  `envelope_breach`, moderate creep). Yellow is a warning on the run record (`warnings`) and the
+  run counts as clean: it never demotes. Red is an **open danger**: that run does not count, a
+  trusted key drops to `provisional`, and the next full run is refused until a run clears it, a
+  burn-in (or, for a smoke's danger, a smoke) with no red finding; `--skip-ladder` still runs and
+  never clears it. A failed exit with no finding neither advances nor demotes. A full run of an
+  untrusted key is refused unless `--skip-ladder "<reason>"`.
+- **Overrides** are counted per key: `trust` shows how many full runs skipped the ladder, and a
+  second `--skip-ladder` in a row prints that the rule or the spec is wrong (ticket it).
+- **Resumed runs.** A full run that resumes after recorded steps (its burn-in's, in the same run
+  folder) is judged on the steps it runs: the doctor judges each marked step against that step's
+  own envelope, and the run records `steps_ran` from the report.
 - **Unjudged** (no telemetry, no host-core): a smoke or burn-in with exit 0 counts as green, with
   a warning (a host without host-core must not block every job); an unjudged full run never
   makes a key `trusted`.
@@ -32,10 +44,11 @@
 
 from __future__ import annotations
 
+import calendar
 import fcntl
-import hashlib
 import json
 import os
+import re
 import time
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -45,7 +58,16 @@ from typing import TYPE_CHECKING, Any
 
 from . import spec
 from .log import die, say
-from .values import subst
+from .trustkey import (  # noqa: F401  (the key functions are trust's public face)
+    behaviour_key,
+    key_for,
+    legacy_key,
+    prior_keys,
+    prior_keys_for,
+    shaping,
+    spec_digest,
+    trust_key,
+)
 from .watch import ENVELOPE, telemetry_dir
 
 if TYPE_CHECKING:
@@ -53,69 +75,7 @@ if TYPE_CHECKING:
 
 TRUST_FILE = "job-trust.json"
 ENVELOPES = "envelopes"  # under the state folder: each green burn-in's envelope
-FINDINGS = ("yellow", "red")  # verdicts holding a sustained finding
-
-
-# Spec fields that describe a job without changing what runs on the host: an edit to them keeps
-# the trust key. Top level and in each mode; `plan` keeps its numbers and drops its prose.
-DESCRIPTIVE = frozenset(
-    {
-        "about",
-        "authorization",
-        "checkpoint",
-        "ladder_reason",
-        "telemetry_reason",
-        "outputs_elsewhere",
-    }
-)
-PLAN_PROSE = frozenset({"memory_driver"})
-
-
-def _behaviour(job: dict[str, Any]) -> dict[str, Any]:
-    """The spec without its descriptive fields: what the trust key covers."""
-    out = {k: v for k, v in job.items() if k not in DESCRIPTIVE}
-    if isinstance(out.get("plan"), dict):
-        out["plan"] = {k: v for k, v in out["plan"].items() if k not in PLAN_PROSE}
-    if isinstance(out.get("modes"), dict):
-        out["modes"] = {
-            m: _behaviour(v) if isinstance(v, dict) else v for m, v in out["modes"].items()
-        }
-    return out
-
-
-def _canonical(job_file: Path) -> bytes:
-    """The spec file's behaviour as canonical JSON (sorted keys, no whitespace)."""
-    raw = json.loads(job_file.read_text())
-    return json.dumps(_behaviour(raw), sort_keys=True, separators=(",", ":")).encode()
-
-
-def _digest(spec_bytes: bytes, repo_root: Path, job: dict[str, Any]) -> str:
-    h = hashlib.sha256(spec_bytes)
-    version = str(job.get("code_version") or "").strip()
-    if version:
-        h.update(b"\0code_version\0" + version.encode())
-    else:
-        for field in ("setup_script", "run_script"):
-            path = repo_root / str(job.get(field) or "")
-            if job.get(field) and path.is_file():
-                h.update(f"\0{field}\0".encode() + path.read_bytes())
-    return h.hexdigest()[:16]
-
-
-def trust_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
-    """The digest trust is kept under: the spec's behaviour (`_canonical`), plus `code_version`
-    when the spec declares one, else plus its setup and run scripts' bytes."""
-    return _digest(_canonical(job_file), repo_root, job)
-
-
-def legacy_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
-    """The same spec's key under the old digest of the raw file bytes (scheduler <= 0.13)."""
-    return _digest(job_file.read_bytes(), repo_root, job)
-
-
-def spec_digest(job_file: Path) -> str:
-    """The spec's behaviour digest: two keys sharing it differ only in their scripts."""
-    return hashlib.sha256(_canonical(job_file)).hexdigest()[:16]
+DANGERS = ("red",)  # verdicts holding a hard danger; a yellow verdict is drift: a warning only
 
 
 def carry_legacy(state: Path, key: str, legacy: str, digest: str | None = None) -> bool:
@@ -135,15 +95,13 @@ def carry_legacy(state: Path, key: str, legacy: str, digest: str | None = None) 
         return True
 
 
-def key_for(repo_root: Path, job_file: Path, values: dict[str, str]) -> str:
-    """`trust_key` for a job file read raw (no host needed): what `trust <job>` prints."""
-    job = subst(json.loads(job_file.read_text()), values)
-    return trust_key(repo_root, job_file, job)
-
-
-def legacy_key_for(repo_root: Path, job_file: Path, values: dict[str, str]) -> str:
-    """`legacy_key` for a job file read raw: what `trust <job>` carries over."""
-    return legacy_key(repo_root, job_file, subst(json.loads(job_file.read_text()), values))
+def carry_priors(state: Path, key: str, priors: list[str], digest: str | None = None) -> str | None:
+    """Carry the first of PRIORS (the key's older digests, newest first) that holds a record to
+    KEY (`carry_legacy`); the prior carried, None when nothing was."""
+    for prior in priors:
+        if carry_legacy(state, key, prior, digest):
+            return prior
+    return None
 
 
 def _path(state: Path) -> Path:
@@ -182,30 +140,62 @@ def word(verdict: str | None) -> str:
 class Standing:
     level: str
     envelope: str | None  # the latest green burn-in's envelope (relative to the state folder)
+    danger: str | None = None  # an open hard danger: what, from which run (blocks a full run)
+
+
+RANK = {"smoke": 0, "burnin": 1, "full": 2}
+
+
+def finding_lines(report: str | None, severity: str) -> list[str]:
+    """The doctor's findings of one severity from a verdict report: `memory_creep (step train)`."""
+    found = []
+    for line in (report or "").splitlines():
+        tag = f"[{severity}] "
+        if line.startswith(tag):
+            found.append(line[len(tag) :].split(":", 1)[0].strip())
+    return found
+
+
+def steps_ran(report: str | None) -> list[str]:
+    """The steps a step-aware report says the run ran: `steps=2 (prepare, train)`."""
+    m = re.search(r"steps=\d+ \(([^)]*)\)", (report or "").split("\n", 1)[0])
+    return [n.strip() for n in m.group(1).split(",") if n.strip()] if m else []
 
 
 def standing(runs: list[dict[str, Any]], start: str = "untrusted") -> Standing:
     """The key's level from its runs in launch order (the module docstring's rules); START is
-    `provisional` for a key that inherits (script edits of a proven key)."""
+    `provisional` for a key that inherits (a proven twin's spec)."""
     level, smoke, burnin, envelope = start, False, False, None
+    danger: str | None = None
+    clears = 0  # the lowest mode rank whose clean run clears the open danger
     for r in runs:
         if r.get("exit") is None or r.get("rejudged_by"):
             continue  # still running, never pulled, or superseded by its re-judged entry
-        verdict = r.get("verdict")
-        if verdict in FINDINGS:
-            level, smoke, burnin, envelope = "untrusted", False, False, None
+        verdict, mode = r.get("verdict"), str(r.get("mode"))
+        if verdict in DANGERS:
+            codes = ", ".join(finding_lines(r.get("report"), "red")) or "red verdict"
+            danger = f"{r.get('run')} ({mode}): {codes}"
+            clears = min(RANK.get(mode, 2), 1)  # a full run's danger is cleared by a burn-in
+            if mode == "smoke":
+                smoke = False
+            elif mode == "burnin":
+                burnin = False
+            elif level == "trusted":
+                level = "provisional"
             continue
-        if r["exit"] != 0:
-            continue
-        if r["mode"] == "smoke":
+        if r["exit"] != 0 or r.get("skip_ladder"):
+            continue  # a failed exit with no finding, or a skipped ladder: nothing proven
+        if danger and RANK.get(mode, 2) >= clears:
+            danger = None
+        if mode == "smoke":
             smoke = True
-        elif r["mode"] == "burnin":
+        elif mode == "burnin":
             burnin, envelope = True, r.get("envelope") or envelope
-        elif level == "provisional" and verdict == "green":
+        elif level == "provisional" and verdict in ("green", "yellow"):
             level = "trusted"
         if smoke and burnin and level == "untrusted":
             level = "provisional"
-    return Standing(level, envelope)
+    return Standing(level, envelope, danger)
 
 
 def key_runs(state: Path, key: str) -> list[dict[str, Any]]:
@@ -233,8 +223,9 @@ def proven_twin(state: Path, key: str, digest: str) -> tuple[str, Standing] | No
 def gate(c: Ctx, skip_reason: str | None) -> None:
     """Before a submit: a full run needs a provisional or trusted key (else refused, unless
     `skip_reason`), and picks up its burn-in envelope as the baseline (`c.baseline`)."""
-    if carry_legacy(c.repo.state, c.trust_key, c.legacy_key, spec_digest(c.job_file)):
-        say(f"{c.name}: trust key {c.trust_key} carries {c.legacy_key}'s record (new digest)")
+    carried = carry_priors(c.repo.state, c.trust_key, c.prior_keys, spec_digest(c.job_file))
+    if carried:
+        say(f"{c.name}: trust key {c.trust_key} carries {carried}'s record (new digest)")
     rec = load(c.repo.state)["keys"].get(c.trust_key, {})
     st = level_of(rec)
     if st.level == "untrusted" and not rec.get("runs"):
@@ -253,6 +244,17 @@ def gate(c: Ctx, skip_reason: str | None) -> None:
     if st.level == "untrusted" and spec.ladder_exempt(c.job):
         say(f"{c.name}: outside the trust ladder (declared): {c.job.get('ladder_reason')}")
         return
+    if st.danger:
+        if not skip_reason:
+            die(
+                f"{c.name}: trust key {c.trust_key} has an open danger: {st.danger}. A full run "
+                f"waits until a run clears it: `run {c.job_file.name} --mode burnin` (a burn-in "
+                "with no red finding clears it), or pass "
+                '`--skip-ladder "<reason>"` (recorded in the run and the trust file)'
+            )
+        say(f"{c.name}: warning: open danger ({st.danger}), the ladder skipped: {skip_reason}")
+        _say_overrides(rec, skip_reason)
+        return
     if st.level != "untrusted":
         what = f"judged against {st.envelope}" if c.baseline else "no burn-in envelope kept"
         say(f"{c.name}: trust key {c.trust_key} is {st.level}; {what}")
@@ -266,6 +268,7 @@ def gate(c: Ctx, skip_reason: str | None) -> None:
             "`code_version` in the spec keeps trust across routine script edits"
         )
     say(f"{c.name}: warning: untrusted, the ladder skipped: {skip_reason}")
+    _say_overrides(rec, skip_reason)
 
 
 def submitted(c: Ctx, skip_reason: str | None) -> None:
@@ -295,7 +298,8 @@ def finished(c: Ctx, code: int, verdict: str | None) -> None:
     """After a pull of a finished run: its exit and verdict, a burn-in's envelope kept locally,
     and the key's level said. Never changes the exit code."""
     v = word(verdict)
-    envelope = _keep_envelope(c) if c.mode == "burnin" and v == "green" else None
+    envelope = _keep_envelope(c) if c.mode == "burnin" and v in ("green", "yellow") else None
+    warned = finding_lines(verdict, "yellow")
     with editing(c.repo.state) as data:
         rec = data["keys"].setdefault(c.trust_key, {"spec": _rel(c), "runs": []})
         probe = {"run": c.name, "slurm_job": c.sess.get("slurm_job")}
@@ -305,9 +309,16 @@ def finished(c: Ctx, code: int, verdict: str | None) -> None:
             rec["runs"].append(entry)
         entry.update(finished=time.strftime("%Y-%m-%dT%H:%M:%S%z"), exit=code, verdict=v)
         entry["report"] = verdict
+        if ran := steps_ran(verdict):
+            entry["steps_ran"] = ran  # a resumed run is judged on these alone
+        if warned:
+            entry["warnings"] = warned  # drift against the baseline: on the record, never a block
         if envelope:
             entry["envelope"] = envelope
-        level = level_of(rec).level
+        st = level_of(rec)
+        level = st.level
+    for w in warned:
+        say(f"trust: warning: {w} (drift against the baseline: recorded, not blocking)")
     if v == "unjudged" and code == 0:
         if c.mode == "full":
             say(f"trust: warning: an unjudged full run does not make {c.trust_key} trusted")
@@ -316,7 +327,8 @@ def finished(c: Ctx, code: int, verdict: str | None) -> None:
     if spec.ladder_exempt(c.job):  # its level never gates it: say what it is instead
         say(f"trust: {c.mode} {v}, exit {code}; outside the trust ladder (declared)")
         return
-    say(f"trust: {c.mode} {v}, exit {code}; key {c.trust_key} is {level}")
+    danger = f"; open danger: {st.danger}" if st.danger else ""
+    say(f"trust: {c.mode} {v}, exit {code}; key {c.trust_key} is {level}{danger}")
 
 
 def _keep_envelope(c: Ctx) -> str | None:
@@ -347,6 +359,45 @@ def _rel(c: Ctx) -> str:
         return str(c.job_file)
 
 
+def overrides(runs: list[dict[str, Any]]) -> tuple[int, int, int]:
+    """(skipped, full runs, skipped in a row at the end) over a key's full runs."""
+    full = [r for r in runs if r.get("mode") == "full" and not r.get("rejudged_by")]
+    skipped = [bool(r.get("skip_ladder")) for r in full]
+    streak = 0
+    for was in reversed(skipped):
+        if not was:
+            break
+        streak += 1
+    return sum(skipped), len(full), streak
+
+
+def _say_overrides(rec: dict[str, Any], reason: str) -> None:
+    """On a `--skip-ladder`: when the key's last full run also skipped the ladder, this is the
+    second in a row, so the rule or the spec is wrong, not the run."""
+    skipped, total, streak = overrides(list(rec.get("runs", [])))
+    if streak >= 1:
+        say(
+            f"trust: --skip-ladder twice in a row on this key ({skipped + 1} of {total + 1} full "
+            "runs skipped the ladder): the rule or the spec is wrong, not the run. Ticket it: "
+            f"what blocked the gate, and why a smoke and burn-in cannot clear it. ({reason})"
+        )
+
+
+def longest_full_hours(runs: list[dict[str, Any]]) -> float | None:
+    """The longest finished full run a key holds, in hours (None: none with both times)."""
+    spans = []
+    for r in runs:
+        if r.get("mode") != "full" or r.get("exit") is None or r.get("rejudged_by"):
+            continue
+        try:
+            fmt = "%Y-%m-%dT%H:%M:%S%z"
+            start, end = time.strptime(r["submitted"], fmt), time.strptime(r["finished"], fmt)
+        except (KeyError, TypeError, ValueError):
+            continue
+        spans.append((calendar.timegm(end) - calendar.timegm(start)) / 3600)
+    return max(spans) if spans else None
+
+
 def run_levels(state: Path) -> dict[str, str]:
     """Each run name's key level, from its latest entry: `status` shows it for running jobs."""
     found: dict[str, str] = {}
@@ -367,6 +418,16 @@ def describe(state: Path, key: str, spec_name: str) -> str:
         f"{spec_name}: trust key {key}: {st.level}{inherits}",
         f"baseline envelope: {state / st.envelope if st.envelope else 'none'}",
     ]
+    if st.danger:
+        lines.append(f"open danger (a burn-in without a red finding clears it): {st.danger}")
+    skipped, total, streak = overrides(runs)
+    if skipped:
+        lines.append(f"overrides: {skipped} of {total} full runs skipped the ladder")
+    if streak >= 2:
+        lines.append(
+            f"the ladder was skipped {streak} full runs in a row: the rule or the spec is wrong, "
+            "not the runs. Ticket it"
+        )
     if not runs:
         lines.append("no runs recorded for this key (an edited spec or scripts start over)")
     for r in runs:
@@ -379,8 +440,10 @@ def describe(state: Path, key: str, spec_name: str) -> str:
             note = f"  rejudged {r.get('rejudged_at')} ({r.get('doctor')}), was {was}"
         elif r.get("rejudged_by"):
             note = "  superseded by its re-judge"
+        ran = f"  steps: {', '.join(r['steps_ran'])}" if r.get("steps_ran") else ""
+        warn = f"  warnings: {', '.join(r['warnings'])}" if r.get("warnings") else ""
         lines.append(
             f"  {r['mode']:<6} {r['run']} slurm {r.get('slurm_job')} {when} {exit_code} "
-            f"{r.get('verdict') or '-'}{skip}{note}"
+            f"{r.get('verdict') or '-'}{ran}{skip}{warn}{note}"
         )
     return "\n".join(lines)

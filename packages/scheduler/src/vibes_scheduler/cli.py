@@ -157,8 +157,8 @@ def main(argv: list[str] | None = None) -> int:
                 host_core=a.host_core,
             )  # fmt: skip
         key = trust.key_for(repo.root, job_file, values)
-        legacy = trust.legacy_key_for(repo.root, job_file, values)
-        trust.carry_legacy(repo.state, key, legacy, trust.spec_digest(job_file))
+        priors = trust.prior_keys_for(repo.root, job_file, values)
+        trust.carry_priors(repo.state, key, priors, trust.spec_digest(job_file))
         print(trust.describe(repo.state, key, job_file.name))
         return 0
     if a.command == "status":
