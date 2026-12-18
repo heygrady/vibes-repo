@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.17.0 (2026-12-17)
+
+### Features
+
+- feat(scheduler): trust rejudge re-runs the job doctor over a recorded run (04e519e)
+
 ## 0.16.1 (2026-12-17)
 
 ### Fixes
