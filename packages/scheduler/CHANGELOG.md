@@ -1,5 +1,15 @@
 # vibes-scheduler
 
+## 0.23.0 (2026-12-18)
+
+### Features
+
+- feat(scheduler): a recipe beside a container builds inside the image, keyed by it (6cb1efa)
+
+### Notes
+
+- Dependency bumps: store 0.8.0
+
 ## 0.22.0 (2026-12-18)
 
 ### Features
