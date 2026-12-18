@@ -50,6 +50,23 @@ GPU_GUARDS = """if [ "${SLURM_RESTART_COUNT:-0}" -gt 0 ]; then
 fi
 ulimit -n "$(ulimit -Hn)" 2>/dev/null || true"""
 
+# A container job leaves a dead podman record behind unless the driver removes it (2026-12-18:
+# six "Up" llama-cpp containers, 5 h to 2 days old, none running). With --cgroups=disabled the
+# container and its conmon live in the Slurm job's cgroup, and Slurm kills that whole cgroup when
+# the job ends (cancel, time limit, even a normal end), so conmon's cleanup (state update, --rm)
+# never runs. So the driver names the container for its job and removes it itself: on TERM
+# (Slurm's KillWait gives the trap 30 s) and after the run; and first sweeps containers podman
+# says are running whose conmon is gone, the ones a SIGKILL left before any trap could run.
+CONTAINER_HYGIENE = """cname="job-${SLURM_JOB_ID:-$$}"
+for c in $(podman ps --filter status=running --format '{{.Names}}' 2>/dev/null); do
+  cp=$(podman inspect -f '{{.State.ConmonPid}}' "$c" 2>/dev/null)
+  [ -n "$cp" ] && [ "$cp" != 0 ] && kill -0 "$cp" 2>/dev/null && continue
+  echo "[driver] removing dead container $c (its conmon is gone)"
+  podman rm -f -t 0 --ignore "$c" >/dev/null 2>&1
+done
+podman rm -f -t 0 --ignore "$cname" >/dev/null 2>&1
+trap 'podman rm -f -t 0 --ignore "$cname" >/dev/null 2>&1; exit 143' TERM"""
+
 
 def rewrite(obj: Any, root: str, name: str) -> Any:
     """Pod paths to host paths: `/workspace/job` is this job's run folder, the rest of
@@ -141,13 +158,17 @@ def driver(
             else ""
         )
         body = f"""rc=0
+{CONTAINER_HYGIENE}
 {make}if [ $rc = 0 ]; then
   echo "[driver] container {image} $(date -u +%FT%TZ) (bounded at {max_hours:g} h)"
-  "${{sample[@]}}" {bound} podman run --rm --cgroups=disabled --device nvidia.com/gpu=all \\
-    --ipc=host -e CUDA_VISIBLE_DEVICES {progress}-v {root}:{root} {ro}-w {remote} {image} \\
+  "${{sample[@]}}" {bound} podman run --rm --name "$cname" --cgroups=disabled \\
+    --device nvidia.com/gpu=all --ipc=host -e CUDA_VISIBLE_DEVICES {progress}\\
+    -v {root}:{root} {ro}-w {remote} {image} \\
     bash -c {inner}
   rc=$?
-fi"""
+fi
+podman rm -f -t 0 --ignore "$cname" >/dev/null 2>&1
+trap - TERM"""
     else:
         planned = (
             f"""
