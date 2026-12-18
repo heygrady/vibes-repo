@@ -146,6 +146,7 @@ class ImageShardReader:
         self.out_dir = out_dir
         table = pq.read_table(out_dir / INDEX_FILE)
         self._index: dict[str, dict[str, Any]] = {row["key"]: row for row in table.to_pylist()}
+        self._offsets: dict[str, dict[str, int]] = {}
 
     def keys(self) -> list[str]:
         return list(self._index)
@@ -153,15 +154,26 @@ class ImageShardReader:
     def info(self, key: str) -> dict[str, Any] | None:
         return self._index.get(key)
 
+    def _member_offsets(self, shard: str) -> dict[str, int]:
+        """Member -> data offset in one shard, from a single header walk, kept for the reader."""
+        offsets = self._offsets.get(shard)
+        if offsets is None:
+            with tarfile.open(self.out_dir / shard, mode="r") as tf:
+                offsets = {m.name: m.offset_data for m in tf if m.isfile()}
+            self._offsets[shard] = offsets
+        return offsets
+
     def get(self, key: str, *, verify: bool = False) -> bytes | None:
+        """One image's bytes: a seek and a read once its shard's headers are walked."""
         row = self._index.get(key)
         if row is None:
             return None
-        with tarfile.open(self.out_dir / row["shard"], mode="r") as tf:
-            extracted = tf.extractfile(row["member"])
-            if extracted is None:
-                return None
-            data = extracted.read()
+        offset = self._member_offsets(row["shard"]).get(row["member"])
+        if offset is None:
+            return None
+        with (self.out_dir / row["shard"]).open("rb") as f:
+            f.seek(offset)
+            data = f.read(row["size_bytes"])
         if verify and hashlib.sha256(data).hexdigest() != row["sha256"]:
             raise ValueError(f"sha256 mismatch for {key} in {row['shard']}")
         return data
