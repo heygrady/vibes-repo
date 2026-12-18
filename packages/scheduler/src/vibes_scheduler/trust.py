@@ -300,9 +300,11 @@ def finished(c: Ctx, code: int, verdict: str | None) -> None:
     v = word(verdict)
     envelope = _keep_envelope(c) if c.mode == "burnin" and v in ("green", "yellow") else None
     warned = finding_lines(verdict, "yellow")
+    probe = {"run": c.name, "slurm_job": c.sess.get("slurm_job")}
     with editing(c.repo.state) as data:
-        rec = data["keys"].setdefault(c.trust_key, {"spec": _rel(c), "runs": []})
-        probe = {"run": c.name, "slurm_job": c.sess.get("slurm_job")}
+        # a run proves the key it was submitted under, never the spec's key at pull time
+        key = _submitted_key(data["keys"], probe) or c.trust_key
+        rec = data["keys"].setdefault(key, {"spec": _rel(c), "runs": []})
         entry = next((r for r in rec["runs"] if _same(r, probe)), None)
         if entry is None:  # launched before trust was kept: record it now
             entry = {**probe, "host": c.host, "mode": c.mode, "submitted": None}
@@ -317,6 +319,11 @@ def finished(c: Ctx, code: int, verdict: str | None) -> None:
             entry["envelope"] = envelope
         st = level_of(rec)
         level = st.level
+    if key != c.trust_key:
+        say(
+            f"trust: {c.name} was submitted under key {key}; credited there, not to {c.trust_key} "
+            "(the spec changed since: run this mode again with --rerun to prove the new key)"
+        )
     for w in warned:
         say(f"trust: warning: {w} (drift against the baseline: recorded, not blocking)")
     if v == "unjudged" and code == 0:
@@ -328,7 +335,9 @@ def finished(c: Ctx, code: int, verdict: str | None) -> None:
         say(f"trust: {c.mode} {v}, exit {code}; outside the trust ladder (declared)")
         return
     danger = f"; open danger: {st.danger}" if st.danger else ""
-    say(f"trust: {c.mode} {v}, exit {code}; key {c.trust_key} is {level}{danger}")
+    # a failed exit proves nothing, whatever the job doctor saw: never print it as green
+    outcome = f"{v}, exit {code}" if code == 0 else f"failed, exit {code} (job doctor: {v})"
+    say(f"trust: {c.mode} {outcome}; key {key} is {level}{danger}")
 
 
 def _keep_envelope(c: Ctx) -> str | None:
@@ -346,6 +355,13 @@ def _keep_envelope(c: Ctx) -> str | None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(envelope, indent=2) + "\n")
     return rel
+
+
+def _submitted_key(keys: dict[str, Any], probe: dict[str, Any]) -> str | None:
+    """The trust key whose runs hold this run's submit entry, if any."""
+    return next(
+        (k for k, rec in keys.items() if any(_same(r, probe) for r in rec.get("runs", []))), None
+    )
 
 
 def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:
