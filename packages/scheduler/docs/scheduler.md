@@ -20,7 +20,8 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `watch` | job health: the sampler around the run, the plan step, job-doctor at pull and status | [spec.md](spec.md#job-health-sampling-judging-the-plan-step) |
 | `trust` | the proving ladder: run modes' trust key, `job-trust.json`, the full-run gate, burn-in envelopes | [spec.md](spec.md#the-trust-ladder-smoke-burn-in-full) |
 | `serve` | server jobs: the `serve` field, the wrapper that health-checks, probes and stops a server, the clean stop | [spec.md](spec.md#server-jobs-on-the-ladder) |
-| `environment` | the environment-build step with private git dependencies | [environment.md](environment.md) |
+| `environment` | the environment-build step with private git dependencies (deprecated: use `wheels`) | [environment.md](environment.md) |
+| `wheels` | private packages onto a host as locked wheels built on the Mac (`environment.packages`) | [below](#private-packages) |
 | `envs`, `env_store`, `env_host` | job environments by recipe: the host store, the Drive tier, eviction (`env_store`/`env_host` also run on the host) | [below](#environments) |
 | `transfer`, `pull` | uploads (tar and sha256-checked parts) and verified pulls | below |
 | `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |
@@ -41,8 +42,9 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
 2. **Upload** (`workspace.expand_upload` turns a `workspace` entry into `paths`; `transfer.upload`): tar for small files, parallel sha256-checked parts for files of
    `chunk_mb` (default 256) or more; a rerun of the same files is skipped.
 3. **Submit** (`host.submit`): `job.env`, `setup.sh`, `run.sh` (paths rewritten), the driver, then
-   `sbatch`. A job with `environment.private_git` first builds its environment as its own Slurm
-   job (`environment.md`).
+   `sbatch`. A job with `environment.packages` has its private packages built as wheels on the
+   Mac and uploaded first ([below](#private-packages)); one with the deprecated
+   `environment.private_git` first builds its environment as its own Slurm job (`environment.md`).
 4. **Follow** (`commands.follow`): tails `run.log`, pulls finished parts as they land, waits out
    network loss. Leaving never stops the job; rerun the same command to reattach. A job fails
    as gone only when it has really left the queue: a failed queue read (`slurm_state` is `None`)
@@ -102,7 +104,7 @@ Details that matter, each with a test:
 A host entry in `hosts.json` with `"kind": "colab"` runs the same job specs on Google Colab via
 `google-colab-cli` (`colab`). No `ssh` field is needed; `ColabRemote` uses OpenSSH
 `ProxyCommand="colab ssh --proxy-mode -s <session>"` (including `-A` agent forwarding for
-`environment.private_git`). Fields: `gpu` (`T4`, `L4`, `A100`, `G4`, `H100`), optional `tpu`,
+the deprecated `environment.private_git`). Fields: `gpu` (`T4`, `L4`, `A100`, `G4`, `H100`), optional `tpu`,
 `high_mem`, `fallback_gpus`, `provision_timeout_s` (default 90), `auto_stop` (default `true`:
 terminates the VM once `pull_all` completes so idle Compute Units are never burned), and optional
 `root` (default `/content/gpu-jobs`) and `assets_home`. Because Colab has no Slurm, `driver.sh`
@@ -228,7 +230,7 @@ A job names a **recipe** instead of building its environment in its run folder (
   so a restored copy has it), `UV_CACHE_DIR=<host root>/cache/uv` (one uv cache per host for
   every recipe, unless the host's `uv_cache_dir` or the job sets one; existing caches are not
   moved), and in the run `UV_NO_SYNC=1` (`uv run` uses the environment as built, never syncs it).
-- **Refused:** a recipe with `private_git` (not yet); `inputs` without a recipe; a missing input
+- **Refused:** a recipe with `private_git` (use `packages`, [below](#private-packages)); `inputs` without a recipe; a missing input
   file; a recipe name that is not a plain lower-case name.
 - **A recipe beside a container** (the 5090's images are thin bases: football-scans' `embed`
   image is ubuntu, poppler and uv, and each setup builds its venv on top). The environment is
@@ -279,3 +281,39 @@ temporary files a day old go. Evictions are logged like run deletions
 
 Host settings (`hosts.json`): `env_cache`, `env_cache_wait_s`, `env_cache_budget_gib`,
 `env_keep`, `env_retention`.
+
+## Private packages
+
+Hosts have no GitHub credential, by design, so a private package (a git source in the repo's
+`uv.lock`) cannot be fetched there. A job names the ones it needs (ticket
+`261218-standards-scheduler-private-packages`; `wheels.py`):
+
+```json
+"environment": {"recipe": "embed", "packages": ["vibes-store"]}
+```
+
+- **Built on the Mac, at the locked commit.** At `run`, after preflight and before the uploads,
+  each named package and every private package it depends on in the lock (`vibes-scheduler`
+  brings `vibes-store`) is built as a wheel: `git fetch --depth 1 <remote> <commit>` (the Mac's
+  credential) into a temporary folder, then `uv build --wheel <subdirectory>`. Wheels are cached
+  by name and commit in `<state>/wheels/<name>-<commit 12>/`, so a pin builds once; a failed
+  build stops the run with the tool's last lines and keeps nothing.
+- **Uploaded with the job** to `<run>/wheels/`: the wheels and `requirements-private.txt`
+  pinning each to its locked version, with its commit as a comment (staged in
+  `<state>/wheels/jobs/<job>/`).
+- **What setup gets** (in `job.env`, so the host venv, a recipe's container build and Colab all
+  see it): `UV_FIND_LINKS=<run>/wheels` and `UV_CONSTRAINT=<run>/wheels/requirements-private.txt`. A plain
+  `uv pip install vibes-store` installs the shipped wheel at the locked version. A
+  `uv sync --frozen` of a lock with git sources still reaches for git: install private packages
+  with `uv pip install` (a job setting its own `UV_FIND_LINKS` or `UV_CONSTRAINT` is overridden).
+- **Keyed.** With a recipe, the wheels' file names (which carry versions) and their locked
+  commits join the recipe digest (`envs.recipe_digest`), so a version or commit bump builds a new
+  environment and an unchanged lock reuses the ready one. With no recipe, the pin file's name
+  matches the driver's `SETUP_KEY` (`requirements*.txt`), so setup runs again when a pin moves;
+  in a container with no recipe setup runs every time anyway. The wheels are uploaded either
+  way (they are small).
+- **Refused:** a name not in `uv.lock`; a name whose lock entry is not a git source (a registry
+  package installs on the host as it is).
+- This replaces `environment.private_git` (deprecated, still working: agent forwarding into a
+  setup Slurm job, no container, no recipe; [environment.md](environment.md)), container images
+  baked with private source, and per-repo shipping of installed packages.

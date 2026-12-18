@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import colab, envs, serve, spec
+from . import colab, envs, serve, spec, wheels
 from .driver import (
     container_setup,
     driver,
@@ -95,6 +95,7 @@ class Ctx:
         if self.colab_session:
             self.sess.data["colab_session"] = self.colab_session
         self.local_root = repo.download_root(self.job)
+        self.wheels: wheels.Staged | None = None  # the private packages, staged by `stage_wheels`
 
     @property
     def asset_home(self) -> str | None:
@@ -268,6 +269,7 @@ def preflight(c: Ctx) -> None:
         or spec.ladder_problem(c.job)
         or serve.problem(c.job)
         or envs.problem(c.job, c.repo.root)
+        or wheels.problem(c.job, c.repo.root)
     )
     if problem:
         die(f"{c.name}: {problem}")
@@ -323,6 +325,14 @@ def check_uploads(c: Ctx) -> None:
             die(f"{c.name}: {e}")
 
 
+def stage_wheels(c: Ctx) -> None:
+    """Build the job's private packages as wheels on the Mac (`environment.packages`, wheels.py)
+    and add them to its uploads, before anything is sent."""
+    c.wheels = wheels.stage(c.repo.root, c.repo.state, c.name, wheels.declared(c.job))
+    if c.wheels:
+        c.job["uploads"] = [*c.job["uploads"], c.wheels.upload(c.remote)]
+
+
 def check_requires(c: Ctx) -> None:
     """After the uploads and before the submit: every host path in `requires` exists, with the
     job's asset env names expanded (`$ASSET_CORPUS/x`). All missing paths are named at once."""
@@ -354,6 +364,8 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
         **spec.thread_caps(c.job, int(req["cpus"])),
         **c.job.get("env", {}),
     }
+    if c.wheels:  # setup's `uv pip install <name>` finds the shipped wheel, at the locked version
+        env.update(c.wheels.env(c.remote))
     if c.asset_home:
         env.update(c.resolved_asset_env())
     send = c.sess.remote.send
@@ -378,7 +390,8 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     image = req["container"] or None
     assets = c.asset_home if c.job.get("assets") else None
     # a recipe beside a container is built and used inside the image, keyed by it (Colab as before)
-    plan = envs.plan_for(c.repo, c.conf, c.job, None if c.conf.is_colab else image)
+    key = c.wheels.key if c.wheels else None
+    plan = envs.plan_for(c.repo, c.conf, c.job, None if c.conf.is_colab else image, key)
     lines = None
     if plan:  # the host's environment store, not a setup in the run folder
         envs.send_helper(c.sess, c.remote)

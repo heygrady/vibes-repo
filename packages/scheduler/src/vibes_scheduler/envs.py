@@ -70,12 +70,18 @@ def problem(job: dict[str, Any], repo_root: Path) -> str | None:
     return None
 
 
-def recipe_digest(repo_root: Path, setup_script: str, inputs: list[str]) -> str:
+def recipe_digest(
+    repo_root: Path, setup_script: str, inputs: list[str], wheels: list[str] | None = None
+) -> str:
     """The launcher's half of the key: the setup script as written (before the host rewrite, so
-    the run's name never enters it) and every declared input file, by path and content."""
+    the run's name never enters it), every declared input file, by path and content, and the
+    private packages' wheels (`wheels.Staged.key`: file names and locked commits), so a version
+    bump builds a new environment. No wheels leaves the digest as it was."""
     h = hashlib.sha256(b"setup\0" + (repo_root / setup_script).read_bytes())
     for rel in sorted(set(inputs)):
         h.update(b"\0" + rel.encode() + b"\0" + (repo_root / rel).read_bytes())
+    for line in sorted(wheels or []):
+        h.update(b"\0wheel\0" + line.encode())
     return h.hexdigest()
 
 
@@ -110,9 +116,16 @@ def tier_of(repo: Repo, conf: Host) -> tuple[str | None, str | None]:
     return raw.rstrip("/"), None
 
 
-def plan_for(repo: Repo, conf: Host, job: dict[str, Any], image: str | None = None) -> Plan | None:
+def plan_for(
+    repo: Repo,
+    conf: Host,
+    job: dict[str, Any],
+    image: str | None = None,
+    wheels: list[str] | None = None,
+) -> Plan | None:
     """The recipe job's plan on this host; `image` is the container it runs in (`request`'s
-    image reference: for a built image, its tag is the Containerfile's content hash)."""
+    image reference: for a built image, its tag is the Containerfile's content hash); `wheels`
+    the private packages' key lines (`wheels.Staged.key`)."""
     name = recipe(job)
     if not name:
         return None
@@ -121,7 +134,9 @@ def plan_for(repo: Repo, conf: Host, job: dict[str, Any], image: str | None = No
     budget = conf.raw.get("env_cache_budget_gib")
     return Plan(
         recipe=name,
-        digest=recipe_digest(repo.root, job["setup_script"], list(conf_env.get("inputs") or [])),
+        digest=recipe_digest(
+            repo.root, job["setup_script"], list(conf_env.get("inputs") or []), wheels
+        ),
         envs=f"{conf.root}/envs",
         tier=tier,
         wait_for=wait_for,

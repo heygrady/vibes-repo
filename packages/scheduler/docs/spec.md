@@ -23,7 +23,7 @@ headroom check still reads it.
 | `stall_minutes` | `run.log` quiet this long makes the health line a warning (default 30) |
 | `host` | `{gpus, cpus, mem_gb, container, time_minutes, nice}`; defaults 1 GPU, 8 CPUs, 32 GB, no container |
 | `assets` | `{"<name>": "<version>"}`: replicas the job reads; each becomes `$ASSET_<NAME>`; refused unless verified |
-| `environment` | `{"recipe": "<name>", "inputs": [...]}`: the environment from the host's store, keyed and shared ([scheduler.md](scheduler.md#environments)); or `{"private_git": true, "max_minutes": 60}`: build setup with the forwarded agent ([environment.md](environment.md)) |
+| `environment` | `{"recipe": "<name>", "inputs": [...], "packages": [...]}`: the environment from the host's store, keyed and shared ([scheduler.md](scheduler.md#environments)); `packages` (with or without a recipe) are private packages from the repo's `uv.lock`, shipped as locked wheels ([scheduler.md](scheduler.md#private-packages)); deprecated: `{"private_git": true, "max_minutes": 60}`, build setup with the forwarded agent ([environment.md](environment.md)) |
 | `checkpoint` | `short: <why>` or `end-only: <why, ticket>` when there is no `page_marker` |
 | `outputs` | folder names under `outputs_dir` that are declared results: a finished job's `pull` fetches each, sha-verified, marker or not, and a missing one is a loud failure |
 | `outputs_elsewhere` | a reason (where the outputs go and who pulls them, e.g. a queue chunk writing to a shared folder): the run folder holds only logs, so a finished run is removable after the age; an empty or absent `outputs_dir` says the same. Staged as the run's `OUTPUTS` file |
