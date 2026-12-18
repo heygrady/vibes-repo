@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.10.0 (2026-12-18)
+
+### Features
+
+- feat(store): vibes_store.homes, product homes from storage/homes.json (b51ff40)
+
 ## 0.9.0 (2026-12-18)
 
 ### Features

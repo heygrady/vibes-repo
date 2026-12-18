@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.19.4 (2026-12-18)
+
+### Docs
+
+- docs(skills): vibes-store points at storage/homes.json and home() (79ac658)
+
 ## 0.19.3 (2026-12-18)
 
 ### Docs
