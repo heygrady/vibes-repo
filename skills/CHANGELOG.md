@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.19.3 (2026-12-18)
+
+### Docs
+
+- docs(skills): vibes-store says Drive access goes through vibes_store.drive (4885108)
+
 ## 0.19.2 (2026-12-18)
 
 ### Docs
