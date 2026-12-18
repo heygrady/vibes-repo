@@ -19,6 +19,11 @@ launchers (project 05).
 - `spec`: `self_resumes`, `checkpoint_problem`, `held`, `plan_problems`, `resume_problem`, `asset_env`, `asset_check`, `telemetry_mode`, `telemetry_problem`, `plan_command_problem`.
 - `assets`: `make_manifest`, `push`, `status`, `verify_script`.
 - `environment`: `wants_private_git`, `git_env`, `build_environment` (agent-forwarded build).
+- `envs` (`environment.recipe`): environments keyed by recipe and platform in the host's store
+  `<root>/envs/<recipe>-<key>`, built once under a lock, shared by every run, a Drive tier for
+  hosts that forget (`env_cache`), and `vibes-scheduler clean --envs [--dry-run]` eviction (newest
+  two per recipe, 14 days, never one in use); `env_store` / `env_host` are the host-side helper
+  ([environments](docs/scheduler.md#environments)).
 - `watch`: job health: `Watch`, `watch_for`, `judge` (job-doctor on the host), `PLAN_SENTINEL`.
 - `trust`: `trust_key`, `standing`, `gate`, `describe` (`job-trust.json` in the state folder).
 - `rejudge`: `rejudge` (the current job doctor over a recorded run's pulled telemetry).

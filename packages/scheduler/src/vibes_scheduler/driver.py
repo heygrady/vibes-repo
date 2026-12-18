@@ -125,12 +125,15 @@ def driver(
     build: bool = False,
     assets_home: str | None = None,
     watch: Watch | None = None,
+    env: str | None = None,
 ) -> str:
     """The batch script: setup (when `SETUP_OK` does not hold the current `SETUP_KEY`; every time
     in a container), then the plan step (`watch.plan`, when given), then run bounded by
     `max_hours`, then `DONE` holding the exit code. `assets_home` mounts the replicas read-only
     in a container. `watch` (watch.py) samples the run under host-core: outside the time bound
-    and, for a container, on the host side of it; None renders neither sampling nor a plan."""
+    and, for a container, on the host side of it; None renders neither sampling nor a plan.
+    `env` (`envs.driver_lines`) replaces the run-folder setup with the host's environment store
+    for a job naming `environment.recipe`."""
     bound = f"timeout --kill-after=5m {int(max_hours * 3600)}s"
     ro = f"-v {assets_home}:{assets_home}:ro " if assets_home else ""
     sampler = sampler_lines(watch) if watch else "sample=()"
@@ -178,12 +181,16 @@ fi"""
             if plan and watch
             else ""
         )
-        body = f"""rc=0; skip=
+        setup = (
+            env
+            or f"""rc=0; skip=
 {SETUP_KEY} || rc=1
 if [ $rc = 0 ] && [ "$(cat SETUP_OK 2>/dev/null)" != "$setup_key" ]; then
   echo "[driver] setup $(date -u +%FT%TZ) (key $setup_key)"
   bash setup.sh && echo "$setup_key" > SETUP_OK || rc=$?
-fi{planned}
+fi"""
+        )
+        body = f"""{setup}{planned}
 if [ $rc = 0 ] && [ -z "$skip" ]; then
   echo "[driver] run $(date -u +%FT%TZ) (bounded at {max_hours:g} h)"
   "${{sample[@]}}" {bound} bash run.sh

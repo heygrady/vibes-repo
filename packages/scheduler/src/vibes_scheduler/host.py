@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import colab, serve, spec
+from . import colab, envs, serve, spec
 from .driver import driver, localize_script, render_job_env, request, rewrite, sbatch_args
 from .environment import build_environment, wants_private_git
 from .health import ghost_message, ghost_scan
@@ -259,6 +259,7 @@ def preflight(c: Ctx) -> None:
         or spec.plan_command_problem(c.job)
         or spec.ladder_problem(c.job)
         or serve.problem(c.job)
+        or envs.problem(c.job, c.repo.root)
     )
     if problem:
         die(f"{c.name}: {problem}")
@@ -366,9 +367,13 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     send(f"cat > {c.remote}/{BASELINE}", c.baseline.read_bytes() if c.baseline else b"")
     if req["build"]:
         send(f"cat > {c.remote}/Containerfile", (c.repo.root / req["build"]).read_bytes())
+    plan = envs.plan_for(c.repo, c.conf, c.job)
+    if plan:  # the host's environment store, not a setup in the run folder
+        envs.send_helper(c.sess, c.remote)
     text = driver(
         c.remote, c.root, list(c.conf.path), hours, req["container"] or None, bool(req["build"]),
         c.asset_home if c.job.get("assets") else None, watch,
+        envs.driver_lines(plan, c.remote) if plan else None,
     )  # fmt: skip
     send(f"cat > {c.remote}/driver.sh", text.encode())
 

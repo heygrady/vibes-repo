@@ -171,12 +171,19 @@ def clean_old(
 
 def clean_after_job(repo: Repo, host: str | None, remote: Remote | None = None) -> None:
     """Run the retention pass for this repo on this host with the host's configured age after a
-    job finishes. Never fatal: a failure is said, not raised."""
+    job finishes, then the environment eviction (`envs.clean_envs`). Never fatal: a failure is
+    said, not raised."""
     try:
         conf = repo.host(host)
         clean_old(repo, conf.retention, host, remote)
     except (Exception, SystemExit) as e:
         say(f"retention pass after the job skipped: {type(e).__name__}: {e}")
+    try:
+        from .envs import clean_envs  # envs imports this module
+
+        clean_envs(repo, host, remote)
+    except (Exception, SystemExit) as e:
+        say(f"environment eviction after the job skipped: {type(e).__name__}: {e}")
 
 
 def clean_uv_cache(
