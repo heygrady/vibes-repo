@@ -27,3 +27,13 @@ football-scans drops `ship_libs`.
 ## Log
 
 - 2026-12-18: filed from the football-scans domain review (domain 5).
+- 2026-12-18 15:30: built on feat/private-packages. `environment.packages: [names]` (with or
+  without a recipe): `run` builds each named package and its private lock dependencies at the
+  locked commit on the Mac (`git fetch --depth 1 <remote> <commit>`, `uv build --wheel <subdir>`,
+  cached in `<state>/wheels/<name>-<commit12>/`), uploads them to `<run>/wheels/` with
+  `requirements-private.txt`, exports `UV_FIND_LINKS` and `UV_CONSTRAINT` in job.env; wheel names
+  and commits join the recipe digest, the pin file the no-recipe `SETUP_KEY`. Proved on the
+  football-scans lock: vibes-scheduler 0.23.2 + vibes-store 0.10.0 built in 2 s and installed into
+  a clean venv from the shipped folder. `private_git` deprecated in the docs (still works). Also
+  `fix(store)`: `python -m vibes_store.homes` no longer warns. Next: football-scans drops
+  `ship_libs` (its ticket 261217-drive-home-for-products).
