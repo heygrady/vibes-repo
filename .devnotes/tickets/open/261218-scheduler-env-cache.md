@@ -1,0 +1,86 @@
+---
+title: "scheduler: content-keyed job environments, one per recipe, shared by every job and host (CI-style cache)"
+status: open
+track: standards
+from: owner (2026-12-18, football-scans storage overhaul)
+labels: [scheduler, disk, colab, google-drive, environments]
+created: 2026-12-18
+updated: 2026-12-18
+links:
+  - 261216-standards-scheduler-gdrive-volume.md
+  - 261215-standards-scheduler-host-disk-hygiene.md
+---
+
+## Why
+
+Owner, 2026-12-18: "Env setup is an area of waste -- cache all jobs can share or is duplicated and
+never cleaned up ... Jobs should be built to use the 5090 much like it does colab ... We refined
+github ci similarly as we were building some python lib for 30 minutes on every commit ... We need
+that here."
+
+Measured 2026-12-18:
+
+- Colab: a fresh session spends about 7 minutes in setup (uv download and install of the vLLM and
+  PaddleOCR venvs, the weights) before the first page (football-scans `c0401smoke`, 19:00 -> 19:07).
+  Every new session pays it again; nothing is cached.
+- 5090: per-run `.venv` folders hardlinked into one shared uv cache are cheap (tecmo's 7
+  helmet-art venvs: 38 GB by `du` each, 6 GB unique, 1 GB on top of the 16 GB uv cache). The
+  waste is elsewhere: hand-named venvs rebuilt in place with no key (`vllm18-venv`, `ocr18-venv`:
+  20 GB, outside any cache), one uv cache per repo, and no eviction of venvs, uv cache or weights.
+- football-scans has 30 `*_setup.sh` scripts; many build the same stack under different names.
+
+`SETUP_KEY` (driver.py) already hashes `setup.sh` and the uploaded lock files, but only to decide
+whether a *run folder* needs setup again. The environment never outlives or leaves its run.
+
+## The model (GitHub Actions `cache`, applied to job hosts)
+
+1. **A recipe, not a job, owns an environment.** A job spec names its environment:
+   `"environment": {"recipe": "paddle18", "setup": "jobs/paddle_vl18_setup.sh", "inputs": [...]}`.
+   The key is `<recipe>-<sha16>` over the setup script, the declared input files (locks, pins) and
+   the host's platform tag (OS image, Python, CUDA driver major, GPU arch). Same recipe and inputs
+   = same environment for every job, every run, every repo.
+2. **Host env store.** Built once at `<host root>/envs/<recipe>-<key>/` (5090: persistent; Colab,
+   RunPod, Vast: the VM's disk), marked `READY` when whole, read-only after. Runs point at it
+   (`ENV_DIR`); they never build into the run folder. Builds use one host-wide uv cache
+   (hardlink mode) so recipes share files. Two runs needing a missing key: one builds, one waits
+   (a lock file next to it).
+3. **Drive tier, for hosts that forget.** On a miss, restore
+   `google-drive/projects/<repo>/cache/envs/<recipe>-<key>.tar.zst` (+ `.json`: bytes, sha256,
+   platform tag, built-at). After a build on an ephemeral host, save it there if absent. Colab
+   reads and writes through the Drive mount (acts as the owner); RunPod/Vast need rclone with the
+   owner's token; the 5090 builds locally (persistent) and does not need the tier. Environments
+   go to a fixed path (`/opt/envs/<recipe>-<key>`, or `uv venv --relocatable`) so a restored tar
+   works.
+4. **Eviction is part of the store.** Each run touches `last_used`. `clean` keeps per recipe the
+   current and previous key and drops any key unused for 14 days, on the host and on Drive (the
+   Drive `cache/` folder's budget, 50 GiB for football-scans); `uv cache prune` after builds; the
+   host uv cache gets a budget like any cache.
+5. **Assets follow the same contract** (weights, built binaries such as `llama-server-<commit>-
+   <arch>`, HF snapshots `<repo>@<rev>`): content-named, a host cache shared by every job, the
+   Drive tier for ephemeral hosts, the same eviction.
+6. **Run folders are disposable**, as on Colab: inputs read from Drive (mount or rclone, or a
+   leased checkout for hot data), outputs written back to Drive as they finish, the run folder
+   deleted after the pull or past retention (`clean`, now after every job).
+
+## Do (phases)
+
+1. Host env store + recipe keys in the scheduler: spec field, key, build-once-with-lock, `READY`,
+   `ENV_DIR` for the run, `last_used`, `clean` eviction (current + previous, 14 days), status lines.
+2. Drive tier: restore before build, save after build, on Colab via the mount; manifest and sha
+   check; budget-aware eviction on Drive.
+3. Assets (weights, binaries) through the same store.
+4. Adopt: football-scans' Paddle 1.8 and Qwen (Colab first), then its 5090 setups folded into a
+   handful of recipes; tecmo's after.
+
+## Done when
+
+- [ ] A second Colab session for the same recipe starts work in under a minute (restore, no build).
+- [ ] Two jobs on the 5090 with the same recipe share one environment; a changed lock builds a new
+      key; `clean` removes a key two versions old.
+- [ ] Every environment and cached asset, on every host and on Drive, has a key, a `last_used`
+      and an eviction rule; the docs say what a job declares and what it may assume.
+- [ ] Fast tests (fake host) for the key, the lock, restore-or-build, and eviction.
+
+## Log
+
+- 2026-12-18: filed from the owner's direction and the measurements above (football-scans session).
