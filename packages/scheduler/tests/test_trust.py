@@ -48,17 +48,39 @@ def test_a_mode_the_spec_cannot_honour_is_refused(
         spec.apply_mode(job, mode)
 
 
-def test_the_key_follows_the_scripts_unless_the_spec_declares_a_code_version(world) -> None:  # type: ignore[no-untyped-def]
+def test_the_key_covers_what_shapes_resources_not_file_edits(world) -> None:  # type: ignore[no-untyped-def]
     run_sh = world.repo_root / "jobs" / "run.sh"
     plain = world.job()
-    before = trust.key_for(world.repo_root, plain, {})
+    key = trust.key_for(world.repo_root, plain, {})
     run_sh.write_text(run_sh.read_text() + "# a routine edit\n")
-    assert trust.key_for(world.repo_root, plain, {}) != before
-    versioned = world.job(code_version="v3")
-    pinned = trust.key_for(world.repo_root, versioned, {})
+    assert trust.key_for(world.repo_root, plain, {}) == key  # scripts keep the key
+    keeps = [
+        {"env": {"LABEL": "x"}},
+        {"download_to": "elsewhere"},
+        {"max_hours": 9},
+        {"about": "p"},
+    ]
+    for over in keeps:
+        assert trust.key_for(world.repo_root, world.job(**over), {}) == key, over
+    shapes = [
+        {"env": {"BATCH_SIZE": "64"}},
+        {"env": {"MODEL": "big"}},
+        {"env": {"CUSTOM": "9"}, "trust_env": ["CUSTOM"]},
+        {"host": {"gpus": 2}},
+        {"plan": {"memory_gib": 40}},
+        {"assets": {"d": "v2"}},
+        {"steps": [{"name": "train", "kind": "gpu"}]},
+        {"modes": {"smoke": {"env": {"SAMPLE_FRACTION": "0.1"}}}},
+        {"code_version": "v4"},
+    ]
+    seen = {key}
+    for over in shapes:
+        other = trust.key_for(world.repo_root, world.job(**over), {})
+        assert other not in seen, over
+        seen.add(other)
+    pinned = trust.key_for(world.repo_root, world.job(code_version="v3"), {})
     run_sh.write_text(run_sh.read_text() + "# another\n")
-    assert trust.key_for(world.repo_root, versioned, {}) == pinned
-    assert trust.key_for(world.repo_root, world.job(code_version="v4"), {}) != pinned
+    assert trust.key_for(world.repo_root, world.job(code_version="v3"), {}) == pinned
 
 
 def entry(mode: str, exit_code: int | None = 0, verdict: str | None = "green", **kw: Any) -> dict:
@@ -81,7 +103,10 @@ PROVEN = [entry("smoke"), entry("burnin")]
         ([entry("smoke"), entry("burnin"), entry("full", verdict="unjudged")], "provisional"),
         ([entry("smoke"), entry("burnin"), entry("full", exit_code=None)], "provisional"),
         ([entry("full"), entry("smoke"), entry("burnin")], "provisional"),  # skipped-ladder full
-        ([*PROVEN, entry("full"), entry("full", verdict="red")], "untrusted"),
+        ([*PROVEN, entry("full"), entry("full", verdict="red")], "provisional"),  # a danger
+        ([*PROVEN, entry("full"), entry("full", verdict="yellow")], "trusted"),  # drift: a warning
+        ([entry("smoke"), entry("burnin", verdict="yellow")], "provisional"),
+        ([entry("smoke"), entry("burnin", verdict="red")], "untrusted"),
         ([*PROVEN, entry("full", exit_code=1, verdict="green")], "provisional"),
     ],
 )
@@ -92,8 +117,8 @@ def test_the_level_follows_the_ladder(runs: list[dict], level: str) -> None:
 def test_the_baseline_is_the_latest_green_burnins_envelope() -> None:
     runs = [entry("smoke"), entry("burnin", envelope="envelopes/a.json")]
     assert trust.standing(runs).envelope == "envelopes/a.json"
-    runs.append(entry("full", verdict="yellow"))  # a finding: start over, no baseline
-    assert trust.standing(runs).envelope is None
+    runs.append(entry("full", verdict="yellow"))  # drift is a warning: the baseline stays
+    assert trust.standing(runs).envelope == "envelopes/a.json"
 
 
 def test_an_untrusted_full_run_is_refused_unless_the_ladder_is_skipped(world, capsys) -> None:  # type: ignore[no-untyped-def]
@@ -212,32 +237,29 @@ def test_a_declared_utility_job_is_outside_the_ladder(world, capsys) -> None:  #
     assert "outside the trust ladder (declared)" in said and "untrusted" not in said
 
 
-def test_a_script_edit_of_a_proven_key_starts_provisional(world, capsys) -> None:  # type: ignore[no-untyped-def]
+def test_a_record_of_the_same_spec_under_another_key_starts_provisional(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    """A key kept under a digest that covered the scripts: the spec is the same, the key is new."""
     job = world.job()
-    proven = world.ctx(job, remote=FakeRemote())
-    with trust.editing(proven.repo.state) as data:
-        data["keys"][proven.trust_key] = {
+    edited = world.ctx(job, remote=FakeRemote())
+    with trust.editing(edited.repo.state) as data:
+        data["keys"]["oldscripts"] = {
             "spec_digest": trust.spec_digest(job),
             "runs": [entry("smoke"), entry("burnin", envelope="envelopes/e.json")],
         }
-    (proven.repo.state / "envelopes").mkdir(parents=True)
-    (proven.repo.state / "envelopes" / "e.json").write_text("{}")
-    run_sh = world.repo_root / "jobs" / "run.sh"
-    run_sh.write_text(run_sh.read_text() + "# one more package\n")
-    edited = world.ctx(job, remote=FakeRemote())
-    assert edited.trust_key != proven.trust_key
+    (edited.repo.state / "envelopes").mkdir(parents=True)
+    (edited.repo.state / "envelopes" / "e.json").write_text("{}")
     trust.gate(edited, None)  # not refused
-    assert edited.inherits == proven.trust_key
-    assert edited.baseline == proven.repo.state / "envelopes" / "e.json"
+    assert edited.inherits == "oldscripts"
+    assert edited.baseline == edited.repo.state / "envelopes" / "e.json"
     assert "starts provisional" in capsys.readouterr().out
     edited.sess["slurm_job"] = "7"
     trust.submitted(edited, None)
     rec = trust.load(edited.repo.state)["keys"][edited.trust_key]
-    assert rec["inherits"] == proven.trust_key
+    assert rec["inherits"] == "oldscripts"
     rec["runs"][-1].update(exit=0, verdict="green")
     assert trust.level_of(rec).level == "trusted"  # its first green full run
     rec["runs"].append(entry("full", verdict="red"))
-    assert trust.level_of(rec).level == "untrusted"  # a finding still demotes it
+    assert trust.level_of(rec).level == "provisional"  # a danger blocks, it does not erase
 
 
 def test_a_spec_edit_does_not_inherit(world) -> None:  # type: ignore[no-untyped-def]
@@ -273,27 +295,54 @@ def test_a_descriptive_edit_keeps_the_key_and_a_running_edit_does_not(world) -> 
     assert trust.key_for(world.repo_root, spaced, {}) == key  # reformatted, reordered
     more = {**base, "plan": {"memory_gib": 8, "memory_driver": "one batch"}}
     assert key_of(**more) != key
-    assert key_of(env={"B": "2"}, **base) != key
+    assert key_of(env={"B": "2"}, **base) == key  # an ordinary env value keeps the key
+    assert key_of(env={"BATCH": "2"}, **base) != key
 
 
 def test_a_key_under_the_old_digest_carries_its_record_over(world, capsys) -> None:  # type: ignore[no-untyped-def]
     job = world.job(code_version="v1")
     c = world.ctx(job, remote=FakeRemote())
-    assert c.legacy_key != c.trust_key
-    with trust.editing(c.repo.state) as data:
-        data["keys"][c.legacy_key] = {"spec_digest": "raw", "runs": PROVEN}
+    behaviour, raw = c.prior_keys
+    assert len({behaviour, raw, c.trust_key}) == 3
+    for prior in (raw, behaviour):  # the newer prior wins when both hold a record
+        with trust.editing(c.repo.state) as data:
+            data["keys"][prior] = {"spec_digest": "raw", "runs": PROVEN}
     trust.gate(c, None)  # not refused: the proven record came along
     rec = trust.load(c.repo.state)["keys"][c.trust_key]
-    assert rec["carried_from"] == c.legacy_key
+    assert rec["carried_from"] == behaviour
     assert rec["spec_digest"] == trust.spec_digest(job)
     assert trust.level_of(rec).level != "untrusted"
     assert "carries" in capsys.readouterr().out
-    assert not trust.carry_legacy(c.repo.state, c.trust_key, c.legacy_key)  # once
+    assert not trust.carry_priors(c.repo.state, c.trust_key, c.prior_keys)  # once
 
 
-def test_doctor_warns_when_a_laddered_spec_has_no_code_version(world, capsys) -> None:  # type: ignore[no-untyped-def]
+def test_doctor_gives_design_advice_and_never_fails_on_it(world, capsys) -> None:  # type: ignore[no-untyped-def]
     repo = world.ctx(world.job(), remote=FakeRemote()).repo
-    assert commands.doctor(repo, [world.job()]) == 0
-    assert "no `code_version`" in capsys.readouterr().out
-    commands.doctor(repo, [world.job(code_version="2026-12-13")])
-    assert "code_version" not in capsys.readouterr().out
+    bare = world.job(max_hours=1, plan={"memory_gib": 4})
+    assert commands.doctor(repo, [bare]) == 0  # advice is never a gate
+    said = capsys.readouterr().out
+    for line in ("no smoke mode", "no resume", "no measured driver", "max_hours 1 is tight"):
+        assert f"advice {bare.name}" in said and line in said
+    run_sh = world.repo_root / "jobs" / "run.sh"
+    run_sh.write_text(run_sh.read_text() + "\nwith mark_step('train', 'gpu'): pass\n")
+    commands.doctor(repo, [bare])
+    assert "mark steps but the spec declares none" in capsys.readouterr().out
+    good = world.job(
+        modes=SMOKE, self_resumes=True, max_hours=8, steps=[{"name": "train", "kind": "gpu"}],
+        plan={"memory_gib": 4, "memory_driver": "peak measured in the 2026-12-10 burn-in"},
+    )  # fmt: skip
+    commands.doctor(repo, [good])
+    assert "advice" not in capsys.readouterr().out
+
+
+def test_doctor_reads_the_longest_full_run_for_a_tight_max_hours(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    job = world.job(modes=SMOKE, self_resumes=True, max_hours=4)
+    repo = world.ctx(job, remote=FakeRemote()).repo
+    key = trust.key_for(world.repo_root, job, {})
+    full = entry("full", submitted="2026-12-10T10:00:00+0000", finished="2026-12-10T13:00:00+0000")
+    with trust.editing(repo.state) as data:
+        data["keys"][key] = {"runs": [full]}
+    commands.doctor(repo, [job])
+    assert "under 3x the longest recorded full run (3.0 h): raise it to at least 9" in (
+        capsys.readouterr().out
+    )

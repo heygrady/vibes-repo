@@ -241,17 +241,6 @@ def ladder_problem(job: dict[str, Any]) -> str | None:
     return None
 
 
-def code_version_warning(job: dict[str, Any]) -> str | None:
-    """A warning for a laddered spec with no `code_version`: its trust key then digests the
-    setup and run scripts, so a routine script edit starts trust over (docs/spec.md)."""
-    if job.get("ladder") is False or str(job.get("code_version") or "").strip():
-        return None
-    return (
-        "no `code_version`: any edit to its scripts starts trust over; declare one (a date) and "
-        "bump it only when a change can move what the job uses on the host"
-    )
-
-
 def disk_hygiene_warnings(job: dict[str, Any], texts: dict[str, str]) -> list[str]:
     """Friendly, zero-false-alarm warnings for common disk-churn mistakes in job scripts:
     `UV_LINK_MODE=copy` (host settings own link mode) and double-staged epoch checkpoints."""

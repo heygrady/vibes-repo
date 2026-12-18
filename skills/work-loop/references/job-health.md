@@ -72,7 +72,7 @@ or aborting so transient batch boundaries, GC pauses, and checkpoint writes caus
 | --- | --- | --- |
 | `untrusted` | New or recently changed job | Early check (2–5 min), then every ~20 min; promotes to `provisional` after passing Stage 1 + Stage 2 and holding inside its envelope |
 | `provisional` | Passed smoke + burn-in, first full runs | Check every ~1–2 hours; promotes to `trusted` after clean full deliveries with consistent receipts and flat memory |
-| `trusted` | Proven across multiple clean deliveries | Standard start, mid-run, and expected-finish checks; demotes back to `untrusted` on any code/config change or envelope breach |
+| `trusted` | Proven across multiple clean deliveries | Standard start, mid-run, and expected-finish checks. The key follows what shapes resources (host request, model, workers, batch, sources, steps, `code_version`), not file edits. A **red** finding (spill, swap thrash, rate collapse, crash under load) blocks the next full run until a burn-in clears it; a **yellow** one (drift from the step's baseline) is a warning on the run record and never blocks |
 
 ## The 6 aberrant-job signatures & recovery
 

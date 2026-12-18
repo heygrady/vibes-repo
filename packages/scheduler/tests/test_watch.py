@@ -110,7 +110,7 @@ def sh_from(host: FakeRemote):  # type: ignore[no-untyped-def]
         ((0, "@@0\nstatus: green (samples=4)\n"), "status: green (samples=4)", "job-doctor: st"),
         (
             (0, "@@1\nstatus: red (samples=9)\n[red] swap_thrash: x\n  recovery: y\n"),
-            "status: red (samples=9)",
+            "status: red (samples=9)\n[red] swap_thrash: x\n  recovery: y",
             "[red] swap_thrash: x",
         ),
         ((0, "@@none\n"), None, "no telemetry at"),

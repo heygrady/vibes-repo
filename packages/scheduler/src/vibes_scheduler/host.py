@@ -24,7 +24,7 @@ from .repo import Host, Repo
 from .ssh import Remote, Session
 from .transfer import expand_paths
 from .transports import resolve_tailscale_asset
-from .trust import legacy_key, trust_key
+from .trust import prior_keys, trust_key
 from .values import numbers, require_resolved, subst
 from .watch import BASELINE, MODE_FILE, POINTER, watch_for
 from .workspace import expand_upload
@@ -58,7 +58,7 @@ class Ctx:
             die(f"{job_file.name}: {e}")
         require_resolved(raw, str(job_file))
         self.trust_key = trust_key(repo.root, job_file, whole)
-        self.legacy_key = legacy_key(repo.root, job_file, whole)
+        self.prior_keys = prior_keys(repo.root, job_file, whole)
         self.baseline: Path | None = None  # the burn-in envelope a full run is judged against
         self.inherits: str | None = None  # the proven key this one's scripts were edited from
         self.name: str = raw["name"]

@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.18.0 (2026-12-17)
+
+### Features
+
+- feat(scheduler): reds block full runs, yellows warn; resource-shaping trust key; design advice (84a3b52)
+
 ## 0.17.0 (2026-12-17)
 
 ### Features

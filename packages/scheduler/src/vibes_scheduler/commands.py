@@ -11,7 +11,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import colab, serve, spec, trust
+from . import advice, colab, serve, spec, trust
 from .health import health_tick
 from .host import Ctx, check_requires, preflight, probe, submit
 from .log import die, say
@@ -328,15 +328,16 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
             if p
         ]
         found += spec.modes_problems(job)
-        warned = [
-            *warned,
-            *filter(None, [spec.code_version_warning(job)]),
-            *spec.disk_hygiene_warnings(job, texts),
-        ]
+        warned = [*warned, *spec.disk_hygiene_warnings(job, texts)]
+        key = trust.key_for(repo.root, path, {})
+        history = trust.longest_full_hours(trust.key_runs(repo.state, key))
+        advised = advice.design_advice(job, texts, history)
         for line in found:
             say(f"FAIL {path.name}: {line}")
         for line in warned:
             say(f"warning {path.name}: {line}")
+        for line in advised:
+            say(f"advice {path.name}: {line}")
         if not found and not warned:
             say(f"ok {path.name}")
         bad += bool(found)
