@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.9.0 (2026-12-18)
+
+### Features
+
+- feat(store): drive ls takes include and md5 hashes; move_in moves a local tree to Drive (a4fa1f5)
+
 ## 0.8.0 (2026-12-18)
 
 ### Features

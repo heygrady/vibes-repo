@@ -468,7 +468,7 @@ requires-dist = [{ name = "vibes-store", editable = "packages/store" }]
 
 [[package]]
 name = "vibes-store"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/store" }
 
 [package.optional-dependencies]
