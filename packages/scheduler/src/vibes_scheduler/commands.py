@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import advice, colab, retention, serve, spec, trust
 from .health import health_tick
-from .host import Ctx, check_requires, preflight, probe, submit
+from .host import Ctx, check_requires, preflight, probe, stage_wheels, submit
 from .log import die, say
 from .pull import (
     held_locally,
@@ -268,6 +268,7 @@ def run(
                 resume(c)
             elif finished:
                 set_aside(c)
+            stage_wheels(c)  # private packages as locked wheels, built here: hosts lack the key
             for up in c.job["uploads"]:
                 upload(c.sess, c.repo.root, c.remote, up)
             check_requires(c)

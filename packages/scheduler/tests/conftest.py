@@ -64,6 +64,18 @@ class FakeRemote(Remote):
         return ["ssh", "fake", command or ""]  # what the fake runner sees for a stream
 
 
+class KeepingRemote(FakeRemote):
+    """A fake host that keeps what is sent to it: {command: bytes}."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.sent: dict[str, bytes] = {}
+
+    def send(self, command: str, data: bytes) -> None:
+        super().send(command, data)
+        self.sent[command] = data
+
+
 class FakeRunner:
     """`processes.runner` for tests: `answer(argv, **kw)` decides what each process does (write
     to the `stdout` it is handed, return bytes, an exit code); every argv is recorded."""

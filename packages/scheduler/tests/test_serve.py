@@ -8,7 +8,7 @@ import pytest
 from vibes_scheduler import serve, spec
 from vibes_scheduler.host import stage_files
 
-from .conftest import FakeRemote
+from .conftest import FakeRemote, KeepingRemote
 
 SERVE = {"health_url": "http://127.0.0.1:$PORT/health", "probe": "echo probed > probed.txt"}
 
@@ -62,18 +62,6 @@ def test_the_wrapper_waits_ready_minutes_and_stops_a_server_on_a_signal() -> Non
     trap = "trap 'echo \"[serve] signalled: stopping the server\"; stop_server; exit 143' TERM INT"
     assert trap in text
     assert text.index(f"rm -f {serve.STOP_FILE}") < text.index(f"bash {serve.SERVER_SCRIPT} &")
-
-
-class KeepingRemote(FakeRemote):
-    """A fake host that keeps what is sent to it: {command: bytes}."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.sent: dict[str, bytes] = {}
-
-    def send(self, command: str, data: bytes) -> None:
-        super().send(command, data)
-        self.sent[command] = data
 
 
 def test_a_server_stages_its_script_under_the_wrapper_and_its_bound_ends_it_cleanly(world) -> None:  # type: ignore[no-untyped-def]

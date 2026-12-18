@@ -1,5 +1,10 @@
 # Private git dependencies in the environment build (ticket S-2)
 
+> **Deprecated (2026-12-18).** Name private packages in `environment.packages` beside a recipe
+> instead: the launcher builds them as locked wheels on the Mac and uploads them with the job, on
+> the 5090 with or without a container and on Colab ([scheduler.md](scheduler.md#private-packages)).
+> `private_git` keeps working for existing jobs.
+
 The host has no GitHub credential, so a lock that pins private git packages
 (`git = "https://github.com/<owner>/<repo>.git?subdirectory=...&tag=..."`) cannot be cloned there.
 tecmo-super-bowl shipped `git archive` source trees as an asset (a workaround that goes stale

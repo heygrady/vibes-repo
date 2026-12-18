@@ -25,7 +25,8 @@ launchers (project 05).
 - `Ctx(repo, job_file, host, values, mode=...)` with `commands.run | pull | stop | clean | status`.
 - `spec`: `self_resumes`, `checkpoint_problem`, `held`, `plan_problems`, `resume_problem`, `asset_env`, `asset_check`, `telemetry_mode`, `telemetry_problem`, `plan_command_problem`.
 - `assets`: `make_manifest`, `push`, `status`, `verify_script`.
-- `environment`: `wants_private_git`, `git_env`, `build_environment` (agent-forwarded build).
+- `environment`: `wants_private_git`, `git_env`, `build_environment` (agent-forwarded build; deprecated).
+- `wheels`: `locked`, `build`, `stage` (private packages as locked wheels, `environment.packages`).
 - `envs` (`environment.recipe`): environments keyed by recipe and platform in the host's store
   `<root>/envs/<recipe>-<key>`, built once under a lock, shared by every run, a Drive tier for
   hosts that forget (`env_cache`), and `vibes-scheduler clean --envs [--dry-run]` eviction (newest
