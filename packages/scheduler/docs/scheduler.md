@@ -174,9 +174,11 @@ A job names a **recipe** instead of building its environment in its run folder (
   so a restored copy has it), `UV_CACHE_DIR=<host root>/cache/uv` (one uv cache per host for
   every recipe, unless the host's `uv_cache_dir` or the job sets one; existing caches are not
   moved), and in the run `UV_NO_SYNC=1` (`uv run` uses the environment as built, never syncs it).
-- **Refused:** a recipe with `private_git` (not yet) or with a container (`host.container`: the
-  image is its environment); `inputs` without a recipe; a missing input file; a recipe name that
-  is not a plain lower-case name.
+- **Refused:** a recipe with `private_git` (not yet); `inputs` without a recipe; a missing input
+  file; a recipe name that is not a plain lower-case name.
+- **A recipe beside a container.** One spec may name both: a host that runs containers (a Slurm
+  host) uses the image as the environment and drops the recipe with a line saying so; a host
+  without containers (Colab) ignores the container and builds or restores the recipe.
 - Jobs without `recipe` run exactly as before (`SETUP_OK` in the run folder).
 
 **The Drive tier, for hosts that forget** (Colab). Host setting `env_cache`: `"gdrive"` is

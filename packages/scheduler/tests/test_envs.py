@@ -89,11 +89,20 @@ def test_recipe_refusals(tmp_path: Path) -> None:
     bad = [
         {"environment": {"recipe": "Paddle 18"}},
         {"environment": {"recipe": "p", "private_git": True}},
-        {"environment": {"recipe": "p"}, "host": {"container": True}},
         {"environment": {"recipe": "p", "inputs": ["missing.lock"]}},
         {"environment": {"inputs": ["lock"]}},
     ]
     assert all(envs.problem(job, tmp_path) for job in bad)
+
+
+def test_a_container_host_takes_the_image_and_colab_takes_the_recipe() -> None:
+    job = {"environment": {"recipe": "llama-server"}, "host": {"container": {"build": "x"}}}
+    on_slurm, note = envs.for_host(job, runs_containers=True)
+    assert "environment" not in on_slurm and note and "container image" in note
+    on_colab, note = envs.for_host(job, runs_containers=False)
+    assert on_colab is job and note is None
+    plain = {"environment": {"recipe": "p"}}
+    assert envs.for_host(plain, runs_containers=True) == (plain, None)
 
 
 def test_a_colab_host_tiers_on_its_drive_mount(world) -> None:  # type: ignore[no-untyped-def]

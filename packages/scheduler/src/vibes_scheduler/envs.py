@@ -48,7 +48,8 @@ def recipe(job: dict[str, Any]) -> str | None:
 
 
 def problem(job: dict[str, Any], repo_root: Path) -> str | None:
-    """Why a job's `environment.recipe` cannot run, or None."""
+    """Why a job's `environment.recipe` cannot run, or None. A recipe beside a container is fine:
+    the host decides which applies (`for_host`)."""
     conf = job.get("environment") or {}
     name = conf.get("recipe")
     if not name:
@@ -57,8 +58,6 @@ def problem(job: dict[str, Any], repo_root: Path) -> str | None:
         return f"environment.recipe {name!r}: a plain lower-case name (letters, digits, . _ -)"
     if conf.get("private_git"):
         return "environment.recipe with private_git is not supported yet (ticket phase 4)"
-    if (job.get("host") or {}).get("container"):
-        return "environment.recipe needs the host venv: a container image is its own environment"
     inputs = conf.get("inputs") or []
     if not isinstance(inputs, list) or not all(isinstance(p, str) for p in inputs):
         return "environment.inputs: a list of repo-relative files"
@@ -66,6 +65,18 @@ def problem(job: dict[str, Any], repo_root: Path) -> str | None:
     if missing:
         return f"environment.inputs not found in the repo: {', '.join(missing)}"
     return None
+
+
+def for_host(job: dict[str, Any], runs_containers: bool) -> tuple[dict[str, Any], str | None]:
+    """The job as a host runs it. A host that runs the job's container (a Slurm host, the 5090)
+    takes the image as the environment, so the recipe is dropped with a line saying so; a host
+    without containers (Colab) ignores the container and builds or restores the recipe. One spec
+    serves both (football-scans' Qwen jobs: the llama.cpp image on the 5090, a recipe on Colab)."""
+    if not recipe(job) or not runs_containers or not (job.get("host") or {}).get("container"):
+        return job, None
+    trimmed = {k: v for k, v in job.items() if k != "environment"}
+    note = f"environment.recipe {recipe(job)}: not used here, the container image is the environment"
+    return trimmed, note
 
 
 def recipe_digest(repo_root: Path, setup_script: str, inputs: list[str]) -> str:
