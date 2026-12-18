@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.25.0 (2026-12-18)
+
+### Features
+
+- feat(scheduler): queue jobs: queue run|status loop, product-counted left, mirror (268be6f)
+
 ## 0.24.0 (2026-12-18)
 
 ### Features
