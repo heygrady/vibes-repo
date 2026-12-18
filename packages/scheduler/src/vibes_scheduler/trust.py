@@ -23,6 +23,11 @@
 - **Unjudged** (no telemetry, no host-core): a smoke or burn-in with exit 0 counts as green, with
   a warning (a host without host-core must not block every job); an unjudged full run never
   makes a key `trusted`.
+- **Re-judged** (`trust rejudge JOB.json --run R`, rejudge.py): the current job doctor over a
+  recorded run's pulled telemetry (step-aware when the run has step marks, or `--steps FILE`
+  reconstructs them for an older run). The new verdict is a new entry beside the old one
+  (`rejudged: true`, the doctor's version, the `previous` verdict); the old entry is kept, marked
+  `rejudged_by`, and the level skips it. The level follows the normal rules: nothing is bypassed.
 """
 
 from __future__ import annotations
@@ -184,8 +189,8 @@ def standing(runs: list[dict[str, Any]], start: str = "untrusted") -> Standing:
     `provisional` for a key that inherits (script edits of a proven key)."""
     level, smoke, burnin, envelope = start, False, False, None
     for r in runs:
-        if r.get("exit") is None:
-            continue  # still running, or never pulled
+        if r.get("exit") is None or r.get("rejudged_by"):
+            continue  # still running, never pulled, or superseded by its re-judged entry
         verdict = r.get("verdict")
         if verdict in FINDINGS:
             level, smoke, burnin, envelope = "untrusted", False, False, None
@@ -368,8 +373,14 @@ def describe(state: Path, key: str, spec_name: str) -> str:
         skip = f"  skip-ladder: {r['skip_ladder']}" if r.get("skip_ladder") else ""
         exit_code = "running/unpulled" if r.get("exit") is None else f"exit {r['exit']}"
         when = r.get("finished") or r.get("submitted") or "?"
+        note = ""
+        if r.get("rejudged"):
+            was = r["previous"]["verdict"]
+            note = f"  rejudged {r.get('rejudged_at')} ({r.get('doctor')}), was {was}"
+        elif r.get("rejudged_by"):
+            note = "  superseded by its re-judge"
         lines.append(
             f"  {r['mode']:<6} {r['run']} slurm {r.get('slurm_job')} {when} {exit_code} "
-            f"{r.get('verdict') or '-'}{skip}"
+            f"{r.get('verdict') or '-'}{skip}{note}"
         )
     return "\n".join(lines)
