@@ -10,6 +10,9 @@
     vibes-scheduler [--repo DIR] clean --older-than 7d [--host H] [--dry-run] [--keep-unproven]
     vibes-scheduler [--repo DIR] clean --envs [--host H] [--dry-run]
     vibes-scheduler [--repo DIR] status [--host H]
+    vibes-scheduler [--repo DIR] storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]
+    vibes-scheduler [--repo DIR] host rm --host H PATH... [--replica-of LOCAL] [--why TEXT]
+        [--dry-run]
     vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
     vibes-scheduler [--repo DIR] assets manifest NAME [--version V]
     vibes-scheduler [--repo DIR] assets push NAME --version V [--host H] [--from-version OLD]
@@ -26,9 +29,21 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import assets, commands, envs, rejudge, retention, spec, transports, trust
+from . import (
+    assets,
+    commands,
+    envs,
+    rejudge,
+    retention,
+    safe_delete,
+    spec,
+    storage,
+    transports,
+    trust,
+)
 from .host import Ctx
 from .repo import Repo
+from .ssh import Remote, Session
 
 
 def _ctx(repo: Repo, a: argparse.Namespace) -> Ctx:
@@ -115,6 +130,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pr.add_argument("--keep", type=int, default=2, help="verified versions to keep per asset (2)")
     pr.add_argument("--dry-run", action="store_true", help="list old replicas without deleting")
+    st = sub.add_parser("storage", parents=[common], help="the storage doctor on a host or Drive")
+    st.add_argument(
+        "--gdrive", nargs="?", const="", metavar="SPEC",
+        help="the repo's Drive folder: <remote>:projects/<repo> (or Colab's mount), or SPEC",
+    )  # fmt: skip
+    st.add_argument("--fix", action="store_true", help="prune caches over budget, expired scratch")
+    st.add_argument("--dry-run", action="store_true", help="with --fix: list what would go")
+    st.add_argument("--json", action="store_true", help="rows and findings as JSON")
+    hrm = sub.add_parser("host", help="host folders").add_subparsers(
+        dest="host_command", required=True
+    )
+    rm = hrm.add_parser("rm", parents=[common], help="safe delete: link guard, replica proof, log")
+    rm.add_argument("paths", nargs="+", metavar="PATH", help="absolute, or under the host root")
+    rm.add_argument(
+        "--replica-of", type=Path, help="local copy: refuse when a file is only on the host"
+    )
+    rm.add_argument("--why", help="the reason, for the cleanup log")
+    rm.add_argument("--dry-run", action="store_true", help="say what would go; delete nothing")
     gsub = sub.add_parser(
         "gdrive", help="portable google-drive/projects/<repo>/ transport (Colab mount or rclone)"
     ).add_subparsers(dest="gdrive_command", required=True)
@@ -142,6 +175,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(transports.gdrive_pull_command(target, a.local_dst, dry_run=a.dry_run))
         return 0
+    if a.command == "storage":
+        return storage.storage(repo, a.host, a.gdrive, a.fix, a.dry_run, a.json)
+    if a.command == "host":
+        conf = repo.host(a.host)
+        sess = Session(repo.state, f"host-{conf.name}-rm", Remote(conf.ssh))
+        return safe_delete.host_rm(sess, conf, a.paths, a.replica_of, a.why, a.dry_run)
     if a.command == "assets":
         if a.assets_command == "manifest":
             assets.make_manifest(repo, a.name, a.version)

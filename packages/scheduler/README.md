@@ -11,6 +11,13 @@ launchers (project 05).
 - `vibes-scheduler run|pull|stop|clean|status JOB.json` (and `clean --older-than 7d [--dry-run] [--keep-unproven]` for every old run on a host: the age rule deletes every run past the age, pulled or not, logging each reason, unfinished ones too unless Slurm or a live PID holds them; a run a symlink under the host root points into is kept and reported; `--keep-unproven` deletes only finished runs proven pulled (the PULLED marker, or every output folder under `OUTPUTS` marked or covered by the local record; `outputs_elsewhere` runs hold nothing to lose); broken links under the host root are warned about after a pass; the same pass runs after every job with the host's `retention` age, default `7d`) and `vibes-scheduler assets manifest|push|status`:
   the commands (`vibes_scheduler.cli`).
 - `vibes-scheduler doctor JOB.json...`: uploads that miss uv workspace closure paths.
+- `vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]`: the storage
+  doctor on a host's repo folder or the repo's Drive folder (records, sizes, budgets, leases; the
+  Mac doctor's findings), run after every job too; `--fix` prunes caches over budget and expired
+  scratch ([storage doctor](docs/scheduler.md#storage-doctor-storage)).
+- `vibes-scheduler host rm --host H PATH... [--replica-of LOCAL] [--dry-run]`: safe delete on a
+  host (link guard, replica proof, the host's cleanup log, new broken links)
+  ([safe delete](docs/scheduler.md#safe-delete-host-rm)).
 - `vibes-scheduler run JOB.json --mode smoke|burnin|full [--skip-ladder REASON]` and
   `vibes-scheduler trust JOB.json` (and `trust rejudge JOB.json --run R` with the current doctor): the proving ladder ([spec.md](docs/spec.md#the-trust-ladder-smoke-burn-in-full)).
 - `workspace`: `expand_upload`, `closure`, `members`, `problems` (a `workspace` upload entry).
