@@ -13,8 +13,9 @@ An entry with `workspace` uploads, under its `root` (default the repo root):
 - the entry's own `paths`, which stay the extras.
 
 A `root` with a `${...}` variable is read as the repo checkout until the variable is substituted
-(`upload_root`). `exclude` defaults to `DEFAULT_EXCLUDE`. An entry without `workspace` is untouched. `expand_upload`
-turns the new form into the plain one (`paths` only) that `transfer.upload` reads.
+(`upload_root`). `exclude` defaults to `DEFAULT_EXCLUDE`. An entry without `workspace` is
+untouched. `expand_upload` turns the new form into the plain one (`paths` only) that
+`transfer.upload` reads.
 """
 
 from __future__ import annotations
@@ -104,7 +105,8 @@ def workspace_paths(root: Path, names: list[str], data_file: Path | None = None)
 def upload_root(repo_root: Path, up: dict[str, Any]) -> Path:
     """The folder an upload reads from. A root still holding a `${...}` variable (a `--set` value
     such as a launch-time export of this repo) stands in as the checkout itself: the doctor
-    resolves paths there, and at launch the variable is substituted and the real check runs."""
+    resolves a `workspace` entry there (a hand list is left alone), and at launch the variable is
+    substituted and the real check runs."""
     root = str(up.get("root", "."))
     return repo_root if "$" in root else repo_root / root
 
@@ -151,6 +153,8 @@ def problems(
             bad.append(f"uploads[{n}]: {e}")
             continue
         root = upload_root(repo_root, up)
+        if "$" in str(up.get("root", ".")) and "workspace" not in up:
+            continue  # a hand list under a variable root: nothing here to check it against
         if "workspace" not in up and synced and (root / "uv.lock").is_file():
             listed = up.get("paths", [])
             try:

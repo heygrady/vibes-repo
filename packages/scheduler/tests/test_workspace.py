@@ -141,6 +141,9 @@ def test_a_templated_root_reads_the_checkout_and_a_real_root_stays_strict(
     gone = {**up, "paths": ["missing.txt"]}
     _, warn = problems(uv, {"uploads": [gone]})
     assert warn == ["uploads[0]: missing.txt is absent from this checkout"]
+    # a hand list under a variable root has no stand-in to check against: no false alarms
+    other = {"root": "${EXPORT}/elsewhere", "dest": "/d", "paths": ["only-in-export"]}
+    assert problems(uv, {"run_script": "run.sh", "uploads": [other]}) == ([], [])
     # after substitution the root is real and the same entry resolves against it
     export = tmp_path / "export"
     (export / "repo").mkdir(parents=True)
