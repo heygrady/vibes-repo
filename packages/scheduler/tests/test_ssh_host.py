@@ -83,7 +83,7 @@ def test_detached_launch_state_and_stop_never_stop_the_machine(world: World, run
     assert c.sess["pid"] == "4242" and "colab_pid" not in c.sess.data
     assert c.slurm_state() == "RUNNING"
     assert commands.stop(c) == 0
-    assert any('kill -TERM -- -"$p"' in x for x in fake.calls)  # the whole process group
+    assert any('pkill -TERM -s "$p"' in x for x in fake.calls)  # the driver's whole session
     assert not any("scancel" in x or "squeue" in x for x in fake.calls)
     assert calls == []  # no local process: no `colab stop`, nothing that ends the pod
 

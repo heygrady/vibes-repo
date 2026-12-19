@@ -67,10 +67,14 @@ def process_ended(c: Any) -> bool | None:
 
 
 def kill_command(remote: str) -> str:
-    """Signal the run's process group (its children too), else the PID alone."""
+    """Signal every process in the run's session, else its process group, else the PID alone.
+    The driver starts with `setsid`, so its pid is the session id; `timeout` (the driver's
+    max_hours guard) puts the job in a process group of its own, which a group kill misses
+    (2026-12-19: a stopped smoke left paddle_run.sh and its OCR client running on the pod)."""
     return (
         f"p=$(cat {remote}/PID 2>/dev/null) && "
-        '{ kill -TERM -- -"$p" 2>/dev/null || kill "$p" 2>/dev/null; }; true'
+        '{ pkill -TERM -s "$p" 2>/dev/null || kill -TERM -- -"$p" 2>/dev/null || '
+        'kill "$p" 2>/dev/null; }; true'
     )
 
 
