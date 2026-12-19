@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.25.1 (2026-12-18)
+
+### Fixes
+
+- fix(scheduler): container env tags drop the host's os and python (f93872b)
+
 ## 0.25.0 (2026-12-18)
 
 ### Features

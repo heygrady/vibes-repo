@@ -82,3 +82,4 @@ Never mid-run: the live `media_guides_long.sh` keeps its queue to the end. Then,
 
 - 2026-12-18: filed from the football-scans domain review (domain 4).
 - 2026-12-18: built in vibes-scheduler (`queue` field, `queue run|status`); the football-scans migration above waits for its live queue to end.
+- 2026-12-18 16:00 (football-scans, review of 0.25.0): follow-up before the first long queue: each `--rerun` moves the last chunk's outputs aside on the VM and nothing removes them, a slow disk leak over a long Colab session; the loop should delete the moved-aside folder once its pages are counted (or not move it at all, since outputs reach the product on Drive). Fix with football-scans' migration.
