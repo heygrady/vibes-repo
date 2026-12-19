@@ -325,8 +325,10 @@ A job names a **recipe** instead of building its environment in its run folder (
   and the run's container skips setup. `<root>/envs` is under the host root the container already
   mounts at the same path (`-v <root>:<root>`; a store outside the root gets its own mount), and
   the container gets `ENV_DIR`, `ENV_PLATFORM`, `UV_PROJECT_ENVIRONMENT`,
-  `UV_PYTHON_INSTALL_DIR`, `UV_CACHE_DIR` and `UV_NO_SYNC` (`-e`). The platform tag gains the
-  image reference the launcher submits, `<host tag>+<image>`: for a `{"build": ...}` image that
+  `UV_PYTHON_INSTALL_DIR`, `UV_CACHE_DIR` and `UV_NO_SYNC` (`-e`). Inside a container the
+  platform tag is the host's GPU part plus the image reference the launcher submits,
+  `<cuda<driver>-sm<cap> | cpu>+<image>`: the image owns the OS and the interpreter, so the host's
+  `<os>-py<M.m>` is left out (it named the host's Python, not the venv's). For a `{"build": ...}` image that
   is `localhost/<repo>-<file>:<12 hex of the Containerfile>`, so a changed Containerfile is a new
   environment (a named image is taken by its reference: pin a tag or digest). Lock, `READY`,
   `last_used` and `clean --envs` are unchanged. A setup whose image already carries the tool

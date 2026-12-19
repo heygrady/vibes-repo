@@ -103,7 +103,8 @@ def test_a_recipe_beside_a_container_is_built_inside_it_and_keyed_by_the_image()
     host = "ubuntu24.04-py3.12-cuda580-sm120"
     image = "localhost/fs-embed:3636350f2e02"
     assert with_image(host, None) == host
-    assert with_image(host, image) == f"{host}+{image}"
+    assert with_image(host, image) == f"cuda580-sm120+{image}"  # the image owns OS and Python
+    assert with_image("debian12-py3.11-cpu", image) == f"cpu+{image}"
     rebuilt = with_image(host, "localhost/fs-embed:0123456789ab")
     keys = {
         env_key("p", "d", "l", tag, "/r/envs") for tag in (host, with_image(host, image), rebuilt)

@@ -63,9 +63,14 @@ def platform_tag(os_release: str, py: tuple[int, int], smi: str | None) -> str:
 
 
 def with_image(platform: str, image: str | None) -> str:
-    """The platform tag of an environment built and used inside a container: the host's tag plus
-    the image reference (`+<image>`), so a rebuilt image (a new Containerfile hash) is a new key."""
-    return platform + "+" + re.sub(r"\s+", "_", image) if image else platform
+    """The platform tag of an environment built and used inside a container. The image owns the OS
+    and the interpreter, so the host's `<os>-py<M.m>-` head is dropped (it would name the host's
+    Python, not the one the venv runs); the host still gives the GPU part (`cuda<driver>-sm<cap>`
+    or `cpu`), and the image reference (`+<image>`) makes a rebuilt image a new key."""
+    if not image:
+        return platform
+    gpu = re.sub(r"^.*?-py\d+\.\d+-", "", platform)
+    return f"{gpu}+" + re.sub(r"\s+", "_", image)
 
 
 def read_platform() -> str:
