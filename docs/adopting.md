@@ -42,3 +42,4 @@ Link its skills `vibes-package` and `domain-doctor` as well when adopting (vibes
 | `~/projects/vibes-package`          | 2026-11-08 | hot branch `main`; no remote     | package policy and tools; takes over pkg-doctor and the package skills |
 | `~/projects/_fun/sklearn-emeans`    | 2026-11-09 | hot branch `main`; no remote     | bootstrapped from text-geometry             |
 | `~/projects/_fun/grok-qwen-scratch` | 2026-12-13 | hot branch `main`; no remote     | scratch/experiment repo; from vibes-repo-example, kept ts and py examples |
+| `~/projects/unified-football-data`  | 2026-12-18 | GitHub mode (private), feature-branch hot branch; main by PR only | person and player identity, unified player-seasons; from vibes-repo-example, kept py |
