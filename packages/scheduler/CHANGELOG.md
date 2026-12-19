@@ -1,5 +1,12 @@
 # vibes-scheduler
 
+## 0.25.2 (2026-12-19)
+
+### Fixes
+
+- fix(scheduler): leave hand lists under a variable root unchecked in the doctor (3b5678b)
+- fix(scheduler): a templated upload root reads the checkout in the doctor (d71bbbc)
+
 ## 0.25.1 (2026-12-18)
 
 ### Fixes
