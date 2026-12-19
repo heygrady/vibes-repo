@@ -5,6 +5,8 @@ there. A job that declares `"environment": {"private_git": true}` gets its setup
 separate Slurm job (`sbatch --wait`) over an ssh connection made with `-A` (agent forwarding),
 before the run is submitted. Slurm hands the connection's `SSH_AUTH_SOCK` to the job, so `git`
 inside setup authenticates with the key in the owner's own agent, which never leaves the Mac.
+On a detached host (`colab`, `ssh`: no Slurm) build.sh runs in that `ssh -A` session itself, under
+`timeout`.
 
 Nothing is stored on the host: git's rewrite of `https://github.com/` to `git@github.com:` is
 `GIT_CONFIG_COUNT` environment config for that one script (never `git config`, never a file in
@@ -111,9 +113,9 @@ def build_environment(c: Any, req: dict[str, Any], hours: float) -> None:
     conf = c.job.get("environment") or {}
     minutes = int(conf.get("max_minutes", DEFAULT_BUILD_MINUTES))
     wait = int(conf.get("max_wait_minutes", DEFAULT_WAIT_MINUTES))
-    if c.conf.is_colab:
+    if c.conf.is_detached:  # no Slurm: build.sh runs in the ssh session itself
         cmd = f"timeout {minutes * 60}s bash {shlex.quote(c.remote + '/build.sh')}"
-        say(f"{c.name}: building the environment on Colab (agent forwarded, <= {minutes} min)")
+        say(f"{c.name}: building the environment on {c.host} (agent forwarded, <= {minutes} min)")
     else:
         args = sbatch_args(f"{c.name}-env", c.remote, {**req, "time_minutes": minutes}, 0)
         args = [a for a in args if not a.endswith("driver.sh")]

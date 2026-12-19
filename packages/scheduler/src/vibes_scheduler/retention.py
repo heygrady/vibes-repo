@@ -19,6 +19,7 @@ import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from .detached import live_runs_script
 from .log import die, say
 from .pull import PULLED, pulled_on_host
 from .repo import Repo
@@ -44,14 +45,18 @@ class RunRow:
     marker: bool
 
 
-def list_runs(sess: Session, root: str, path: Sequence[str], minutes: int) -> list[RunRow] | None:
+def list_runs(
+    sess: Session, root: str, path: Sequence[str], minutes: int, slurm: bool = True
+) -> list[RunRow] | None:
     """Every run folder under `<root>/runs`, in one ssh call; None when the host (or its Slurm
-    queue) could not be read. An unreadable queue never reads as "nothing is running"."""
+    queue) could not be read. An unreadable queue never reads as "nothing is running". With no
+    Slurm (`slurm=False`, a detached host) a live PID alone marks a run active."""
     runs = shlex.quote(f"{root}/runs")
+    queue = 'q=$(squeue -h -o %i) || exit 4; q=" $(echo $q) "; ' if slurm else 'q=" "; '
     script = (
         f"export PATH={':'.join(path)}:$PATH; cd {runs} || exit 3; "
-        'q=$(squeue -h -o %i) || exit 4; q=" $(echo $q) "; '
-        'for d in */; do n=${d%/}; [ -d "$n" ] || continue; j=$(cat "$n/SLURM_JOB" 2>/dev/null); '
+        + queue
+        + 'for d in */; do n=${d%/}; [ -d "$n" ] || continue; j=$(cat "$n/SLURM_JOB" 2>/dev/null); '
         'if [ -n "$j" ]; then case "$q" in *" $j "*) echo "$n active -"; continue;; esac; fi; '
         'p=$(cat "$n/PID" 2>/dev/null); '
         'if [ -n "$p" ]; then kill -0 "$p" 2>/dev/null && { echo "$n active -"; continue; }; fi; '
@@ -106,8 +111,8 @@ def clean_old(
     deletion's reason; keep any run a symlink points into, and warn about broken links."""
     conf = repo.host(host)
     minutes = parse_age(older_than)
-    probe = Session(repo.state, f"host-{conf.name}-retention", remote or Remote(conf.ssh))
-    rows = list_runs(probe, conf.root, conf.path, minutes)
+    probe = Session(repo.state, f"host-{conf.name}-retention", remote or conf.remote())
+    rows = list_runs(probe, conf.root, conf.path, minutes, slurm=not conf.is_detached)
     if rows is None:
         die(f"cannot read the runs or the Slurm queue on {conf.name}; nothing deleted")
     removable, unproven, kept = [], [], 0
@@ -195,15 +200,22 @@ def clean_uv_cache(
     remote: Remote | None = None,
     dry_run: bool = False,
 ) -> int:
-    """Run `uv cache clean` on an idle host (0 active Slurm jobs)."""
+    """Run `uv cache clean` on an idle host (0 active Slurm jobs; on a detached host, no live
+    run driver)."""
     conf = repo.host(host)
-    probe = Session(repo.state, f"host-{conf.name}-retention", remote or Remote(conf.ssh))
+    probe = Session(repo.state, f"host-{conf.name}-retention", remote or conf.remote())
     path = ":".join(conf.path)
-    rc, active = probe.run(f"export PATH={path}:$PATH; squeue -h -o %i", 30)
-    if rc != 0:
-        die(f"cannot read the Slurm queue on {conf.name}; uv cache not cleaned")
+    if conf.is_detached:
+        rc, out = probe.run(live_runs_script(conf.root) + "; echo @@0", 30)
+        if rc != 0 or "@@0" not in out:
+            die(f"cannot read the running jobs on {conf.name}; uv cache not cleaned")
+        active = "\n".join(x for x in out.splitlines() if x.startswith("live "))
+    else:
+        rc, active = probe.run(f"export PATH={path}:$PATH; squeue -h -o %i", 30)
+        if rc != 0:
+            die(f"cannot read the Slurm queue on {conf.name}; uv cache not cleaned")
     if active.strip():
-        say(f"host {conf.name} has active Slurm jobs; skipping uv cache clean")
+        say(f"host {conf.name} has active jobs; skipping uv cache clean")
         return 0
     cache_env = f"UV_CACHE_DIR={shlex.quote(conf.uv_cache_dir)} " if conf.uv_cache_dir else ""
     cmd = f"export PATH={path}:$PATH; {cache_env}uv cache clean"

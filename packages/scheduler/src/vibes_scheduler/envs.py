@@ -222,7 +222,7 @@ fi"""
 def host_remote(repo: Repo, conf: Host) -> Remote:
     if conf.is_colab:
         return colab.ColabRemote(colab.session_name(repo.label, conf.name))
-    return Remote(conf.ssh)
+    return conf.remote()
 
 
 def clean_envs(

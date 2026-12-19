@@ -29,6 +29,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `ssh` | `Remote` (the only place ssh is spawned), `LocalShell` for tests, `Session` state | below |
 | `queue_spec`, `queue_host`, `queue_loop`, `queue_live` | queue jobs: the `queue` field, the host count (`vibes_queue.py`), the Mac loop to the queue's end | [below](#queue-jobs) |
 | `colab` | Google Colab backend (`"kind": "colab"` in `hosts.json`): `ColabRemote` over `colab ssh --proxy-mode`, detached `PID` launch, session provisioning with fallback GPUs, auto-stop on finish | below |
+| `detached` | job control with no Slurm (`colab` and `ssh` hosts): the detached `PID` launch, `kill -0` state, the process-group stop, one job at a time on an `ssh` host | [below](#plain-ssh-hosts-kind-ssh) |
 
 ## How a run goes
 
@@ -113,6 +114,51 @@ runs detached (`PID` file), state polls `kill -0`, and `status` reads `colab usa
 `colab sessions` without allocating a VM.
 
 **Never set `high_mem`** (Colab's `--high-mem`): it costs far more and none of our projects has ever needed it; the standard shape already brings plenty of RAM (A100/G4/H100: about 80 GB). Turn it on only after a smoke test hits a real host-RAM limit and you can show why the job needs the RAM; write that reason beside the host entry.
+
+## Plain ssh hosts (`"kind": "ssh"`)
+
+A host entry with `"kind": "ssh"` is any Linux machine reached over plain ssh with no Slurm: a
+rented pod (RunPod), a cloud VM, a spare box. Transport is the same `Remote` as a Slurm host; job
+control is Colab's (the `detached` module): `driver.sh` starts under `setsid` with its `PID` in the
+run folder, state polls `kill -0`, `stop` signals the driver's process group. The scheduler never
+stops, terminates or tears down the machine: a booked pod is kept until its owner lets it go.
+
+```json
+"runpod-3090": {
+  "kind": "ssh",
+  "ssh": "root@64.119.209.250",
+  "port": 6762,
+  "root": "/workspace/gpu-jobs",
+  "path": ["/root/.local/bin", "/usr/local/bin", "/usr/bin", "/bin"],
+  "uv_cache_dir": "/workspace/cache/uv",
+  "hf_home": "/workspace/cache/huggingface",
+  "gpu_gib": 24,
+  "ram_gib": 62,
+  "min_free_gib": 20
+}
+```
+
+- **Fields**: `ssh` (a `user@host` or an ssh config alias), optional `port` (sent to ssh as `-p`
+  and to rsync's `-e`; uploads, pulls and assets all use it), `root`, `path`, and the same
+  optional fields as a Slurm host (`uv_cache_dir`, `hf_home`, `min_free_gib`, `retention`,
+  `soft_budget_gib`, `assets_home`, `host_core`, `rclone_remote`); `gpu_gib` and `ram_gib` are
+  kept for the repo's own tools (the scheduler does not read them).
+  An `ssh` host also gets `StrictHostKeyChecking=accept-new`: a fresh pod's key is learned on the
+  first call (BatchMode would refuse it), a changed key is still refused. `sqlite3_rsync` takes no
+  port: a host that pushes sqlite assets by changed pages is named by an ssh config alias.
+- **One job at a time.** `run` refuses a submit while another run's driver on the host is alive
+  (a `PID` that answers `kill -0` and no `DONE`), naming it, before anything is uploaded. A
+  running background job (the repo's `yield` prefix) does not block a foreground one: it is told
+  to step aside as on a Slurm host.
+- **No resource enforcement.** `host.cpus` and `host.mem_gb` still size the thread caps in
+  `job.env`, but nothing enforces them (no Slurm, no cgroup): `health` and the ghost check read
+  nothing; the driver's own `max_hours` bound still ends the run.
+- **No containers.** There is no podman: a recipe is built in the host's environment store, as on
+  Colab; a private-git build runs `build.sh` in the `ssh -A` session under `timeout`.
+- **Persistent disk.** Unlike a Colab VM it keeps its disk: retention, `clean --envs`, the storage
+  doctor and `host rm` all work on it; asset replicas live under `assets_home`, default
+  `<root>/assets` (the registry's `home` names the Slurm machine's disk), verified by a direct run
+  of the check script. `status` lists the live run drivers in place of the Slurm queue.
 
 ## Queue jobs
 
@@ -227,7 +273,8 @@ The age rule is the spec the retention tests check (`tests/test_retention.py`):
 - After a pass, broken links under the host root are a warning list (uv cache git checkouts
   excluded).
 - After every job the pull step runs the same pass for the repo on that host with the host's
-  `retention` age (`hosts.json`, default `7d`); a failure is said, never raised. Colab hosts skip it.
+  `retention` age (`hosts.json`, default `7d`); a failure is said, never raised. Colab hosts skip it
+  (an `ssh` host runs it: with no Slurm queue, a live `PID` alone keeps a run).
 
 ## Storage doctor (`storage`)
 

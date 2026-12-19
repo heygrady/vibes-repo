@@ -34,7 +34,8 @@ own helper. `workspaceData` is optional: runtime folders per uv package for `wor
   "hosts": { "worker": { "ssh": "user@machine", "root": "<host path>", "path": ["<host bin>"] } } }
 ```
 
-`ssh` is an ssh target (a `user@host` or an alias). A host may instead give `user` and
+`ssh` is an ssh target (a `user@host` or an alias), with an optional `port`. `kind` is `slurm` (the
+default), `colab` or `ssh` (a plain machine with no Slurm: [scheduler.md](scheduler.md#plain-ssh-hosts-kind-ssh)). A host may instead give `user` and
 `environment`, with the machine named by `environments.<environment>.host` in the `environments`
 file (the repo's `vibes.json`), the one place the machine is named. `root` holds `runs/<name>` and
 `shared/`; `path` is prepended to `PATH` for every remote command. `host_core` (optional) is the

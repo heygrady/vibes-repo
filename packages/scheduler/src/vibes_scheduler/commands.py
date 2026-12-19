@@ -11,7 +11,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import advice, colab, retention, serve, spec, trust
+from . import advice, colab, detached, retention, serve, spec, trust
 from .health import health_tick
 from .host import Ctx, check_requires, preflight, probe, stage_wheels, submit
 from .log import die, say
@@ -244,15 +244,15 @@ def resume(c: Ctx) -> None:
 
 def signal_yield(c: Ctx) -> None:
     """A running background chunk steps aside when another job is submitted (`yield`)."""
-    if c.conf.is_colab:
-        return
     sig = c.repo.yield_signal
-    if sig and not c.name.startswith(sig.prefix):
-        c.sh(
-            f"squeue -h -t R -o %j | grep -q '^{sig.prefix}' && "
-            f"touch {c.root}/{sig.shared}/{sig.signal} || true",
-            30,
-        )
+    if c.conf.is_colab or not sig or c.name.startswith(sig.prefix):
+        return
+    flag = f"touch {c.root}/{sig.shared}/{sig.signal} || true"
+    if c.conf.is_ssh:  # no Slurm queue: the live run folders say what runs
+        if any(n.startswith(sig.prefix) for n in detached.live_runs(c) or []):
+            c.sh(flag, 30)
+        return
+    c.sh(f"squeue -h -t R -o %j | grep -q '^{sig.prefix}' && {flag}", 30)
 
 
 def run(
@@ -287,6 +287,8 @@ def run(
                 )
                 first = done.split()[0]
                 return pull_all(c, int(first) if first.isdigit() else 1)
+            if c.conf.is_ssh:  # one job at a time, checked before anything is sent
+                detached.refuse_if_busy(c)
             if not do_resume:
                 forget_pulls(c)  # a fresh run's pages are not the last run's: pull them all
             preflight(c)  # every submit: checkpoint declared, plan stated, assets verified
@@ -406,10 +408,22 @@ def stop(c: Ctx) -> int:
     if c.conf.is_colab:
         state = c.slurm_state()
         if state:
-            c.sh(f'p=$(cat {c.remote}/PID 2>/dev/null) && kill "$p" 2>/dev/null || true', 30)
+            c.sh(detached.kill_command(c.remote), 30)
         if c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
             colab.stop_session(c.colab_session)
         say(f"stopped {c.name} on {c.host}")
+        return 0
+    if c.conf.is_ssh:  # the job's process group only: the machine is never stopped
+        state = c.slurm_state()
+        if state is None:
+            die(f"cannot read {c.name}'s process on {c.host}; nothing stopped")
+        if not state:
+            say(f"{c.name} is not running on {c.host}")
+            return 0
+        if serve.is_server(c.job) and serve.stop_cleanly(c):
+            return pull(c)
+        c.sh(detached.kill_command(c.remote), 30)
+        say(f"stopped {c.name} on {c.host} (the host keeps running)")
         return 0
     state = c.slurm_state()
     if state is None:

@@ -29,14 +29,20 @@ as `user` plus `environment` instead of `ssh`.
 from __future__ import annotations
 
 import json
+import shlex
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .log import die, say
+from .ssh import SSH_OPTIONS, Remote
 
 CONFIG_NAME = "scheduler.json"
+# `slurm` (the default): jobs go through sbatch. `colab`: a Colab VM over colab-cli, detached
+# process control, session lifecycle. `ssh`: any machine over plain ssh (a rented pod), detached
+# process control like Colab, never stopped or torn down by the scheduler (docs/hosts.md).
+HOST_KINDS = ("slurm", "colab", "ssh")
 
 
 @dataclass(frozen=True)
@@ -72,7 +78,52 @@ class Host:
 
     @property
     def is_colab(self) -> bool:
+        """A Colab VM: sessions, `ColabRemote`, the Drive mount, `auto_stop`."""
         return self.kind == "colab"
+
+    @property
+    def is_ssh(self) -> bool:
+        """A plain ssh machine with no Slurm (a rented pod): one job at a time, never stopped."""
+        return self.kind == "ssh"
+
+    @property
+    def is_detached(self) -> bool:
+        """No Slurm on the host: the driver runs as a detached process with a PID file
+        (detached.py), and nothing reads squeue, sacct or Slurm's cgroups."""
+        return self.kind in ("colab", "ssh")
+
+    @property
+    def port(self) -> int | None:
+        """The ssh port (`port` in the entry), when not 22 or an ssh config alias's own."""
+        raw = self.raw.get("port")
+        return int(raw) if raw not in (None, "") else None
+
+    @property
+    def ssh_options(self) -> tuple[str, ...]:
+        """The ssh options for this host: the shared ones, the port, and for an `ssh` host
+        `StrictHostKeyChecking=accept-new` (a fresh pod's key is learned once, a changed one
+        still refuses)."""
+        extra: tuple[str, ...] = ("-p", str(self.port)) if self.port else ()
+        if self.is_ssh:
+            extra += ("-o", "StrictHostKeyChecking=accept-new")
+        return (*SSH_OPTIONS, *extra)
+
+    def remote(self) -> Remote:
+        """The plain-ssh `Remote` for this host (Colab hosts use `colab.ColabRemote`)."""
+        return Remote(self.ssh, self.ssh_options)
+
+    @property
+    def rsync_shell(self) -> str:
+        """rsync's `-e`: the same ssh command line, port included."""
+        return shlex.join(["ssh", *self.ssh_options])
+
+    def asset_home(self, registry_home: str) -> str:
+        """Where verified replicas live on this host: `assets_home` in the entry, else the
+        registry's `home` on a Slurm host, else `<root>/assets` on a detached host (the
+        registry's `home` names the Slurm machine's disk)."""
+        if self.assets_home:
+            return self.assets_home
+        return f"{self.root}/assets" if self.is_detached else registry_home
 
     @property
     def colab_gpu(self) -> str | None:
@@ -244,7 +295,10 @@ class Repo:
         if name not in data["hosts"]:
             die(f"unknown host {name!r}; {self.hosts_file.name} lists {sorted(data['hosts'])}")
         conf = dict(data["hosts"][name])
-        if str(conf.get("kind") or "slurm") == "colab":
+        kind = str(conf.get("kind") or "slurm")
+        if kind not in HOST_KINDS:
+            die(f"host {name!r} has kind {kind!r}; known kinds: {', '.join(HOST_KINDS)}")
+        if kind == "colab":
             root = str(conf.get("root") or "/content/gpu-jobs")
             path = tuple(conf.get("path") or ("/usr/local/bin", "/usr/bin", "/bin"))
             return Host(name, "root@colab", root, path, conf)

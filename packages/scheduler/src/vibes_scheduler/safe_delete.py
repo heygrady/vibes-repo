@@ -21,7 +21,7 @@ from . import processes
 from .log import die, say
 from .repo import Host
 from .retention import SAFE_PATH, broken_links
-from .ssh import SSH_OPTIONS, Session
+from .ssh import Session
 
 CHUNK = 200  # paths per ssh call when deleting
 
@@ -98,7 +98,7 @@ def only_on_host(conf: Host, path: str, local: Path) -> list[str] | None:
     when rsync failed."""
     argv = [
         "rsync", "-rn", "--ignore-existing", "--out-format=%n",
-        "-e", "ssh " + " ".join(SSH_OPTIONS), f"{conf.ssh}:{path}/", f"{local}/",
+        "-e", conf.rsync_shell, f"{conf.ssh}:{path}/", f"{local}/",
     ]  # fmt: skip
     done = processes.runner.run(argv, capture_output=True, text=True, check=False)
     if done.returncode != 0:

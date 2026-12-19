@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import colab, envs, queue_spec, serve, spec, wheels
+from . import colab, detached, envs, queue_spec, serve, spec, wheels
 from .driver import (
     container_setup,
     driver,
@@ -87,7 +87,7 @@ class Ctx:
             else None
         )
         default_remote: Remote = (
-            colab.ColabRemote(self.colab_session) if self.colab_session else Remote(self.conf.ssh)
+            colab.ColabRemote(self.colab_session) if self.colab_session else self.conf.remote()
         )
         self.sess = Session(repo.state, f"host-{self.host}-{self.name}", remote or default_remote)
         self.sess.data["ssh_target"] = self.conf.ssh
@@ -103,9 +103,7 @@ class Ctx:
             return self.conf.assets_home
         if not self.repo.assets_file:
             return None
-        if self.conf.is_colab:
-            return f"{self.root}/assets"
-        return json.loads(self.repo.assets_file.read_text())["home"]
+        return self.conf.asset_home(json.loads(self.repo.assets_file.read_text())["home"])
 
     def resolved_asset_env(self) -> dict[str, str]:
         """`$ASSET_<NAME>` -> host path, preferring `tailscale-volume` direct mount when the host
@@ -158,8 +156,8 @@ class Ctx:
         """The queue state of this run's Slurm job: '' when it is not queued (no job id, or squeue
         does not list it), None when the host could not be read (ssh failed). A failed read is
         never "not queued": the follower would fail a running job (2026-11-20, Slurm 1019)."""
-        if self.conf.is_colab:
-            return colab.process_state(self)
+        if self.conf.is_detached:
+            return detached.process_state(self)
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || {{ echo @@nojob; exit 0; }}; "
             "squeue -h -j $j -o '%T %r' 2>/dev/null; echo @@$?"
@@ -172,8 +170,8 @@ class Ctx:
     def slurm_ended(self) -> bool | None:
         """Slurm's accounting on this run's job: True when it has ended, False while it is still
         active, None when accounting cannot say (no record yet, sacct missing, ssh failed)."""
-        if self.conf.is_colab:
-            return colab.process_ended(self)
+        if self.conf.is_detached:
+            return detached.process_ended(self)
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) && "
             "sacct -n -X -P -j $j -o State 2>/dev/null | head -1"
@@ -186,7 +184,7 @@ class Ctx:
     def ghost(self) -> str | None:
         """The warning when this run's Slurm job is listed RUNNING but started before the host's
         last boot (a ghost: nothing of it can be alive); None when it is not, or unreadable."""
-        if self.conf.is_colab:
+        if self.conf.is_detached:
             return None
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || exit 3; {ghost_scan('-j $j')}", 30
@@ -199,8 +197,8 @@ class Ctx:
     def health(self) -> dict[str, int] | None:
         """The running job's cgroup memory in bytes (``mem``, ``peak``, ``max``: 0 when
         unlimited, ``swap``) and ``idle``, the seconds since run.log last grew; None when the
-        host could not be read or the job has no cgroup yet."""
-        if self.conf.is_colab:
+        host could not be read or the job has no cgroup yet (always, with no Slurm)."""
+        if self.conf.is_detached:
             return None
         rc, out = self.sh(
             f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || exit 3; "
@@ -398,7 +396,8 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     assets = c.asset_home if c.job.get("assets") else None
     # a recipe beside a container is built and used inside the image, keyed by it (Colab as before)
     key = c.wheels.key if c.wheels else None
-    plan = envs.plan_for(c.repo, c.conf, c.job, None if c.conf.is_colab else image, key)
+    # no container runtime on a detached host: the recipe is built in the host's store
+    plan = envs.plan_for(c.repo, c.conf, c.job, None if c.conf.is_detached else image, key)
     lines = None
     if plan:  # the host's environment store, not a setup in the run folder
         envs.send_helper(c.sess, c.remote)
@@ -422,8 +421,8 @@ def submit(c: Ctx, nice: int = 0) -> None:
     stage_files(c, req, hours)
     if wants_private_git(c.job):
         build_environment(c, req, hours)
-    if c.conf.is_colab:
-        colab.launch_detached(c, req)
+    if c.conf.is_detached:  # no Slurm: cpus and mem_gb are not enforced, only the driver's bound
+        detached.launch_detached(c, req)
         return
     args = shlex.join(sbatch_args(c.name, c.remote, req, hours, nice))
     rc, out = c.sh(f"cd {c.remote} && touch run.log && {args}")
