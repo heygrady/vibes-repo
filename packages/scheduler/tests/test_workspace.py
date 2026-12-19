@@ -127,3 +127,24 @@ def test_doctor_reports_a_hand_list_missing_closure_and_absent_extras(uv: Path) 
     assert bad == [] and warn == ["uploads[0]: .local/in.jsonl is absent from this checkout"]
     bad, _ = problems(uv, {"uploads": [{"dest": "/d", "workspace": ["nope"]}]})
     assert "nope" in bad[0]
+
+
+def test_a_templated_root_reads_the_checkout_and_a_real_root_stays_strict(
+    uv: Path, tmp_path: Path
+) -> None:
+    (uv / "run.sh").write_text("uv sync --package job\n")
+    up = {"root": "${EXPORT}/repo", "dest": "/d", "workspace": ["job"], "paths": ["run.sh"]}
+    # the doctor stands the checkout in for the launch-time export: nothing is absent
+    assert problems(uv, {"run_script": "run.sh", "uploads": [up]}) == ([], [])
+    assert "packages/a/src" in expand_upload(uv, up)["paths"]
+    # a templated extra that is absent from the checkout is still named
+    gone = {**up, "paths": ["missing.txt"]}
+    _, warn = problems(uv, {"uploads": [gone]})
+    assert warn == ["uploads[0]: missing.txt is absent from this checkout"]
+    # after substitution the root is real and the same entry resolves against it
+    export = tmp_path / "export"
+    (export / "repo").mkdir(parents=True)
+    (export / "repo" / "pyproject.toml").write_text((uv / "pyproject.toml").read_text())
+    real = {**up, "root": str(export / "repo")}
+    with pytest.raises(OSError):
+        expand_upload(export, real)  # no uv.lock in the export: strict, not silent

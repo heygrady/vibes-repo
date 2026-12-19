@@ -12,7 +12,8 @@ An entry with `workspace` uploads, under its `root` (default the repo root):
   closure, for folders that are not uv members yet;
 - the entry's own `paths`, which stay the extras.
 
-`exclude` defaults to `DEFAULT_EXCLUDE`. An entry without `workspace` is untouched. `expand_upload`
+A `root` with a `${...}` variable is read as the repo checkout until the variable is substituted
+(`upload_root`). `exclude` defaults to `DEFAULT_EXCLUDE`. An entry without `workspace` is untouched. `expand_upload`
 turns the new form into the plain one (`paths` only) that `transfer.upload` reads.
 """
 
@@ -100,6 +101,14 @@ def workspace_paths(root: Path, names: list[str], data_file: Path | None = None)
     return list(dict.fromkeys(out))
 
 
+def upload_root(repo_root: Path, up: dict[str, Any]) -> Path:
+    """The folder an upload reads from. A root still holding a `${...}` variable (a `--set` value
+    such as a launch-time export of this repo) stands in as the checkout itself: the doctor
+    resolves paths there, and at launch the variable is substituted and the real check runs."""
+    root = str(up.get("root", "."))
+    return repo_root if "$" in root else repo_root / root
+
+
 def expand_upload(
     repo_root: Path, up: dict[str, Any], data_file: Path | None = None
 ) -> dict[str, Any]:
@@ -107,7 +116,7 @@ def expand_upload(
     own extras); an entry without `workspace` is returned as is."""
     if "workspace" not in up:
         return up
-    root = repo_root / up.get("root", ".")
+    root = upload_root(repo_root, up)
     entry = {k: v for k, v in up.items() if k != "workspace"}
     paths = workspace_paths(root, list(up["workspace"]), data_file) + list(up.get("paths", []))
     entry["paths"] = list(dict.fromkeys(paths))
@@ -141,7 +150,7 @@ def problems(
         except (ValueError, OSError, KeyError) as e:
             bad.append(f"uploads[{n}]: {e}")
             continue
-        root = repo_root / up.get("root", ".")
+        root = upload_root(repo_root, up)
         if "workspace" not in up and synced and (root / "uv.lock").is_file():
             listed = up.get("paths", [])
             try:
