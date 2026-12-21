@@ -109,3 +109,11 @@ def test_a_failed_remote_command_stops_the_push(runner) -> None:  # type: ignore
     runner(lambda argv, **kw: 255)
     with pytest.raises(SystemExit):
         assets.ssh(FakeRemote(), "true")
+
+
+def test_a_replica_is_marked_verified_only_after_every_check() -> None:
+    text = assets.verify_script("/r/assets/c/v1", "/r/assets/c/v1.partial")
+    order = ["set -euo pipefail", "sha256sum --quiet --strict -c -", "| diff -", "> VERIFIED",
+             "chmod a-w", "mv /r/assets/c/v1.partial /r/assets/c/v1"]  # fmt: skip
+    at = [text.index(x) for x in order]
+    assert at == sorted(at)

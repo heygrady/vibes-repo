@@ -1,15 +1,9 @@
-"""A fake host on disk: its root under tmp, stub `sbatch`, `squeue`, `timeout`, `df`,
-`nvidia-smi` on its PATH, and a repo (scheduler.json, hosts.json, assets.json) beside it.
-
-`LocalShell` runs the launcher's ssh commands in a local bash, and the stub `sbatch` runs the
-batch script at once, so a whole job (upload, submit, follow, pull) runs with no network, no ssh,
-no Slurm and no GPU.
-"""
+"""A repo on disk (scheduler.json, hosts.json, assets.json, one job) and a host that answers from
+a script. Nothing here starts a process: no shell, no ssh, no Slurm."""
 
 from __future__ import annotations
 
 import json
-import stat
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,18 +12,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from vibes_scheduler import Ctx, LocalShell, Remote, Repo, processes
-
-STUBS = {
-    # runs the batch script at once; the job id is 42 (the last argument is the script)
-    "sbatch": 'for a in "$@"; do s="$a"; done\nbash "$s" >/dev/null 2>&1\necho 42\n',
-    "squeue": "exit 0\n",
-    "scancel": "exit 0\n",
-    "timeout": 'shift 2\nexec "$@"\n',  # GNU timeout is not on a stock Mac
-    "df": 'echo "100G"\n',
-    "nproc": "echo 1\n",
-    "nvidia-smi": 'echo "Fake GPU, 0 MiB, 1000 MiB"\n',
-}
+from vibes_scheduler import Ctx, Remote, Repo, processes
 
 
 class FakeRemote(Remote):
@@ -139,7 +122,7 @@ class World:
     def ctx(
         self, job: Path, host: str | None = None, remote: Remote | None = None, mode: str = "full"
     ) -> Ctx:
-        return Ctx(self.repo(), job, host, remote=remote or LocalShell(), mode=mode)
+        return Ctx(self.repo(), job, host, remote=remote or FakeRemote(), mode=mode)
 
 
 @pytest.fixture
@@ -147,10 +130,6 @@ def world(tmp_path: Path) -> World:
     repo_root, host_root, bin_dir = tmp_path / "repo", tmp_path / "host", tmp_path / "bin"
     for d in (repo_root / "jobs", repo_root / "code", host_root, bin_dir):
         d.mkdir(parents=True)
-    for name, body in STUBS.items():
-        f = bin_dir / name
-        f.write_text("#!/bin/bash\n" + body)
-        f.chmod(f.stat().st_mode | stat.S_IEXEC)
     (repo_root / "code" / "main.py").write_text("print('hi')\n")
     (repo_root / "jobs" / "setup.sh").write_text("echo setup > $HOME_MARK 2>/dev/null; true\n")
     (repo_root / "jobs" / "run.sh").write_text(

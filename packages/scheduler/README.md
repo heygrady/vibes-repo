@@ -44,18 +44,13 @@ launchers (project 05).
 - `rejudge`: `rejudge` (the current job doctor over a recorded run's pulled telemetry).
 - `booking`: `busy_line`, `free_line`, `busy_from_job`, `open_busy`, `is_heavy`.
 - `health`: `health_line`, `ghost_scan` (RUNNING jobs older than the host's boot), `ghost_message`.
-- `ssh.Remote`, `ssh.LocalShell` (tests), `ssh.Session`; `values.subst`.
+- `ssh.Remote`, `ssh.Session`; `values.subst`.
 
-## Tests and the shell selftest
+## Tests
 
-`tests/` is the fast tier: it starts no process. The Python side runs on `FakeRemote`
-(`tests/conftest.py`: scripted replies, every command recorded) and asserts the commands sent
-and how their answers are parsed. The generated bash is proved by the shell selftest,
-`yarn check:scheduler-shell` (part of `yarn check`, about 15 s): `selftest/shell_*.py` run whole
-jobs on a fake host in local bash (stub `sbatch`, `squeue`, `df`, `nvidia-smi`), run `driver.sh`,
-the upload, pull and verify scripts, retention's run listing and OUTPUTS reader, the ghost scan,
-the cgroup read and the private-git build for real, and `bash -n` every generated script and
-every remote command (`shell_syntax.py`). A scenario lives in one of the two, never both.
+`tests/` starts no process and no shell. It runs on `FakeRemote` (`tests/conftest.py`: scripted
+replies, every command recorded) and asserts the commands sent, how their answers are parsed, and
+the generated bash as text.
 
 Docs: [what it owns and how a run goes](docs/scheduler.md), [the job spec and the owner's
 rules](docs/spec.md), [assets](docs/assets.md), [private git in the build](docs/environment.md),

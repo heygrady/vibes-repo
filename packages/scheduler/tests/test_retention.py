@@ -6,13 +6,10 @@ the job."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
-from vibes_scheduler import LocalShell, spec
-from vibes_scheduler.pull import PULLED, host_manifest, manifest_sha
+from vibes_scheduler import spec
 from vibes_scheduler.retention import clean_after_job, clean_old, parse_age
-from vibes_scheduler.ssh import Session
 
 from .conftest import FakeRemote
 
@@ -48,21 +45,6 @@ def quiet_host(listing: str) -> FakeRemote:
         .reply("-xtype l", 0, "")
         .reply("rm -rf", 0, "")
     )
-
-
-def output(run: Path, name: str, *, marker: bool = False, subs: tuple[str, ...] = ()) -> Path:
-    folder = run / "out" / name
-    folder.mkdir(parents=True)
-    (folder / "r.txt").write_text("result\n")
-    for sub in subs:
-        (folder / sub).mkdir()
-        (folder / sub / "p.txt").write_text(sub)
-    if marker:
-        manifest = host_manifest(
-            Session(Path("/nonexistent-state"), "x", LocalShell()), str(folder)
-        )
-        (folder / PULLED).write_text(manifest_sha(manifest or "") + "\n")
-    return folder
 
 
 def record(world, name: str, **data: object) -> None:  # type: ignore[no-untyped-def]
