@@ -28,7 +28,7 @@ no PRs or issues." or "No remote: nothing is pushed.">
   read-only when coordinating on the hot branch (`work-loop` `references/hot-branch.md`).
 - **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
   release: claude haiku, sonnet, opus; codex luna, terra, sol; agy helium, helium, neon (hydrogen
-  is legacy, phased out in favor of helium). Low effort unless the task needs medium. Frontier and
+  is retired). Low effort unless the task needs medium. Frontier and
   off-policy models (carbon, argon, Gemini 3.x) only with a written reason. (Test tiers, fast and slow, are a different thing.) A delegate is written tier-effort: "a mid-low
   agent". Detail: the `delegate` skill, `references/rigs.md`.
 - **Delegate the ceremony** and stay on the work: commits to a low-low agent ("Use

@@ -108,8 +108,8 @@ Apply all five rules on every call, whichever CLI:
 ## Model, effort, and cost
 
 - The model slug carries the effort (`gemini-helium-low`, `-medium`, `-high`, `-xhigh` — note
-  `gemini-helium-*`, not `gemini-4-helium-*`; `agy models` lists them and `gemini-4-neon-*`). Legacy
-  `gemini-4-hydrogen-*` is phased out in favor of Helium; never use Carbon (`gemini-4-carbon-*`),
+  `gemini-helium-*`, not `gemini-4-helium-*`; `agy models` lists them and `gemini-4-neon-*`). Never use
+  the retired `gemini-4-hydrogen-*` (Helium replaced it), Carbon (`gemini-4-carbon-*`),
   Argon, or any Gemini 3.x (`3.8/3.7/3.6 Flash`, `3.1 Pro`, `flash`, `flash_lite`, `pro`).
   `--effort` sets it too. Thinking tokens are most of the cost (medium thought 10k to 27k tokens on a ten-picture
   batch). Calibrate at the lowest effort first and move up only when calibration says so (e.g.

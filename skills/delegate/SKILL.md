@@ -41,7 +41,7 @@ rig, effort and what to do on an unlisted rig. In short:
 
 Prefer the lowest tier that suits and low effort; medium effort when the task is known to
 benefit, never high on the low tier. Frontier models (fable, astra, carbon) are avoided; Gemini
-3.x, argon, and carbon are never used, and hydrogen is legacy (phased out in favor of helium). On
+3.x, argon, carbon and the retired hydrogen are never used. On
 **agy**, always delegate through the `swarm` tool (`action: "add"`, e.g. `model:
 "gemini-helium-low"`), never the deprecated `invoke_subagent` tool (which only exposes deprecated
 `flash`/`flash_lite`, not helium; [references/adapters.md](references/adapters.md)).
