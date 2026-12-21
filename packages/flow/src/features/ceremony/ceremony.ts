@@ -16,7 +16,14 @@ import { withLock } from "./lock.ts";
 import { hotLinks, pinAll, relinkAll } from "./pin.ts";
 import type { CeremonyMode } from "./progress.ts";
 import { prStep } from "./pr-step.ts";
-import { type CeremonyRecord, clearRecord, gitDirFile, readRecord, writeRecord } from "./resume.ts";
+import {
+  type CeremonyRecord,
+  clearRecord,
+  gitDirFile,
+  openRecord,
+  readRecord,
+  writeRecord,
+} from "./resume.ts";
 import { realShell, type Shell, tail } from "./shell.ts";
 import { ceremonyOpen, openState } from "./state.ts";
 import { refuseUnversionable, versionOrUndo } from "./version-step.ts";
@@ -86,7 +93,7 @@ function runCeremony(root: string, o: CeremonyOptions, here: string | undefined)
   // Before anything is read or written: outside GitHub mode the ceremony versions on the branch
   // and tags, and tags belong to every worktree of the repo, not to this one.
   if (!github && inLinkedWorktree(root)) throw new RefusalError(["worktree"]);
-  let record = readRecord(root);
+  let record = openRecord(root, here, say, o.env);
   if (!record) {
     if (here === undefined || here === "main") throw new RefusalError(["on-main"]);
     record = { branch: here, done: [], pinned: [], next: o.next };

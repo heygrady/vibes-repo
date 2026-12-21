@@ -39,7 +39,7 @@ stopped with `stop` once its state file shows it stuck, not pre-empted by a shor
 
 ## Cleanup policy
 
-Cleaning up is the launcher's job, on a policy (the numbers live in rig-core's `worker_policy.py`):
+Cleaning up is the launcher's job, on a policy (the numbers live in rig-core's `worker/policy.py`):
 
 | Case      | When                                                    | What happens                                                                               |
 | --------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |

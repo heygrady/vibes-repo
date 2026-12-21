@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.26.3 (2026-12-21)
+
+### Fixes
+
+- fix(flow): a ceremony clears a leftover record whose PR already merged (0615f84)
+
 ## 0.26.2 (2026-12-18)
 
 ### Notes

@@ -44,9 +44,11 @@ in its report. Expect it to fill its context faster.
   `gemini-4-helium-*`) is the workhorse approved for both low and mid work (same tier as Sonnet).
   **Gemini Neon** (`gemini-4-neon-*`) is the high/best tier (same tier as Opus). Gemini's models
   do not line up with the other vendors' three tiers; the quota tier is what the table follows.
+  Helium at low effort does audits, research and commit passes, at medium it codes; Neon at low is
+  for background coding that needs more.
 - **Never use:** `Gemini Carbon` (`gemini-4-carbon-*`), `Gemini Argon` (enterprise-only), or any
   `Gemini 3.x` line (`3.8 Flash`, `3.7 Flash`, `3.6 Flash`, `3.1 Pro`, `flash`, `flash_lite`,
-  `pro`). Off policy, not forbidden (below).
+  `pro`). Off policy, not forbidden (below). Carbon's cost per turn does not fit our plan.
 - **Retired:** `Gemini Hydrogen` (`gemini-4-hydrogen-*`, `hydrogen`; owner, 2026-12-21), replaced
   by Helium. `agy models` may still list it; never call it, reason or not. Records keep the name.
 
