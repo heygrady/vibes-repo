@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { ceremony } from "../../../src/features/ceremony/ceremony.ts";
-import { gitDirFile, readRecord } from "../../../src/features/ceremony/resume.ts";
+import { gitDirFile, readRecord, writeRecord } from "../../../src/features/ceremony/resume.ts";
 import { type Shell, tail } from "../../../src/features/ceremony/shell.ts";
-import { commit, sh, write } from "../../fixtures.ts";
+import { commit, sh, stubGh, write } from "../../fixtures.ts";
 import { countGit } from "../../spawns.ts";
 import {
   branchWork,
@@ -224,6 +224,30 @@ describe("ceremony", () => {
     ).toThrow(/gate-failed/);
     sh(other.root, "switch", "-q", "-c", "feat/z");
     expect(() => ceremony(other.root, { shell: passing })).toThrow(/ceremony-state/);
+  });
+
+  it("clears a record whose PR merged and whose branch is gone, and only then", () => {
+    const { root } = branchWork();
+    sh(root, "switch", "-q", "-c", "feat/z");
+    sh(root, "push", "-q", "-u", "origin", "feat/z");
+    writeRecord(root, { branch: "feat/x", done: ["announce", "pr"], pinned: [], pr: 21 });
+    const red: Shell = () => ({ status: 1, output: "red" });
+    const said: string[] = [];
+    const run = (state: string) => () =>
+      ceremony(root, {
+        env: stubGh({ ...green, state }).env,
+        shell: red,
+        now,
+        wait: fast,
+        say: (l) => said.push(l),
+      });
+    expect(run("MERGED")).toThrow(/ceremony-state/); // feat/x is still here
+    sh(root, "branch", "-q", "-D", "feat/x");
+    expect(run("OPEN")).toThrow(/ceremony-state/);
+    expect(readRecord(root)?.branch).toBe("feat/x");
+    expect(run("MERGED")).toThrow(/gate-failed/); // a new ceremony, for feat/z
+    expect(said).toContain("record: cleared the one left for feat/x; its PR #21 is merged");
+    expect(readRecord(root)?.branch).not.toBe("feat/x");
   });
 });
 

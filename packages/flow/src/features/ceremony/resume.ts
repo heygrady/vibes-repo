@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { tryGit } from "../../git.ts";
+import { readPr } from "../finish/pr.ts";
 
 /** One hot link the ceremony pinned, kept so the next branch can link it again. */
 export interface PinnedLink {
@@ -51,4 +52,26 @@ export function writeRecord(root: string, record: CeremonyRecord): void {
 
 export function clearRecord(root: string): void {
   rmSync(recordPath(root), { force: true });
+}
+
+/**
+ * The record to resume from the branch HERE. A record of another branch whose ceremony already
+ * landed (its PR is merged and the branch is gone here: the landing finished from another run, or
+ * by hand) has nothing left to resume, so it is cleared. An unreadable PR is not proof: the
+ * record is returned, and the ceremony refuses it.
+ */
+export function openRecord(
+  root: string,
+  here: string | undefined,
+  say: (line: string) => void,
+  env?: NodeJS.ProcessEnv,
+): CeremonyRecord | undefined {
+  const record = readRecord(root);
+  if (record?.pr === undefined || here === undefined || here === "main" || here === record.branch)
+    return record;
+  if (tryGit(root, ["rev-parse", "--verify", "-q", `refs/heads/${record.branch}`])) return record;
+  if (readPr(root, String(record.pr), env).state !== "merged") return record;
+  clearRecord(root);
+  say(`record: cleared the one left for ${record.branch}; its PR #${record.pr} is merged`);
+  return undefined;
 }
