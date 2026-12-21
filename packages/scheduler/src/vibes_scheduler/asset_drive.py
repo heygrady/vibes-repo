@@ -20,6 +20,13 @@ from .repo import Host, Repo
 from .ssh import Remote
 
 TIMEOUT_MIN = 180
+# What Slurm may cut a move's limit to, so it backfills into a gap before a job that waits for the
+# whole machine (a fixed 3 h limit never fits one). A fetch: 15 min is over 30 GB. A publish: from
+# its manifest, a file a second and 2 min per GB (measured twice as fast), plus 5 min.
+FETCH_MIN = "15"
+PUBLISH_MIN = (
+    """$(awk '{n++; s+=$2} END {m=int(5+n/60+s/5e8); print (m<%d)?m:%d}' %s/MANIFEST.sha256)"""
+)
 
 
 def drive_path(name: str, version: str) -> str:
@@ -44,9 +51,12 @@ def command(repo: Repo, conf: Host, step: str, name: str, version: str, home: st
     if conf.is_detached:
         run = f"timeout {TIMEOUT_MIN}m bash -c {q(work)} > {out} 2>&1"
     else:
+        least = (
+            PUBLISH_MIN % (TIMEOUT_MIN, TIMEOUT_MIN, q(dest)) if step == "publish" else FETCH_MIN
+        )
         run = (
             f"sbatch --wait --parsable --job-name=asset-{step}-{name} -c 4 --mem=4G "
-            f"--time={TIMEOUT_MIN} --output={out} --wrap {q(work)} >/dev/null"
+            f"--time={TIMEOUT_MIN} --time-min={least} --output={out} --wrap {q(work)} >/dev/null"
         )
     return f"export PATH={':'.join(conf.path)}:$PATH; {run}; rc=$?; cat {out}; echo rc=$rc"
 
