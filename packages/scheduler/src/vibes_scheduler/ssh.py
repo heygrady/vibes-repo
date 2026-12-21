@@ -1,9 +1,8 @@
 """One ssh target and the run state of one job.
 
-`Remote` builds the ssh command line (the only place ssh is spawned from) and `LocalShell` is its
-stand-in for tests: the same commands run in a local `bash -c`, so no network, no ssh and no GPU
-are needed. `Session` is a `Remote` plus the small JSON state file a rerun reads (what was pulled,
-the Slurm job id), mode 600, under the repo's state folder.
+`Remote` builds the ssh command line, the only place ssh is spawned from. Tests stand in for it
+with a `Remote` that answers from a script. `Session` is a `Remote` plus the small JSON state file
+a rerun reads (what was pulled, the Slurm job id), mode 600, under the repo's state folder.
 """
 
 from __future__ import annotations
@@ -57,16 +56,6 @@ class Remote:
     def send(self, command: str, data: bytes) -> None:
         """Run `command` on the machine with `data` on its stdin; raise when it fails."""
         processes.runner.run(self.argv(command), input=data, check=True)
-
-
-class LocalShell(Remote):
-    """Tests: commands run in a local shell instead of over ssh."""
-
-    def __init__(self) -> None:
-        super().__init__("local")
-
-    def argv(self, command: str | None = None, *, forward_agent: bool = False) -> list[str]:
-        return ["bash", "-c", command or "true"]
 
 
 class Session:

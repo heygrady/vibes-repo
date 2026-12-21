@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import colab, detached, drive_spec, envs, queue_spec, serve, spec, wheels
+from . import asset_drive, colab, detached, drive_spec, envs, queue_spec, serve, spec, wheels
 from .driver import (
     container_setup,
     driver,
@@ -303,11 +303,14 @@ def preflight(c: Ctx) -> None:
     if home:
         _, missing = c.sh(c.resolved_asset_check(), 30)
         if missing.strip():
-            names = ", ".join(line.split()[1] for line in missing.splitlines())
-            die(
-                f"{c.host} has no verified replica of {names}: run "
-                "`vibes-scheduler assets push <name> --version <v>` first"
-            )
+            names = [line.split()[1] for line in missing.splitlines()]
+            left = asset_drive.fetch_missing(c.repo, c.host, c.sess.remote, names)
+            if left:
+                die(
+                    f"{c.host} has no verified replica of {', '.join(left)}, and Drive has none "
+                    "to fetch: `vibes-scheduler assets publish` it from a host that holds it, or "
+                    "`assets push` it from here"
+                )
 
 
 def check_uploads(c: Ctx) -> None:
@@ -418,7 +421,7 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
         )
     text = driver(
         c.remote, c.root, list(c.conf.path), hours, image, bool(req["build"]), assets, watch,
-        lines, plan.envs if plan else None,
+        lines, plan.envs if plan else None, drive_spec.JOB_RUN if on_drive else None,
     )  # fmt: skip
     send(f"cat > {c.remote}/driver.sh", text.encode())
 

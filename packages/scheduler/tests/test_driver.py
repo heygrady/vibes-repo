@@ -79,3 +79,20 @@ def test_a_container_job_removes_its_container_and_dead_ones_slurm_left() -> Non
     assert 'kill -0 "$cp" 2>/dev/null && continue' in text
     assert sweep < trap < run < after < done
     assert "podman" not in driver("/r/runs/n", "/r", [], 1, None)
+
+
+def test_the_script_skips_the_run_after_a_failed_setup_and_ends_with_the_runs_code() -> None:
+    text = driver("/r/runs/n", "/r", ["/a/bin"], 1.5, None)
+    order = ["export PATH=/a/bin:$PATH", ". ./job.env", "bash setup.sh && echo", "|| rc=$?",
+             'if [ $rc = 0 ] && [ -z "$skip" ]; then', "timeout --kill-after=5m 5400s bash run.sh",
+             "echo $rc > DONE.tmp; mv DONE.tmp DONE", "exit $rc"]  # fmt: skip
+    at = [text.index(x) for x in order]
+    assert at == sorted(at)
+    assert '"$(cat SETUP_OK 2>/dev/null)" != "$setup_key"' in text  # rebuilt when a lock changes
+    assert "SLURM_RESTART_COUNT" in text and "ulimit" in text
+
+
+def test_a_container_reads_the_replicas_read_only() -> None:
+    text = driver("/r/runs/n", "/r", [], 1, "img:1", assets_home="/r/assets")
+    assert "--device nvidia.com/gpu=all" in text
+    assert "-v /r:/r -v /r/assets:/r/assets:ro " in text

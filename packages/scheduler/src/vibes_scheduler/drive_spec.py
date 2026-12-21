@@ -29,11 +29,12 @@ from .log import say
 from .pull import pull_dir, pull_top_files
 from .repo import Host, Repo
 from .ssh import Session
-from .watch import DRIVER_FOLDERS
+from .watch import DRIVER_FOLDERS, PLAN, PLAN_FILE, plan_skipped
 
 HELPER = "vibes_drive_job.py"
 JOB_RUN = "drive-run.sh"  # the job's own run step, under the wrapper's run.sh
 STATE = "drive"  # in the run folder: status.json, done.txt, RECEIPT.json
+CACHE = "drive-cache"  # under the host's root: inputs shared by its runs
 INPUTS = "in/drive"  # in the run folder; `in/` is outside the setup key
 KNOWN = {"reads", "writes", "run", "as", "mount_wait_s"}
 TRIAL_DAYS = 1
@@ -74,8 +75,6 @@ def problem(job: dict[str, Any], conf: Host) -> str | None:
     for key in ("queue", "serve"):
         if job.get(key):
             return f"a job cannot have both `drive` and `{key}`"
-    if (job.get("host") or {}).get("container"):
-        return "`drive` does not support container jobs yet"
     if not (conf.gdrive_mount or conf.rclone_remote):
         return f"{conf.name} has no Drive login: set `rclone_remote` in its hosts.json entry"
     return None
@@ -116,6 +115,8 @@ def env_for(job: dict[str, Any], repo: Repo, conf: Host, remote: str, mode: str)
         "DRIVE_MARKER": str(job.get("page_marker") or job.get("done_marker") or "DONE"),
         "DRIVE_NOT_OUTPUTS": " ".join(DRIVER_FOLDERS),
         "DRIVE_STATE": f"{remote}/{STATE}",
+        "DRIVE_CACHE": f"{conf.root}/{CACHE}",
+        "DRIVE_PLAN": f"{job['outputs_dir']}/{PLAN}/{PLAN_FILE}",
         "DRIVE_DONE": f"{remote}/{STATE}/{drive_host.DONE_LIST}",
         "DRIVE_CODE_VERSION": str(job.get("code_version") or ""),
         **{f"DRIVE_IN_{n.upper()}": r["to"] for n, r in reads.items()},
@@ -148,7 +149,8 @@ if [ -f "$DRIVE_STATE/{drive_host.SKIP}" ]; then exit 0; fi
 trap 'echo "[drive] stopping: filing what is finished"' TERM
 python3 "$helper" watch &
 watcher=$!
-bash "$here/{JOB_RUN}"
+if [ -n "${{DRIVE_STEP:-}}" ]; then bash -c "$DRIVE_STEP"  # the container, from driver.sh
+else bash "$here/{JOB_RUN}"; fi
 rc=$?
 touch "$DRIVE_STATE/{drive_host.STOP}"  # it ends between two parts, never inside one
 while kill -0 "$watcher" 2>/dev/null; do wait "$watcher"; done
@@ -181,6 +183,8 @@ def finish(sess: Session, job: dict[str, Any], remote: str, local_root: Path, co
     if receipt.is_file():
         parts = json.loads(receipt.read_text())["parts"]
         say(f"{job['name']}: {len(parts)} part(s) complete on Drive")
+    elif code == 0 and plan_skipped(local_root / PLAN / PLAN_FILE):
+        say(f"{job['name']}: its plan found nothing to run")
     elif code == 0:
         say(f"{job['name']} exited 0 but left no receipt: its results are not proven on Drive")
         return 1

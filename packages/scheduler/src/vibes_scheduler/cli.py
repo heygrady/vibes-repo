@@ -17,6 +17,7 @@
     vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
     vibes-scheduler [--repo DIR] assets manifest NAME [--version V]
     vibes-scheduler [--repo DIR] assets push NAME --version V [--host H] [--from-version OLD]
+    vibes-scheduler [--repo DIR] assets fetch|publish NAME --version V [--host H]
     vibes-scheduler [--repo DIR] assets status [--host H]
 
 The repo is found by walking up from the current folder to a `scheduler.json` (docs/adopting.md).
@@ -31,6 +32,7 @@ import sys
 from pathlib import Path
 
 from . import (
+    asset_drive,
     assets,
     commands,
     envs,
@@ -132,6 +134,13 @@ def build_parser() -> argparse.ArgumentParser:
     pu.add_argument("name")
     pu.add_argument("--version", required=True)
     pu.add_argument("--from-version", help="an asset with a `sqlite` file: seed from this version")
+    for step, what in (
+        ("fetch", "the host takes a version from Drive and verifies it"),
+        ("publish", "a host's verified replica goes to its home on Drive"),
+    ):
+        mv = asub.add_parser(step, parents=[common], help=what)
+        mv.add_argument("name")
+        mv.add_argument("--version", required=True)
     asub.add_parser("status", parents=[common], help="replicas on the host and whether verified")
     pr = asub.add_parser(
         "prune", parents=[common], help="keep newest N verified versions per asset"
@@ -194,6 +203,8 @@ def main(argv: list[str] | None = None) -> int:
             assets.make_manifest(repo, a.name, a.version)
         elif a.assets_command == "push":
             assets.push(repo, a.name, a.version, a.host, a.from_version)
+        elif a.assets_command in ("fetch", "publish"):
+            return asset_drive.move(repo, a.assets_command, a.name, a.version, a.host)
         elif a.assets_command == "prune":
             print(assets.prune(repo, a.keep, a.host, dry_run=a.dry_run))
         else:

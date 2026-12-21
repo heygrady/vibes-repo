@@ -158,6 +158,7 @@ def driver(
     watch: Watch | None = None,
     env: str | None = None,
     envs_dir: str | None = None,
+    drive_step: str | None = None,
 ) -> str:
     """The batch script: setup (when `SETUP_OK` does not hold the current `SETUP_KEY`; every time
     in a container), then the plan step (`watch.plan`, when given), then run bounded by
@@ -167,7 +168,10 @@ def driver(
     `env` (`envs.driver_lines`) replaces the run-folder setup with the host's environment store
     for a job naming `environment.recipe`; beside a container it runs on the host before the
     container (its build step is `container_setup`), the run's container skips setup and gets the
-    store's variables, and `envs_dir` is the store it mounts."""
+    store's variables, and `envs_dir` is the store it mounts. `drive_step` (a Drive job's own
+    step, drive_spec.JOB_RUN): in a container only that step runs inside; `run.sh`, the Drive
+    wrapper, runs around the container on the host, which has the login."""
+    step = drive_step if image and drive_step else "run.sh"
     bound = f"timeout --kill-after=5m {int(max_hours * 3600)}s"
     sampler = sampler_lines(watch) if watch else "sample=()"
     plan = watch.plan if watch else None
@@ -178,13 +182,13 @@ def driver(
                 f"set -a; . ./job.env; set +a\n{setup}rc=0; skip=\n"
                 f"{plan_lines(plan, watch.plan_dir)}\n"
                 '[ $rc = 0 ] || exit $rc\n[ -z "$skip" ] || exit 0\n'
-                'echo "[driver] run $(date -u +%FT%TZ)"\nexec bash run.sh\n'
+                f'echo "[driver] run $(date -u +%FT%TZ)"\nexec bash {step}\n'
             )
         else:
             steps = (
                 "set -a; . ./job.env; set +a; "
                 + ("" if env else "bash setup.sh && ")
-                + 'echo "[driver] run $(date -u +%FT%TZ)" && bash run.sh'
+                + f'echo "[driver] run $(date -u +%FT%TZ)" && bash {step}'
             )
         inner = shlex.quote(steps)
         progress = "-e HOST_CORE_PROGRESS " if watch and watch.telemetry == "sample" else ""
@@ -206,14 +210,21 @@ fi
             else ""
         )
         go = 'if [ $rc = 0 ] && [ -z "$skip" ]; then' if env else "if [ $rc = 0 ]; then"
+        box = f"""podman run --rm --name "$cname" --cgroups=disabled \\
+    --device nvidia.com/gpu=all --ipc=host -e CUDA_VISIBLE_DEVICES {progress}\\
+    {container_mounts(root, assets_home, envs_dir if env else None)}-w {remote} {image} \\
+    bash -c {inner}"""
+        launch = f'"${{sample[@]}}" {bound} {box}'
+        if drive_step:  # the wrapper starts the container itself (DRIVE_STEP)
+            launch = (
+                f'export cname\n  "${{sample[@]}}" {bound} '
+                f"env DRIVE_STEP={shlex.quote(box)} bash run.sh"
+            )
         body = f"""rc=0
 {CONTAINER_HYGIENE}
 {make}{store}{go}
   echo "[driver] container {image} $(date -u +%FT%TZ) (bounded at {max_hours:g} h)"
-  "${{sample[@]}}" {bound} podman run --rm --name "$cname" --cgroups=disabled \\
-    --device nvidia.com/gpu=all --ipc=host -e CUDA_VISIBLE_DEVICES {progress}\\
-    {container_mounts(root, assets_home, envs_dir if env else None)}-w {remote} {image} \\
-    bash -c {inner}
+  {launch}
   rc=$?
 fi
 podman rm -f -t 0 --ignore "$cname" >/dev/null 2>&1
