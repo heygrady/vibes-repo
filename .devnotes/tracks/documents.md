@@ -9,8 +9,8 @@ neighbours; sized to respect the next agent's context. **Status:** active (opene
 The `doc-rework` skill and the document policy ([docs/documents.md](../../docs/documents.md));
 the documents hierarchy and its promotion rules (document -> `references/*.md` ->
 `references/<domain>/README.md` + its files -> its own skill or doc folder), the length policy
-that mirrors the code policy, and the rig that applies them (hydrogen writes, terra audits,
-hydrogen's second pass, sol manages). Not here: what any one skill teaches (its own track).
+that mirrors the code policy, and the rig that applies them (helium writes, terra audits,
+helium's second pass, sol manages). Not here: what any one skill teaches (its own track).
 
 ## Now
 
