@@ -36,6 +36,7 @@ specific to `.local/`. What a dataset is, its format and how it is read or writt
 5. **Expire.** A checkout with a verified record and an ended lease is deleted, no questions.
    Verify the record still exists first (one `ls`/`hf` call), delete, log the logical bytes freed.
    An ended lease on a `this` record is **not** deleted: it is flagged for the owner.
+   Nor is a folder a model registry references, by hand either: move the files and repoint first.
 6. **Run the doctor** (`yarn repo-doctor storage`) at the end of any job that touched `.local/`.
 
 The repo keeps `.local/AGENTS.md` (generated from the tracked `docs/storage.md`; the table is the

@@ -1,8 +1,19 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
-import { extname, join, resolve } from "node:path";
+import { lstatSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { extname, join } from "node:path";
 import { checkStorage, duBytes, type StorageOptions } from "./check.ts";
 
-const WEIGHT_EXTENSIONS = new Set([".safetensors", ".pt", ".ckpt", ".bin", ".gguf", ".onnx"]);
+const WEIGHT_EXTENSIONS = new Set([
+  ".safetensors",
+  ".pt",
+  ".ckpt",
+  ".bin",
+  ".gguf",
+  ".onnx",
+  ".npz",
+  ".parquet",
+  ".joblib",
+  ".pkl",
+]);
 
 export interface ExpireOptions extends StorageOptions {
   /** Actually delete expired scratch folders; false (default) is a dry run. */
@@ -30,38 +41,6 @@ export interface ExpireReport {
   readonly bytesFreed: number;
 }
 
-function collectRegistryWeights(repo: string): Set<string> {
-  const protectedPaths = new Set<string>();
-  const packagesDir = join(repo, "packages");
-  if (!existsSync(packagesDir)) return protectedPaths;
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name === ".venv" || entry.name === ".git")
-        continue;
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-      } else if (entry.name === "registry.lock.json") {
-        try {
-          const parsed = JSON.parse(readFileSync(full, "utf8")) as {
-            versions?: Array<{ weights?: unknown }>;
-          };
-          for (const v of parsed.versions ?? []) {
-            if (typeof v.weights === "string" && v.weights.trim()) {
-              const abs = resolve(repo, v.weights);
-              protectedPaths.add(existsSync(abs) ? realpathSync(abs) : abs);
-            }
-          }
-        } catch {
-          // ignore unreadable lock files
-        }
-      }
-    }
-  };
-  walk(packagesDir);
-  return protectedPaths;
-}
-
 function containsWeights(dir: string): boolean {
   const walk = (cur: string): boolean => {
     for (const entry of readdirSync(cur, { withFileTypes: true })) {
@@ -78,17 +57,9 @@ function containsWeights(dir: string): boolean {
   return walk(dir);
 }
 
-function isProtectedPath(realTarget: string, protectedPaths: Set<string>): boolean {
-  for (const p of protectedPaths) {
-    if (realTarget === p || p.startsWith(`${realTarget}/`) || realTarget.startsWith(`${p}/`)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /** Remove expired `scratch` assets (dry run by default), skipping symlinks, sole copies,
- * registry-referenced paths, and weights unless `includeWeights` is set. */
+ * folders a model registry references (all, while a registry cannot be read), and weights unless
+ * `includeWeights` is set. */
 export function expireStorage(repo: string, options: ExpireOptions = {}): ExpireReport {
   const apply = options.apply ?? false;
   const includeWeights = options.includeWeights ?? false;
@@ -98,7 +69,8 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
     report.findings.filter((f) => f.rule === "storage-lease-expired").map((f) => f.path),
   );
   const repoReal = realpathSync(repo);
-  const protectedPaths = collectRegistryWeights(repo);
+  const { references } = report;
+  const unread = references.problems.map((p) => p.path).join(", ");
   const removed: ExpiredItem[] = [];
   const skipped: SkippedExpiredItem[] = [];
   let bytesFreed = 0;
@@ -123,13 +95,18 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
       skipped.push({ path: asset.path, reason: "refused: symlink" });
       continue;
     }
+    const by = references.by(abs);
+    if (by) {
+      skipped.push({ path: asset.path, reason: `refused: referenced by ${by} (model registry)` });
+      continue;
+    }
+    if (unread) {
+      skipped.push({ path: asset.path, reason: `refused: cannot read the registry ${unread}` });
+      continue;
+    }
     const real = realpathSync(abs);
     if (!real.startsWith(`${repoReal}/`)) {
       skipped.push({ path: asset.path, reason: "refused: resolves outside repo" });
-      continue;
-    }
-    if (isProtectedPath(real, protectedPaths)) {
-      skipped.push({ path: asset.path, reason: "refused: referenced by registry.lock.json" });
       continue;
     }
     if (!includeWeights && st.isDirectory() && containsWeights(real)) {

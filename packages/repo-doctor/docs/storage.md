@@ -32,12 +32,22 @@ today's date is valid through today. Checkout and cache leases have no scratch l
 A family budget caps the whole directory. An asset's own `budget` in its record or table row
 is checked independently, including for nested assets in a family.
 
+## Folders a model registry references (`src/storage/references.ts`)
+
+A folder that `.archive/models/<model>/registry.json`, a `registry.lock.json` there or one under
+`packages/` points at is never deleted, whatever its lease or `--include-weights`: the folder itself,
+anything in it, or a folder above it. Every string in the registry counts (version entries and the
+rest, prose included), relative to the repo, the registry's folder or `.archive/`, and through the
+`.local` and `.archive` links. A lease-expired one reads `referenced by <model> <version>`. While a
+registry does not parse (`storage-bad-record`), or the archive is not mounted, nothing is expired. A
+model folder with no registry references nothing and holds nothing back.
+
 ## Findings
 
 | Rule | When |
 | --- | --- |
 | `storage-undesignated` | no record, no row |
-| `storage-bad-record` | unreadable `asset.json`, unknown designation, bad record or date, a cache with no rebuild, a bad budget or invalid `Max lease` |
+| `storage-bad-record` | an unreadable model registry, unreadable `asset.json`, unknown designation, bad record or date, a cache with no rebuild, a bad budget or invalid `Max lease` |
 | `storage-unverified` | a `checkout` or `archive` whose record is missing, `this`, or has no `verified` date |
 | `storage-no-lease` | scratch with no `until`, or a checkout lease missing its end condition, who, or why |
 | `storage-lease-expired` | `until` is past, or the `closes` ticket is in `.devnotes/tickets/closed/`; the message says whether policy lets it be deleted |

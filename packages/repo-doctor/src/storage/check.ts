@@ -3,6 +3,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import type { Finding, RepoRule } from "../finding.ts";
 import { DEFAULT_SCRATCH_LEASE_DAYS, parseAsset, parseSize, type Asset } from "./asset.ts";
+import { readReferences, type References } from "./references.ts";
 import { readTable } from "./table.ts";
 
 export interface StorageOptions {
@@ -28,6 +29,8 @@ export interface StorageReport {
   readonly assets: Asset[];
   /** Paths with no record; the backup scope never excludes a folder that holds one. */
   readonly undesignated: string[];
+  /** What the model registries point at. */
+  readonly references: References;
 }
 
 const IGNORED = new Set([".DS_Store", "asset.json", "AGENTS.md", "CLAUDE.md"]);
@@ -56,6 +59,10 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
   const undesignated: string[] = [];
   const add = (rule: RepoRule, path: string, message: string, key?: string) =>
     findings.push({ rule, severity: "error", path, message, fixable: false, key });
+
+  const references = readReferences(repo);
+  for (const p of references.problems)
+    if (!p.unmounted) add("storage-bad-record", p.path, p.message);
 
   const { rows, problems } = readTable(join(repo, doc));
   for (const p of problems) add("storage-bad-record", doc, p);
@@ -219,12 +226,20 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
         );
       const late = a.lease.until !== undefined && a.lease.until < today;
       if (late || closed) {
+        const by = references.by(join(repo, a.path));
+        const blocked = by
+          ? `referenced by ${by}: NOT deletable by policy; move the referenced files to ` +
+            `.archive/models/${by.split(" ")[0]}/, point the registry there, then expire`
+          : references.problems.length > 0
+            ? "NOT deletable by policy: a model registry is unreadable or the archive is away"
+            : undefined;
         const deletion =
-          a.designation === "scratch" && a.record !== "this"
+          blocked ??
+          (a.designation === "scratch" && a.record !== "this"
             ? "scratch is deletable by policy"
             : elsewhere && a.verified
               ? "deletable by policy (record verified)"
-              : "NOT deletable by policy: record unverified or sole copy";
+              : "NOT deletable by policy: record unverified or sole copy");
         add(
           "storage-lease-expired",
           a.path,
@@ -267,5 +282,5 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       );
   }
 
-  return { findings, counts, soleCopies, skipped, assets, undesignated };
+  return { findings, counts, soleCopies, skipped, assets, undesignated, references };
 }

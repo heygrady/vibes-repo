@@ -63,7 +63,8 @@ heavy jobs and burn down.
 3. **Burn down, biggest first.** Run each tool's own prune or retention command before a hand
    delete: it knows its locks, its indexes, and what is live. Then remove expired scratch
    (see [scratch leases](references/asset-record.md#scratch-leases)), then
-   archive old untouched folders ([references/archiving.md](references/archiving.md)). Log the
+   archive old untouched folders ([references/archiving.md](references/archiving.md)). Never delete
+   a folder a model registry references: move the files and repoint the registry first. Log the
    logical bytes each item freed.
    On a job host (the 5090), delete folders with `vibes-scheduler host rm PATH...` (link guard,
    `--replica-of` proof, the host's cleanup log), never by hand; `vibes-scheduler storage` is the
