@@ -72,6 +72,14 @@ describe("nested scratch lease checks and expireStorage", () => {
     expect(existsSync(oldDir)).toBe(false);
   });
 
+  it("expires a pull of data tables: Parquet is data, not weights", () => {
+    const repo = setupRepo();
+    const dir = writePull(repo, ".local/work/gpu-host/table", "2026-12-06", "rows.parquet");
+    const got = expireStorage(repo, { today: "2026-12-16", roots: [".local"], apply: true });
+    expect(got.removed.map((r) => r.path)).toEqual([".local/work/gpu-host/table"]);
+    expect(existsSync(dir)).toBe(false);
+  });
+
   it("skips weights unless includeWeights is true, and always skips registry-referenced and symlinked folders", () => {
     const repo = setupRepo();
     const weightsDir = writePull(

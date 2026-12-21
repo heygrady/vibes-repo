@@ -10,7 +10,6 @@ const WEIGHT_EXTENSIONS = new Set([
   ".gguf",
   ".onnx",
   ".npz",
-  ".parquet",
   ".joblib",
   ".pkl",
 ]);
