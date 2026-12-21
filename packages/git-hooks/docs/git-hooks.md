@@ -17,7 +17,9 @@ gets formatted and checked, nobody waits minutes, and nobody reads a wall of tes
    records them as this hook's result for that tree (`recordGates`), so a pass after a plan runs
    them zero times while the tree is unchanged; only when the plan ran every gate the hook config
    names (matched by command) within its time budget.
-4. **Run the gates** (`src/gates.ts`) in parallel, each in its own process group with colour off
+4. **Run the gates** (`src/gates.ts`) in parallel, each in its own process group with colour off,
+   without the variables git exports to a hook (`GIT_DIR` and its kin: `withoutHookGit`; with them a
+   test's temp-repo git writes to the real repository when the commit is in a linked worktree)
    and `VIBES_ENV=ci` (the hooks are the `ci` environment class: vibes-config, explicit no-op),
    stopped at `timeoutSeconds` (60). Default gates: the root `check` script, and the tests the
    uncommitted work reaches: `test:changed` when the root has it (vitest's `--changed` and
