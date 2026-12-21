@@ -11,7 +11,7 @@ version (cli-feature skill).
 | `pkg-doctor baseline [--init [--ticket <id>] [--force]]` | tighten the legacy baseline, or record it ([loose-mode.md](loose-mode.md)) |
 | `pkg-doctor new <kind> <dir> -d "..." [--dry-run]` | a new workspace on policy (`create.ts`, `templates/`) |
 | `pkg-doctor new --list`                  | the kinds: `ts`, `py`, `ts-cli`, `py-cli`, `py-model-package`, `py-store` |
-| `pkg-doctor skills [--add <name>] [--drop <name>] [--package <name>] [--dry-run]` | link a skills package's core skills (and `--add` optional ones) into `.agents/skills` relatively; repairs absolute and checkout links; also runs after repo-doctor's `pin`, `link` and `pin --latest` of a skills package; `links` says when it has work ([skills.md](skills.md)) |
+| `pkg-doctor skills [--add <name>] [--drop <name>] [--package <name>] [--relay <worker>] [--dry-run]` | link a skills package's core skills (and `--add` optional ones) into `.agents/skills` relatively; repairs absolute and checkout links; renders the worker relays the repo has (`--relay` adds one); also runs after repo-doctor's `pin`, `link` and `pin --latest` of a skills package; `links` says when it has work ([skills.md](skills.md)) |
 
 **Moved to repo-doctor:** `gh`, `new-repo`, `link`, `pin`, `unlink`, `links`, `rename` and `storage`
 run as `repo-doctor <command>` (its `docs/run.md`); pkg-doctor has no route for them.

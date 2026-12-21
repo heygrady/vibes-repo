@@ -1,5 +1,15 @@
 # @heygrady/git-hooks
 
+## 0.12.10 (2026-12-21)
+
+### Fixes
+
+- fix(git-hooks): gates never see git's hook variables, so tests cannot reach the real repo (a22f737)
+
+### Notes
+
+- Dependency bumps: publish 0.15.11, repo-doctor 0.27.0
+
 ## 0.12.9 (2026-12-21)
 
 ### Notes

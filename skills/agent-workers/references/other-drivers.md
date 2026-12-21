@@ -5,7 +5,7 @@ the launcher and returns the worker's reply. Its steps have one home, the Claude
 (`.claude/agents/<worker>.md`, from [templates/relay-agent.claude.md](../templates/relay-agent.claude.md));
 the other rigs' adapters point at those steps instead of copying them. The steps are thin: the
 launcher (`rig_core.worker`) works out what changed in every repo the worker may write
-(`changed_by_repo`) and whether it asked for a commit (`commit_requested`), and a requested commit
+(`changed_by_repo`) and whether the brief asked for a commit (`commit_requested`), and that commit
 is `vibes-flow commit --plan --paths-from <result>` in each touched repo, so a relay on any rig
 runs the same commands and reads the same fields. What each rig calls the
 parts: [delegate/references/adapters.md](../../delegate/references/adapters.md).
@@ -15,9 +15,10 @@ on 2026-12-03 (vibes-repo `.devnotes/projects/06-rig-tiers/reports/261203-relays
 
 ## Codex drives: an agent definition
 
-Copy [templates/relay-agent.codex.toml](../templates/relay-agent.codex.toml) to
-`.codex/agents/<worker>.toml` (helium, and a Claude worker if wanted: `haiku`, `sonnet`, `opus`)
-and change every `<worker>`. Codex finds project agents in a trusted project and starts them by
+`.codex/agents/<worker>.toml` comes from
+[templates/relay-agent.codex.toml](../templates/relay-agent.codex.toml): `pkg-doctor skills` renders
+`helium`, `terra` and `sol` where the file exists; for a Claude worker (`haiku`, `sonnet`, `opus`)
+copy it and change every `<worker>`. Codex finds project agents in a trusted project and starts them by
 name; the relay runs on luna, low effort.
 
 - **Reaching agy from inside a Codex worker** (terra or sol itself starting a helium relay) also

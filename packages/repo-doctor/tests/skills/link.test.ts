@@ -155,7 +155,9 @@ describe("after pin, link or pin --latest", () => {
 describe("skillsStatus (for links)", () => {
   it("says how many links pkg-doctor skills would fix, or nothing when they are in place", () => {
     const root = customer({ "work-loop": "/abs/vibes-repo/skills/work-loop" });
-    expect(skillsStatus(root)).toBe("skills: 2 link(s) to write or repair (pkg-doctor skills)");
+    expect(skillsStatus(root)).toBe(
+      "skills: 2 link(s) or relay(s) to write or repair (pkg-doctor skills)",
+    );
     linkSkills(root);
     expect(skillsStatus(root)).toBeUndefined();
   });

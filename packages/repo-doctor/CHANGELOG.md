@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.27.0 (2026-12-21)
+
+### Features
+
+- feat(repo-doctor): render the repo's worker relays from the skills package (a4d4542)
+
 ## 0.26.0 (2026-12-21)
 
 ### Features

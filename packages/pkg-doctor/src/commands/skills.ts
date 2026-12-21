@@ -17,6 +17,11 @@ export default define({
       type: "string",
       description: `The skills package (default ${STANDARD_SKILLS})`,
     },
+    relay: {
+      type: "string",
+      multiple: true,
+      description: "A worker to add a relay for: helium, terra, sol (repeat for more)",
+    },
     "dry-run": { type: "boolean", description: "Say what would change; write nothing" },
   },
   run: ({ values }) => {
@@ -24,6 +29,7 @@ export default define({
       package: values.package,
       add: values.add,
       drop: values.drop,
+      relay: values.relay,
       dryRun: values["dry-run"],
     });
     if (typeof result === "string") {

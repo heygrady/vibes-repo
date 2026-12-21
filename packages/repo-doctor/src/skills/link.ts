@@ -12,6 +12,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { findWorkspaceDirs } from "../workspaces.ts";
 import { readCatalog, skillFolders } from "./catalog.ts";
+import { renderRelays } from "./relays.ts";
 
 /** vibes-repo's skills, published as one package (cross-repo skill). */
 export const STANDARD_SKILLS = "@heygrady/vibes-repo-skills";
@@ -39,6 +40,8 @@ export interface SkillLinkOptions {
   readonly add?: readonly string[];
   /** Skills to stop linking (core ones too, when a repo says so). */
   readonly drop?: readonly string[];
+  /** Workers to add a relay for (`relays.ts`); the ones the repo has are always rendered. */
+  readonly relay?: readonly string[];
   /** Say what would change; write nothing. */
   readonly dryRun?: boolean;
 }
@@ -62,6 +65,7 @@ function source(root: string, name: string): { base: string; dir: string } | und
  * the optional ones the repo already links, and `add`; drop `drop` and any skill the package no
  * longer has. A link of ours made the old way (absolute, or into a vibes-repo checkout) is
  * rewritten. The repo's own skills (folders) and links to other packages are left alone.
+ * The standard package also renders the repo's worker relays (`renderRelays`).
  * Returns one line per change, or why nothing can be done.
  */
 export function linkSkills(at: string, o: SkillLinkOptions = {}): string[] | string {
@@ -75,6 +79,9 @@ export function linkSkills(at: string, o: SkillLinkOptions = {}): string[] | str
   const known = new Set(catalog.map((e) => e.name));
   for (const n of [...(o.add ?? []), ...(o.drop ?? [])])
     if (!known.has(n)) return `${n} is not in ${name}'s catalog (its README.md); nothing changed`;
+  const relays =
+    name === STANDARD_SKILLS ? renderRelays(root, src.dir, { add: o.relay, dryRun: o.dryRun }) : [];
+  if (typeof relays === "string") return `${relays}; nothing changed`;
   const dir = join(root, SKILLS_DIR);
   const ours = new Map<string, string>();
   const unreleased: string[] = [];
@@ -125,7 +132,7 @@ export function linkSkills(at: string, o: SkillLinkOptions = {}): string[] | str
     }
     lines.push(`${SKILLS_DIR}/${skill} -> ${target}${was ? ` (was ${was})` : ""}`);
   }
-  return lines;
+  return [...lines, ...relays];
 }
 
 function isLink(path: string): boolean {
@@ -172,7 +179,7 @@ export function skillsStatus(at: string): string | undefined {
   const planned = linkSkills(root, { dryRun: true });
   if (typeof planned !== "string")
     return planned.length > 0
-      ? `skills: ${planned.length} link(s) to write or repair (pkg-doctor skills)`
+      ? `skills: ${planned.length} link(s) or relay(s) to write or repair (pkg-doctor skills)`
       : undefined;
   const dir = join(root, SKILLS_DIR);
   const old = (existsSync(dir) ? readdirSync(dir) : []).filter(

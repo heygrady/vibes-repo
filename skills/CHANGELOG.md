@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.22.0 (2026-12-21)
+
+### Features
+
+- feat(agent-workers): the brief decides commits; relays are rendered (a882488)
+
 ## 0.21.0 (2026-12-21)
 
 ### Features

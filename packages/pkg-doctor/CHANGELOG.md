@@ -1,5 +1,15 @@
 # @heygrady/pkg-doctor
 
+## 0.21.0 (2026-12-21)
+
+### Features
+
+- feat(pkg-doctor): skills --relay adds a worker relay (3d8e9e3)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.27.0
+
 ## 0.20.15 (2026-12-21)
 
 ### Notes

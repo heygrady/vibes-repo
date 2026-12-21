@@ -1,6 +1,6 @@
 # A relay for a Codex-driven session: the Codex adapter of .claude/agents/<worker>.md, whose steps
-# it follows (agent-workers, references/other-drivers.md). Copy to .codex/agents/<worker>.toml and
-# change every <worker>. A low-low agent on Codex: luna, low effort.
+# it follows (agent-workers, references/other-drivers.md). Rendered by `yarn pkg-doctor skills`: edit
+# the template in vibes-repo. A low-low agent on Codex: luna, low effort.
 name = "<worker>"
 description = "Relay to the <worker> worker, another vendor's coding agent. Use like a mid-low agent. Brief it in full; it follows AGENTS.md. A later turn that starts with `thread <id>` continues the same worker conversation."
 model = "gpt-6-luna"
