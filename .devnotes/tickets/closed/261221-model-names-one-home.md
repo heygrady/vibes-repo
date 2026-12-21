@@ -17,7 +17,9 @@ own the names. Copies that had to be edited by hand:
 
 ## Done when
 
-- [ ] The `AGENTS.md` line and the agy block name tiers and point at `rigs.md`; the template too.
-- [ ] The policy tables in `trust.md` are gone; the evidence rows stay.
-- [ ] `rig-core reviewers --check` runs somewhere routine (`vibes:upgrade` is the candidate).
-- [ ] `git grep` for a family name finds `rigs.md`, relays and records only.
+- [x] The `AGENTS.md` line and the agy block name tiers and point at `rigs.md`; the template too.
+- [x] The policy tables in `trust.md` are gone; the evidence rows stay.
+- [x] `rig-core reviewers --check` runs in vibes-model's `vibes:upgrade` (the one repo that can fix
+      a pin).
+- [x] `git grep` for a family name finds `rigs.md`, relays and records only. Relay rendering stays
+      in 261220-relay-commit-calls-up.
