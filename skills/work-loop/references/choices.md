@@ -54,7 +54,7 @@ a line for a default it keeps.
 | Environments beyond `local` and `ci` (a worker, a cloud, a sync host) | `vibes.json` `environments`; commands declare what they do in each class | cli-feature (Explicit no-op) |
 | Shared resources (a GPU, a memory budget, a store) | `vibes.json` `admission` and an `AGENTS.md` Shared resources bullet | agents-doctor |
 | Nested `AGENTS.md` files | the folder, listed in the root's Layout | agents-doctor |
-| Optional skills (`agy-jobs`, `record-decision`, `repo-create`) | read when the task comes up; not linked | skills catalog |
+| Optional skills (`record-decision`, `repo-create`) | read when the task comes up; not linked | skills catalog |
 
 ## Adding a rule
 

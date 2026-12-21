@@ -12,7 +12,7 @@ corrupting live databases.
 ## Rules
 
 Headless agent runs grow `~/.codex` (`sessions/`, `state_*.sqlite`, `thread_history_*.sqlite`),
-`~/.gemini/antigravity-cli`, and `~/.claude/projects` with every thread (`agy-jobs` skill).
+`~/.gemini/antigravity-cli`, and `~/.claude/projects` with every thread.
 
 - **Never edit, vacuum, or delete an app's live database.** The app holds it open, so a hand edit
   corrupts it or is undone. Codex's databases stay (owner, 2026-11-07: "those databases can
@@ -23,6 +23,10 @@ Headless agent runs grow `~/.codex` (`sessions/`, `state_*.sqlite`, `thread_hist
 - **Claude headless runs** use `--no-session-persistence`, or (when a diagnostic resume follows)
   remove their own transcript project on release. `~/.claude/projects` retention is
   `cleanupPeriodDays` (14 since 2026-11-11).
-- **agy** has no ephemeral flag or delete command: a gap.
+- **agy** has no ephemeral flag and no delete command. It keeps its newest 500 conversations
+  (`conversations/`, `brain/` under `~/.gemini/antigravity-cli`), packets and pictures included: 4.4 GB
+  on 2026-11-11 (agy 1.5.5), so it is bounded, not a leak. The limit is not documented: after an agy
+  update, `ls ~/.gemini/antigravity-cli/conversations | wc -l` over 500 means it is gone; tell the owner.
+  Never delete those files by hand, since agy's indexes go stale; F4 in `/resume` is the only delete.
 - **History files the app has finished with are scratch:** prune them by age with the repo's tool
   or the app's own command.
