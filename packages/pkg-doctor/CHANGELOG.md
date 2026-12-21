@@ -1,5 +1,11 @@
 # @heygrady/pkg-doctor
 
+## 0.20.15 (2026-12-21)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.26.0
+
 ## 0.20.14 (2026-12-18)
 
 ### Notes
