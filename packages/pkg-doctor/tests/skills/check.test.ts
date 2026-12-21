@@ -7,7 +7,7 @@ const CATALOG = `# Skills catalog
 | Skill       | Tier     | For          |
 | ----------- | -------- | ------------ |
 | \`work-loop\` | core     | Every task   |
-| \`agy-jobs\`  | optional | Headless     |
+| \`doc-rework\`  | optional | Headless     |
 `;
 
 /** A repo whose `skills/` is the skills package, named in the root workspaces. */
@@ -28,7 +28,7 @@ function skillsRepo(files: Record<string, string | null> = {}) {
     }),
     "skills/README.md": CATALOG,
     "skills/work-loop/SKILL.md": "---\nname: work-loop\n---\n",
-    "skills/agy-jobs/SKILL.md": "---\nname: agy-jobs\n---\n",
+    "skills/doc-rework/SKILL.md": "---\nname: doc-rework\n---\n",
     ...files,
   });
 }
@@ -43,13 +43,13 @@ describe("a skills package (kind skills)", () => {
 
   it("warns a skill folder the catalog does not list, a row with no folder, and a folder with no SKILL.md", () => {
     const root = skillsRepo({
-      "skills/agy-jobs/SKILL.md": null,
-      "skills/agy-jobs/notes.md": "x",
+      "skills/doc-rework/SKILL.md": null,
+      "skills/doc-rework/notes.md": "x",
       "skills/new-one/SKILL.md": "---\nname: new-one\n---\n",
       "skills/README.md": `${CATALOG}| \`gone\` | core | x |\n`,
     });
     expect(rulesAt(root)).toEqual([
-      "skills-catalog no-skill-md agy-jobs",
+      "skills-catalog no-skill-md doc-rework",
       "skills-catalog unlisted new-one",
       "skills-catalog no-folder gone",
     ]);

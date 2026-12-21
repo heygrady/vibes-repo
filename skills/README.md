@@ -48,7 +48,6 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `archive-upkeep`   | core     | The archive ceremony: official copies, publish to HF, migrate, clean up; `.archive/AGENTS.md` |
 | `vibes-store`       | core     | Managing data: every dataset declared and versioned, a tool per job (Parquet, DuckDB, Arrow, SQLite, Neon), stores, publishing, secrets |
 | `google-drive`      | core     | Google Drive as the home of products and job outputs: which login each machine uses and what it can see, jobs that write to Drive, errors |
-| `agy-jobs`          | optional | agy (Gemini) and codex as fenced labeller and reviewer calls: safe space, audit, quota  |
 | `agent-workers`     | optional | Another vendor's agent as your subagent (helium, terra, sol): relay, brief, declared sandbox, setup |
 | `delegate`          | core     | Handing work to a subagent and overseeing it without doing it twice: the brief, the red/yellow/green report, the probe, trust per kind of task |
 | `doc-rework`        | optional | Reworking a grown Markdown document for comprehension and organization (`docs/documents.md`): diagnose, outline, rewrite, audit, reader tests; helium writes, terra audits |

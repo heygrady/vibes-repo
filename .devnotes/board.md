@@ -91,7 +91,6 @@ track's Now or a ticket, then run it again). It is not committed.
 
 | Ticket | Title | Owner |
 | --- | --- | --- |
-| [261109-standards-agy-jobs-to-vibes-model](tickets/open/261109-standards-agy-jobs-to-vibes-model.md) | Move agy-jobs to vibes-model as a labeller-runtime skill: agy, codex, claude |  |
 | [261109-standards-brand-extension-point](tickets/open/261109-standards-brand-extension-point.md) | Brand extension point and vibes.json "brands" |  |
 | [261109-standards-code-organization-demux](tickets/open/261109-standards-code-organization-demux.md) | Demux code-organization: repo half stays, package half joins split-file |  |
 | [261111-standards-archive-drive-policy](tickets/open/261111-standards-archive-drive-policy.md) | Archive drive policy: every top-level folder owned, and backup scope from designations |  |

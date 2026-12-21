@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.23.0 (2026-12-21)
+
+### Features
+
+- feat(skills): agy-jobs moves to vibes-model's label-rig; agy's state to disk-upkeep (5efe8f6)
+
 ## 0.22.0 (2026-12-21)
 
 ### Features

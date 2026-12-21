@@ -1,6 +1,6 @@
 ---
 name: agent-workers
-description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a helium (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-low subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a helium agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is the agy-jobs skill instead.
+description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a helium (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-low subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a helium agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is vibes-model's label-rig skill instead.
 ---
 
 # Agent workers
@@ -13,8 +13,8 @@ spawn and brief one, and where sandbox, launcher, and onboarding rules live. A w
 `AGENTS.md`, uses its tools, edits files, and reports like a mid-low agent. What each rig calls
 subagents and agent definitions: [delegate/references/adapters.md](../delegate/references/adapters.md).
 
-- **Labeller or reviewer calls** (fenced in to read one packet and answer): use the `agy-jobs` skill
-  instead.
+- **Labeller or reviewer calls** (fenced in to read one packet and answer): use vibes-model's
+  `label-rig` skill (`references/reviewer-runtimes.md`, on rig-core) instead.
 - **General delegation rules** (briefs, reports, what to read): [delegate](../delegate/SKILL.md).
 - **Sandbox, snags, connected repos, and widening mounts:** read
   [references/sandbox.md](references/sandbox.md) when a worker hits a permission error, a test
@@ -64,7 +64,7 @@ Names and models come from one table (`rig_core.reviewers`), always the family's
 
 - **State:** each agy turn is saved under `~/.gemini/antigravity-cli/` and each Codex thread under
   `~/.codex/sessions/`; a worker's thread must stay on disk to be continued. agy keeps a rolling
-  500 conversations ([agy-jobs state](../agy-jobs/references/state.md)). A `qwen4` turn is a grok session
+  500 conversations ([agent-CLI state](../disk-upkeep/references/agent-cli-state.md)). A `qwen4` turn is a grok session
   under `~/.grok/sessions/`.
 - **Quota:** quota is the plan's, never keys or credits; the floor is read before each turn.
   `helium` low and `terra` low are cheap; `sol` is not. `qwen4` spends no quota but holds the GPU: the
