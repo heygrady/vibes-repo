@@ -1,5 +1,17 @@
 # @heygrady/vibes-repo-skills
 
+## 0.19.6 (2026-12-21)
+
+### Docs
+
+- docs(skills): model names live in the delegate skill's rigs.md; the template names tiers (1b8a28b)
+
+## 0.19.5 (2026-12-21)
+
+### Docs
+
+- docs(skills): retire Gemini Hydrogen in favor of Helium (3807764)
+
 ## 0.19.4 (2026-12-18)
 
 ### Docs
