@@ -6,6 +6,8 @@ reached through a **mount** (Colab's `/content/drive/MyDrive`, or any host with 
 is a subprocess. No Google client in the core: the by-id service-account reader is a separate,
 read-only module ([below](#the-service-account-reader)).
 
+Which identity to use on which machine, and what each can see: the `google-drive` skill.
+
 ## API
 
 - `volume(*, mount=None, remote=None, path="", run=None) -> DriveVolume`: resolve from settings.

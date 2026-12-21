@@ -117,6 +117,9 @@ runs detached (`PID` file), state polls `kill -0`, and `status` reads `colab usa
 
 ### Google Drive on a Colab VM
 
+Permissions and job patterns for every machine: the `google-drive` skill. This section is what the
+scheduler does.
+
 **The standard way for a Colab job to read and write Drive is Colab's own mount** (owner, 2026-12-21:
 "using rex to get the permissions for writing to the drive is expected and proper and should not be
 avoided, it's just how it works... It's easy and there's no need to fight it").
