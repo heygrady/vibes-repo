@@ -109,7 +109,7 @@ discipline as compute, never left unmonitored.
 | **Hugging Face** | private repo + rev | models and label datasets, versions as revisions | leased checkout or `hf://` |
 | **Neon** | app database | app tables and shared registries | app code writes; DuckDB read-only |
 
-Drive access goes through `vibes_store.drive` (a mount or rclone, one API; `packages/store/docs/drive.md`).
+Drive access goes through `vibes_store.drive` (a mount or rclone, one API; `packages/store/docs/drive.md`). On a Colab VM Drive is always Colab's mount (`colab drivemount`, approved by the agent in a Rex pane: expected and proper); never rclone on a VM (`packages/scheduler/docs/scheduler.md`, "Google Drive on a Colab VM").
 Where each product lives is declared once per repo in `storage/homes.json` (record, mirrors, a
 reading per machine) and resolved by `vibes_store.homes.home(name)`, which raises rather than guess
 (`packages/store/docs/homes.md`); code never hard-codes a product's folder.

@@ -115,6 +115,37 @@ runs detached (`PID` file), state polls `kill -0`, and `status` reads `colab usa
 
 **Never set `high_mem`** (Colab's `--high-mem`): it costs far more and none of our projects has ever needed it; the standard shape already brings plenty of RAM (A100/G4/H100: about 80 GB). Turn it on only after a smoke test hits a real host-RAM limit and you can show why the job needs the RAM; write that reason beside the host entry.
 
+### Google Drive on a Colab VM
+
+**The standard way for a Colab job to read and write Drive is Colab's own mount** (owner, 2026-12-21:
+"using rex to get the permissions for writing to the drive is expected and proper and should not be
+avoided, it's just how it works... It's easy and there's no need to fight it").
+`colab drivemount -s <session>` mounts My Drive at `/content/drive/MyDrive/` for the life of the
+session (host setting `gdrive_mount`). The consent step needs a person at a real terminal (a Google
+page, then Enter; it fails within seconds without a TTY, which an agent's shell lacks), so the
+agent opens it in a Rex pane next to its own:
+
+```sh
+rex split --split=below -- zsh -c 'colab drivemount -s <session>; echo "exit code $?"; read'
+```
+
+and waits on `rex capture -b <block>` until the pane shows `exit code`. One approval per session.
+
+- **Expected, not a fallback.** Never avoid it or work around it: no rclone on the VM, no
+  service-account write attempts, no skipping Drive.
+- **The job side** waits for the mount directory, logging `waiting for Drive mount` (the phrase the
+  scheduler and a driver script watch for; `vibes_store.drive.wait_for_mount`), then reads its
+  inputs and writes its outputs there. The scheduler's queue steps do this themselves: they say the
+  `colab drivemount` line and run `on_mount_wait` (below). Worked example:
+  football-scans `tools/rented-gpu/jobs/media_guides_long.sh` (`run_mode` opens the pane when the log
+  says the run waits) and `media_guides_run.sh` (the mount wait).
+- **Reading only** may also use Google's client with a read-only service-account key
+  (`drive.readonly`). The key cannot create files: a service account owns no storage, so Drive
+  returns 403 `storageQuotaExceeded`. Writing goes through the mount.
+- **No rclone on a Colab VM.** VMs dropped their ssh link within minutes of rclone reading Drive
+  (football-scans, 2026-12-15; tecmo-super-bowl, 2026-12-21, where several L4 runs died). The
+  mount also needs `fusermount3`, which Colab lacks. Facts: `packages/store/docs/drive.md`.
+
 ## Plain ssh hosts (`"kind": "ssh"`)
 
 A host entry with `"kind": "ssh"` is any Linux machine reached over plain ssh with no Slurm: a

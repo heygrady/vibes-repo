@@ -47,16 +47,20 @@ read-only module ([below](#the-service-account-reader)).
 
 ## Facts (measured on Colab, 2026-12-18)
 
+- **The Colab Drive mount is the standard way for a Colab job to read and write Drive** (owner,
+  2026-12-21); the agent opens its consent step in a Rex pane, expected and proper, never avoided
+  (`packages/scheduler/docs/scheduler.md`, "Google Drive on a Colab VM").
 - The Colab Drive mount (`/content/drive/MyDrive`) acts as **the owner**, and renames on it
   work: write-temp-then-rename is safe there.
 - A **service account cannot create** files in My Drive (403 `storageQuotaExceeded`), but it can
-  overwrite files the owner made. Writes go through the mount or rclone, never the service account.
+  overwrite files the owner made. Writes on a Colab VM go through the mount, never the service account (rclone writes are for the Mac).
 - **Never put the owner's rclone token on a VM.** rclone with the owner's token is for the Mac (and
   hosts the owner controls); a VM reads by mount or by the service account.
 - From the Mac, `gdrive:` remotes are rooted by folder id at the repo folder (`projects/<repo>`),
   so `gdrive:` *is* `projects/<repo>`; My Drive's root is `gdrive,root_folder_id=root:`.
 - rclone reading Drive on Colab killed two VMs within minutes (football-scans, 2026-12-15); on
-  Colab use the mount or the service-account reader.
+  Colab use the mount (reading may also use the read-only service-account reader); tecmo-super-bowl lost
+  several L4 runs to it on 2026-12-21.
 
 ## Standalone on a host
 
