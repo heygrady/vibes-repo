@@ -27,10 +27,10 @@ no PRs or issues." or "No remote: nothing is pushed.">
 - **In Rex?** (`REX_BLOCK` set): read the `rex` skill (`rex skill show`) to inspect other sessions
   read-only when coordinating on the hot branch (`work-loop` `references/hot-branch.md`).
 - **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
-  release: claude haiku, sonnet, opus; codex luna, terra, sol; agy helium, helium, neon (hydrogen
-  is retired). Low effort unless the task needs medium. Frontier and
-  off-policy models (carbon, argon, Gemini 3.x) only with a written reason. (Test tiers, fast and slow, are a different thing.) A delegate is written tier-effort: "a mid-low
-  agent". Detail: the `delegate` skill, `references/rigs.md`.
+  release; which models those are, and which are retired or off policy, is in the `delegate` skill
+  (`references/rigs.md`) and nowhere else. Low effort unless the task needs medium; an off-policy
+  model only with a written reason. (Test tiers, fast and slow, are a different thing.) A delegate
+  is written tier-effort: "a mid-low agent".
 - **Delegate the ceremony** and stay on the work: commits to a low-low agent ("Use
   the commit-everything skill to get everything committed using atomic conventional commits by
   package"), devnotes to a mid-low agent (`board-upkeep`, a short brief), wide reads and doctor
