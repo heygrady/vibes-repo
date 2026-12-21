@@ -1,5 +1,15 @@
 # @heygrady/flow
 
+## 0.27.0 (2026-12-21)
+
+### Features
+
+- feat(flow): commit --plan names each gate and stops one at its limit (263ca29)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.12.10, publish 0.15.11, repo-doctor 0.27.0
+
 ## 0.26.4 (2026-12-21)
 
 ### Notes
