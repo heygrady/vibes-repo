@@ -24,9 +24,10 @@ It is published to GitHub Packages like the tools and released in the same cerem
   what the folder is, and it is the field the package-kind ticket
   (261109-standards-package-kind-in-manifest) proposes for every workspace.
 
-## `skills [--add <name>] [--drop <name>] [--package <name>] [--dry-run]`
+## `skills [--add <name>] [--drop <name>] [--package <name>] [--relay <worker>] [--dry-run]`
 
-The command (`src/commands/skills.ts`) links a skills package's skills into `.agents/skills`.
+The command (`src/commands/skills.ts`) links a skills package's skills into `.agents/skills`
+and renders the repo's worker relays from the templates in it (`--relay` adds one).
 The linking itself, `linkSkills`, and the catalog reader are repo-doctor's (`src/skills/`, its
 `docs/skills.md` says how the links are written and repaired), since `pin`, `link` and `links`
 use them too. Tests: `tests/skills/command.test.ts` (the command), `tests/skills/check.test.ts`
