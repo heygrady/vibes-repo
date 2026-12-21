@@ -48,7 +48,8 @@ the machine fetches the inputs, files each finished folder, checks it and writes
 ```
 
 The script reads `$DRIVE_IN_MODEL`, writes finished folders with a `DONE` under `outputs_dir`, and
-skips the ones listed in `$DRIVE_DONE`. All of it:
+skips the ones listed in `$DRIVE_DONE`. Container jobs work the same way. A registered `assets`
+version the host lacks also comes from Drive (`assets publish` puts it there). All of it:
 [drive-jobs.md](../../../packages/scheduler/docs/drive-jobs.md). The sections below are for jobs
 that do not use it.
 

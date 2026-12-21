@@ -13,7 +13,7 @@ on the machine that does the work. Once it is submitted the Mac can be off.
 
 | Field | Meaning |
 | --- | --- |
-| `reads` | name to folder. Each is copied to local disk before the run; the script finds it at `$DRIVE_IN_<NAME>`. A missing or empty one stops the job |
+| `reads` | name to folder. The script finds each at `$DRIVE_IN_<NAME>`, on local disk and read-only. A missing or empty one stops the job |
 | `writes` | the product. Results go to `<writes>/parts/<run>/` |
 | `run` | the run's folder name (default: the job's name). One run, one folder, one writer |
 | `as` | `part` (default), or `version`: `writes` is itself the whole new folder, such as a model |
@@ -32,7 +32,9 @@ The spec names no login. A Colab host uses its mount; any other host uses the rc
 
 ## What the scheduler does on the machine
 
-1. Fetches the inputs and checks they arrived whole.
+1. Fetches the inputs and checks they arrived whole. They land in `<root>/drive-cache`, shared by
+   the host's runs and named by what Drive lists in the folder: a second run downloads nothing,
+   and a changed input is a new copy. One unused for seven days is removed.
 2. While the script runs, files each finished part within about a minute. The files go first and
    are compared (md5 through rclone, size on a mount), then the marker.
 3. Every five minutes writes `status.json` in the run's folder: state, parts filed, last log lines.
@@ -46,9 +48,18 @@ new `run` name to do it again.
 ## Trials and the Mac
 
 - A smoke or burn-in goes to `jobs/<job>/outputs/<time>/` with a one-day lease in `asset.json`,
-  never into the product. Nothing deletes expired trials from Drive yet.
+  never into the product. The job's next trial removes the expired ones.
 - `run` and `pull` bring home telemetry, the logs and the receipt. A job that exits 0 with no
   receipt is reported as failed.
 - `clean` and `clean --older-than` count a receipt as proof that the run folder can go.
 
-Not supported yet: container jobs, `queue` and `serve` jobs. They are refused, not half done.
+## Containers, plans and assets
+
+- In a container job only the job's own step runs inside. Fetching and filing happen around it, on
+  the host, so an image needs no rclone and no login.
+- `plan_command` runs before the inputs are fetched (outside a container), so it cannot read them.
+  A plan with nothing to run succeeds without a receipt.
+- Use `reads` for a folder on Drive. Use `assets` for a registered version pinned by its manifest;
+  a host that lacks one fetches it from Drive before the run ([assets.md](assets.md)).
+
+Not supported: `queue` and `serve` jobs. They are refused, not half done.

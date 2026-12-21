@@ -123,3 +123,17 @@ def test_the_mirror_copies_only_when_out_of_step_and_never_deletes(tmp_path: Pat
     assert "copied (1 only local)" in mirror_once(vol, target) and vol.copies == 2
     assert (target / "g2.parquet").read_text() == "two" and (target / "old.parquet").exists()
     assert isinstance(vol.ls()[0], drive.Entry)
+
+
+def test_a_failing_left_hook_is_said_not_raised(tmp_path, monkeypatch, capsys) -> None:  # type: ignore[no-untyped-def]
+    from vibes_scheduler import queue_host
+
+    def broken(*a: object) -> list[str]:
+        raise RuntimeError("exit 7")
+
+    monkeypatch.setattr(queue_host, "left_items", broken)
+    (tmp_path / "items.txt").write_text("a\n")
+    env = {"QUEUE_DIR": str(tmp_path / "q"), "QUEUE_ITEMS": str(tmp_path / "items.txt"),
+           "QUEUE_DONE": str(tmp_path / "done"), "QUEUE_LEFT_HOOK": "x"}  # fmt: skip
+    assert queue_host.count("before", env) == 3
+    assert "left hook failed" in capsys.readouterr().out

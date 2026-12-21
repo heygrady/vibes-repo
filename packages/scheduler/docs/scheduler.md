@@ -26,7 +26,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `transfer`, `pull` | uploads (tar and sha256-checked parts) and verified pulls | below |
 | `assets` | manifests, replica push, host-side verify, status | [assets.md](assets.md) |
 | `booking` | the shared-resource ledger lines | below |
-| `ssh` | `Remote` (the only place ssh is spawned), `LocalShell` for tests, `Session` state | below |
+| `ssh` | `Remote` (the only place ssh is spawned), `Session` state | below |
 | `queue_spec`, `queue_host`, `queue_loop`, `queue_live` | queue jobs: the `queue` field, the host count (`vibes_queue.py`), the Mac loop to the queue's end | [below](#queue-jobs) |
 | `colab` | Google Colab backend (`"kind": "colab"` in `hosts.json`): `ColabRemote` over `colab ssh --proxy-mode`, detached `PID` launch, session provisioning with fallback GPUs, auto-stop on finish | below |
 | `detached` | job control with no Slurm (`colab` and `ssh` hosts): the detached `PID` launch, `kill -0` state, the process-group stop, one job at a time on an `ssh` host | [below](#plain-ssh-hosts-kind-ssh) |
@@ -275,7 +275,7 @@ repo's.
   `chunk_hours` past `max_hours`, Drive paths on a host with no mount, `mirror` with a `done`
   that is not on Drive, and a server job (`serve`).
 - Tests: `test_queue_spec.py`, `test_queue_loop.py`, `test_queue_live.py`, the watchdog in
-  `test_follow.py`; the wrapper in a real bash is `selftest/shell_queue.py`.
+  `test_follow.py`.
 
 ## Booking lines
 
@@ -286,10 +286,11 @@ heavy slot. The package formats and reads; it never writes a repo's log.
 
 ## Testing
 
-All tests run with no network, ssh, Slurm or GPU. `conftest.py` builds a fake host on disk: stub
-`sbatch` (runs the batch script at once), `squeue`, `timeout`, `df`, `nvidia-smi`, and `LocalShell`
-runs the launcher's ssh commands in a local bash. Each test file's docstring states its design
-goal. Nothing here trains, walks an archive or touches a real host.
+No test starts a process: no shell, network, ssh, Slurm or GPU. `tests/conftest.py`'s `FakeRemote`
+answers each host command from a script and records it, and `FakeRunner` stands in for local
+processes, so a test asserts what was sent and how the answer was read. Generated bash is asserted
+as text. A change to the generated scripts is proved once by a small job on a real host, not by a
+test that stays. Each test file's docstring states its design goal.
 
 ## Retention (`clean --older-than`)
 

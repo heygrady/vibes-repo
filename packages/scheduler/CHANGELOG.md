@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.27.0 (2026-12-21)
+
+### Features
+
+- feat(scheduler): container jobs and registered assets straight from Drive (1d206d2)
+
 ## 0.26.0 (2026-12-21)
 
 ### Features

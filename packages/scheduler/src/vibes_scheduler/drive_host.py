@@ -14,6 +14,8 @@ The environment is `drive_spec.env_for`'s. Stdlib only, Python 3.10 or later.
 
 from __future__ import annotations
 
+import fcntl
+import hashlib
 import importlib
 import json
 import os
@@ -32,6 +34,15 @@ RECEIPT, STATUS, DONE_LIST, SKIP, STOP = "RECEIPT.json", "status.json", "done.tx
 LOOSE = "_run"  # plain files at the top of outputs_dir, on Drive
 NOT_CONNECTED, NOT_FILED = 3, 4  # exit codes
 STATUS_S, SHIP_S = 300, 60
+CACHE_DAYS = 7  # a cached input no run has used for this long is removed
+CACHE_RECORD = {
+    "designation": "cache",
+    "owner": "vibes-scheduler",
+    "purpose": "job inputs from Drive, shared by this host's runs",
+    "rebuild": "the next run that needs one fetches it again",
+    "budget_gib": 80,
+}
+NOTHING_TO_RUN = "[plan] nothing to run"  # watch.PLAN_SENTINEL
 
 
 class Refused(RuntimeError):
@@ -63,6 +74,7 @@ class Job:
         self.skip_dirs = set(env.get("DRIVE_NOT_OUTPUTS", "").split())
         self.reads: dict[str, dict[str, str]] = json.loads(env["DRIVE_READS"])
         self.mount = env.get("DRIVE_MOUNT")
+        self.cache = Path(env["DRIVE_CACHE"])  # inputs shared by this host's runs
         self.root = drive.from_spec(env["DRIVE_ROOT"])  # the repo's folder on Drive
         self.dest = self.root.child(env["DRIVE_DEST"])  # this run's own folder
         self.filed: dict[str, dict[str, int]] = {}  # parts on Drive that this process checked
@@ -160,21 +172,76 @@ class Job:
                 self.file_part(part)
 
     def fetch(self) -> None:
+        """Each input at `$DRIVE_IN_<NAME>`: a link into the host's shared cache, where a folder
+        is named by what Drive lists in it, so runs share one copy and a changed input is new."""
+        if self.reads and not (self.cache / "asset.json").is_file():
+            _write(self.cache / "asset.json", json.dumps(CACHE_RECORD, indent=2) + "\n")
         for name, read in self.reads.items():
             src, local = read["from"], Path(read["to"])
-            t0 = time.time()
-            entries = self.root.ls(src, recursive=True, files_only=True)
+            entries = self.root.ls(src, recursive=True, files_only=True, hashes=not self.mount)
             if not entries:
                 raise Refused(f"input {name}: nothing at {src} on Drive")
-            local.mkdir(parents=True, exist_ok=True)
-            self.root.copy_out(src, local)  # rclone checks md5 as it copies
-            for e in entries:
-                got = local / e.path
-                if not got.is_file() or got.stat().st_size != e.size:
-                    raise Refused(f"input {name}: {e.path} did not arrive whole")
-            size = sum(e.size for e in entries)
-            say(f"fetched {name}: {len(entries)} files, {size / 1e6:.0f} MB, "
-                f"{time.time() - t0:.0f} s")  # fmt: skip
+            listed = sorted([e.path, e.size, e.md5 or e.mtime] for e in entries)
+            key = hashlib.sha256(json.dumps(listed).encode()).hexdigest()[:16]
+            held = self.cache / src.replace("/", "__") / key
+            self.fill(name, src, held, entries)
+            local.parent.mkdir(parents=True, exist_ok=True)
+            if local.is_symlink():
+                local.unlink()
+            local.symlink_to(held / "files")
+        self.evict()
+
+    def fill(self, name: str, src: str, held: Path, entries: list[Any]) -> None:
+        held.mkdir(parents=True, exist_ok=True)
+        with (held / "lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)  # two runs that need it: one downloads, one waits
+            if (held / "files").is_dir():
+                say(f"input {name}: already on this host")
+            else:
+                t0 = time.time()
+                partial = held / "partial"
+                partial.mkdir(exist_ok=True)
+                self.root.copy_out(src, partial)  # rclone checks md5 as it copies
+                for e in entries:
+                    got = partial / e.path
+                    if not got.is_file() or got.stat().st_size != e.size:
+                        raise Refused(f"input {name}: {e.path} did not arrive whole")
+                    got.chmod(got.stat().st_mode & 0o555)  # shared: no run may change it
+                partial.rename(held / "files")
+                size = sum(e.size for e in entries)
+                say(f"fetched {name}: {len(entries)} files, {size / 1e6:.0f} MB, "
+                    f"{time.time() - t0:.0f} s")  # fmt: skip
+            (held / "used").write_text(now() + "\n")
+
+    def evict(self) -> None:
+        """Cached inputs unused for CACHE_DAYS go; one being filled or read now is newer."""
+        for used in self.cache.glob("*/*/used"):
+            if time.time() - used.stat().st_mtime > CACHE_DAYS * 86400:
+                shutil.rmtree(used.parent, ignore_errors=True)
+                say(f"removed an unused input: {used.parent.parent.name}")
+
+    def expire_trials(self) -> None:
+        """Earlier trials of this job on Drive whose lease has ended (they go to Drive's trash).
+        Only folders this scheduler leased as scratch. Never fatal."""
+        base = self.env["DRIVE_DEST"].rsplit("/", 1)[0]
+        try:
+            for e in self.root.ls(base) if self.root.exists(base) else []:
+                record = f"{base}/{e.path}/asset.json"
+                if not e.is_dir or not self.root.exists(record):
+                    continue
+                asset = self.root.read_json(record)
+                lease = asset.get("lease") or {}
+                if asset.get("designation") != "scratch" or lease.get("who") != "vibes-scheduler":
+                    continue
+                if str(lease.get("until") or "9999") >= now()[:10]:
+                    continue
+                for f in self.root.ls(f"{base}/{e.path}", recursive=True, files_only=True):
+                    if f.path != "asset.json":
+                        self.root.delete(f"{base}/{e.path}/{f.path}")
+                self.root.delete(record)  # last: a half-done clean-up is found again
+                say(f"removed an expired trial: {base}/{e.path}")
+        except Exception as e:
+            say(f"expired trials not removed: {type(e).__name__}: {e}")
 
     # -- telling
 
@@ -218,6 +285,7 @@ def begin(job: Job) -> int:
         say(f"{len(done)} part(s) of this run are already on Drive")
     job.status("fetching")
     if job.env.get("DRIVE_LEASE"):  # a smoke or burn-in: scratch with an end date
+        job.expire_trials()
         job.dest.write_json("asset.json", json.loads(job.env["DRIVE_LEASE"]))
     job.fetch()
     job.status("running")
@@ -253,6 +321,10 @@ def end(job: Job, rc: int) -> int:
     left = job.unfinished(job.finished())
     if left:
         raise Refused(f"{len(left)} output file(s) sit in no finished part (e.g. {left[0]})")
+    plan = Path(job.env.get("DRIVE_PLAN") or job.out / "plan/plan.txt")
+    if not parts and plan.is_file() and NOTHING_TO_RUN in plan.read_text().splitlines():
+        job.status("done", "the plan found nothing to run")
+        return 0
     if not parts:
         raise Refused(f"the job succeeded but no folder in its outputs holds {job.marker}")
     receipt = {

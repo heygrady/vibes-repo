@@ -1,7 +1,7 @@
 """Design goal: a queue job's spec is refused before anything is sent when it cannot run, its
 paths land where the VM sees them (a `gdrive:` path under the host's Drive mount), the wrapper
 is staged over the job's own run step, and the host count calls the repo's hook on the queue
-and the product. The wrapper in a real bash is the shell selftest's (`selftest/shell_queue.py`)."""
+and the product. No test starts a shell."""
 
 from __future__ import annotations
 

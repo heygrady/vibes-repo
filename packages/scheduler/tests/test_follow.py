@@ -148,3 +148,19 @@ def test_follow_gives_up_on_a_lost_host_only_when_the_watchdog_says_so(world, mo
     dog = Gone()
     assert commands.follow(world.ctx(world.job(), remote=host), dog) == commands.SESSION_LOST
     assert dog.asked == 1 and len(host.calls) == commands.LOST_POLLS
+
+
+def test_health_reads_the_cgroup_answer_and_idle_is_never_negative(world) -> None:  # type: ignore[no-untyped-def]
+    host = FakeRemote().reply("memory.current", 0, "mem 5 peak 6 max max swap 0 idle -1\n")
+    c = world.ctx(world.job(), remote=host)
+    assert c.health() == {"mem": 5, "peak": 6, "max": 0, "swap": 0, "idle": 0}
+    host.reply("memory.current", 3)  # no job id or cgroup yet
+    assert c.health() is None
+
+
+def test_a_job_older_than_the_host_boot_is_a_ghost(world) -> None:  # type: ignore[no-untyped-def]
+    host = FakeRemote().reply("SLURM_JOB", 0, "ghost 42 t1\n")
+    c = world.ctx(world.job(), remote=host)
+    assert "GHOST: Slurm job 42 (t1)" in (c.ghost() or "")
+    host.reply("SLURM_JOB", 0, "")
+    assert c.ghost() is None

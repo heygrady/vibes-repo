@@ -6,12 +6,11 @@ The public surface, by what a caller asks:
 - is the job file allowed: `spec.checkpoint_problem | held | plan_problems | asset_env`
 - replicas by version: `assets.make_manifest | push | status`
 - the ledger: `booking.busy_line | free_line | open_busy`
-- tests without ssh: `ssh.LocalShell`
 """
 
 from .colab import ColabRemote
 from .host import Ctx
 from .repo import Host, Repo
-from .ssh import LocalShell, Remote, Session
+from .ssh import Remote, Session
 
-__all__ = ["ColabRemote", "Ctx", "Host", "LocalShell", "Remote", "Repo", "Session"]
+__all__ = ["ColabRemote", "Ctx", "Host", "Remote", "Repo", "Session"]

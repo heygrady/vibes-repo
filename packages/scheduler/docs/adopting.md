@@ -57,7 +57,7 @@ uv run vibes-scheduler assets manifest|push|status
 
 From the repo (or below it): the repo is the nearest folder with a `scheduler.json`; `--repo DIR`
 names one. As a library: `Repo.load(root)`, then `Ctx(repo, job_file, host, values)` and
-`commands.run(ctx)`; tests pass `remote=LocalShell()`.
+`commands.run(ctx)`; tests pass a `Remote` whose `run` returns canned answers.
 
 ## 4. Depend on it
 

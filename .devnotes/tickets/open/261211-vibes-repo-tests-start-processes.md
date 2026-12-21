@@ -31,6 +31,9 @@ test that only proves a real binary works.
 - [x] `store`: its one offender fixed (`manifest.git_reader`).
 - [ ] `process-baseline.txt` empty (or each remaining line named here with its reason).
 
+**Superseded 2026-12-21 (owner):** no test calls a real shell, so the shell selftest below is
+deleted and its unique cases are `FakeRemote` tests (`tests/test_submit.py`).
+
 ### Where each scheduler scenario lives (decision 2026-12-11: (a) + (c), provisional)
 
 Each scenario lives in exactly one place.

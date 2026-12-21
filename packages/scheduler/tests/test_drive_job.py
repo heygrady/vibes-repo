@@ -1,17 +1,20 @@
 """Design goal: a Drive job's results are complete on Drive or the job fails. A part's marker
 follows its checked files, the receipt follows every part, an earlier run's parts are kept, a
 trial never lands in the product, and a spec that cannot run is refused before anything is sent.
-The whole job through the launcher is the shell selftest's (`selftest/shell_drive.py`)."""
+The wrapper around it is asserted as text; no test starts a shell."""
 
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
 from vibes_scheduler import drive_host, drive_spec
+from vibes_scheduler.driver import driver
 from vibes_scheduler.host import stage_files
 from vibes_scheduler.repo import Host
+from vibes_scheduler.watch import PLAN_SENTINEL
 
 from .conftest import KeepingRemote
 
@@ -39,7 +42,7 @@ def spec(over: dict[str, object] | None = None, **drive: object) -> dict[str, ob
         (spec(color="red"), BOX, "unknown field(s) color"),
         (spec({"outputs_dir": ""}), BOX, "needs `outputs_dir`"),
         (spec({"queue": {"items": "x"}}), COLAB, "both `drive` and `queue`"),
-        (spec({"host": {"container": "img"}}), BOX, "container"),
+        (spec({"host": {"container": "img"}}), BOX, None),
     ],
 )
 def test_a_drive_spec_that_cannot_run_is_refused(job, host, wanted) -> None:  # type: ignore[no-untyped-def]
@@ -70,6 +73,7 @@ def make(tmp: Path, **extra: str) -> drive_host.Job:
             "DRIVE_MARKER": "DONE",
             "DRIVE_NOT_OUTPUTS": "telemetry plan",
             "DRIVE_STATE": str(run / "drive"),
+            "DRIVE_CACHE": str(tmp / "cache"),
             **extra,
         }
     )
@@ -178,3 +182,62 @@ def test_staging_puts_the_wrapper_over_the_jobs_step_and_names_its_inputs(world)
     assert "export DRIVE_ROOT=rclone:gdrive:projects/fixture\n" in sent["job.env"]
     assert f"export DRIVE_IN_MODEL={c.remote}/in/drive/model\n" in sent["job.env"]
     assert {drive_spec.HELPER, "vibes_drive.py"} <= set(sent)
+
+
+def test_runs_share_one_copy_of_an_input_and_a_changed_input_is_a_new_one(tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    job = make(tmp_path)
+    job.fetch()
+    first = Path(job.reads["model"]["to"]).resolve()
+    assert not os.access(first / "w.bin", os.W_OK)  # shared: no run may change it
+    job.fetch()
+    assert "already on this host" in capsys.readouterr().out
+    (tmp_path / "drive/models/m1/w.bin").write_bytes(b"new weights")
+    job.fetch()
+    second = Path(job.reads["model"]["to"]).resolve()
+    assert second != first and (second / "w.bin").read_bytes() == b"new weights"
+    os.utime(first.parent / "used", (0, 0))  # no run has used the old one for a week
+    job.fetch()
+    assert not first.exists() and second.exists()
+
+
+def test_a_trial_clears_its_expired_predecessors_and_nothing_else(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    def trial(name: str, who: str, until: str) -> Path:
+        folder = tmp_path / "drive/jobs/j-smoke/outputs" / name
+        folder.mkdir(parents=True)
+        (folder / "r.txt").write_text("x")
+        record = {"designation": "scratch", "lease": {"who": who, "until": until}}
+        (folder / "asset.json").write_text(json.dumps(record))
+        return folder
+
+    old = trial("old", "vibes-scheduler", "2020-01-01")
+    live = trial("live", "vibes-scheduler", "2999-01-01")
+    other = trial("other", "a person", "2020-01-01")
+    job = make(tmp_path, DRIVE_DEST="jobs/j-smoke/outputs/new", DRIVE_LEASE="{}")
+    assert drive_host.begin(job) == 0
+    assert not (old / "r.txt").exists()
+    assert (live / "r.txt").exists() and (other / "r.txt").exists()
+
+
+def test_a_plan_with_nothing_to_run_is_a_success_without_a_receipt(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    job = make(tmp_path)
+    drive_host.begin(job)
+    (job.out / "plan").mkdir()
+    (job.out / "plan/plan.txt").write_text(PLAN_SENTINEL + "\n")
+    assert drive_host.end(job, 0) == 0
+    assert not (dest(tmp_path) / "RECEIPT.json").exists()
+
+
+def test_in_a_container_only_the_jobs_step_runs_inside() -> None:
+    text = driver("/r/runs/n", "/r", [], 1, "img:1", drive_step=drive_spec.JOB_RUN)
+    line = next(x for x in text.splitlines() if "DRIVE_STEP=" in x)
+    assert "env DRIVE_STEP=" in line and "export cname" in text
+    assert "bash drive-run.sh" in text and text.count("bash run.sh") == 1
+    assert "drive-run.sh" not in driver("/r/runs/n", "/r", [], 1, "img:1")
+
+
+def test_the_wrapper_files_what_is_finished_after_a_stop_and_never_mid_part() -> None:
+    text = drive_spec.wrapper()
+    order = ['" begin || exit $?', "TERM", '" watch &', "$DRIVE_STEP", "rc=$?", "touch",
+             'wait "$watcher"', '" end "$rc"']  # fmt: skip
+    at = [text.index(x) for x in order]
+    assert at == sorted(at)
