@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.21.0 (2026-12-21)
+
+### Features
+
+- feat(scheduler): container jobs and registered assets straight from Drive (1d206d2)
+
+### Docs
+
+- docs(agent-workers): grok-local names serve-core, not qwen_serve.py (fbe231c)
+
 ## 0.20.0 (2026-12-21)
 
 ### Features
