@@ -80,15 +80,13 @@ no context from your session; brief it as you would a mid-low agent:
   and what to report.
 - The sandbox refuses writes to `.git`, so a worker never commits itself. Each turn the relay
   reports the files it changed in each repo (`changed:`, relay step 4, from the launcher's
-  `changed_by_repo`), and you commit them with the rest of your task at your finish. When a
-  worker's process needs a commit (the brief asks, or its work loop reaches commit-everything),
-  it ends its report with `commit: requested`; the launcher records `commit_requested`, and the
-  relay commits only the worker's own paths in each touched repo (commit-everything's scoped
-  pass, `vibes-flow commit --plan --paths-from <result>`; relay step 5; owner, 2026-12-04:
-  commit on request, never after every turn, never a separate push), so your half-written files
+  `changed_by_repo`), and you commit them with the rest of your task at your finish. Only your
+  brief can ask for a commit (owner, 2026-12-20): a line `commit: yes`, when the work must land
+  before your finish. The launcher reads it (`commit_requested`), and the relay then commits only
+  the worker's own paths in each touched repo (commit-everything's scoped pass, relay step 5;
+  never a separate push), so your half-written files
   stay yours. A turn's changes are a snapshot: an edit another agent makes in the same files
-  during the turn is counted too. Ask for a commit in the brief only when the work must land
-  before your finish. The relay also puts a standing policy block at the top of every brief it sends (no
+  during the turn is counted too.  The relay also puts a standing policy block at the top of every brief it sends (no
   `.git`, the shared branch, the report shape: relay step 1; owner, 2026-11-19, after a brief that
   told sol to commit sent it into the closed `.git`), so a brief that forgets it is still safe.
 - Name a skill as you would to any agent (`"use the test-doctor skill"`). agy lists a skill only

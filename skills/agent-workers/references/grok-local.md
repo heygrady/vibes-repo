@@ -135,7 +135,8 @@ the GPU's place on the stop list.
 
 ## The relay
 
-Copy `templates/relay-agent.claude.md` to `.claude/agents/qwen4.md`, as for the others, and:
+Written by hand, not rendered: its server check is the repo's own. Copy the repo's rendered
+`.claude/agents/helium.md` to `.claude/agents/qwen4.md`, drop the "Rendered" comment, and:
 
 - the description says what it is for (well-specified work: mechanical edits, code mods, checks
   against the code), that it is high by default with `effort: low` or `effort: xhigh` as a

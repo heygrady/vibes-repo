@@ -1,0 +1,16 @@
+{
+  "helium": {
+    "description": "A Gemini Helium (low) agent, run through agy. Use like a mid-low agent for tasks that suit it (rewriting organically grown documents, condensing, consistency passes, an audit of one text against another). Low effort by default; start the brief with the line `effort: medium` for coding work or a job that needs it. Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.",
+    "settings": ".agents/agy-worker.settings.json",
+    "effort": "Use `helium-medium` instead of `helium` only when the message's first line is `effort: medium`."
+  },
+  "terra": {
+    "description": "A GPT Terra (Codex mid, low effort) agent, run through Codex. Use like a mid-low agent for well-specified work (checks against the code, mechanical edits, a second read). Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.",
+    "settings": ".agents/codex-worker.config.toml"
+  },
+  "sol": {
+    "description": "A GPT Sol (Codex high, low effort) agent, run through Codex. Use for detailed work with many decisions; never bulk, it spends quota fast. Low effort by default; start the brief with the line `effort: medium` for the rare job that needs it. Brief it in full - it starts with no context but follows AGENTS.md. Continue it with SendMessage; it keeps its conversation.",
+    "settings": ".agents/codex-worker.config.toml",
+    "effort": "Add `--effort medium` only when the message's first line is `effort: medium`."
+  }
+}

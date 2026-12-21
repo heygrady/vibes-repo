@@ -58,18 +58,16 @@ opt-in: [sandbox.md](sandbox.md#codex-driving-agy-workers).
 
 The relay steps live in Claude Code agent definitions; Codex points an agent definition at them
 and agy carries them in a swarm brief ([other-drivers.md](other-drivers.md)).
-The template reads `changed_by_repo` and `commit_requested` from the result, which rig-core
-releases after 0.18.0 write: a repo pinned at 0.18.0 or older keeps its old relay (the shell
-snapshot) until its rig-core pin moves, and then takes the template and the pin together. Copy the Codex
-template too if Codex sessions drive here. Copy
-`templates/relay-agent.claude.md` to `.claude/agents/helium.md`, `terra.md` and `sol.md`
-(delete any `hydrogen` relay: that model is retired). In each,
-change every `helium` (frontmatter name, the launcher command, the status line), the
-description (the rows in SKILL.md say what each is for), and the settings file it mentions
-(`codex-worker.config.toml` for terra and sol). For a `qwen4` relay, the changes are in
-[grok-local.md](grok-local.md#the-relay). A session started after the files exist has the
-agent types. For Codex drivers, copy `templates/relay-agent.codex.toml` to
-`.codex/agents/helium.toml` (and a Claude worker's name if wanted); for Claude workers, copy
+`yarn pkg-doctor skills --relay helium --relay terra --relay sol` writes `.claude/agents/<worker>.md`
+from `templates/relay-agent.claude.md` and `relays.json` (each worker's description, settings file
+and effort option). Never edit a rendered relay: change the template here, and every later
+`pkg-doctor skills` (so every `yarn vibes:upgrade`) renders the relays a repo has again. Delete any
+`hydrogen` relay: that model is retired. The template needs a rig-core later than 0.18.0. A
+`qwen4` relay is written by hand ([grok-local.md](grok-local.md#the-relay)). A session started
+after the files exist has the agent types. For Codex drivers, create an empty
+`.codex/agents/helium.toml` (and a Claude worker's name if wanted) and run the same command; a
+name outside `relays.json` is copied from `templates/relay-agent.codex.toml` by hand;
+for Claude workers, copy
 `templates/claude-worker.settings.json` to `.agents/claude-worker.settings.json`.
 
 ## 4. Probe, once per vendor
