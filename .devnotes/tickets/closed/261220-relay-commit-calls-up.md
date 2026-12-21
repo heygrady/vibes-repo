@@ -33,3 +33,12 @@ the edits waited for the lead's next pass.
 
 The brief alone decides commits; relays hand the paths up; the plan command finishes or fails
 within a budget; football-scans' relays are re-rendered; agent-workers' docs say it.
+
+## Closed 2026-12-21
+
+1. The launcher reads `commit: yes` from the brief (rig-core `worker.changes`); a worker cannot ask.
+2. Not a hang: the scoped plan runs the whole tree's check and tests, silently and with no limit
+   (55 s on football-scans when idle). It now names each gate on stderr and stops one at 4 minutes
+   (20 in a whole-tree plan), with everything it started.
+3. `pkg-doctor skills` renders the relays a repo has from `agent-workers/templates`, so
+   `vibes:upgrade` keeps them current; `repo-doctor links` counts a stale one. `qwen4` stays by hand.
