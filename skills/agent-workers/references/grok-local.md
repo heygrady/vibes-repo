@@ -20,7 +20,7 @@ per model, so the card's non-thinking sampling cannot be sent.
 
 ## The policy the launcher enforces
 
-`rig_core.worker qwen-<level>` (vibes-model `worker_grok`) refuses to start when:
+`rig_core.worker qwen-<level>` (vibes-model `worker/grok.py`) refuses to start when:
 
 - grok holds a login (`~/.grok/auth.json`): run `grok logout`;
 - the `[model.<key>]` in `~/.grok/config.toml` whose `model` is the reviewer's points at a host
