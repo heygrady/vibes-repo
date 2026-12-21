@@ -4,7 +4,7 @@
 (`catalog.ts`) reads a skills package's README table (each skill and its tier). `pin`, `link`
 and `pin --latest` run `skillsAfterPin` after a skills package; `links` prints `skillsStatus`.
 
-## What `skills [--add <name>] [--drop <name>] [--package <name>] [--dry-run]` does
+## What `skills [--add <name>] [--drop <name>] [--package <name>] [--relay <worker>] [--dry-run]` does
 
 This writes `.agents/skills/<name>` as a relative link for each core skill. It keeps the optional
 skills the repo already links, adds those given with `--add`, and drops those given with `--drop`.
@@ -19,6 +19,10 @@ skills the repo already links, adds those given with `--add`, and drops those gi
 - **Left alone:** the repo's own skills (real folders) and links into other packages.
 - **Refuses** (exit 1, nothing changed) when the package is not installed, or when a name given
   is not in its catalog.
+- **Worker relays.** The standard package also carries the relay templates (`agent-workers/templates`);
+  `renderRelays` (`relays.ts`) writes the `helium`, `terra` and `sol` relays the repo has
+  (`.claude/agents/*.md`, `.codex/agents/*.toml`) from them, and adds one with `--relay <worker>`. A
+  relay the templates do not know is left alone. `links` counts a stale relay as work left.
 - **After `pin`, `link` and `pin --latest`.** When a skills package was among them, the same
   step runs after the install. With `--no-sync` it says to run `yarn`, then `pkg-doctor skills`.
 - **`links` reports the work left.** It says how many links `skills` would write or repair. When
