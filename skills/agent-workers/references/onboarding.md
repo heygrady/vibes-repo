@@ -63,7 +63,7 @@ releases after 0.18.0 write: a repo pinned at 0.18.0 or older keeps its old rela
 snapshot) until its rig-core pin moves, and then takes the template and the pin together. Copy the Codex
 template too if Codex sessions drive here. Copy
 `templates/relay-agent.claude.md` to `.claude/agents/helium.md`, `terra.md` and `sol.md`
-(keep `hydrogen.md` only as a legacy alias if needed, phased out in favor of `helium`). In each,
+(delete any `hydrogen` relay: that model is retired). In each,
 change every `helium` (frontmatter name, the launcher command, the status line), the
 description (the rows in SKILL.md say what each is for), and the settings file it mentions
 (`codex-worker.config.toml` for terra and sol). For a `qwen4` relay, the changes are in
