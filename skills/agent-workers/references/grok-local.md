@@ -101,7 +101,6 @@ xAI keys are stripped from the turn's environment; memory, web search and auto-u
    terra = false
    sol = false
    helium = false
-   hydrogen = false
    qwen4 = false
    ```
 

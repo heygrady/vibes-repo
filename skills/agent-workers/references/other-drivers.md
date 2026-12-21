@@ -40,7 +40,7 @@ built-ins (`self`, `research`, `image-generator`), so a brief says "swarm", neve
    line with the thread id.
 3. A later turn: `post_message` with `@<worker>-relay thread <id> <the next turn>`.
 
-The swarm agent runs on helium low (agy has no lower tier; legacy hydrogen is phased out). Probed: an agy worker started a terra
+The swarm agent runs on helium low (agy has no lower tier). Probed: an agy worker started a terra
 relay this way, got its reply, and continued the same terra thread on a second turn.
 
 ## A Claude worker
