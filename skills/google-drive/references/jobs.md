@@ -38,6 +38,20 @@ every file compacts them into a new version.
 
 An index such as `manifest.json` is rebuilt from the receipts. Two machines never edit one.
 
+## With the scheduler: a `drive` section
+
+Give the job spec a `drive` section and write none of the moving yourself. The scheduler's code on
+the machine fetches the inputs, files each finished folder, checks it and writes the receipt:
+
+```json
+"drive": {"reads": {"model": "card-join/models/loop-s06"}, "writes": "card-join/scores", "run": "${RUN}"}
+```
+
+The script reads `$DRIVE_IN_MODEL`, writes finished folders with a `DONE` under `outputs_dir`, and
+skips the ones listed in `$DRIVE_DONE`. All of it:
+[drive-jobs.md](../../../packages/scheduler/docs/drive-jobs.md). The sections below are for jobs
+that do not use it.
+
 ## Colab
 
 Wait for the mount at the start. The phrase `waiting for Drive mount` is what the scheduler and
