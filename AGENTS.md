@@ -33,10 +33,11 @@ The catalog, core and optional, is [skills/README.md](skills/README.md): one lin
 ## How we work here
 
 - **Model tiers:** "low", "mid" and "high" tier mean your own rig's models, always their newest
-  release: claude haiku, sonnet, opus; codex luna, terra, sol; agy helium, helium, neon (hydrogen
-  is retired). Low effort unless the task needs medium. Frontier and
-  off-policy models (carbon, argon, Gemini 3.x) only with a written reason. (Test tiers are a different thing; tests use no infrastructure at all: test-doctor, Zero infrastructure in tests.) A delegate is written tier-effort: "a mid-low
-  agent". Detail: the `delegate` skill, `references/rigs.md`.
+  release; which models those are, and which are retired or off policy, is in the `delegate` skill
+  (`references/rigs.md`) and nowhere else. Low effort unless the task needs medium; an off-policy
+  model only with a written reason. (Test tiers are a different thing; tests use no infrastructure
+  at all: test-doctor, Zero infrastructure in tests.) A delegate is written tier-effort: "a mid-low
+  agent".
 - **Workers:** helium, terra and sol relays, built for Claude Code (`.claude/agents/`); sandbox settings in `.agents/` (the `agent-workers` skill).
 - **In Rex?** (`REX_BLOCK` set): read the `rex` skill (`rex skill show`) to inspect other sessions
   read-only when coordinating on the hot branch (`work-loop` `references/hot-branch.md`).
