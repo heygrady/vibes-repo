@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.19.5 (2026-12-21)
+
+### Docs
+
+- docs(skills): retire Gemini Hydrogen in favor of Helium (3807764)
+
 ## 0.19.4 (2026-12-18)
 
 ### Docs
