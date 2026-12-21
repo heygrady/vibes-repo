@@ -14,7 +14,7 @@ const CATALOG = `| Skill | Tier | For |
 | --- | --- | --- |
 | \`work-loop\` | core | x |
 | \`toolchain\` | core | x |
-| \`agy-jobs\` | optional | x |
+| \`doc-rework\` | optional | x |
 `;
 
 const PKG = `node_modules/${STANDARD_SKILLS}`;
@@ -27,7 +27,7 @@ function customer(links: Record<string, string> = {}) {
     [`${PKG}/README.md`]: CATALOG,
     [`${PKG}/work-loop/SKILL.md`]: "w",
     [`${PKG}/toolchain/SKILL.md`]: "t",
-    [`${PKG}/agy-jobs/SKILL.md`]: "a",
+    [`${PKG}/doc-rework/SKILL.md`]: "a",
     ".agents/skills/own-skill/SKILL.md": "mine",
   });
   for (const [name, target] of Object.entries(links))
@@ -49,7 +49,7 @@ describe("readCatalog", () => {
     expect(readCatalog(`${customer()}/${PKG}`)).toEqual([
       { name: "work-loop", tier: "core" },
       { name: "toolchain", tier: "core" },
-      { name: "agy-jobs", tier: "optional" },
+      { name: "doc-rework", tier: "optional" },
     ]);
   });
 });
@@ -82,12 +82,12 @@ describe("linkSkills", () => {
   it("repairs absolute and checkout links, and keeps an optional skill the repo already links", () => {
     const root = customer({
       "work-loop": "/Users/someone/projects/vibes-repo/skills/work-loop",
-      "agy-jobs": "../../../vibes-repo/skills/agy-jobs",
+      "doc-rework": "../../../vibes-repo/skills/doc-rework",
       other: "/elsewhere/vibes-package/skills/other",
     });
     const lines = linkSkills(root) as string[];
     expect(linksIn(root)).toEqual({
-      "agy-jobs": rel("agy-jobs"),
+      "doc-rework": rel("doc-rework"),
       other: "/elsewhere/vibes-package/skills/other",
       toolchain: rel("toolchain"),
       "work-loop": rel("work-loop"),
@@ -97,10 +97,10 @@ describe("linkSkills", () => {
 
   it("adds and drops optional skills by name, and refuses a name not in the catalog", () => {
     const root = customer();
-    linkSkills(root, { add: ["agy-jobs"] });
-    expect(linksIn(root)["agy-jobs"]).toBe(rel("agy-jobs"));
-    linkSkills(root, { drop: ["agy-jobs"] });
-    expect(linksIn(root)["agy-jobs"]).toBeUndefined();
+    linkSkills(root, { add: ["doc-rework"] });
+    expect(linksIn(root)["doc-rework"]).toBe(rel("doc-rework"));
+    linkSkills(root, { drop: ["doc-rework"] });
+    expect(linksIn(root)["doc-rework"]).toBeUndefined();
     expect(linkSkills(root, { add: ["nope"] })).toMatch(/nope is not in .*catalog/);
   });
 
@@ -122,7 +122,7 @@ describe("linkSkills", () => {
       "skills/README.md": CATALOG,
       "skills/work-loop/SKILL.md": "w",
       "skills/toolchain/SKILL.md": "t",
-      "skills/agy-jobs/SKILL.md": "a",
+      "skills/doc-rework/SKILL.md": "a",
     });
     mkdirSync(join(root, ".agents/skills"), { recursive: true });
     symlinkSync("../../skills/work-loop", join(root, ".agents/skills/work-loop"));
