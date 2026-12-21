@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.27.1 (2026-12-21)
+
+### Fixes
+
+- fix(scheduler): asset moves fit a gap before a waiting big job (531fd3e)
+
 ## 0.27.0 (2026-12-21)
 
 ### Features

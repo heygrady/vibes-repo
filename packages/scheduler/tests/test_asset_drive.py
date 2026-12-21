@@ -83,5 +83,9 @@ def test_a_missing_replica_is_fetched_and_what_drive_lacks_stays_missing(world) 
     assert left == ["gone@v2"]
     sent = next(c for c in remote.calls if "fetch-corpus-v1" in c)
     assert "sbatch --wait" in sent and "rclone:gdrive:projects/fixture" in sent
+    assert "--time=180 --time-min=15 " in sent  # Slurm may fit it before a waiting big job
+    remote.reply("publish-corpus-v1", 0, "[assets] published\nrc=0\n")
+    assert asset_drive.move(world.repo(), "publish", "corpus", "v1", "box", remote) == 0
+    assert "--time-min=$(awk" in remote.calls[-1]  # sized from its manifest
     bare = Host("bare", "u@b", "/r", (), {})
     assert not asset_drive.reachable(bare)
