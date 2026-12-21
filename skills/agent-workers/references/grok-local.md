@@ -1,6 +1,6 @@
 # Workers on our own model: qwen4 through Grok Build
 
-A `qwen4` worker is Qwen4-35B-A3B, served by llama-server on the owner's 5090, working as a coding
+A `qwen4` worker is Qwen4-35B-A3B, served by `serve-core` (vibes-model, `model-serve` skill) on the owner's 5090, working as a coding
 agent through Grok Build's harness (`grok`). It is a worker like the others (a relay, a brief, a
 thread, `changed_by_repo`), with three differences: it spends no quota, it holds the GPU while it
 works, and the harness belongs to a vendor whose own models we never use.
@@ -122,15 +122,10 @@ one says so and the driver adds it.
 ## Serving: the operator asks for the GPU
 
 The server is a GPU job and is reserved like one, by the operator. The repo that owns the GPU host
-provides a reservation command with `up`, `down` and `status` (worked example: tecmo-super-bowl
-`tools/rented-gpu/qwen_serve.py` with `jobs/qwen-serve.json`):
+provides a reservation command with `up`, `down` and `status` (vibes-model `serve-core`; a repo pins it by release tag, worked example: tecmo-super-bowl `tools/rented-gpu/launcher`):
 
-- `up` reuses a server that answers, waits for one that is starting, or submits the serve job
-  through vibes-scheduler for N hours (it ends itself then) and books the GPU in the main
-  checkout's log, then waits up to 150 seconds for the model (about a minute from cached
-  weights). Queued behind another GPU job, or still loading, it prints `starting: ...` and exits
-  3: run it again until `up: ...`.
-- `down` stops it and books the GPU free; `status` only reads.
+- `up` = `serve-core up --hours N [--who NAME]` (refused until `serve-core prove` has passed in that repo; exit 3 = run again)
+- `down` = `serve-core down` (refuses while requests are in flight; a rig uses `--only NAME --wait SECONDS`); `status` only reads and exits 0 only when the right model is served.
 
 **Process (owner, 2026-12-10):** the operator asks for the server ("start the qwen4 server"),
 and the agent they asked runs `up`, and `down` when they say. An agent about to send qwen4 work
