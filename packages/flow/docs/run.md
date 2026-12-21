@@ -137,7 +137,8 @@ A `--next` given to the first run is kept for the rest. Each step that succeeds 
 `.git/vibes-flow-ceremony.json` (never committed); the landing keeps its own record
 (`.git/vibes-flow-land.json`). A refusal stops with the records in place; fix the cause and run
 the same command again: it resumes at the step that stopped. A record for another branch is
-refused (`ceremony-state`), never overwritten.
+refused (`ceremony-state`), never overwritten, unless that ceremony already landed (its PR is
+merged and its branch is gone here): then the record is cleared and the run says so.
 
 Every stop prints the progress as check boxes: the stop and the end on stderr, a refusal or
 failure on stderr before its message, and `status` while a record is open. The first open step
