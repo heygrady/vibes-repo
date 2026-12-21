@@ -9,7 +9,7 @@ const CATALOG = `| Skill | Tier | For |
 | --- | --- | --- |
 | \`work-loop\` | core | x |
 | \`toolchain\` | core | x |
-| \`agy-jobs\` | optional | x |
+| \`doc-rework\` | optional | x |
 `;
 
 const PKG = `node_modules/${STANDARD_SKILLS}`;
@@ -22,7 +22,7 @@ function customer() {
     [`${PKG}/README.md`]: CATALOG,
     [`${PKG}/work-loop/SKILL.md`]: "w",
     [`${PKG}/toolchain/SKILL.md`]: "t",
-    [`${PKG}/agy-jobs/SKILL.md`]: "a",
+    [`${PKG}/doc-rework/SKILL.md`]: "a",
     ".agents/skills/own-skill/SKILL.md": "mine",
   });
 }
@@ -55,7 +55,7 @@ describe("pkg-doctor skills (the command)", () => {
 
   it("links with --add, plans with --dry-run, and exits 1 when the package is missing", async () => {
     const root = customer();
-    const planned = await inRepo(root, "skills", "--dry-run", "--add", "agy-jobs");
+    const planned = await inRepo(root, "skills", "--dry-run", "--add", "doc-rework");
     expect(planned).toMatchObject({ code: 0 });
     expect(planned.out.split("\n")).toHaveLength(3);
     expect(linksIn(root)).toEqual({});

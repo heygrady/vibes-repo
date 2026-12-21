@@ -17,7 +17,7 @@ pkg-doctor new ts-cli tools/z -d "what it does"   # a CLI tool (gunshi; py-cli: 
 pkg-doctor new ts packages/y -d "..." --dry-run   # the files it would write; writes nothing
 pkg-doctor new --list           # the kinds it can make (ts, py, ts-cli, py-cli, py-model-package, py-store) and what each gets
 pkg-doctor fix --rule kind      # record each workspace's kind where the evidence names one
-pkg-doctor skills --add agy-jobs # .agents/skills links into the skills package: core, plus optional ones
+pkg-doctor skills --add repo-create # .agents/skills links into the skills package: core, plus optional ones
 ```
 
 Skills packages: [docs/skills.md](docs/skills.md). Brands (kinds, rules and release steps from
