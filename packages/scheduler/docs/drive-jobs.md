@@ -1,0 +1,54 @@
+# Drive jobs
+
+A job with a `drive` section reads its inputs from Google Drive and files its own results there,
+on the machine that does the work. Once it is submitted the Mac can be off.
+
+```json
+"drive": {
+  "reads": {"model": "card-join/models/loop-s06", "cards": "card-join/fill/${FILL}"},
+  "writes": "card-join/scores",
+  "run": "${RUN}"
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `reads` | name to folder. Each is copied to local disk before the run; the script finds it at `$DRIVE_IN_<NAME>`. A missing or empty one stops the job |
+| `writes` | the product. Results go to `<writes>/parts/<run>/` |
+| `run` | the run's folder name (default: the job's name). One run, one folder, one writer |
+| `as` | `part` (default), or `version`: `writes` is itself the whole new folder, such as a model |
+| `mount_wait_s` | how long to wait for Colab's mount (default 3600) |
+
+Paths are under the repo's Drive folder: `driveRoot` in `scheduler.json`, else `projects/<name>`.
+The spec names no login. A Colab host uses its mount; any other host uses the rclone login its
+`hosts.json` entry names (`"rclone_remote": "gdrive"`), and is refused without one.
+
+## What the job's script does
+
+- Write each finished result as a folder under `outputs_dir`, with the marker (`page_marker`, else
+  `done_marker`, else `DONE`) last. A marker holding a nonzero exit code is not a finished part.
+- To resume, skip the parts listed in `$DRIVE_DONE` (one path per line): this run already filed them.
+- Nothing else. No copy commands, no paths on Drive.
+
+## What the scheduler does on the machine
+
+1. Fetches the inputs and checks they arrived whole.
+2. While the script runs, files each finished part within about a minute. The files go first and
+   are compared (md5 through rclone, size on a mount), then the marker.
+3. Every five minutes writes `status.json` in the run's folder: state, parts filed, last log lines.
+4. At the end files the rest, then writes `RECEIPT.json`. **A run without a receipt is not
+   finished.** Loose files at the top of `outputs_dir` go to `_run/`.
+
+A job that succeeds but leaves files in no finished part fails, so nothing is lost quietly. A run
+ended at its time bound still files what it finished. A run whose receipt exists does nothing: use a
+new `run` name to do it again.
+
+## Trials and the Mac
+
+- A smoke or burn-in goes to `jobs/<job>/outputs/<time>/` with a one-day lease in `asset.json`,
+  never into the product. Nothing deletes expired trials from Drive yet.
+- `run` and `pull` bring home telemetry, the logs and the receipt. A job that exits 0 with no
+  receipt is reported as failed.
+- `clean` and `clean --older-than` count a receipt as proof that the run folder can go.
+
+Not supported yet: container jobs, `queue` and `serve` jobs. They are refused, not half done.

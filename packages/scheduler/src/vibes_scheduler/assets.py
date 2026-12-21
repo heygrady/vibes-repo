@@ -156,7 +156,8 @@ def ssh(remote: Remote, command: str, timeout: float = 600, data: bytes | None =
 
 
 def verify_script(dest: str, partial: str) -> str:
-    """The host-side check, run as a Slurm job: every manifest line matches, nothing extra."""
+    """The host-side check, run as a Slurm job (directly on a detached host): every manifest
+    line matches, nothing extra."""
     q = shlex.quote
     return f"""#!/bin/bash
 set -euo pipefail
@@ -181,6 +182,8 @@ def sync_sqlite(
     q = shlex.quote
     old = f"{replica_path(home, name, from_version)}/{filename}"
     exe = conf.raw["sqlite3_rsync"]  # an absolute host path: sqlite3_rsync expands `~` locally
+    if conf.port:
+        die(f"sqlite3_rsync takes no ssh port: name {conf.name} by an ssh config alias instead")
     ssh(
         remote,
         f"test -f {q(old)} && test -f {q(old.rsplit('/', 1)[0])}/VERIFIED || exit 1; "
@@ -202,11 +205,12 @@ def push(
     from_version: str | None = None, remote: Remote | None = None,
 ) -> None:  # fmt: skip
     reg, spec, conf = registry(repo), asset(repo, name), repo.host(host)
-    remote = remote or Remote(conf.ssh)
+    remote = remote or conf.remote()
     mpath = manifest_path(repo, name, version)
     if not mpath.exists():
         die(f"no manifest for {name}@{version}: run `vibes-scheduler assets manifest` first")
-    dest = replica_path(reg["home"], name, version)
+    home = conf.asset_home(reg["home"])
+    dest = replica_path(home, name, version)
     partial = dest + ".partial"
     q = shlex.quote
     if ssh(remote, f"test -f {q(dest)}/VERIFIED && echo yes || true").strip() == "yes":
@@ -233,22 +237,26 @@ def push(
     started = time.time()
     rsync = [
         "rsync", "-rtL", "--delete", "--delete-excluded", "--partial", "--stats",
-        *excludes, f"--exclude={MANIFEST}", f"{src}/", f"{conf.ssh}:{partial}/",
+        "-e", conf.rsync_shell, *excludes, f"--exclude={MANIFEST}",
+        f"{src}/", f"{conf.ssh}:{partial}/",
     ]  # fmt: skip
     print(f"[assets] rsync {src} -> {partial}", flush=True)
     if processes.runner.run(rsync).returncode != 0:
         die("rsync failed; rerun to continue")
     if sqlite_file and from_version:
-        sync_sqlite(
-            remote, conf, reg["home"], name, from_version, src / sqlite_file, partial, sqlite_file
-        )
+        sync_sqlite(remote, conf, home, name, from_version, src / sqlite_file, partial, sqlite_file)
     ssh(remote, f"cat > {q(partial)}/{MANIFEST}", data=mpath.read_bytes())
     ssh(remote, f"cat > {q(partial)}.verify.sh", data=verify_script(dest, partial).encode())
+    run = (  # no Slurm on a detached host: the check runs in the ssh session
+        f"timeout 90m bash {q(partial)}.verify.sh > {q(partial)}.verify.out 2>&1"
+        if conf.is_detached
+        else "sbatch --wait --parsable "
+        f"--job-name=asset-verify-{name} -c 2 --mem=2G --time=90 "
+        f"--output={q(partial)}.verify.out {q(partial)}.verify.sh"
+    )
     out = ssh(
         remote,
-        f"export PATH={':'.join(conf.path)}:$PATH; cd {q(reg['home'])} && sbatch --wait --parsable "
-        f"--job-name=asset-verify-{name} -c 2 --mem=2G --time=90 "
-        f"--output={q(partial)}.verify.out {q(partial)}.verify.sh; "
+        f"export PATH={':'.join(conf.path)}:$PATH; cd {q(home)} && {run}; "
         f"cat {q(partial)}.verify.out",
         timeout=7200,
     )
@@ -260,9 +268,9 @@ def push(
 
 def status(repo: Repo, host: str | None = None, remote: Remote | None = None) -> str:
     conf = repo.host(host)
-    home = shlex.quote(registry(repo)["home"])
+    home = shlex.quote(conf.asset_home(registry(repo)["home"]))
     out = ssh(
-        remote or Remote(conf.ssh),
+        remote or conf.remote(),
         f"mkdir -p {home}; cd {home}; for d in */*/; do d=${{d%/}}; "
         '[ -d "$d" ] || continue; v=unverified; '
         '[ -f "$d/VERIFIED" ] && v="verified $(cat $d/VERIFIED)"; '
@@ -284,9 +292,9 @@ def prune(
     if keep < 1:
         die("--keep must be at least 1")
     conf = repo.host(host)
-    home = registry(repo)["home"]
+    home = conf.asset_home(registry(repo)["home"])
     q_home = shlex.quote(home)
-    rem = remote or Remote(conf.ssh)
+    rem = remote or conf.remote()
     listing = ssh(
         rem,
         f"mkdir -p {q_home}; cd {q_home}; for d in */*/; do d=${{d%/}}; "

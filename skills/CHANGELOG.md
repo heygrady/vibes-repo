@@ -1,5 +1,19 @@
 # @heygrady/vibes-repo-skills
 
+## 0.20.0 (2026-12-21)
+
+### Features
+
+- feat(skills): google-drive, one owner login per machine and jobs that read and write Drive (598e99c)
+- feat(repo-doctor): storage never expires a folder a model registry references (d2d9a14)
+
+### Docs
+
+- docs(skills): model names live in the delegate skill's rigs.md; the template names tiers (e8c0f70)
+- docs(skills): point Drive jobs at the scheduler's drive section (93758bf)
+- docs(skills): retire Gemini Hydrogen in favor of Helium (106ded2)
+- docs: make colab drive mount in a rex pane the standard way (05d3eba)
+
 ## 0.19.6 (2026-12-21)
 
 ### Docs

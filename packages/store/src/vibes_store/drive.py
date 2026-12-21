@@ -272,7 +272,7 @@ def _cp_command(src: str, dst: str, dry_run: bool) -> str:
 class RcloneVolume(DriveVolume):
     """A Drive folder through an rclone remote spec (`gdrive:projects/<repo>`). From the Mac,
     `gdrive:` is rooted by folder id at the repo folder; My Drive's root is
-    `gdrive,root_folder_id=root:`. Never put the owner's rclone token on a VM."""
+    `gdrive,root_folder_id=root:`. Each machine has its own login; none is copied to another."""
 
     def __init__(self, spec: str, *, run: Run | None = None, rclone: str = "rclone") -> None:
         self.root = spec if spec.endswith(":") else spec.rstrip("/")

@@ -19,6 +19,11 @@ specific to the archive. The one ceremony skill per tier keeps the facts apart: 
 hold and when it goes differs, while the record, lease and doctor procedure are shared.
 Format, manifest and how a dataset is read or published: [vibes-store](../vibes-store/SKILL.md).
 
+**Drive first now** (owner, 2026-12-21: "I would use the usb drive for less and less"). A new
+product or job output gets its home on Google Drive ([google-drive](../google-drive/SKILL.md)), not
+here. What is already here moves to Drive as it is next touched, checked by md5 before the archive
+copy goes.
+
 ## Rules of the archive
 
 - **The drive can be absent.** Unmounted is a blocker, never a reason to write elsewhere. The

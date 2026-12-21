@@ -45,7 +45,7 @@ from . import (
 )
 from .host import Ctx
 from .repo import Repo
-from .ssh import Remote, Session
+from .ssh import Session
 
 
 def _ctx(repo: Repo, a: argparse.Namespace) -> Ctx:
@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         return storage.storage(repo, a.host, a.gdrive, a.fix, a.dry_run, a.json)
     if a.command == "host":
         conf = repo.host(a.host)
-        sess = Session(repo.state, f"host-{conf.name}-rm", Remote(conf.ssh))
+        sess = Session(repo.state, f"host-{conf.name}-rm", conf.remote())
         return safe_delete.host_rm(sess, conf, a.paths, a.replica_of, a.why, a.dry_run)
     if a.command == "assets":
         if a.assets_command == "manifest":

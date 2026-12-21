@@ -1,5 +1,16 @@
 # vibes-scheduler
 
+## 0.26.0 (2026-12-21)
+
+### Features
+
+- feat(scheduler): a drive section, so a job reads its inputs from Drive and files its own results (847404a)
+- feat(scheduler): plain-ssh host kind with detached process control (58e34d0)
+
+### Fixes
+
+- fix(scheduler): stop signals a detached run's whole session, not just its process group (9334bf5)
+
 ## 0.25.2 (2026-12-19)
 
 ### Fixes

@@ -36,6 +36,7 @@ headroom check still reads it.
 | `code_version` | a manual switch in the trust key: bump it when a change can move what the job uses on the host; script edits alone keep the key |
 | `steps` | `[{"name", "kind": "gpu"\|"cpu"}]`: the steps the job marks with `host_core.mark_step`; part of the trust key, and what `doctor` checks the scripts against |
 | `trust_env` | env names beyond the built-in resource-shaping ones that the trust key covers |
+| `drive` | `{reads, writes, run?, as?}`: the job fetches its inputs from Google Drive and files its own results there; the Mac pulls records only ([drive-jobs.md](drive-jobs.md)) |
 | `serve` | `{health_url, probe, ready_minutes?}`: a server job, whose run script serves until stopped ([server jobs](#server-jobs-on-the-ladder)) |
 | `plan_command` | a shell command run before `run.sh`; its stdout is kept as `<outputs_dir>/plan/plan.txt`; the line `[plan] nothing to run` ends the job ok without `run.sh` |
 

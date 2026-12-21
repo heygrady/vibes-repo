@@ -1,5 +1,15 @@
 # @heygrady/repo-doctor
 
+## 0.26.0 (2026-12-21)
+
+### Features
+
+- feat(repo-doctor): storage never expires a folder a model registry references (d2d9a14)
+
+### Fixes
+
+- fix(repo-doctor): expired Parquet tables are data, not model weights (049e985)
+
 ## 0.25.0 (2026-12-18)
 
 ### Features

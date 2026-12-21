@@ -4,7 +4,8 @@ A host entry with `"kind": "colab"` runs the same job specs, uploads, `private_g
 verified pulls and trust ladder as a Slurm host, using `colab ssh --proxy-mode` as OpenSSH's
 `ProxyCommand`. Because Colab VMs have no Slurm and burn Compute Units while idle, the driver
 launches detached (`nohup ... & echo $! > PID`), state polls `kill -0`, and `run` stops the
-session automatically once outputs are pulled (unless `auto_stop: false`).
+session automatically once outputs are pulled (unless `auto_stop: false`). The detached process
+control is shared with `ssh` hosts and lives in detached.py.
 """
 
 from __future__ import annotations
@@ -14,9 +15,11 @@ import re
 import shlex
 import subprocess
 import time
-from typing import Any
 
 from . import processes
+from .detached import launch_detached as launch_detached  # moved: re-exported for callers
+from .detached import process_ended as process_ended
+from .detached import process_state as process_state
 from .log import die, say
 from .ssh import SSH_OPTIONS, Remote
 
@@ -244,50 +247,3 @@ def usage_status(host_name: str, *, colab_bin: str = "colab") -> str:
         body = (out.stdout or out.stderr or "").strip()
         lines.append(body or "(empty)")
     return "\n".join(lines)
-
-
-def launch_detached(c: Any, req: dict[str, Any]) -> str:
-    """Start `driver.sh` detached on a Colab VM (no Slurm), recording its PID."""
-    rc, out = c.sh(
-        f"cd {c.remote}; touch run.log; "
-        "setsid bash driver.sh > slurm.out 2>&1 </dev/null & echo $! > PID; cat PID",
-        timeout=30,
-    )
-    pid = out.strip().splitlines()[-1].strip() if out.strip() else ""
-    if rc != 0 or not pid.isdigit():
-        die(f"detached launch failed on {c.host}: {out.strip()[-300:]}")
-    c.sess["colab_pid"] = pid
-    c.sess["colab_session"] = c.colab_session
-    c.sess["launched_at"] = time.time()
-    say(f"started detached pid {pid} on {c.host} (session {c.colab_session}): {c.remote}/run.log")
-    return pid
-
-
-def process_state(c: Any) -> str | None:
-    """Queue-style state for a detached Colab job: 'RUNNING', '', or None on ssh failure."""
-    rc, out = c.sh(
-        f"p=$(cat {c.remote}/PID 2>/dev/null) || {{ echo @@nopid; exit 0; }}; "
-        'kill -0 "$p" 2>/dev/null && echo RUNNING; echo @@0',
-        timeout=30,
-    )
-    if rc != 0 or "@@" not in out:
-        return None
-    body, _, _ = out.rpartition("@@")
-    return body.strip()
-
-
-def process_ended(c: Any) -> bool | None:
-    """True when PID is recorded and no longer alive, False when alive, None when unknown."""
-    rc, out = c.sh(
-        f"p=$(cat {c.remote}/PID 2>/dev/null) || exit 1; "
-        'kill -0 "$p" 2>/dev/null && echo alive || echo dead',
-        timeout=30,
-    )
-    if rc != 0:
-        return None
-    word = out.strip().splitlines()[-1].strip() if out.strip() else ""
-    if word == "dead":
-        return True
-    if word == "alive":
-        return False
-    return None

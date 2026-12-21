@@ -1,8 +1,10 @@
-"""Host status: GPU, memory, disk floor/budget, untagged folders, Slurm queue, and runs."""
+"""Host status: GPU, memory, disk floor/budget, untagged folders, Slurm queue (live run drivers on
+a detached host), and runs."""
 
 from __future__ import annotations
 
 from . import colab, trust
+from .detached import live_runs_script
 from .health import ghost_message, ghost_scan
 from .repo import Repo
 from .ssh import Remote, Session
@@ -13,8 +15,14 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
     conf = repo.host(host)
     if conf.is_colab and remote is None:
         return colab.usage_status(conf.name)
-    sess = Session(repo.state, f"host-{conf.name}-status", remote or Remote(conf.ssh))
+    sess = Session(repo.state, f"host-{conf.name}-status", remote or conf.remote())
     root = conf.root
+    if conf.is_detached:  # no Slurm: the live run drivers are the queue
+        queue = live_runs_script(root, show="${d##*/} running, pid $p")
+        running = 'elif test -f $d/PID; then s="pid $(cat $d/PID)"; '
+    else:
+        queue = f"squeue -o '%.8i %.24j %.10T %.10M %R'; {ghost_scan()}"
+        running = 'elif test -f $d/SLURM_JOB; then s="slurm $(cat $d/SLURM_JOB)"; '
     rc, out = sess.run(
         f"export PATH={':'.join(conf.path)}:$PATH; nvidia-smi --query-gpu=name,utilization.gpu,"
         f"memory.used,memory.total --format=csv,noheader; free -g | sed -n 2p; "
@@ -24,11 +32,11 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
         'case "$n" in runs|shared|assets|stage-d1-code|stage-d1-state) continue;; esac; '
         '[ -f "$d/asset.json" ] || echo "untagged $n"; done; '
         f"echo '-- queue'; "
-        f"squeue -o '%.8i %.24j %.10T %.10M %R'; {ghost_scan()}; echo '-- runs'; "
+        f"{queue}; echo '-- runs'; "
         f'for d in {root}/runs/*/; do [ -d "$d" ] || continue; n=$(basename $d); '
         f'if test -f $d/DONE; then c=$(cat $d/DONE); s="exit $c"; '
         f'[ "$c" = 0 ] || s="FAILED exit $c"; '
-        f'elif test -f $d/SLURM_JOB; then s="slurm $(cat $d/SLURM_JOB)"; '
+        f"{running}"
         f"{status_snippet(conf.host_core)}else s=idle; fi; "
         f'echo "$n: $s"; done',
         60,  # job-doctor reads each running job's telemetry
@@ -66,7 +74,8 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
             line = ghost_message(w[1], w[2])
         runs = runs or line == "-- runs"
         name, _, rest = line.partition(": ")
-        if runs and rest.startswith("slurm ") and name in levels:  # running: its spec's trust
+        running = rest.startswith(("slurm ", "pid "))
+        if runs and running and name in levels:  # running: its spec's trust
             line = f"{line}; trust {levels[name]}"
         lines.append(line)
     return "\n".join([*warnings, *lines])

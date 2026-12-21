@@ -109,7 +109,8 @@ discipline as compute, never left unmonitored.
 | **Hugging Face** | private repo + rev | models and label datasets, versions as revisions | leased checkout or `hf://` |
 | **Neon** | app database | app tables and shared registries | app code writes; DuckDB read-only |
 
-Drive access goes through `vibes_store.drive` (a mount or rclone, one API; `packages/store/docs/drive.md`).
+Google Drive is the home for large products and job outputs. Which login each machine uses, what it
+can see, and how a job writes there: [google-drive](../google-drive/SKILL.md).
 Where each product lives is declared once per repo in `storage/homes.json` (record, mirrors, a
 reading per machine) and resolved by `vibes_store.homes.home(name)`, which raises rather than guess
 (`packages/store/docs/homes.md`); code never hard-codes a product's folder.

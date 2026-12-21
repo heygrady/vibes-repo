@@ -188,7 +188,7 @@ def volume(
         return Volume("Drive", target.rclone_spec, None)
     if conf.is_colab:
         die(f"{conf.name} is a Colab VM, thrown away with its session: use --gdrive for its Drive")
-    sess = Session(repo.state, f"host-{conf.name}-storage", remote or Remote(conf.ssh))
+    sess = Session(repo.state, f"host-{conf.name}-storage", remote or conf.remote())
     return Volume(conf.name, conf.root.rstrip("/"), sess)
 
 

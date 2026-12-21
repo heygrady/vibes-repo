@@ -135,8 +135,9 @@ unless given `--expire --apply`.
 
 `yarn repo-doctor storage --expire` (`--apply`, `--include-weights`): acts on expired `scratch`
 leases. Dry run by default (prints paths, GiB, and skipped items); `--apply` deletes them.
-Always skips symlinks, sole copies (`record: "this"`), paths referenced by any
-`registry.lock.json`, and folders holding model weights unless `--include-weights` is passed.
+Always skips symlinks, sole copies (`record: "this"`), folders a model registry references
+(`.archive/models/*/registry.json` and every `registry.lock.json`; all folders while a registry is
+unreadable), and folders holding model weights unless `--include-weights` is passed.
 
 ## Backup scope: Time Machine follows the designation
 

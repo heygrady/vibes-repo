@@ -11,6 +11,8 @@ launchers (project 05).
 - `vibes-scheduler run|pull|stop|clean|status JOB.json` (and `clean --older-than 7d [--dry-run] [--keep-unproven]` for every old run on a host: the age rule deletes every run past the age, pulled or not, logging each reason, unfinished ones too unless Slurm or a live PID holds them; a run a symlink under the host root points into is kept and reported; `--keep-unproven` deletes only finished runs proven pulled (the PULLED marker, or every output folder under `OUTPUTS` marked or covered by the local record; `outputs_elsewhere` runs hold nothing to lose); broken links under the host root are warned about after a pass; the same pass runs after every job with the host's `retention` age, default `7d`) and `vibes-scheduler assets manifest|push|status`:
   the commands (`vibes_scheduler.cli`).
 - `vibes-scheduler doctor JOB.json...`: uploads that miss uv workspace closure paths.
+- **Colab and Drive:** a Colab job reads and writes Drive through `colab drivemount`, approved in a Rex
+  pane (expected and proper, never rclone on a VM): `docs/scheduler.md`, "Google Drive on a Colab VM".
 - `vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]`: the storage
   doctor on a host's repo folder or the repo's Drive folder (records, sizes, budgets, leases; the
   Mac doctor's findings), run after every job too; `--fix` prunes caches over budget and expired
