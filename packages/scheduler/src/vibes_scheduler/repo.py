@@ -233,6 +233,7 @@ class Repo:
     require_plan: bool = False
     relative_downloads: bool = False
     download_resolver: str | None = None  # "package.module:function" (repo, job) -> Path
+    drive_root: str | None = None  # the repo's folder in My Drive (`driveRoot`)
     workspace_data_file: Path | None = None  # runtime folders per uv package (workspace.py)
 
     @property
@@ -242,6 +243,11 @@ class Repo:
     @property
     def label(self) -> str:
         return self.name or self.root.name
+
+    @property
+    def drive_folder(self) -> str:
+        """The repo's folder in My Drive: `driveRoot`, else `projects/<name>`."""
+        return (self.drive_root or f"projects/{self.label}").strip("/")
 
     @classmethod
     def load(cls, root: Path) -> Repo:
@@ -274,6 +280,7 @@ class Repo:
             require_plan=bool(conf.get("requirePlan", False)),
             relative_downloads=bool(conf.get("relativeDownloads", False)),
             download_resolver=conf.get("downloadResolver"),
+            drive_root=conf.get("driveRoot"),
             workspace_data_file=rel("workspaceData"),
         )
 

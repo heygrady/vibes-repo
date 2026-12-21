@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import colab, detached, envs, queue_spec, serve, spec, wheels
+from . import colab, detached, drive_spec, envs, queue_spec, serve, spec, wheels
 from .driver import (
     container_setup,
     driver,
@@ -269,6 +269,7 @@ def preflight(c: Ctx) -> None:
         or envs.problem(c.job, c.repo.root)
         or wheels.problem(c.job, c.repo.root)
         or queue_spec.problem(c.job, c.conf)
+        or drive_spec.problem(c.job, c.conf)
     )
     if problem:
         die(f"{c.name}: {problem}")
@@ -370,15 +371,22 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     queue = queue_spec.QueueSpec.of(c.job)  # run.sh counts what is left, then runs the job's step
     if queue:
         env.update(queue_spec.env_for(queue, c.conf, c.repo.label, c.name, c.remote, hours))
+    on_drive = bool(c.job.get("drive"))  # run.sh fetches, runs the job's step, files its parts
+    if on_drive:
+        env.update(drive_spec.env_for(c.job, c.repo, c.conf, c.remote, c.mode))
     send = c.sess.remote.send
     send(f"cat > {c.remote}/job.env", render_job_env(env).encode())
     server = serve.is_server(c.job)  # its run script is server.sh, under serve.py's wrapper
     run_name = serve.SERVER_SCRIPT if server else queue_spec.JOB_RUN if queue else "run.sh"
+    if on_drive:
+        run_name = drive_spec.JOB_RUN
     for local, name in ((c.job["setup_script"], "setup.sh"), (c.job["run_script"], run_name)):
         body = rewrite((c.repo.root / local).read_text(), c.root, c.name)
         send(f"cat > {c.remote}/{name}", body.encode())
     if server:
         send(f"cat > {c.remote}/run.sh", serve.wrapper(c.job, c.mode).encode())
+    if on_drive:
+        drive_spec.stage(send, c.remote)
     if queue:
         for command, body in queue_spec.stage_commands(c.remote):
             send(command, body)

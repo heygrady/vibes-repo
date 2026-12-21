@@ -11,7 +11,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import advice, colab, detached, retention, serve, spec, trust
+from . import advice, colab, detached, drive_spec, retention, serve, spec, trust
 from .health import health_tick
 from .host import Ctx, check_requires, preflight, probe, stage_wheels, submit
 from .log import die, say
@@ -76,6 +76,10 @@ def pull_all(c: Ctx, code: int) -> int:
     verdict = judge_run(c)
     for attempt in range(1, PULL_ATTEMPTS + 1):
         try:
+            if c.job.get("drive"):  # its results are on Drive already
+                c.record()
+                code = drive_spec.finish(c.sess, c.job, c.remote, c.local_root, code)
+                break
             pull_finished(c)
             failed = sync_outputs(c.sess, c.job, c.local_root, final=True)
             pull_top_files(c.sess, c.job, c.local_root)  # DONE, job.json: no folder holds them
@@ -91,13 +95,13 @@ def pull_all(c: Ctx, code: int) -> int:
             f"outputs could not be pulled in {PULL_ATTEMPTS} attempts; they stay on the host; rerun"
         )
         return code or 1
-    missing = unpulled_pages(c.sess, c.job, c.local_root)
+    missing = [] if c.job.get("drive") else unpulled_pages(c.sess, c.job, c.local_root)
     if missing:
         say(f"{len(missing)} finished page folder(s) on the host were never pulled into "
             f"{c.local_root}: {', '.join(missing[:5])}; rerun `pull` to retry")  # fmt: skip
         code = code or 1
     burnin = c.mode == "burnin"  # a time-boxed burn-in's result is its telemetry
-    queue = bool(c.job.get("queue"))  # a chunk's result is the product's count (the queue loop)
+    queue = bool(c.job.get("queue") or c.job.get("drive"))
     if code == 0 and c.job.get("outputs_dir") and not (burnin or queue) and not results_pulled(c):
         say(f"the job succeeded but no {c.job['outputs_dir']}/*/ folder held a done marker")
         code = 1
@@ -200,8 +204,9 @@ def follow(c: Ctx, watchdog: Watchdog | None = None) -> int:
             next_health = health_tick(c, next_health, time.time())
         if time.time() - last_sync > c.job.get("page_pull_seconds", SYNC_S):
             try:
-                pull_finished(c)
-                sync_outputs(c.sess, c.job, c.local_root)
+                if not c.job.get("drive"):
+                    pull_finished(c)
+                    sync_outputs(c.sess, c.job, c.local_root)
             except Exception as e:
                 say(f"periodic output sync failed: {type(e).__name__}: {e}")
             last_sync = time.time()
@@ -384,6 +389,11 @@ def pull(c: Ctx) -> int:
     sha-verified; a failed job and a declared output that is missing are said out loud."""
     before = len(c.sess.get("pulled_pages", [])) + len(c.sess.get("synced", []))
     code = host_exit(c)
+    if c.job.get("drive"):
+        if code is not None:
+            return pull_all(c, code)
+        say(f"{c.name} is still running; it files its own results on Drive")
+        return 0
     verdict = judge_run(c)
     pull_finished(c)
     failed = sync_outputs(c.sess, c.job, c.local_root, final=code is not None)
@@ -457,7 +467,9 @@ def clean(c: Ctx, force: bool = False) -> int:
     if state:
         die(f"{c.name} is queued or running; `stop` it first")
     listing = ""
-    if c.job.get("outputs_dir"):
+    if c.job.get("outputs_dir") and not (
+        c.job.get("drive") and drive_spec.on_drive(c.sess, c.remote)
+    ):
         _, listing = c.sh(
             f"cd {shlex.quote(c.job['outputs_dir'])} 2>/dev/null && "
             "for d in */; do echo ${d%/}; done"
