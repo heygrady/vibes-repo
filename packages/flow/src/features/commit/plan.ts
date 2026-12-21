@@ -61,7 +61,9 @@ export interface PlanOptions {
   readonly wait?: boolean;
   /** Seconds between looks while waiting (default 5). */
   readonly pollSeconds?: number;
-  /** Progress on stderr (the wait). */
+  /** Minutes before a gate is stopped (default 4 with `paths`, 20 without). */
+  readonly gateMinutes?: number;
+  /** Progress on stderr: the wait, and each gate as it starts and ends. */
   readonly say?: (line: string) => void;
   /** Plan only these repo-relative paths and folders (`scope.ts`); every other change is left alone. */
   readonly paths?: readonly string[];
@@ -70,6 +72,12 @@ export interface PlanOptions {
 const GATES: readonly (readonly string[])[] = [["fmt"], ["check"], ["test"]];
 /** Check and test run in the ci environment class, as the pre-commit hook runs them (git-hooks). */
 const CI = { VIBES_ENV: "ci" } as const;
+/**
+ * Minutes a gate may run before it is stopped and reported red. A scoped plan's two gates fit in
+ * the ten minutes a relay's shell call may take (a stuck test once held a relay for 25 minutes
+ * with no output); a whole-tree plan leaves room for a slow repo.
+ */
+const GATE_MINUTES = { scoped: 4, whole: 20 } as const;
 
 /**
  * Format (always safe), check and test, then the changed paths grouped for the commit agent.
@@ -96,28 +104,45 @@ function planCommits(root: string, o: PlanOptions): CommitPlan {
   const gates: GateResult[] = [];
   let slow: string[] | undefined;
   const ran: RanGate[] = [];
+  const minutes = o.gateMinutes ?? (scope ? GATE_MINUTES.scoped : GATE_MINUTES.whole);
+  let stopped = false;
   if (o.gates ?? true) {
     if (scope) gates.push(...formatScope(root, shell, changedFiles(root).filter(inPlan)));
     for (const args of scope ? GATES.slice(1) : GATES) {
+      const command = `yarn ${args.join(" ")}`;
+      o.say?.(`${command}: running (stopped after ${minutes} min)`);
       const start = performance.now();
-      const timed = args[0] === "test" ? timedTest(root, shell, o.env ?? process.env) : undefined;
-      const done = timed?.done ?? shell(root, "yarn", args, args[0] === "fmt" ? undefined : CI);
+      const limit = minutes * 60_000;
+      const timed =
+        args[0] === "test" ? timedTest(root, shell, o.env ?? process.env, limit) : undefined;
+      const done =
+        timed?.done ?? shell(root, "yarn", args, args[0] === "fmt" ? undefined : CI, limit);
       if (timed) {
         slow = timed.slow;
         recordSlowTests(root, timed.slow);
       }
-      const command = `yarn ${args.join(" ")}`;
       const seconds = (performance.now() - start) / 1000;
+      const verdict = done.timedOut
+        ? `stopped at ${minutes} min`
+        : done.status === 0
+          ? "ok"
+          : "red";
+      o.say?.(`${command}: ${verdict} (${seconds.toFixed(0)} s)`);
+      stopped ||= done.timedOut === true;
       ran.push({ command, ok: done.status === 0, output: done.output, seconds });
       gates.push({
         command,
         ok: done.status === 0,
         ...(done.status === 0
           ? {}
-          : { output: tail(done.output), ...(scope ? gateBlame(root, scope, done.output) : {}) }),
+          : {
+              output: `${done.timedOut ? `stopped at its ${minutes} min limit; the last output:\n` : ""}${tail(done.output)}`,
+              ...(scope ? gateBlame(root, scope, done.output) : {}),
+            }),
       });
     }
-    seedHookCache(root, ran);
+    // a stopped gate has no verdict to reuse
+    if (!stopped) seedHookCache(root, ran);
   }
   const head = tryGit(root, ["rev-parse", "--short", "HEAD"]) ?? "";
   const all = groupChanges(root, changedFiles(root).filter(inPlan));
@@ -180,11 +205,11 @@ function seedHookCache(root: string, ran: readonly RanGate[]): void {
 }
 
 /** `yarn test`, asking pytest and vitest for their durations, and the tests over a second. */
-function timedTest(root: string, shell: Shell, env: NodeJS.ProcessEnv) {
+function timedTest(root: string, shell: Shell, env: NodeJS.ProcessEnv, limit: number) {
   const dir = mkdtempSync(join(tmpdir(), "vibes-flow-durations-"));
   const report = join(dir, "vitest.json");
   try {
-    const done = shell(root, "yarn", ["test"], { ...durationEnv(env, report), ...CI });
+    const done = shell(root, "yarn", ["test"], { ...durationEnv(env, report), ...CI }, limit);
     let json: unknown = {};
     try {
       json = JSON.parse(readFileSync(report, "utf8"));

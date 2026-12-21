@@ -320,7 +320,10 @@ hand meanwhile). On `main` with no record there is `nothing to land`. The decisi
 stop; check and test run in the ci env class, `VIBES_ENV=ci`, and are recorded as pre-commit's
 result for that tree through git-hooks `recordGates`, so `--apply`'s commits do not run the
 gates again while the tree is unchanged, and a multi-group `--apply` runs them at most once; only
-when the plan ran every gate the hook config names, matched by command, within its time budget),
+when the plan ran every gate the hook config names, matched by command, within its time budget,
+with each gate named on stderr as it starts and ends, and stopped with all it started after 4 minutes
+in a scoped plan (two gates fit a relay's ten-minute shell call) or 20 in a whole-tree one: a stopped
+gate is red, says so in `output`, and is not recorded for pre-commit),
 then prints JSON: `{ version, head, gates, slow, groups }`, alone on stdout: while the plan is made, anything in-process writes to stdout goes to stderr (`stdoutToStderr`), and the gates' output is captured. `slow` names each fast-tier
 test that took a second or more, slowest first (`<test>: 1.4 s`), and stderr says how many: a
 warning, never red. The test gate asks the runners themselves: pytest through `PYTEST_ADDOPTS`

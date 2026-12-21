@@ -38,6 +38,28 @@ describe("the plan's gates and pre-commit (one gate run per commit pass)", () =>
     expect(hook.lines[0]).toBe("(same tree as the last check)");
   });
 
+  it("says what runs, and a gate stopped at its limit is red and not recorded", () => {
+    const { root } = tempRepo();
+    workspace(root);
+    write(root, "packages/a/x.ts", "x");
+    const limits: (number | undefined)[] = [];
+    const said: string[] = [];
+    const shell: Shell = (_r, _c, args, _env, timeoutMs) => {
+      limits.push(timeoutMs);
+      return args[0] === "test"
+        ? { status: 1, output: "half way", timedOut: true }
+        : { status: 0, output: "ok" };
+    };
+    const plan = makePlan(root, { shell, gateMinutes: 2, say: (line) => said.push(line) });
+    expect(limits).toEqual([120_000, 120_000, 120_000]);
+    expect(said).toContain("yarn check: running (stopped after 2 min)");
+    expect(said.at(-1)).toMatch(/^yarn test: stopped at 2 min/);
+    expect(plan.gates.at(-1)).toMatchObject({ ok: false });
+    expect(plan.gates.at(-1)!.output).toContain("stopped at its 2 min limit");
+    expect(plan.groups).toHaveLength(1);
+    expect(existsSync(join(root, ".git/vibes-hooks/last.json"))).toBe(false);
+  });
+
   it("records nothing for a quick plan (no gates): pre-commit runs them", () => {
     const { root } = tempRepo();
     workspace(root);
