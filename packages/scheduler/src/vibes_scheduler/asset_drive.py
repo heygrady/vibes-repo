@@ -12,13 +12,16 @@ from pathlib import Path
 
 from vibes_store import drive
 
-from . import asset_host
+from . import asset_host, budget_host
 from .assets import asset, registry, replica_path
 from .drive_spec import login_problem, root_spec
 from .log import die, say
 from .repo import Host, Repo
 from .ssh import Remote
 
+STAGED = (
+    (asset_host, "vibes_asset.py"), (drive, "vibes_drive.py"), (budget_host, "vibes_budget.py"),
+)  # fmt: skip
 TIMEOUT_MIN = 180
 # What Slurm may cut a move's limit to, so it backfills into a gap before a job that waits for the
 # whole machine (a fixed 3 h limit never fits one). A fetch: 15 min is over 30 GB. A publish: from
@@ -43,8 +46,9 @@ def command(conf: Host, step: str, name: str, version: str, home: str) -> str:
     tools = f"{home}/.drive"
     dest = replica_path(home, name, version)
     mount = f"DRIVE_MOUNT={q(conf.gdrive_mount)} " if conf.gdrive_mount else ""
+    limits = "".join(f"{k}={v} " for k, v in conf.disk_limits.items())
     work = (
-        f"{mount}python3 {q(tools)}/vibes_asset.py {step} {q(root_spec(conf))} "
+        f"{limits}{mount}python3 {q(tools)}/vibes_asset.py {step} {q(root_spec(conf))} "
         f"{q(drive_path(name, version))} {q(dest)}"
     )
     out = f"{q(tools)}/{step}-{name}-{version}.out"
@@ -74,7 +78,7 @@ def move(
     home = conf.asset_home(registry(repo)["home"])
     tools = shlex.quote(f"{home}/.drive")
     rem.run(f"mkdir -p {tools}", 30)
-    for module, file in ((asset_host, "vibes_asset.py"), (drive, "vibes_drive.py")):
+    for module, file in STAGED:
         rem.send(f"cat > {tools}/{file}", Path(str(module.__file__)).read_bytes())
     rc, out = rem.run(command(conf, step, name, version, home), TIMEOUT_MIN * 60 + 600)
     lines = out.strip().splitlines()

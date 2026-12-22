@@ -11,7 +11,6 @@ from __future__ import annotations
 import shlex
 
 from .drive_host import CACHE_DAYS
-from .drive_spec import CACHE
 from .log import say
 from .repo import Repo
 from .retention import linked_into
@@ -34,7 +33,7 @@ def clean_inputs(
     """Remove the cached inputs no run has used for `CACHE_DAYS`, each said with its size."""
     conf = repo.host(host)
     probe = Session(repo.state, f"host-{conf.name}-retention", remote or conf.remote())
-    cache = f"{conf.root}/{CACHE}"
+    cache = conf.drive_cache
     script = (
         f"cd {shlex.quote(cache)} 2>/dev/null || exit 0; "
         "for d in */*/; do d=${d%/}; "
@@ -50,7 +49,7 @@ def clean_inputs(
     for line in out.splitlines():
         kib, _, entry = line.partition(" ")
         folder = f"{cache}/{entry}"
-        links = linked_into(probe, conf.root, folder)
+        links = linked_into(probe, cache.rsplit("/", 1)[0], folder)
         if links is None or links:
             why = "cannot look for links into it" if links is None else f"{links[0]} uses it"
             say(f"kept a cached input: {entry}: {why}")

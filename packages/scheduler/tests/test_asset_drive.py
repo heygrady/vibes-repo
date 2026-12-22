@@ -89,3 +89,13 @@ def test_a_missing_replica_is_fetched_and_what_drive_lacks_stays_missing(world) 
     assert "--time-min=$(awk" in remote.calls[-1]  # sized from its manifest
     bare = Host("bare", "u@b", "/r", (), {})
     assert not asset_drive.reachable(bare)
+
+
+def test_an_asset_that_would_cross_the_free_floor_is_not_fetched(
+    tmp_path, root, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    source = replica(tmp_path / "a")
+    assert asset_host.publish(root, "assets/x/v1", source) == 0
+    monkeypatch.setenv("DISK_FLOOR_GIB", "1000000")
+    assert asset_host.fetch(root, "assets/x/v1", tmp_path / "b/v1") == 1
+    assert not (tmp_path / "b/v1").exists() and not (tmp_path / "b/v1.from-drive").exists()

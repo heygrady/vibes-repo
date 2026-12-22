@@ -215,9 +215,11 @@ fi
             else ""
         )
         go = 'if [ $rc = 0 ] && [ -z "$skip" ]; then' if env else "if [ $rc = 0 ]; then"
+        # the wrapper's shell knows the input cache, which may lie outside the host's root
+        inputs = '-v "$DRIVE_CACHE:$DRIVE_CACHE:ro" ' if drive_step else ""
         box = f"""podman run --rm --name "$cname" --cgroups=disabled \\
     --device nvidia.com/gpu=all --ipc=host -e CUDA_VISIBLE_DEVICES {progress}\\
-    {container_mounts(root, assets_home, envs_dir if env else None)}-w {remote} {image} \\
+    {container_mounts(root, assets_home, envs_dir if env else None)}{inputs}-w {remote} {image} \\
     bash -c {inner}"""
         launch = f'"${{sample[@]}}" {bound} {box}'
         if drive_step:  # the wrapper starts the container itself (DRIVE_STEP)

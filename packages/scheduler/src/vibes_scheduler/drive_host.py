@@ -27,8 +27,10 @@ from typing import Any
 
 try:
     drive: Any = importlib.import_module("vibes_drive")  # staged beside this file
+    budget: Any = importlib.import_module("vibes_budget")
 except ImportError:
     drive = importlib.import_module("vibes_store.drive")
+    budget = importlib.import_module("vibes_scheduler.budget_host")
 
 RECEIPT, STATUS, DONE_LIST, SKIP, STOP = "RECEIPT.json", "status.json", "done.txt", "SKIP", "STOP"
 LOOSE = "_run"  # plain files at the top of outputs_dir, on Drive
@@ -40,7 +42,6 @@ CACHE_RECORD = {
     "owner": "vibes-scheduler",
     "purpose": "job inputs from Drive, shared by this host's runs",
     "rebuild": "the next run that needs one fetches it again",
-    "budget_gib": 80,
 }
 NOTHING_TO_RUN = "[plan] nothing to run"  # watch.PLAN_SENTINEL
 
@@ -174,22 +175,49 @@ class Job:
     def fetch(self) -> None:
         """Each input at `$DRIVE_IN_<NAME>`: a link into the host's shared cache, where a folder
         is named by what Drive lists in it, so runs share one copy and a changed input is new."""
-        if self.reads and not (self.cache / "asset.json").is_file():
-            _write(self.cache / "asset.json", json.dumps(CACHE_RECORD, indent=2) + "\n")
+        if not self.reads:
+            return
+        limits = budget.Limits.of(self.env)
+        record = {
+            **CACHE_RECORD,
+            **({"budget_gib": limits.budget / 2**30} if limits.budget else {}),
+        }
+        _write(self.cache / "asset.json", json.dumps(record, indent=2) + "\n")
+        found = {}
         for name, read in self.reads.items():
-            src, local = read["from"], Path(read["to"])
+            src = read["from"]
             entries = self.root.ls(src, recursive=True, files_only=True, hashes=not self.mount)
             if not entries:
                 raise Refused(f"input {name}: nothing at {src} on Drive")
             listed = sorted([e.path, e.size, e.md5 or e.mtime] for e in entries)
             key = hashlib.sha256(json.dumps(listed).encode()).hexdigest()[:16]
-            held = self.cache / src.replace("/", "__") / key
+            found[name] = (src, self.cache / src.replace("/", "__") / key, entries)
+        self.evict()
+        self.reserve(limits, found)
+        for name, (src, held, entries) in found.items():
+            local = Path(self.reads[name]["to"])
             self.fill(name, src, held, entries)
             local.parent.mkdir(parents=True, exist_ok=True)
             if local.is_symlink():
                 local.unlink()
             local.symlink_to(held / "files")
-        self.evict()
+
+    def reserve(self, limits: Any, found: dict[str, tuple[str, Path, list[Any]]]) -> None:
+        """Every input's size is known and has room before the first is downloaded."""
+        sizes = {held: sum(e.size for e in entries) for _, held, entries in found.values()}
+        links = {held: Path(self.reads[n]["to"]) for n, (_, held, _) in found.items()}
+        asked = self.env.get("DRIVE_FETCH_GIB")
+        try:
+            coming, dropped = budget.make_room(
+                self.cache, sizes, limits, int(float(asked) * 2**30) if asked else None,
+                (self.state, links),
+            )  # fmt: skip
+        except budget.TooBig as e:
+            raise Refused(str(e)) from e
+        for entry, size in dropped:
+            say(f"made room: removed {entry.parent.name} ({budget.gib(size)}), least recently used")
+        if coming:
+            say(f"{budget.gib(coming)} of inputs to download, {len(sizes)} input(s) in all")
 
     def fill(self, name: str, src: str, held: Path, entries: list[Any]) -> None:
         held.mkdir(parents=True, exist_ok=True)
@@ -214,10 +242,12 @@ class Job:
             (held / "used").write_text(now() + "\n")
 
     def evict(self) -> None:
-        """Cached inputs unused for CACHE_DAYS go; one being filled or read now is newer."""
+        """Cached inputs no run has used for CACHE_DAYS go, never one a live run reads."""
         for used in self.cache.glob("*/*/used"):
-            if time.time() - used.stat().st_mtime > CACHE_DAYS * 86400:
-                shutil.rmtree(used.parent, ignore_errors=True)
+            if time.time() - used.stat().st_mtime <= CACHE_DAYS * 86400:
+                continue
+            if not budget.in_use(used.parent, time.time()):
+                budget.drop(used.parent)
                 say(f"removed an unused input: {used.parent.parent.name}")
 
     def expire_trials(self) -> None:
