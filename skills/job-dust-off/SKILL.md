@@ -17,9 +17,31 @@ extra.
 whenever its data, model or machine changed. A job you tuned an hour ago only needs the watch in
 step 6.
 
+**How much time to spend.** Weigh the minutes of review against the hours saved over the runs you
+expect. Doubling the speed is common, and some jobs have gone five or ten times faster, so a job of
+hours is worth a careful look. A five-minute job that already has a profile is usually fine as it is,
+unless it runs many times.
+
 **Neighbours** (all in `work-loop`'s `references/`): `resources.md` has the resource plan (memory, disk,
 which machine) and `job-health.md` the smoke, burn-in and trust ladder, telemetry and failure
 signatures. This skill is about speed, and its measurements come from those same runs.
+
+## The three things that matter
+
+Training, labelling, scoring, embedding, processing and serving jobs look different and slow down
+for the same reasons:
+
+1. **Preparing.** Get the next piece of work ready in parallel, ahead of the GPU or CPU that will use
+   it, and just in time. A few batches ahead keeps the loop fed; preparing everything first costs
+   start-up time, memory and disk.
+2. **Batching.** Hand each stage enough to chew on that it rarely stops. Fill batches by size (tokens,
+   pixels) rather than by count, and collect answers in groups.
+3. **Parallel.** Our tools are built for it: thread and process pools, parallel tokenizers, DuckDB,
+   data loaders, server slots. Use it wherever the work is independent, sized to the measured memory
+   and the cores you have. A few workers usually give most of the gain.
+
+[references/cases.md](references/cases.md) has real jobs for each, with what they gained and what
+did not help.
 
 ## The path
 
@@ -31,6 +53,12 @@ per batch, once per fold, or once? Which processor does it use, and what waits w
 Write down your guess at the slowest stage before measuring; the difference teaches you something.
 
 ### 2. Measure the smoke
+
+**Start from the profile.** A job that uses `host_core.Progress` times itself: `progress.feed(...)`
+around its batches, `progress.stage("gpu")` around the work, and the settings that shape its speed.
+The job doctor then prints one `profile:` line, and warns (`starved_feed`) when the loop waited 25% or
+more of its time. `vibes-scheduler trust JOB.json` keeps it with each run, so compare with the last
+one. If the job has no profile, adding those lines is the first fix.
 
 Four numbers:
 
@@ -49,6 +77,11 @@ running well. At 85% or more, look at precision, batch size and repeated work; w
 look at what feeds the card.
 
 ### 3. Fix what is cheap
+
+**Look for a shared rig first.** For a model scoring many rows of text, vibes-model's `score-core`
+is the loop with these fixes already in it (repeats, token batches, preparation ahead, the profile).
+CPU pools are sized by `host_core.pool_size` and GPU workers by `host_core.gpu_pool`. When you write
+the same fix a second time, move it into a shared package.
 
 Change one thing at a time when you can, so you know what helped. A speed test on real inputs takes
 a minute or two: a few thousand items, each setting in turn, preparation timed apart from the GPU.

@@ -46,7 +46,6 @@
 
 from __future__ import annotations
 
-import calendar
 import fcntl
 import json
 import os
@@ -58,7 +57,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import spec, trust_place
+from . import spec, speed, trust_place
 from .log import die, say
 from .trustkey import (  # noqa: F401  (the key functions are trust's public face)
     behaviour_key,
@@ -241,6 +240,7 @@ def gate(c: Ctx, skip_reason: str | None) -> None:
     if c.mode != "full":
         say(f"{c.name}: {c.mode} run; trust key {c.trust_key} is {st.level}")
         return
+    _say_speed(c, rec)
     if st.envelope and (c.repo.state / st.envelope).is_file():
         c.baseline = c.repo.state / st.envelope
     if st.level == "untrusted" and spec.ladder_exempt(c.job):
@@ -280,6 +280,16 @@ def gate(c: Ctx, skip_reason: str | None) -> None:
         )
     say(f"{c.name}: warning: untrusted, the ladder skipped: {skip_reason}")
     _say_overrides(rec, skip_reason)
+
+
+def _say_speed(c: Ctx, rec: dict[str, Any]) -> None:
+    """Before a full run: what the key's runs (or its proven twin's) say about the job's speed."""
+    if spec.ladder_exempt(c.job):
+        return
+    twin = load(c.repo.state)["keys"].get(c.inherits, {}) if c.inherits else {}
+    runs = [*twin.get("runs", []), *rec.get("runs", [])]
+    if said := speed.notice(runs):
+        say(f"{c.name}: {said}")
 
 
 def place_needed(c: Ctx, twin: str | None = None) -> str | None:
@@ -427,21 +437,6 @@ def _say_overrides(rec: dict[str, Any], reason: str) -> None:
         )
 
 
-def longest_full_hours(runs: list[dict[str, Any]]) -> float | None:
-    """The longest finished full run a key holds, in hours (None: none with both times)."""
-    spans = []
-    for r in runs:
-        if r.get("mode") != "full" or r.get("exit") is None or r.get("rejudged_by"):
-            continue
-        try:
-            fmt = "%Y-%m-%dT%H:%M:%S%z"
-            start, end = time.strptime(r["submitted"], fmt), time.strptime(r["finished"], fmt)
-        except (KeyError, TypeError, ValueError):
-            continue
-        spans.append((calendar.timegm(end) - calendar.timegm(start)) / 3600)
-    return max(spans) if spans else None
-
-
 def run_levels(state: Path) -> dict[str, str]:
     """Each run name's key level, from its latest entry: `status` shows it for running jobs."""
     found: dict[str, str] = {}
@@ -490,4 +485,6 @@ def describe(state: Path, key: str, spec_name: str) -> str:
             f"  {r['mode']:<6} {r['run']} slurm {r.get('slurm_job')} {when} {exit_code} "
             f"{r.get('verdict') or '-'}{ran}{skip}{warn}{note}"
         )
+        if profile := speed.profile_line(r.get("report")):
+            lines.append(f"         profile: {profile}")
     return "\n".join(lines)

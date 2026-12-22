@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.26.1 (2026-12-22)
+
+### Docs
+
+- docs(skills): job-dust-off points scorers to score-core and has the pair scorer's measured gain (ab4d108)
+- docs(skills): job-dust-off gets real cases, the three shared causes and when it pays (06dbeb4)
+
 ## 0.26.0 (2026-12-22)
 
 ### Features

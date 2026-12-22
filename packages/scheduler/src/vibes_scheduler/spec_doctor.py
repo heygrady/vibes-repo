@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import advice, matching, portability, serve, spec, trust
+from . import advice, matching, portability, serve, spec, speed, trust
 from .log import say
 from .repo import Repo
 from .workspace import problems as uploads_problems
@@ -40,7 +40,7 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
         warned = [*warned, *spec.disk_hygiene_warnings(job, texts)]
         warned += portability.warnings(repo.root, job, texts, repo.hosts()["hosts"])
         key = trust.key_for(repo.root, path, {})
-        history = trust.longest_full_hours(trust.key_runs(repo.state, key))
+        history = speed.longest_full_hours(trust.key_runs(repo.state, key))
         advised = advice.design_advice(job, texts, history)
         for line in found:
             say(f"FAIL {path.name}: {line}")

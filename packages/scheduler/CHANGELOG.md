@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.32.0 (2026-12-22)
+
+### Features
+
+- feat(scheduler): trust shows each run's speed profile and points long jobs to the dust-off (5e244a7)
+
 ## 0.31.3 (2026-12-21)
 
 ### Fixes
