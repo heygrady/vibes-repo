@@ -542,7 +542,8 @@ Hosts have no GitHub credential, by design, so a private package (a git source i
   see it): `UV_FIND_LINKS=<run>/wheels` and `UV_CONSTRAINT=<run>/wheels/requirements-private.txt`. A plain
   `uv pip install vibes-store` installs the shipped wheel at the locked version. A
   `uv sync --frozen` of a lock with git sources still reaches for git: install private packages
-  with `uv pip install` (a job setting its own `UV_FIND_LINKS` or `UV_CONSTRAINT` is overridden).
+  with `uv pip install`, with `--no-config` when it runs inside the repo: git `override-dependencies` in
+  `pyproject.toml` win over the wheels otherwise (a job setting its own `UV_FIND_LINKS` or `UV_CONSTRAINT` is overridden).
 - **Keyed.** With a recipe, the wheels' file names (which carry versions) and their locked
   commits join the recipe digest (`envs.recipe_digest`), so a version or commit bump builds a new
   environment and an unchanged lock reuses the ready one. With no recipe, the pin file's name

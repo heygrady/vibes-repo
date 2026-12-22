@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.31.1 (2026-12-21)
+
+### Fixes
+
+- fix(scheduler): spell out home paths in a local host's entry (073fa1d)
+
 ## 0.31.0 (2026-12-21)
 
 ### Features

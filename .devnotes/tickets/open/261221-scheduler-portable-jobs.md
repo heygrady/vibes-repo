@@ -41,3 +41,12 @@ Phase 5 (conversions, deletions, pod logins) and phase 6 go back to the owner fi
 - Known limit on `local` and ssh: at `max_hours` a child that made its own session can outlive the run.
 - Phase 2 waits for tecmo's live L4 scoring run and its scheduler pin (0.25.2), and for a healthy, free
   5090 (its GPU crashed at 16:14).
+- 2026-12-21: first real job on the Mac, from tecmo's `card-join-scores.json` (made by `new`, branch
+  `feat/card-join-portable`): smoke, burn-in and all of `coach-2`, read from and filed on Drive with
+  `"rclone_remote": "gdrive,root_folder_id=root"`. 230 s for 8,240 cases (an L4: 60 s), 1 GiB of memory.
+  Against the L4: probabilities within 0.0134, 2 cross 0.5, 16 near-tied tops differ. Found and fixed: `~` in
+  a local host's `host_core`, `uv_cache_dir` and `hf_home` was not expanded; the docs did not say
+  `--no-config`. The 5090 and L4 runs are left.
+- Cleanup on `local` runs only after a job (runs 7 days, 2 environments per recipe or 14 days, Drive
+  inputs 7 days, the last only when a `drive` job runs). Since 0.30.0 `clean` empties Drive inputs too,
+  and a daily pass (04:30) runs it for each `local` host.
