@@ -83,3 +83,5 @@ trust). Either way a text-only edit keeps the key.
   wrapper in bash under the slow tier, deleted). `docs/spec.md` "Server jobs on the ladder".
   Left: tecmo's qwen-serve adopts `serve` and climbs the ladder.
 - 2026-12-18: football-scans: the trust key includes `name`, so a driver that put a per-run label in the name made every run a new untrusted key (three refusals). Warn at `run` when `name` uses a `--set` variable whose value changes run to run (or document: name = stable identity, labels go elsewhere).
+- 2026-12-21: trust should follow the resolved settings. A serve job proven with `--set PARALLEL=16`
+  had to be proven again when 16 became the spec's default, though the job that ran was identical.
