@@ -47,6 +47,13 @@ export function isoToday(): string {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
+/** Whether folders directly inside `abs` carry their own `asset.json`: `abs` is a container. */
+export function holdsRecords(abs: string): boolean {
+  return readdirSync(abs, { withFileTypes: true }).some(
+    (e) => e.isDirectory() && existsSync(join(abs, e.name, "asset.json")),
+  );
+}
+
 /** Read-only: list the assets under the roots and report those off policy. Deletes nothing. */
 export function checkStorage(repo: string, options: StorageOptions = {}): StorageReport {
   const doc = options.doc ?? "docs/storage.md";
@@ -129,13 +136,14 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
     // In a family, look through payload directories for nested records without requiring a record
     // for every payload directory. A declared subfamily starts a new set of asset boundaries.
     // Also descend one level into directories covered by a `/*` scratch wildcard (e.g.
-    // `.local/work/gpu-host/<job>/asset.json`) so per-job leases are never hidden by the parent row.
+    // `.local/work/gpu-host/<job>/asset.json`) so per-job leases are never hidden by the parent row,
+    // nor by a record of the parent's own.
     const descendScratchContainer =
       st.isDirectory() &&
       !container &&
       familyLimit === undefined &&
-      asset?.source === "table" &&
-      parentStar?.designation === "scratch";
+      parentStar?.designation === "scratch" &&
+      (asset?.source === "table" || (asset?.designation === "scratch" && holdsRecords(abs)));
     if (st.isDirectory() && (container || familyLimit !== undefined || descendScratchContainer)) {
       const limit = family?.maxLeaseDays ?? familyLimit ?? (family && DEFAULT_SCRATCH_LEASE_DAYS);
       const childCovered = descendScratchContainer || (!family && (covered || asset !== undefined));

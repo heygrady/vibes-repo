@@ -1,7 +1,8 @@
-import { lstatSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { basename, dirname, extname, join } from "node:path";
-import { checkStorage, duBytes, isoToday, type StorageOptions } from "./check.ts";
+import { parseAsset } from "./asset.ts";
+import { checkStorage, duBytes, holdsRecords, isoToday, type StorageOptions } from "./check.ts";
 import { saveCommands, saveFolder, type SaveCommands } from "./save.ts";
 
 const WEIGHT_EXTENSIONS = new Set([
@@ -65,6 +66,29 @@ function containsWeights(dir: string): boolean {
       }
     }
     return false;
+  };
+  return walk(dir);
+}
+
+/** Why a folder's own ended lease does not decide for what is inside it, if it does not. */
+function heldInside(dir: string, today: string): string | undefined {
+  if (holdsRecords(dir)) return "a container: the folders in it expire by their own leases";
+  const walk = (cur: string): string | undefined => {
+    for (const entry of readdirSync(cur, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = join(cur, entry.name);
+      const file = join(full, "asset.json");
+      if (existsSync(file)) {
+        const asset = parseAsset(full, readFileSync(file, "utf8"));
+        const until = typeof asset === "string" ? undefined : asset.lease?.until;
+        const ended = typeof asset !== "string" && asset.designation === "scratch";
+        if (!ended || !until || until >= today)
+          return `holds ${entry.name}, whose lease has not ended`;
+      }
+      const inside = walk(full);
+      if (inside) return inside;
+    }
+    return undefined;
   };
   return walk(dir);
 }
@@ -155,6 +179,11 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
     const real = realpathSync(abs);
     if (!real.startsWith(`${repoReal}/`)) {
       skipped.push({ path: asset.path, reason: "refused: resolves outside repo" });
+      continue;
+    }
+    const held = st.isDirectory() ? heldInside(real, today) : undefined;
+    if (held) {
+      skipped.push({ path: asset.path, reason: held });
       continue;
     }
     if (!includeWeights && !saveTo && st.isDirectory() && containsWeights(real)) {
