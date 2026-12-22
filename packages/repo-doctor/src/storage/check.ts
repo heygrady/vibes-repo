@@ -41,7 +41,8 @@ export function duBytes(abs: string): number {
   return Number(out.split(/\s/)[0]) * 1024;
 }
 
-function isoToday(): string {
+/** Today as `YYYY-MM-DD`, local time. */
+export function isoToday(): string {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }

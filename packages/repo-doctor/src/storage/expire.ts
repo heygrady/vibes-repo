@@ -1,6 +1,8 @@
 import { lstatSync, readdirSync, realpathSync, rmSync } from "node:fs";
-import { extname, join } from "node:path";
-import { checkStorage, duBytes, type StorageOptions } from "./check.ts";
+import { execFileSync } from "node:child_process";
+import { basename, dirname, extname, join } from "node:path";
+import { checkStorage, duBytes, isoToday, type StorageOptions } from "./check.ts";
+import { saveCommands, saveFolder, type SaveCommands } from "./save.ts";
 
 const WEIGHT_EXTENSIONS = new Set([
   ".safetensors",
@@ -20,6 +22,12 @@ export interface ExpireOptions extends StorageOptions {
   readonly apply?: boolean;
   /** Allow deleting expired scratch folders that contain model weights files. */
   readonly includeWeights?: boolean;
+  /** An rclone path: each folder is saved there and checked before it is deleted. */
+  readonly saveTo?: string;
+  /** The commands a save runs; injectable for tests. */
+  readonly commands?: SaveCommands;
+  /** The tracked code file that names a folder, if any; injectable for tests. */
+  readonly readerOf?: (repo: string, name: string) => string | undefined;
 }
 
 export interface ExpiredItem {
@@ -27,11 +35,15 @@ export interface ExpiredItem {
   readonly bytes: number;
   readonly until?: string;
   readonly deleted: boolean;
+  /** Where its archive is, when it was saved first. */
+  readonly savedTo?: string;
 }
 
 export interface SkippedExpiredItem {
   readonly path: string;
   readonly reason: string;
+  /** A save or delete that went wrong, unlike a folder policy keeps. */
+  readonly failed?: boolean;
 }
 
 export interface ExpireReport {
@@ -57,14 +69,50 @@ function containsWeights(dir: string): boolean {
   return walk(dir);
 }
 
+/** The first tracked code or job file that names the folder: something may still read it here. */
+export function trackedReader(repo: string, name: string): string | undefined {
+  try {
+    const out = execFileSync(
+      "git",
+      [
+        "grep",
+        "-lFw",
+        "-e",
+        name,
+        "--",
+        "*.py",
+        "*.ts",
+        "*.sh",
+        "*.json",
+        ":!*.lock.json",
+        ":!.devnotes",
+      ],
+      { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    );
+    return out.split("\n")[0] || undefined;
+  } catch (error) {
+    if ((error as { status?: number }).status === 1) return undefined; // git grep: no match
+    throw error;
+  }
+}
+
 /** Remove expired `scratch` assets (dry run by default), skipping symlinks, sole copies,
  * folders a model registry references (all, while a registry cannot be read), and weights unless
- * `includeWeights` is set. */
+ * `includeWeights` is set. With `saveTo`, each folder is first saved to Drive and checked
+ * (`saveFolder`): weights go too, a folder that tracked code still names stays, and one that
+ * could not be saved is kept and reported as failed. */
 export function expireStorage(repo: string, options: ExpireOptions = {}): ExpireReport {
   const apply = options.apply ?? false;
   const includeWeights = options.includeWeights ?? false;
   const sizeOf = options.sizeOf ?? duBytes;
-  const report = checkStorage(repo, options);
+  const { saveTo } = options;
+  const commands = options.commands ?? saveCommands;
+  const readerOf = options.readerOf ?? trackedReader;
+  const today = options.today ?? isoToday();
+  // Saving to Drive frees the internal disk: `.local` only, not a walk of the archive drive.
+  const roots = options.roots ?? (saveTo ? [".local"] : undefined);
+  // The sizes checked here are budgets, which expiry does not use.
+  const report = checkStorage(repo, { ...options, roots, sizeOf: () => 0 });
   const expiredPaths = new Set(
     report.findings.filter((f) => f.rule === "storage-lease-expired").map((f) => f.path),
   );
@@ -109,18 +157,34 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
       skipped.push({ path: asset.path, reason: "refused: resolves outside repo" });
       continue;
     }
-    if (!includeWeights && st.isDirectory() && containsWeights(real)) {
+    if (!includeWeights && !saveTo && st.isDirectory() && containsWeights(real)) {
       skipped.push({
         path: asset.path,
         reason: "holds model weights (pass --include-weights to remove)",
       });
       continue;
     }
+    const reader = saveTo ? readerOf(repo, basename(asset.path)) : undefined;
+    if (reader) {
+      skipped.push({ path: asset.path, reason: `still named by ${reader}` });
+      continue;
+    }
     const bytes = sizeOf(real);
+    let savedTo: string | undefined;
     if (apply) {
+      if (saveTo) {
+        const parent = dirname(asset.path).replace(/^\.local\/?/u, "");
+        try {
+          savedTo = saveFolder(real, [saveTo, today, parent].filter(Boolean).join("/"), commands);
+        } catch (error) {
+          const why = error instanceof Error ? error.message : String(error);
+          skipped.push({ path: asset.path, reason: `kept, not saved: ${why}`, failed: true });
+          continue;
+        }
+      }
       rmSync(real, { recursive: true, force: true });
     }
-    removed.push({ path: asset.path, bytes, until: asset.lease?.until, deleted: apply });
+    removed.push({ path: asset.path, bytes, until: asset.lease?.until, deleted: apply, savedTo });
     bytesFreed += bytes;
   }
 
