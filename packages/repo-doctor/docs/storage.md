@@ -64,7 +64,8 @@ keeps what the archive's model registries reference.
 
 Any failure keeps the folder, says `kept, not saved`, and exits 1. Because it is saved, a folder
 with weights goes too. A folder that a tracked `.py`, `.ts`, `.sh` or `.json` file still names stays
-(`still named by <file>`). Needs macOS's `tar` (bsdtar) and rclone; a folder that hard-links one
+(`still named by <file>`), and so does one
+written in the last two days: a folder with no record inherits a shared date, and may be in use. Needs macOS's `tar` (bsdtar) and rclone; a folder that hard-links one
 file twice inside itself does not match its archive and stays. Restore with
 `tar --zstd -xf <name>.tar.zst -C .local/<where it was>`.
 
