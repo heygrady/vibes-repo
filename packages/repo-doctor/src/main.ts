@@ -54,6 +54,11 @@ const commands = {
     description:
       "Read-only storage doctor: assets under .local and .archive against asset.json and docs/storage.md; exit 1 when any is off policy (disk-upkeep skill)",
   }),
+  machine: lazy(async () => (await import("./commands/machine.ts")).default, {
+    name: "machine",
+    description:
+      "What the agent CLIs (Claude Code, Codex, agy, Grok) keep on this machine: sizes, what is over 7 days old, retention settings; --prune [--apply] deletes the old through the tools' own commands",
+  }),
   "new-repo": lazy(async () => (await import("./commands/new-repo.ts")).default, {
     name: "new-repo",
     description:
@@ -61,9 +66,9 @@ const commands = {
   }),
 };
 
-/** The commands that moved from pkg-doctor, for its aliases (one release, then gone). `check` is its own in both; `registry` is new. */
+/** The commands that moved from pkg-doctor, for its aliases (one release, then gone). `check` is its own in both; `registry` and `machine` are new. */
 export const COMMANDS: readonly string[] = Object.keys(commands).filter(
-  (c) => c !== "check" && c !== "registry",
+  (c) => !["check", "registry", "machine"].includes(c),
 );
 
 const entry = define({
