@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.25.0 (2026-12-21)
+
+### Features
+
+- feat(disk-upkeep): agent history is kept to seven days, once a day per machine (c110d67)
+
+### Docs
+
+- docs(skills): agents' temp files are part of every disk check (a43fb21)
+
 ## 0.24.1 (2026-12-21)
 
 ### Docs
