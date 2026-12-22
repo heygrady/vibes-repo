@@ -1,6 +1,7 @@
 # 10: local copies are a managed cache
 
-Track: [standards](../../tracks/standards.md). Status: **proposed 2026-12-21, nothing built.** Extends
+Track: [standards](../../tracks/standards.md). Status: **steps 1 and 2 approved and built 2026-12-21**
+([disk-budget.md](../../../packages/scheduler/docs/disk-budget.md)); 3 to 6 proposed. Extends
 [ADR 0005](../../../docs/decisions/0005-storage-lifecycle-and-friendly-tools.md), the `vibes-store`
 library and `vibes-scheduler`. No new package. Builds on [09: portable jobs](../09-portable-jobs/README.md).
 
@@ -98,11 +99,11 @@ averaging under 1 MB should print one line naming the packing helper.
 Step 2 touches code that the agent-CLI clean-up is changing today (`drive_host.py` eviction, `clean`), so
 this starts after that lands.
 
-## Starting numbers (provisional)
+## Starting numbers
 
 | Host | Free floor | Cache budget | Largest fetch without a stated reason |
 | --- | --- | --- | --- |
-| Mac | 15 GiB (existing) | 20 GiB | 2 GiB |
+| Mac | 15 GiB (existing) | 10 GiB (owner, 2026-12-21; was proposed at 20) | 2 GiB |
 | 5090 | 150 GiB (existing, tecmo) | 150 GiB for the machine | 50 GiB |
 | Colab, RunPod | 10 GiB | none | whatever fits |
 
@@ -113,3 +114,10 @@ On 2026-12-21 the 5090 had 221 GiB free of 1007 and the Mac 25 of 460.
 - No sync daemon and no two-way sync: a copy flows down, results are filed up as new versions.
 - No sweep over finished one-off jobs; they are deleted or left (project 09).
 - Neon stays app data and Cloudflare stays the R2 bucket; neither becomes a file cache.
+
+## Log
+
+- 2026-12-21: owner approved steps 1 and 2 with the numbers above, the Mac's cache at 10 GiB. Built in
+  `budget_host.py`. The limits are defaults by kind of host, so no `hosts.json` has to change to be
+  protected. Left for the pin move in each repo: football-scans' 5090 entry gets `min_free_gib: 150` and
+  both name one `drive_cache`. The job's `plan.disk_gib` is not compared: it covers outputs too.
