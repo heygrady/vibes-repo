@@ -78,6 +78,11 @@ look at what feeds the card.
 
 ### 3. Fix what is cheap
 
+**Look for a shared rig first.** For a model scoring many rows of text, vibes-model's `score-core`
+is the loop with these fixes already in it (repeats, token batches, preparation ahead, the profile).
+CPU pools are sized by `host_core.pool_size` and GPU workers by `host_core.gpu_pool`. When you write
+the same fix a second time, move it into a shared package.
+
 Change one thing at a time when you can, so you know what helped. A speed test on real inputs takes
 a minute or two: a few thousand items, each setting in turn, preparation timed apart from the GPU.
 Repeat the first setting at the end: the same test can run at two speeds minutes apart.

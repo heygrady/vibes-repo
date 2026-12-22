@@ -25,7 +25,7 @@ nearly always there.
 | --- | -------------- | --- | ------------- |
 | fs PaddleOCR on the 5090 | The server read one picture at a time (found with `py-spy`) | A newer vLLM that batches them | 396 to 635 pages in 9 minutes |
 | The same change on an L4 | That GPU was already 81% busy | | 0.57 to 0.60 pages a second |
-| fs pair scorer | Five models each tokenized 913,319 rows on one thread, in batches of 64; 22% of rows were repeats | Tokenize once, score repeats once, fill batches by tokens | Expected; not measured yet |
+| fs pair scorer | Five models each tokenized 913,319 rows on one thread, in batches of 64; 22% of rows were repeats | Tokenize once, score repeats once, fill batches by tokens | About 8 s to 6 s a model on 11,897 rows; no score moved by 0.01. Less than reading the code suggested: tokenizing was a second, and most of the gain is the repeats |
 
 ## Parallel
 
