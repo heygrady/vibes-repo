@@ -33,7 +33,7 @@ One afternoon of card-join scoring on `colab-l4` lost about 40 minutes to these.
 ## Done when
 
 - [ ] After a forwarded build the link is re-opened and `SETUP_OK` decides (retry, not one try).
-- [ ] `--rerun` records the run under the key it was submitted with this time.
+- [x] `--rerun` records the run under the key it was submitted with this time.
 - [x] A reused Colab session that is a CPU machine is refused for a GPU host.
 - [ ] A dead link is re-opened on the live session first.
 - [x] A second session is refused at once, naming the live one.
@@ -42,3 +42,5 @@ One afternoon of card-join scoring on `colab-l4` lost about 40 minutes to these.
 
 - 2026-12-21: filed; the consumer works around 1 by running the same command again.
 - 2026-12-21: 3 and 5 built; proved with tests and against the live session list, not with a real second start.
+- 2026-12-21: 2 built. Without Slurm a run has no job number, so its older entry matched first; the newest
+  submission wins now. Open: 1 and 4, which need a live Colab session of our own to prove.

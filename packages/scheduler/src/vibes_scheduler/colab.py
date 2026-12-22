@@ -178,8 +178,8 @@ def ensure_session(
     if session_exists(session, colab_bin):
         if gpu and live_sessions(colab_bin).get(session, ("", ""))[0] == "CPU":
             die(
-                f"Colab session {session} is a CPU machine and the host asks for {gpu} (an ssh to a "
-                f"stopped session makes one): `colab stop -s {session}`, then run this again"
+                f"Colab session {session} is a CPU machine and the host asks for {gpu} (an ssh to "
+                f"a stopped session makes one): `colab stop -s {session}`, then run this again"
             )
         say(f"reusing live Colab session {session}")
         return session
