@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.23.1 (2026-12-21)
+
+### Docs
+
+- docs(skills): expire to Drive, the save-then-delete command (f41b71c)
+
 ## 0.23.0 (2026-12-21)
 
 ### Features
