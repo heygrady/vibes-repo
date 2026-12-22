@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.28.0 (2026-12-21)
+
+### Features
+
+- feat(repo-doctor): expired folders are saved to Drive and checked before they are deleted (b34cdd2)
+
 ## 0.27.0 (2026-12-21)
 
 ### Features
