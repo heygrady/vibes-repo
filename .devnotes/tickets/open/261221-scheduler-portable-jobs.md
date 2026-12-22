@@ -28,7 +28,7 @@ Phase 5 (conversions, deletions, pod logins) and phase 6 go back to the owner fi
 - [x] 1. Jobs state needs, hosts state facts, `run` refuses a misfit before uploading, `where` lists the hosts.
 - [ ] 2. Card-join scoring runs from one spec on the 5090 and an L4, through the `drive` section.
 - [ ] 3. This Mac is a `local` host; the same files pass there; one smoke per host kind and accelerator.
-- [ ] 4. `vibes-scheduler new`, `$JOB_LIB`, and the two doctor findings.
+- [x] 4. `vibes-scheduler new`, `$JOB_LIB`, and the two doctor findings.
 
 ## Log
 
@@ -50,3 +50,7 @@ Phase 5 (conversions, deletions, pod logins) and phase 6 go back to the owner fi
 - Cleanup on `local` runs only after a job (runs 7 days, 2 environments per recipe or 14 days, Drive
   inputs 7 days, the last only when a `drive` job runs). Since 0.30.0 `clean` empties Drive inputs too,
   and a daily pass (04:30) runs it for each `local` host.
+- 2026-12-22: the same `card-join-scores.json`, unedited, passed smoke, burn-in and all of `coach-2` on the
+  5090 (630 cases a second; same top answer as the L4 in 8,227 of 8,240, the ones read near ties). It was
+  made by `new` and has run on two hosts, so box 4 is done. It is merged in tecmo. Boxes 2 and 3 wait for
+  the Colab L4, which football-scans' Paddle run holds; box 3 also needs a plain ssh host.
