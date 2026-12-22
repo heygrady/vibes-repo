@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.31.2 (2026-12-21)
+
+### Fixes
+
+- fix(scheduler): a pull leaves a GPU driver's compile cache on the host (8e8d29e)
+
 ## 0.31.1 (2026-12-21)
 
 ### Fixes

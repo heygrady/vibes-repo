@@ -30,6 +30,9 @@ from .transfer import sha256_file
 PULLED = (
     "PULLED"  # the host-side proof of a verified pull; excluded from the manifest it vouches for
 )
+# NVIDIA's compile cache lands in a job's outputs when its HOME is there: 100 MB a run, no result
+NOT_RESULTS = "! -path '*/.nv/*'"
+NO_CACHES = "--exclude=.nv"
 
 
 def host_manifest(sess: Session, remote_dir: str) -> str | None:
@@ -37,7 +40,7 @@ def host_manifest(sess: Session, remote_dir: str) -> str | None:
     could not answer. Written into the folder as MANIFEST.sha256."""
     rc, manifest = sess.run(
         f"cd {shlex.quote(remote_dir)} && "
-        f"find . -type f ! -name MANIFEST.sha256 ! -path ./{PULLED} -print0 | "
+        f"find . -type f ! -name MANIFEST.sha256 ! -path ./{PULLED} {NOT_RESULTS} -print0 | "
         # -r: a folder with no files yet gets an empty manifest; without it sha256sum reads
         # stdin and lists a file named "-"
         f"sort -z | xargs -0 -r sha256sum > MANIFEST.sha256 && cat MANIFEST.sha256",
@@ -137,7 +140,7 @@ def pull_dir(sess: Session, remote_dir: str, local_dir: Path) -> bool:
         archive = tmp / "dl.tar"
         with archive.open("wb") as sink:  # streamed to disk, never held in memory
             proc = processes.runner.run(
-                sess.remote.argv(f"tar -C {shlex.quote(remote_dir)} -cf - ."),
+                sess.remote.argv(f"tar -C {shlex.quote(remote_dir)} {NO_CACHES} -cf - ."),
                 stdout=sink,
                 stdin=subprocess.DEVNULL,
                 timeout=3600,
@@ -218,8 +221,9 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
     lst, sha = f"/tmp/vibes-scheduler-pull.{token}.list", f".vibes-scheduler-pull.{token}.sha"
     sess.remote.send(f"cat > {lst}", ("\n".join(new) + "\n").encode())
     remote = (
-        f"cd {shlex.quote(out)} && cat {lst} | xargs -I{{}} find {{}} -type f | sort | "
-        f"xargs sha256sum > {sha} && tar -cf - -T {lst} {sha}; rc=$?; rm -f {sha} {lst}; exit $rc"
+        f"cd {shlex.quote(out)} && cat {lst} | xargs -I{{}} find {{}} -type f {NOT_RESULTS} | "
+        f"sort | xargs sha256sum > {sha} && tar {NO_CACHES} -cf - -T {lst} {sha}; rc=$?; "
+        f"rm -f {sha} {lst}; exit $rc"
     )
     tmp = Path(tempfile.mkdtemp(prefix="vibes-scheduler-pages-"))
     try:
