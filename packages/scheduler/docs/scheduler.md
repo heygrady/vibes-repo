@@ -28,6 +28,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `booking` | the shared-resource ledger lines | below |
 | `ssh` | `Remote` (the only place ssh is spawned), `Session` state | below |
 | `queue_spec`, `queue_host`, `queue_loop`, `queue_live` | queue jobs: the `queue` field, the host count (`vibes_queue.py`), the Mac loop to the queue's end | [below](#queue-jobs) |
+| `matching` | does a job fit a host: needs, host facts, gaps, `where`, the `JOB_*` variables | [spec.md](spec.md#where-a-job-fits) |
 | `colab` | Google Colab backend (`"kind": "colab"` in `hosts.json`): `ColabRemote` over `colab ssh --proxy-mode`, detached `PID` launch, session provisioning with fallback GPUs, auto-stop on finish | below |
 | `detached` | job control with no Slurm (`colab` and `ssh` hosts): the detached `PID` launch, `kill -0` state, the process-group stop, one job at a time on an `ssh` host | [below](#plain-ssh-hosts-kind-ssh) |
 
@@ -37,7 +38,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 or running, pulls only when it has finished (`--resume` continues a checkpointed or self-resuming job over its
 finished parts, `--rerun` sets the outputs aside and starts again), and otherwise:
 
-1. **Preflight** (`host.preflight`): not held, checkpoint declared, resource plan stated, every
+1. **Preflight** (`host.preflight`): the job [fits the host](spec.md#where-a-job-fits), not held, checkpoint declared, resource plan stated, every
    named asset verified on the host; then the trust gate (`trust.gate`): a full run needs a green
    smoke and burn-in for its spec, or `--skip-ladder "<reason>"`. Refusals happen before anything
    is sent. `--mode smoke|burnin` runs a ladder stage as its own run (`<name>-smoke`).
@@ -100,6 +101,20 @@ Details that matter, each with a test:
   folder, since a missing marker must never cost finished work), `pull_dir` (manifest checked, the
   temporary folder sits beside the destination so a download bound for another volume never lands
   on the internal disk), `pull_top_files`.
+
+## Host facts
+
+What a host has, in its `hosts.json` entry, read by `run` and `where`
+([spec.md](spec.md#where-a-job-fits)). All are optional; one that is absent takes the default, or is
+unknown and refuses nothing.
+
+| Fact | Default |
+| --- | --- |
+| `accelerator`: `cuda`, `mps` or `none` | Colab: `cuda` with a `gpu`, unknown with a `tpu`, else `none`. Others: `cuda` when `gpu_gib` is given, else unknown |
+| `gpu_gib`, `ram_gib`, `cpus` | unknown |
+| `containers`: true or false | true on a Slurm host, false on Colab and ssh |
+| `endpoints`: `{"qwen4": "http://127.0.0.1:8080"}`, as reached from that host | unknown; `{}` says it has none |
+| `spends`: true when a run costs money | true on Colab, else unknown |
 
 ## Google Colab hosts (`"kind": "colab"`)
 
@@ -175,8 +190,7 @@ stops, terminates or tears down the machine: a booked pod is kept until its owne
 - **Fields**: `ssh` (a `user@host` or an ssh config alias), optional `port` (sent to ssh as `-p`
   and to rsync's `-e`; uploads, pulls and assets all use it), `root`, `path`, and the same
   optional fields as a Slurm host (`uv_cache_dir`, `hf_home`, `min_free_gib`, `retention`,
-  `soft_budget_gib`, `assets_home`, `host_core`, `rclone_remote`); `gpu_gib` and `ram_gib` are
-  kept for the repo's own tools (the scheduler does not read them).
+  `soft_budget_gib`, `assets_home`, `host_core`, `rclone_remote`) and the [host facts](#host-facts).
   An `ssh` host also gets `StrictHostKeyChecking=accept-new`: a fresh pod's key is learned on the
   first call (BatchMode would refuse it), a changed key is still refused. `sqlite3_rsync` takes no
   port: a host that pushes sqlite assets by changed pages is named by an ssh config alias.
@@ -415,7 +429,8 @@ A job names a **recipe** instead of building its environment in its run folder (
   environment (a named image is taken by its reference: pin a tag or digest). Lock, `READY`,
   `last_used` and `clean --envs` are unchanged. A setup whose image already carries the tool
   links it into `$ENV_DIR/bin` rather than building it. A container with no recipe runs setup in
-  every container, as before. Colab ignores the container and builds or restores the recipe.
+  every container, as before. A host without containers (Colab, ssh) refuses the job: give the
+  spec `container: false` there and let the recipe build the environment.
 - Jobs without `recipe` run exactly as before (`SETUP_OK` in the run folder).
 
 **The Drive tier, for hosts that forget** (Colab). Host setting `env_cache`: `"gdrive"` is

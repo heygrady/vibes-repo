@@ -42,7 +42,8 @@ file (the repo's `vibes.json`), the one place the machine is named. `root` holds
 `host-core` executable on the host (an absolute path, or a name on `path`), installed once from a
 pinned vibes-model tag outside any job's venv (`uv tool install` or a venv under `<root>/shared`):
 the driver samples every run with it and `pull` and `status` judge with it; without it runs go
-unsampled with a warning ([spec.md](spec.md#job-health-sampling-judging-the-plan-step)). Host
+unsampled with a warning ([spec.md](spec.md#job-health-sampling-judging-the-plan-step)).
+`gpu_gib`, `ram_gib` and the other [host facts](scheduler.md#host-facts) decide which jobs fit. Host
 names and paths live in this file, never in the package.
 
 ## 3. Run

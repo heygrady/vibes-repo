@@ -214,6 +214,10 @@ if [ $rc = 0 ]; then
     fi
   fi
   [ $rc = 0 ] && touch "$ENV_DIR.last_used"
+  py=$UV_PROJECT_ENVIRONMENT/bin/python  # a link into the image is dangling here: -L
+  if [ -L "$py" ] || [ -x "$py" ]; then
+    export JOB_PYTHON="$py"; echo "export JOB_PYTHON=$py" >> job.env
+  fi
   flock -s 9
   export UV_NO_SYNC=1
 fi"""

@@ -26,10 +26,11 @@ DEFAULT_REQUEST = {"gpus": 1, "cpus": 8, "mem_gb": 32, "container": False}
 # every run died on ModuleNotFoundError).
 SETUP_KEY = (
     "setup_key=$( { cat setup.sh; find . \\( -path ./in -o -path ./out -o -path ./work "
-    "-o -name .venv -o -name node_modules -o -name .git \\) -prune -o -type f \\( -name uv.lock "
-    "-o -name pyproject.toml -o -name package.json -o -name yarn.lock -o -name 'requirements*.txt' "
-    "\\) -print | LC_ALL=C sort | xargs cat; } | { sha256sum 2>/dev/null || shasum -a 256; } "
-    "| cut -c1-16 ); [ ${#setup_key} = 16 ] || { echo '[driver] cannot hash the setup inputs'; "
+    "-o -path ./scratch -o -name .venv -o -name node_modules -o -name .git \\) -prune -o -type f "
+    "\\( -name uv.lock -o -name pyproject.toml -o -name package.json -o -name yarn.lock "
+    "-o -name 'requirements*.txt' \\) -print | LC_ALL=C sort | xargs cat; } "
+    "| { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-16 ); "
+    "[ ${#setup_key} = 16 ] || { echo '[driver] cannot hash the setup inputs'; "
     "false; }"
 )
 
@@ -102,7 +103,10 @@ def request(job: dict[str, Any], repo_root: Path, image_prefix: str) -> dict[str
     """The Slurm request and container image. `container` is false (host venv), true (the job's
     `image`), an image name, or `{"build": "<Containerfile>"}`: an image built once on the host
     and tagged by the file's content, so the installs run only when the file changes."""
-    req = {**DEFAULT_REQUEST, **(job.get("host") or {}), "build": None}
+    want = job.get("host") or {}
+    req = {**DEFAULT_REQUEST, **want, "build": None}
+    if want.get("gpu") == "none":  # `gpu: none` alone asks Slurm for no card (matching.problem)
+        req["gpus"] = 0
     box = req["container"]
     if box is True:
         if not job.get("image"):

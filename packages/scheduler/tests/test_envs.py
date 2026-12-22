@@ -78,6 +78,7 @@ def test_the_driver_builds_once_under_a_lock_and_skips_a_ready_env() -> None:
     assert text.index("flock -x 9") < text.index('[ -f "$ENV_DIR/READY" ]') < text.index("setup.sh")
     assert "setup skipped" in text and "flock -s 9" in text and "SETUP_OK" not in text
     assert 'rm -rf "$ENV_DIR"; echo "[driver] environment build failed' in text
+    assert 'export JOB_PYTHON=$py" >> job.env' in text  # the run step and a container both see it
     assert "UV_CACHE_DIR:-/r/cache/uv" in text and 'export ENV_DIR=$ENV_DIR" >> job.env' in text
     assert "restore" not in text and " save " not in text  # no tier configured: no Drive step
     tiered = envs.driver_lines(envs.Plan("p", "d", "/r/envs", tier="/drive/envs"), "/r/runs/n")
