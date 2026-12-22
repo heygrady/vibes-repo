@@ -250,15 +250,21 @@ Cheap signals: `du` of the five places, `agy conversations list`, a read-only Co
 (delete command; rollouts are the small part), Claude (7 days, desktop key). `agent-temp.md`: the sweep covers
 scratchpads of expired transcripts. rig-core `providers/agy.py` docstring is out of date.
 
-## Not established / to prove (no model calls were made)
-1. Claude: `d=$(mktemp -d); cd $d; claude -p 'reply ok' --model haiku --no-session-persistence`, then look in
-   `~/.claude/projects`, `/private/tmp/claude-501`, `history.jsonl`, `~/.claude.json`.
-2. Codex: count `threads` and `thread_items`, run
-   `npx --yes @openai/codex@latest exec --ephemeral --skip-git-repo-check 'reply ok'`, count again.
-3. agy: `agy -p 'reply ok' --output-format json`; `agy conversations clean -y <id>`; check `brain/<id>`; start agy
-   once more and check `agy conversations list`.
-4. agy probe: `agy conversations list`, `agy -p /usage --output-format json`, list again.
-5. `codex delete --force <one old id>`: rows gone in both databases, time taken, behaviour with Codex running.
-6. Grok: set the TTL, run `grok du` before and after a later session.
-7. Introducing versions of the Claude and Codex no-log switches; whether newer docs past what was read add a
-   Codex retention key.
+## Proved on this Mac, 2026-12-21 (corrects the sections above where they differ)
+Counts of threads, items, conversations, projects and temp folders before and after small calls.
+
+- **Claude** 2.1.354, `-p --no-session-persistence`: no transcript, `history.jsonl` line or `~/.claude.json`
+  project. It leaves an empty temp folder and an empty `~/.claude/session-env/<id>`.
+- **Codex** ephemeral (`exec` 0.179.0 and rig-core's SDK 0.167.0): no row in either database, no rollout.
+- **agy** 1.6.1: `/usage` saves no conversation. Every other call does; its id is in the first stream-json
+  event. `clean -y <id>` (0.09 s) removes the `.db` and its row but leaves `brain/<id>`, and later runs never
+  tidy it. An unknown id exits 1.
+- **`codex delete --force <id>`**: rows gone from both databases and the rollout too, 0.4 to 0.5 s, with Codex open.
+- **Codex history**: 40,988 threads over 7 days old, 239 of them named, none pinned. An `mode=ro` read fails when
+  the database has no `-wal`; `immutable=1` works then.
+- **macOS** clears `/tmp` itself: `/usr/libexec/tmp_cleaner`, at midnight, files untouched for 3 days.
+- **rig-core live** (luna, helium and haiku, each an answer, a diagnostic turn and a release): every count the same
+  before and after. agy's `log/` grows by one small file per call.
+- **First prune**: agy 2.1 to 1.0 GiB (323 conversations) and 373 MiB of `brain/` copies; Codex 510 threads.
+  4 min 4 s in all, nearly all of it Codex.
+- **Not proved**: Claude's sweep at 7 days and Grok's TTL. Both were set today and neither has swept yet.
