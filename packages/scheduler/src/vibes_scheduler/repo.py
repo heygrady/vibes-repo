@@ -194,6 +194,38 @@ class Host:
         raw = self.raw.get("min_free_gib")
         return float(raw) if raw is not None else None
 
+    def _limit(self, name: str, *, local: float | None, slurm: float | None) -> float | None:
+        """A disk limit in GiB: the entry's (0: none), else by kind. A rented or Colab machine
+        has none: its disk goes with it."""
+        raw = self.raw.get(name)
+        if raw is not None:
+            return float(raw) or None
+        return local if self.is_local else slurm if self.kind == "slurm" else None
+
+    @property
+    def cache_budget_gib(self) -> float | None:
+        """What the Drive input cache may hold (docs/disk-budget.md)."""
+        return self._limit("cache_budget_gib", local=10, slurm=150)
+
+    @property
+    def max_fetch_gib(self) -> float | None:
+        """What one job may download without naming a size in its spec."""
+        return self._limit("max_fetch_gib", local=2, slurm=50)
+
+    @property
+    def drive_cache(self) -> str:
+        """The Drive input cache. Repos sharing a machine name one folder (`drive_cache`), so an
+        input is held once and one budget covers it."""
+        return str(self.raw.get("drive_cache") or f"{self.root}/drive-cache").rstrip("/")
+
+    @property
+    def disk_limits(self) -> dict[str, str]:
+        """The limits as the host's helpers read them (`budget_host.Limits`)."""
+        floor = self.min_free_gib if self.min_free_gib is not None else 15 if self.is_local else 10
+        limits = {"DISK_FLOOR_GIB": floor, "CACHE_BUDGET_GIB": self.cache_budget_gib,
+                  "MAX_FETCH_GIB": self.max_fetch_gib}  # fmt: skip
+        return {k: f"{v:g}" for k, v in limits.items() if v is not None}
+
     @property
     def retention(self) -> str:
         """Age past which `clean --older-than` deletes runs on this host (default 7d)."""

@@ -24,7 +24,7 @@ from typing import Any
 
 from vibes_store import drive
 
-from . import drive_host
+from . import budget_host, drive_host
 from .log import say
 from .pull import pull_dir, pull_top_files
 from .repo import Host, Repo
@@ -34,9 +34,8 @@ from .watch import DRIVER_FOLDERS, PLAN, PLAN_FILE, plan_skipped
 HELPER = "vibes_drive_job.py"
 JOB_RUN = "drive-run.sh"  # the job's own run step, under the wrapper's run.sh
 STATE = "drive"  # in the run folder: status.json, done.txt, RECEIPT.json
-CACHE = "drive-cache"  # under the host's root: inputs shared by its runs
 INPUTS = "in/drive"  # in the run folder; `in/` is outside the setup key
-KNOWN = {"reads", "writes", "run", "as", "mount_wait_s"}
+KNOWN = {"reads", "writes", "run", "as", "mount_wait_s", "fetch_gib"}
 TRIAL_DAYS = 1
 NAME = re.compile(r"[a-z][a-z0-9_]*")
 RUN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -77,6 +76,11 @@ def section_problem(job: dict[str, Any]) -> str | None:
         return "drive.as is `part` (one run of a growing product) or `version` (the whole folder)"
     if not RUN.fullmatch(str(raw.get("run") or job["name"])):
         return f"drive.run {raw.get('run')!r} is not a folder name"
+    size = raw.get("fetch_gib")
+    if size is not None and (
+        isinstance(size, bool) or not isinstance(size, int | float) or size <= 0
+    ):
+        return f"drive.fetch_gib is the download's size in GiB, got {size!r}"
     if not job.get("outputs_dir"):
         return "a drive job needs `outputs_dir`: its finished folders are what gets filed"
     for key in ("queue", "serve"):
@@ -134,12 +138,15 @@ def env_for(job: dict[str, Any], repo: Repo, conf: Host, remote: str, mode: str)
         "DRIVE_MARKER": str(job.get("page_marker") or job.get("done_marker") or "DONE"),
         "DRIVE_NOT_OUTPUTS": " ".join(DRIVER_FOLDERS),
         "DRIVE_STATE": f"{remote}/{STATE}",
-        "DRIVE_CACHE": f"{conf.root}/{CACHE}",
+        "DRIVE_CACHE": conf.drive_cache,
+        **conf.disk_limits,
         "DRIVE_PLAN": f"{job['outputs_dir']}/{PLAN}/{PLAN_FILE}",
         "DRIVE_DONE": f"{remote}/{STATE}/{drive_host.DONE_LIST}",
         "DRIVE_CODE_VERSION": str(job.get("code_version") or ""),
         **{f"DRIVE_IN_{n.upper()}": r["to"] for n, r in reads.items()},
     }
+    if d.get("fetch_gib") is not None:
+        env["DRIVE_FETCH_GIB"] = str(d["fetch_gib"])
     if conf.gdrive_mount:
         env["DRIVE_MOUNT"] = conf.gdrive_mount
         env["DRIVE_MOUNT_WAIT_S"] = str(d.get("mount_wait_s") or 3600)
@@ -180,6 +187,7 @@ python3 "$helper" end "$rc"
 def stage(send: Callable[[str, bytes], None], remote: str) -> None:
     send(f"cat > {remote}/{HELPER}", Path(drive_host.__file__).read_bytes())
     send(f"cat > {remote}/vibes_drive.py", Path(drive.__file__).read_bytes())
+    send(f"cat > {remote}/vibes_budget.py", Path(budget_host.__file__).read_bytes())
     send(f"cat > {remote}/run.sh", wrapper().encode())
 
 

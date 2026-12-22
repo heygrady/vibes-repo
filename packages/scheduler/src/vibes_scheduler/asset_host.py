@@ -22,8 +22,10 @@ from typing import Any
 
 try:
     drive: Any = importlib.import_module("vibes_drive")  # staged beside this file
+    budget: Any = importlib.import_module("vibes_budget")
 except ImportError:
     drive = importlib.import_module("vibes_store.drive")
+    budget = importlib.import_module("vibes_scheduler.budget_host")
 
 MANIFEST, VERIFIED = "MANIFEST.sha256", "VERIFIED"
 NOT_ON_DRIVE = 5
@@ -80,6 +82,12 @@ def fetch(root: Any, rel: str, dest: Path) -> int:
         t0 = time.time()
         manifest = root.read_bytes(f"{rel}/{MANIFEST}").decode()
         partial = dest.with_name(dest.name + ".from-drive")
+        size = sum(s for _, s in rows(manifest).values())
+        floor = budget.Limits.of(os.environ).floor
+        if shutil.disk_usage(dest.parent).free - size < floor:
+            say(f"{rel} is {budget.gib(size)}: it would leave less than {budget.gib(floor)} free. "
+                "Nothing was downloaded")  # fmt: skip
+            return 1
         partial.mkdir(exist_ok=True)
         root.copy_out(rel, partial)
         problem = wrong(partial, manifest)
@@ -94,7 +102,6 @@ def fetch(root: Any, rel: str, dest: Path) -> int:
         if dest.exists():  # an unverified leftover: kept, never deleted here
             dest.rename(dest.with_name(f"{dest.name}.unverified-{int(t0)}"))
         partial.rename(dest)
-        size = sum(s for _, s in rows(manifest).values())
         say(f"fetched {rel}: {size / 1e9:.2f} GB in {time.time() - t0:.0f} s, verified")
     return 0
 

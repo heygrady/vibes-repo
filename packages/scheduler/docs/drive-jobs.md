@@ -52,7 +52,9 @@ does nothing.
 
 1. Fetches the inputs and checks they arrived whole. They land in `<root>/drive-cache`, shared by
    the host's runs and named by what Drive lists in the folder: a second run downloads nothing,
-   and a changed input is a new copy. One unused for seven days is removed.
+   and a changed input is a new copy. One unused for seven days is removed. **All the inputs are sized
+   first**, and a job that would take too much stops before the first byte
+   ([disk-budget.md](disk-budget.md)).
 2. While the script runs, files each finished part within about a minute. The files go first and
    are compared (md5 through rclone, size on a mount), then the marker.
 3. Every five minutes writes `status.json` in the run's folder: state, parts filed, last log lines.
