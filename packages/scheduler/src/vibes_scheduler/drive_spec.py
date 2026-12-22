@@ -75,9 +75,14 @@ def problem(job: dict[str, Any], conf: Host) -> str | None:
     for key in ("queue", "serve"):
         if job.get(key):
             return f"a job cannot have both `drive` and `{key}`"
-    if not (conf.gdrive_mount or conf.rclone_remote):
-        return f"{conf.name} has no Drive login: set `rclone_remote` in its hosts.json entry"
-    return None
+    return login_problem(conf)
+
+
+def login_problem(conf: Host) -> str | None:
+    """Why this host cannot reach Drive for a `drive` job, or None."""
+    if conf.gdrive_mount or conf.rclone_remote:
+        return None
+    return f"{conf.name} has no Drive login: set `rclone_remote` in its hosts.json entry"
 
 
 def destination(job: dict[str, Any], mode: str, stamp: str = "") -> str:

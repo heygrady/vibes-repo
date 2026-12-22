@@ -21,6 +21,7 @@ DESCRIPTIVE = frozenset(
         "ladder_reason",
         "telemetry_reason",
         "outputs_elsewhere",
+        "not_on",
     }
 )
 PLAN_PROSE = frozenset({"memory_driver"})

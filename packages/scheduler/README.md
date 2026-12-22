@@ -10,6 +10,8 @@ launchers (project 05).
 
 - `vibes-scheduler run|pull|stop|clean|status JOB.json` (and `clean --older-than 7d [--dry-run] [--keep-unproven]` for every old run on a host: the age rule deletes every run past the age, pulled or not, logging each reason, unfinished ones too unless Slurm or a live PID holds them; a run a symlink under the host root points into is kept and reported; `--keep-unproven` deletes only finished runs proven pulled (the PULLED marker, or every output folder under `OUTPUTS` marked or covered by the local record; `outputs_elsewhere` runs hold nothing to lose); broken links under the host root are warned about after a pass; the same pass runs after every job with the host's `retention` age, default `7d`) and `vibes-scheduler assets manifest|push|status`:
   the commands (`vibes_scheduler.cli`).
+- `vibes-scheduler where JOB.json [--mode M] [--set K=V] [--json]`: which hosts the job fits, and every
+  gap where it does not, from the files alone ([where a job fits](docs/spec.md#where-a-job-fits)).
 - `vibes-scheduler doctor JOB.json...`: uploads that miss uv workspace closure paths.
 - **Colab and Drive:** a Colab job reads and writes Drive through `colab drivemount`, approved in a Rex
   pane (expected and proper, never rclone on a VM): `docs/scheduler.md`, "Google Drive on a Colab VM".
@@ -31,6 +33,7 @@ launchers (project 05).
 - `Repo.load(root)` / `Repo.find()`: a repo from its `scheduler.json` (hosts, assets, state).
 - `Ctx(repo, job_file, host, values, mode=...)` with `commands.run | pull | stop | clean | status`.
 - `spec`: `self_resumes`, `checkpoint_problem`, `held`, `plan_problems`, `resume_problem`, `asset_env`, `asset_check`, `telemetry_mode`, `telemetry_problem`, `plan_command_problem`.
+- `matching`: `match`, `facts`, `problem`, `gate`, `job_env`, `where`.
 - `assets`: `make_manifest`, `push`, `status`, `verify_script`.
 - `environment`: `wants_private_git`, `git_env`, `build_environment` (agent-forwarded build; deprecated).
 - `wheels`: `locked`, `build`, `stage` (private packages as locked wheels, `environment.packages`).
