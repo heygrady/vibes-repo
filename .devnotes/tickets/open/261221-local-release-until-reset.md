@@ -30,11 +30,14 @@ repo. The owner chose local runs over a paid budget. **Temporary: stop when Acti
 
 **npm packages need a token with `write:packages`.** gh's own token is always refused (gh-repo skill, token
 table), and the Mac's `GITHUB_PACKAGES_TOKEN` has `read:packages` only. Python packages need just the tag.
-If the npm step fails, delete the local tags it made that were not pushed, or a rerun publishes nothing.
+If the npm step fails, its tags stay local and nothing is published: fix the token, then rerun with
+`GITHUB_EVENT_NAME=workflow_dispatch` (a run by hand publishes even when nothing is newly tagged). Push one
+tag alone with `git push --no-follow-tags`; a plain push takes the other new tags along.
 
 ## Left
 
 - [x] scheduler 0.29.0: merged, tagged, GitHub Release.
-- [ ] skills 0.23.2: on `main`, not published (a small change to the google-drive skill). Rerun step 5 with a
-  publishing token, or run `release.yml` by hand after the reset.
+- [ ] skills 0.23.2: on `main` and tagged, but **not on GitHub Packages** (a small change to the google-drive
+  skill); its tag went out with the scheduler's. Do not pin it yet. Run `release.yml` by hand after the
+  reset, or step 5 by hand with a publishing token.
 - [ ] The linux-only check is skipped meanwhile: watch the first real CI run after the reset.
