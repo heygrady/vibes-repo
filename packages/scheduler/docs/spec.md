@@ -235,6 +235,13 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
   The level then follows the rules above: nothing is bypassed, the verdict is the doctor's. A full
   run is judged against the envelope the key held before it; a burn-in re-judged green keeps its
   new envelope (`envelopes/<key>-<slurm>-rejudged.json`). `trust JOB.json` shows both entries.
+- **The speed profile.** A job that times itself with `host_core.Progress` (its rate, the wait for
+  each batch, its stages, the settings that shape them) gets one `profile:` line in the job
+  doctor's report, which the record keeps. `trust JOB.json` prints it under each run. Before a full
+  run the scheduler says what it knows: the last profile, that the loop waited 25% or more of its
+  time, or that there is no profile, and names the `job-dust-off` skill when a review looks worth
+  it. A job whose full runs finish within half an hour is left alone. It is a notice: speed never
+  changes a level or refuses a run (`speed.py`).
 - **The envelope.** A burn-in is judged with `--envelope-out <outputs_dir>/telemetry/envelope.json`
   (pulled with the telemetry). After a green burn-in the launcher copies it into
   `<state>/envelopes/<key>-<slurm job>.json` (the record names it). A full run stages the latest
