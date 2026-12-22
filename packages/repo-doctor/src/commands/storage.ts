@@ -33,6 +33,11 @@ export default define({
       type: "boolean",
       description: "With --expire: include expired scratch folders holding model weights",
     },
+    "save-to": {
+      type: "string",
+      description:
+        "With --expire: save each folder to this rclone path and check it there before deleting",
+    },
     verbose: { type: "boolean", description: "Say when the backup scope is skipped" },
   },
   run: ({ values }) => {
@@ -42,7 +47,9 @@ export default define({
         doc: values.doc,
         apply: values.apply,
         includeWeights: values["include-weights"],
+        saveTo: values["save-to"],
       });
+      if (res.skipped.some((s) => s.failed)) process.exitCode = 1;
       if (values.json) {
         console.log(JSON.stringify(res, null, 2));
         return;
@@ -51,7 +58,7 @@ export default define({
       for (const item of res.removed) {
         const gib = (item.bytes / 2 ** 30).toFixed(2);
         console.log(
-          `${verb} ${item.path} (${gib} GiB${item.until ? `, lease ended ${item.until}` : ""})`,
+          `${verb} ${item.path} (${gib} GiB${item.until ? `, lease ended ${item.until}` : ""})${item.savedTo ? `, saved as ${item.savedTo}` : ""}`,
         );
       }
       for (const item of res.skipped) {
