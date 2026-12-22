@@ -142,7 +142,10 @@ unreadable), and folders holding model weights unless `--include-weights` is pas
 **Save, then delete** is the way to expire anything that is not plainly junk: add
 `--save-to "gdrive,root_folder_id=root:projects/<repo>/expired"`. Each expired `.local` folder is
 packed, checked file by file, uploaded, checked again on Drive and only then deleted; a folder that
-code still names, or that could not be saved, stays. Read the dry run first (leave out `--apply`).
+code still names, or that could not be saved, stays. Read the dry run first (leave out `--apply`). A repo names this command `yarn storage:expire`, and
+[scripts/daily-expire.sh](../scripts/daily-expire.sh) `install <repo>...` runs it daily on a Mac
+(`uninstall` stops it; log `~/Library/Logs/vibes-storage-expire.log`). So a lease date is a promise:
+renew `until` on anything still in use.
 
 ## Backup scope: Time Machine follows the designation
 

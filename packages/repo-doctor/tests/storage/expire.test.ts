@@ -47,6 +47,32 @@ describe("nested scratch lease checks and expireStorage", () => {
     expect(expired.map((f) => f.path)).toEqual([".local/work/gpu-host/old-run"]);
   });
 
+  it("expires a container's children by their own leases, never the container", () => {
+    const repo = setupRepo();
+    writePull(repo, ".local/work/gpu-host", "2026-12-06"); // the container's own record has ended
+    const old = writePull(repo, ".local/work/gpu-host/old-run", "2026-12-06");
+    const live = writePull(repo, ".local/work/gpu-host/live-run", "2026-12-20");
+
+    const res = expireStorage(repo, {
+      today: "2026-12-16",
+      roots: [".local"],
+      apply: true,
+      sizeOf: () => 1,
+    });
+    expect(res.removed.map((r) => r.path)).toEqual([".local/work/gpu-host/old-run"]);
+    expect(res.skipped).toMatchObject([{ path: ".local/work/gpu-host" }]);
+    expect([existsSync(old), existsSync(live)]).toEqual([false, true]);
+  });
+
+  it("keeps an expired folder with a live record deeper inside", () => {
+    const repo = setupRepo();
+    const dir = writePull(repo, ".local/work/old", "2026-12-06");
+    writePull(repo, ".local/work/old/runs/live", "2026-12-20");
+    const res = expireStorage(repo, { today: "2026-12-16", roots: [".local"], apply: true });
+    expect(res.removed).toEqual([]);
+    expect(existsSync(dir)).toBe(true);
+  });
+
   it("dry-runs by default and deletes expired scratch when apply is true", () => {
     const repo = setupRepo();
     const oldDir = writePull(repo, ".local/work/gpu-host/old-run", "2026-12-06");

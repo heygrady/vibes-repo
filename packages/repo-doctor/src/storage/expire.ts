@@ -1,7 +1,8 @@
-import { lstatSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { basename, dirname, extname, join } from "node:path";
-import { checkStorage, duBytes, isoToday, type StorageOptions } from "./check.ts";
+import { parseAsset } from "./asset.ts";
+import { checkStorage, duBytes, holdsRecords, isoToday, type StorageOptions } from "./check.ts";
 import { saveCommands, saveFolder, type SaveCommands } from "./save.ts";
 
 const WEIGHT_EXTENSIONS = new Set([
@@ -28,6 +29,8 @@ export interface ExpireOptions extends StorageOptions {
   readonly commands?: SaveCommands;
   /** The tracked code file that names a folder, if any; injectable for tests. */
   readonly readerOf?: (repo: string, name: string) => string | undefined;
+  /** When anything in a folder was last written, in ms; injectable for tests. */
+  readonly lastWrite?: (abs: string) => number;
 }
 
 export interface ExpiredItem {
@@ -69,6 +72,39 @@ function containsWeights(dir: string): boolean {
   return walk(dir);
 }
 
+/** Why a folder's own ended lease does not decide for what is inside it, if it does not. */
+function heldInside(dir: string, today: string): string | undefined {
+  if (holdsRecords(dir)) return "a container: the folders in it expire by their own leases";
+  const walk = (cur: string): string | undefined => {
+    for (const entry of readdirSync(cur, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = join(cur, entry.name);
+      const file = join(full, "asset.json");
+      if (existsSync(file)) {
+        const asset = parseAsset(full, readFileSync(file, "utf8"));
+        const until = typeof asset === "string" ? undefined : asset.lease?.until;
+        const ended = typeof asset !== "string" && asset.designation === "scratch";
+        if (!ended || !until || until >= today)
+          return `holds ${entry.name}, whose lease has not ended`;
+      }
+      const inside = walk(full);
+      if (inside) return inside;
+    }
+    return undefined;
+  };
+  return walk(dir);
+}
+
+/** With `saveTo`, a folder written this recently is in use, whatever its lease says. */
+const IN_USE_MS = 2 * 24 * 60 * 60 * 1000;
+
+/** The newest write anywhere in a folder (or the file itself), in ms. */
+export function newestWrite(abs: string): number {
+  const st = lstatSync(abs);
+  if (!st.isDirectory()) return st.mtimeMs;
+  return readdirSync(abs).reduce((t, name) => Math.max(t, newestWrite(join(abs, name))), 0);
+}
+
 /** The first tracked code or job file that names the folder: something may still read it here. */
 export function trackedReader(repo: string, name: string): string | undefined {
   try {
@@ -99,8 +135,8 @@ export function trackedReader(repo: string, name: string): string | undefined {
 /** Remove expired `scratch` assets (dry run by default), skipping symlinks, sole copies,
  * folders a model registry references (all, while a registry cannot be read), and weights unless
  * `includeWeights` is set. With `saveTo`, each folder is first saved to Drive and checked
- * (`saveFolder`): weights go too, a folder that tracked code still names stays, and one that
- * could not be saved is kept and reported as failed. */
+ * (`saveFolder`): weights go too, a folder that tracked code still names or that was written in
+ * the last two days stays, and one that could not be saved is kept and reported as failed. */
 export function expireStorage(repo: string, options: ExpireOptions = {}): ExpireReport {
   const apply = options.apply ?? false;
   const includeWeights = options.includeWeights ?? false;
@@ -108,6 +144,7 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
   const { saveTo } = options;
   const commands = options.commands ?? saveCommands;
   const readerOf = options.readerOf ?? trackedReader;
+  const lastWrite = options.lastWrite ?? newestWrite;
   const today = options.today ?? isoToday();
   // Saving to Drive frees the internal disk: `.local` only, not a walk of the archive drive.
   const roots = options.roots ?? (saveTo ? [".local"] : undefined);
@@ -157,6 +194,11 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
       skipped.push({ path: asset.path, reason: "refused: resolves outside repo" });
       continue;
     }
+    const held = st.isDirectory() ? heldInside(real, today) : undefined;
+    if (held) {
+      skipped.push({ path: asset.path, reason: held });
+      continue;
+    }
     if (!includeWeights && !saveTo && st.isDirectory() && containsWeights(real)) {
       skipped.push({
         path: asset.path,
@@ -167,6 +209,10 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
     const reader = saveTo ? readerOf(repo, basename(asset.path)) : undefined;
     if (reader) {
       skipped.push({ path: asset.path, reason: `still named by ${reader}` });
+      continue;
+    }
+    if (saveTo && Date.now() - lastWrite(real) < IN_USE_MS) {
+      skipped.push({ path: asset.path, reason: "written in the last two days" });
       continue;
     }
     const bytes = sizeOf(real);

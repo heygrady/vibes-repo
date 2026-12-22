@@ -46,6 +46,7 @@ function expire(repo: string, commands: SaveCommands, over: ExpireOptions = {}) 
     saveTo: "drive:expired",
     sizeOf: () => 1,
     readerOf: () => undefined,
+    lastWrite: () => 0,
     commands,
     ...over,
   });
@@ -88,6 +89,13 @@ describe("expireStorage with saveTo", () => {
     expect(res.removed).toEqual([]);
     expect(res.skipped).toMatchObject([{ path: OLD, failed: true }]);
     expect(res.skipped[0]?.reason).toContain(why);
+    expect(existsSync(join(repo, OLD))).toBe(true);
+  });
+
+  it("keeps a folder written in the last two days", () => {
+    const repo = repoWithExpired();
+    const res = expire(repo, fake([]), { lastWrite: undefined }); // the real one: written just now
+    expect(res.skipped).toEqual([{ path: OLD, reason: "written in the last two days" }]);
     expect(existsSync(join(repo, OLD))).toBe(true);
   });
 

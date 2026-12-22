@@ -42,6 +42,13 @@ rest, prose included), relative to the repo, the registry's folder or `.archive/
 registry does not parse (`storage-bad-record`), or the archive is not mounted, nothing is expired. A
 model folder with no registry references nothing and holds nothing back.
 
+## Folders that hold other assets
+
+A folder whose direct children carry their own `asset.json` (`.local/work/gpu-host`, where every job's
+results land) is a container, whatever its own record or row says: the check looks inside it, each
+child expires by its own lease, and the container itself is never expired. A folder with a live record
+deeper inside is kept too.
+
 ## Expiring to Drive (`src/storage/expire.ts`, `save.ts`)
 
 `storage --expire` lists what policy lets go; `--apply` deletes it. With `--save-to <rclone path>`,
@@ -57,7 +64,8 @@ keeps what the archive's model registries reference.
 
 Any failure keeps the folder, says `kept, not saved`, and exits 1. Because it is saved, a folder
 with weights goes too. A folder that a tracked `.py`, `.ts`, `.sh` or `.json` file still names stays
-(`still named by <file>`). Needs macOS's `tar` (bsdtar) and rclone; a folder that hard-links one
+(`still named by <file>`), and so does one
+written in the last two days: a folder with no record inherits a shared date, and may be in use. Needs macOS's `tar` (bsdtar) and rclone; a folder that hard-links one
 file twice inside itself does not match its archive and stays. Restore with
 `tar --zstd -xf <name>.tar.zst -C .local/<where it was>`.
 
