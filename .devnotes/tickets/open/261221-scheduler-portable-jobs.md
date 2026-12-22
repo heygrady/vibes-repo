@@ -48,4 +48,5 @@ Phase 5 (conversions, deletions, pod logins) and phase 6 go back to the owner fi
   a local host's `host_core`, `uv_cache_dir` and `hf_home` was not expanded; the docs did not say
   `--no-config`. The 5090 and L4 runs are left.
 - Cleanup on `local` runs only after a job (runs 7 days, 2 environments per recipe or 14 days, Drive
-  inputs 7 days, the last only when a `drive` job runs). An idle Mac keeps its gigabytes: a daily pass is needed.
+  inputs 7 days, the last only when a `drive` job runs). Since 0.30.0 `clean` empties Drive inputs too,
+  and a daily pass (04:30) runs it for each `local` host.
