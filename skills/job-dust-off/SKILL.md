@@ -37,12 +37,12 @@ Four numbers:
 | Number           | Where it comes from                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------------- |
 | Rate             | Items a second, in the unit that costs time (blocks or tokens rather than pages)            |
-| GPU busy         | `gpu_util_pct` in the run's `telemetry.jsonl`: the mean, and whether it is steady or choppy |
+| GPU busy         | The job's own timers: how long the GPU loop waited for its next batch. Where the sampler reads the card, `gpu_util_pct` in `telemetry.jsonl` too: the mean, and whether it is steady or choppy |
 | Where time went  | Seconds loading, preparing on the CPU, on the GPU and writing; add timers if there are none |
 | Hours to finish  | The full run at that rate                                                                   |
 
-Read the telemetry the sampler already writes rather than polling the card yourself. Leave loading
-and warm-up out of the rate, or a short smoke looks slower than the job is.
+Under WSL (the 5090) the sampler leaves the GPU fields empty on purpose, since polling the card is a
+suspect in its crashes, so there the timers are the measurement. Don't poll `nvidia-smi` yourself. Leave loading and warm-up out of the rate, or a short smoke looks slower than the job is.
 
 **A busy GPU can still be slow.** The percentage says something was running, not that it was
 running well. At 85% or more, look at precision, batch size and repeated work; well below that,
@@ -52,6 +52,7 @@ look at what feeds the card.
 
 Change one thing at a time when you can, so you know what helped. A speed test on real inputs takes
 a minute or two: a few thousand items, each setting in turn, preparation timed apart from the GPU.
+Repeat the first setting at the end: the same test can run at two speeds minutes apart.
 Test the guess: a bigger batch often helps short text and often does nothing for images.
 
 Stop when the next fix would cost more time than it saves over the runs you expect.
