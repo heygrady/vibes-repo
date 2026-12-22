@@ -41,6 +41,14 @@ def test_it_is_used_only_when_named(world: World, capsys: pytest.CaptureFixture[
     assert "--host mac" in refusal(lambda: world.repo().host(), capsys)
 
 
+def test_home_paths_in_the_entry_are_spelled_out(world: World) -> None:
+    add_mac(world, host_core="~/bin/host-core", uv_cache_dir="~/uv", hf_home="~/hf")
+    host = world.repo().host("mac")
+    assert host.host_core == str(Path.home() / "bin/host-core")
+    assert host.host_env["UV_CACHE_DIR"] == str(Path.home() / "uv")
+    assert host.host_env["HF_HOME"] == str(Path.home() / "hf")
+
+
 def test_commands_run_in_a_bash_here_with_a_small_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

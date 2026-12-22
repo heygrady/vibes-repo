@@ -381,6 +381,10 @@ class Repo:
             if unsafe:
                 die(f"host {name!r}: {unsafe}")
             path = tuple(str(Path(p).expanduser()) for p in conf.get("path") or LOCAL_PATH)
+            # `~` reaches a job quoted, so no shell would expand it: uv made a folder named `~`
+            for key in ("host_core", "uv_cache_dir", "hf_home"):
+                if conf.get(key):
+                    conf[key] = str(Path(str(conf[key])).expanduser())
             return Host(name, "this machine", root, path, conf, self.drive_folder)
         target = self.ssh_target(name, conf)
         return Host(name, target, conf["root"], tuple(conf["path"]), conf, self.drive_folder)
