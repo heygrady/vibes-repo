@@ -19,8 +19,9 @@ import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .detached import live_runs_script
+from .detached import alive, live_runs_script
 from .log import die, say
+from .portable import broken_links as broken_links_script
 from .pull import PULLED, pulled_on_host
 from .repo import Repo
 from .spec import OUTPUTS_FILE
@@ -46,7 +47,12 @@ class RunRow:
 
 
 def list_runs(
-    sess: Session, root: str, path: Sequence[str], minutes: int, slurm: bool = True
+    sess: Session,
+    root: str,
+    path: Sequence[str],
+    minutes: int,
+    slurm: bool = True,
+    local: bool = False,
 ) -> list[RunRow] | None:
     """Every run folder under `<root>/runs`, in one ssh call; None when the host (or its Slurm
     queue) could not be read. An unreadable queue never reads as "nothing is running". With no
@@ -59,7 +65,7 @@ def list_runs(
         + 'for d in */; do n=${d%/}; [ -d "$n" ] || continue; j=$(cat "$n/SLURM_JOB" 2>/dev/null); '
         'if [ -n "$j" ]; then case "$q" in *" $j "*) echo "$n active -"; continue;; esac; fi; '
         'p=$(cat "$n/PID" 2>/dev/null); '
-        'if [ -n "$p" ]; then kill -0 "$p" 2>/dev/null && { echo "$n active -"; continue; }; fi; '
+        f'if [ -n "$p" ]; then {alive("$n", local)} && {{ echo "$n active -"; continue; }}; fi; '
         f'm=none; [ -f "$n/{PULLED}" ] && m=marker; '
         'if [ ! -f "$n/DONE" ]; then '
         f'if [ -z "$(find "$n" -maxdepth 1 -mmin -{minutes})" ]; then echo "$n unfinished $m"; '
@@ -95,7 +101,7 @@ def broken_links(sess: Session, root: str, uv_cache_dir: str | None) -> list[str
     skip = "-not -path '*/git-v0/*' -not -path '*/.cache/uv/*'"
     if uv_cache_dir and SAFE_PATH.match(uv_cache_dir):
         skip += f" -not -path {shlex.quote(uv_cache_dir + '/*')}"
-    rc, out = sess.run(f"find {shlex.quote(root)} -xtype l {skip} 2>/dev/null; true", 300)
+    rc, out = sess.run(broken_links_script(root, skip), 300)
     return [x for x in out.splitlines() if x] if rc == 0 else []
 
 
@@ -112,7 +118,9 @@ def clean_old(
     conf = repo.host(host)
     minutes = parse_age(older_than)
     probe = Session(repo.state, f"host-{conf.name}-retention", remote or conf.remote())
-    rows = list_runs(probe, conf.root, conf.path, minutes, slurm=not conf.is_detached)
+    rows = list_runs(
+        probe, conf.root, conf.path, minutes, slurm=not conf.is_detached, local=conf.is_local
+    )
     if rows is None:
         die(f"cannot read the runs or the Slurm queue on {conf.name}; nothing deleted")
     removable, unproven, kept = [], [], 0
@@ -205,8 +213,10 @@ def clean_uv_cache(
     conf = repo.host(host)
     probe = Session(repo.state, f"host-{conf.name}-retention", remote or conf.remote())
     path = ":".join(conf.path)
+    if conf.is_local and not (conf.uv_cache_dir or "").startswith(conf.root + "/"):
+        die(f"{conf.name} uses this machine's own uv cache, outside {conf.root}: not cleaned")
     if conf.is_detached:
-        rc, out = probe.run(live_runs_script(conf.root) + "; echo @@0", 30)
+        rc, out = probe.run(live_runs_script(conf.root, local=conf.is_local) + "; echo @@0", 30)
         if rc != 0 or "@@0" not in out:
             die(f"cannot read the running jobs on {conf.name}; uv cache not cleaned")
         active = "\n".join(x for x in out.splitlines() if x.startswith("live "))

@@ -3,7 +3,7 @@ a detached host), and runs."""
 
 from __future__ import annotations
 
-from . import colab, trust
+from . import colab, portable, trust
 from .detached import live_runs_script
 from .health import ghost_message, ghost_scan
 from .repo import Repo
@@ -18,7 +18,7 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
     sess = Session(repo.state, f"host-{conf.name}-status", remote or conf.remote())
     root = conf.root
     if conf.is_detached:  # no Slurm: the live run drivers are the queue
-        queue = live_runs_script(root, show="${d##*/} running, pid $p")
+        queue = live_runs_script(root, "${d##*/} running, pid $p", conf.is_local)
         running = 'elif test -f $d/PID; then s="pid $(cat $d/PID)"; '
     else:
         queue = f"squeue -o '%.8i %.24j %.10T %.10M %R'; {ghost_scan()}"
@@ -26,8 +26,7 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
     rc, out = sess.run(
         f"export PATH={':'.join(conf.path)}:$PATH; nvidia-smi --query-gpu=name,utilization.gpu,"
         f"memory.used,memory.total --format=csv,noheader; free -g | sed -n 2p; "
-        f"mkdir -p {root}/runs && df -BG --output=avail {root} | tail -1; "
-        f"du -sBG {root} 2>/dev/null | awk '{{print \"disk_used \" $1}}'; "
+        f"mkdir -p {root}/runs && {portable.free_gib(root)}; {portable.used_gib(root)}; "
         f'for d in {root}/*/; do [ -d "$d" ] || continue; n=$(basename "$d"); '
         'case "$n" in runs|shared|assets|stage-d1-code|stage-d1-state) continue;; esac; '
         '[ -f "$d/asset.json" ] || echo "untagged $n"; done; '

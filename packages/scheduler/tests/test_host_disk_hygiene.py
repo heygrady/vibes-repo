@@ -8,7 +8,7 @@ import subprocess
 from typing import Any
 
 import pytest
-from vibes_scheduler import assets, commands, host, processes
+from vibes_scheduler import assets, host, processes, status
 from vibes_scheduler.repo import Host
 from vibes_scheduler.retention import clean_uv_cache
 
@@ -115,7 +115,7 @@ def test_status_warns_on_low_disk_budget_and_untagged_folder(world) -> None:  # 
         "-- queue\n"
         "-- runs\n",
     )
-    out = commands.status(world.repo(), remote=remote)
+    out = status.status(world.repo(), remote=remote)
     assert "WARNING: host box free disk (90G) is below floor (150G)" in out
     assert "over soft_budget_gib=200G" in out
     assert "untagged top-level folder" in out and "stray-dir" in out

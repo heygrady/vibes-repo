@@ -21,12 +21,30 @@ on the machine that does the work. Once it is submitted the Mac can be off.
 
 Paths are under the repo's Drive folder: `driveRoot` in `scheduler.json`, else `projects/<name>`.
 The spec names no login. A Colab host uses its mount; any other host uses the rclone login its
-`hosts.json` entry names (`"rclone_remote": "gdrive"`), and is refused without one.
+`hosts.json` entry names (`"rclone_remote": "gdrive"`), and is refused without one. A login that does not start at My Drive also
+needs [`drive_root`](scheduler.md#where-the-drive-login-starts-drive_root).
+
+## Start from the template
+
+```sh
+vibes-scheduler new parts page-sizes --recipe card-join --reads pages/v3 --writes page-sizes
+```
+
+It writes one spec and one short script, and never overwrites. `parts` is many independent results;
+`result` is one, such as a model, filed as its own version folder. A recipe the repo has is reused with
+its setup script; a new name also writes a setup script. Then fill in the work, `uploads` and measured
+numbers in `host` and `plan`.
+
+Keep `${RUN}` in both the name and `drive.run`, as the template does. Each run then has its own folder on
+the host and all share one trust record. With a fixed name, a new `RUN` finds the last run finished and
+does nothing.
 
 ## What the job's script does
 
 - Write each finished result as a folder under `outputs_dir`, with the marker (`page_marker`, else
   `done_marker`, else `DONE`) last. A marker holding a nonzero exit code is not a finished part.
+- Or let `$JOB_LIB` do it, on bash 3.2 and later: `. "$JOB_LIB"`, then `part_done NAME` (already filed or
+  finished?), `dir=$(part_open NAME)` for an empty folder, and `part_close NAME`, which writes the marker.
 - To resume, skip the parts listed in `$DRIVE_DONE` (one path per line): this run already filed them.
 - Nothing else. No copy commands, no paths on Drive.
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from vibes_scheduler import cli, commands, spec, trust
+from vibes_scheduler import cli, spec, spec_doctor, status, trust
 from vibes_scheduler.watch import doctor_command, status_snippet
 
 from .conftest import FakeRemote
@@ -195,7 +195,7 @@ def test_status_shows_the_trust_level_of_running_jobs(world) -> None:  # type: i
         data["keys"]["k"] = {"runs": [entry("smoke"), entry("burnin")]}
     listing = "gpu\n-- queue\n-- runs\nj-burnin: slurm 7 (burnin)\n"
     host = FakeRemote().reply("nvidia-smi", 0, listing)
-    text = commands.status(repo, remote=host)
+    text = status.status(repo, remote=host)
     assert "j-burnin: slurm 7 (burnin); trust provisional" in text
 
 
@@ -319,19 +319,19 @@ def test_a_key_under_the_old_digest_carries_its_record_over(world, capsys) -> No
 def test_doctor_gives_design_advice_and_never_fails_on_it(world, capsys) -> None:  # type: ignore[no-untyped-def]
     repo = world.ctx(world.job(), remote=FakeRemote()).repo
     bare = world.job(max_hours=1, plan={"memory_gib": 4})
-    assert commands.doctor(repo, [bare]) == 0  # advice is never a gate
+    assert spec_doctor.doctor(repo, [bare]) == 0  # advice is never a gate
     said = capsys.readouterr().out
     for line in ("no smoke mode", "no resume", "no measured driver", "max_hours 1 is tight"):
         assert f"advice {bare.name}" in said and line in said
     run_sh = world.repo_root / "jobs" / "run.sh"
     run_sh.write_text(run_sh.read_text() + "\nwith mark_step('train', 'gpu'): pass\n")
-    commands.doctor(repo, [bare])
+    spec_doctor.doctor(repo, [bare])
     assert "mark steps but the spec declares none" in capsys.readouterr().out
     good = world.job(
         modes=SMOKE, self_resumes=True, max_hours=8, steps=[{"name": "train", "kind": "gpu"}],
         plan={"memory_gib": 4, "memory_driver": "peak measured in the 2026-12-10 burn-in"},
     )  # fmt: skip
-    commands.doctor(repo, [good])
+    spec_doctor.doctor(repo, [good])
     assert "advice" not in capsys.readouterr().out
 
 
@@ -342,7 +342,7 @@ def test_doctor_reads_the_longest_full_run_for_a_tight_max_hours(world, capsys) 
     full = entry("full", submitted="2026-12-10T10:00:00+0000", finished="2026-12-10T13:00:00+0000")
     with trust.editing(repo.state) as data:
         data["keys"][key] = {"runs": [full]}
-    commands.doctor(repo, [job])
+    spec_doctor.doctor(repo, [job])
     assert "under 3x the longest recorded full run (3.0 h): raise it to at least 9" in (
         capsys.readouterr().out
     )

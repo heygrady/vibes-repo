@@ -7,7 +7,8 @@ repo's storage policy).
 
 It is the machinery of project 05 (`.devnotes/projects/05-vibes-scheduler`), extracted from the
 two launchers football-scans and tecmo-super-bowl grew. The launcher is for a **worker host**: a
-machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML dependency.
+machine reached over ssh that queues jobs through Slurm, a plain ssh machine, a Colab VM, or this
+machine itself. Stdlib only; no ML dependency.
 
 ## The parts
 
@@ -15,7 +16,13 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | --- | --- | --- |
 | `repo` | `Repo`: root, hosts file, asset registry, state folder, policies, from `scheduler.json` | [adopting.md](adopting.md) |
 | `spec` | the job-file rules: checkpoint, held, resource plan, assets as env | [spec.md](spec.md) |
-| `host`, `commands` | one job on one host: preflight, stage, submit, follow, pull, stop, clean | below |
+| `host`, `commands` | one job on one host: preflight, stage, submit, stop, clean | below |
+| `control` | the seam between kinds of host: `launch`, `state`, `ended`, `stop` for Slurm, detached (ssh), Colab and local | below |
+| `follow`, `collect` | following a run to its end; pulling, judging and recording it | below |
+| `local_host`, `portable` | this machine as a host: its folder, its free memory, ending a job whole; shell forms that work with GNU and BSD tools | [below](#this-machine-kind-local) |
+| `new`, `job_lib` | the job template and the shell helpers a script sources | [drive-jobs.md](drive-jobs.md#start-from-the-template) |
+| `spec_doctor`, `portability` | `doctor`: what a spec's uploads miss, and what ties it to one machine | [spec.md](spec.md) |
+| `trust_place` | which kinds of host a job has run clean on | [spec.md](spec.md#the-trust-ladder-smoke-burn-in-full) |
 | `driver` | the batch script, the Slurm request, the pod-to-host path rewrite | below |
 | `watch` | job health: the sampler around the run, the plan step, job-doctor at pull and status | [spec.md](spec.md#job-health-sampling-judging-the-plan-step) |
 | `trust` | the proving ladder: run modes' trust key, `job-trust.json`, the full-run gate, burn-in envelopes | [spec.md](spec.md#the-trust-ladder-smoke-burn-in-full) |
@@ -30,7 +37,7 @@ machine reached over ssh that queues jobs through Slurm. Stdlib only; no ML depe
 | `queue_spec`, `queue_host`, `queue_loop`, `queue_live` | queue jobs: the `queue` field, the host count (`vibes_queue.py`), the Mac loop to the queue's end | [below](#queue-jobs) |
 | `matching` | does a job fit a host: needs, host facts, gaps, `where`, the `JOB_*` variables | [spec.md](spec.md#where-a-job-fits) |
 | `colab` | Google Colab backend (`"kind": "colab"` in `hosts.json`): `ColabRemote` over `colab ssh --proxy-mode`, detached `PID` launch, session provisioning with fallback GPUs, auto-stop on finish | below |
-| `detached` | job control with no Slurm (`colab` and `ssh` hosts): the detached `PID` launch, `kill -0` state, the process-group stop, one job at a time on an `ssh` host | [below](#plain-ssh-hosts-kind-ssh) |
+| `detached` | job control with no Slurm (`colab`, `ssh` and `local` hosts): the detached `PID` launch, `kill -0` state, the process-group stop, one job at a time on an `ssh` host | [below](#plain-ssh-hosts-kind-ssh) |
 
 ## How a run goes
 
@@ -48,7 +55,7 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
    `sbatch`. A job with `environment.packages` has its private packages built as wheels on the
    Mac and uploaded first ([below](#private-packages)); one with the deprecated
    `environment.private_git` first builds its environment as its own Slurm job (`environment.md`).
-4. **Follow** (`commands.follow`): tails `run.log`, pulls finished parts as they land, waits out
+4. **Follow** (`follow.py`): tails `run.log`, pulls finished parts as they land, waits out
    network loss. Leaving never stops the job; rerun the same command to reattach. A job fails
    as gone only when it has really left the queue: a failed queue read (`slurm_state` is `None`)
    is retried, and a job `squeue` stops listing is checked against Slurm accounting
@@ -110,9 +117,9 @@ unknown and refuses nothing.
 
 | Fact | Default |
 | --- | --- |
-| `accelerator`: `cuda`, `mps` or `none` | Colab: `cuda` with a `gpu`, unknown with a `tpu`, else `none`. Others: `cuda` when `gpu_gib` is given, else unknown |
+| `accelerator`: `cuda`, `mps` or `none` | Colab: `cuda` with a `gpu`, unknown with a `tpu`, else `none`. `local`: `mps`. Others: `cuda` when `gpu_gib` is given, else unknown |
 | `gpu_gib`, `ram_gib`, `cpus` | unknown |
-| `containers`: true or false | true on a Slurm host, false on Colab and ssh |
+| `containers`: true or false | true on a Slurm host, false on Colab, ssh and local |
 | `endpoints`: `{"qwen4": "http://127.0.0.1:8080"}`, as reached from that host | unknown; `{}` says it has none |
 | `spends`: true when a run costs money | true on Colab, else unknown |
 
@@ -208,6 +215,46 @@ stops, terminates or tears down the machine: a booked pod is kept until its owne
   `<root>/assets` (the registry's `home` names the Slurm machine's disk), verified by a direct run
   of the check script. `status` lists the live run drivers in place of the Slurm queue.
 
+## This machine (`"kind": "local"`)
+
+For small runs beside the work: a smoke, a small fill, a CPU job. It is used only when named with
+`--host`; a hosts file whose default is a local host is refused.
+
+```json
+"mac": {
+  "kind": "local",
+  "path": ["/opt/homebrew/bin"],
+  "rclone_remote": "gdrive",
+  "drive_root": "projects/my-repo"
+}
+```
+
+- **Everything stays under `root`** (default `.local/jobs` in the repo). The scheduler makes the
+  folder and marks it with an `asset.json`. It refuses a folder with other files in it that it did not
+  make, the repo or home folder, and a job whose name, uploads or `outputs_dir` lead outside.
+- **A job must fit what is free.** `plan.memory_gib` is required. The run is refused when it would leave
+  under 4 GiB of memory (`reserve_gib`) or 15 GiB of disk, or when more than 8 GB of swap is in use.
+  A `gpu: any` job's `host.gpu_gib` counts too: the GPU shares the memory. This is checked at launch
+  only; nothing limits a job once it runs.
+- **One job at a time**, started detached, with `max_hours` as its bound.
+- **`stop` ends every process of the job**, including one that left its parent or made a session of its
+  own: TERM, 60 seconds to file what is finished, then KILL. A run that ends by itself or at `max_hours`
+  ends its process group only: a child that made its own session *and* lost its parent can outlive it.
+- **Uploads** of 8 MB or more are cloned on the same APFS disk and take no space. A copy over 1 GiB is
+  announced.
+- **No containers and no CUDA.** `JOB_DEVICE` is `mps`; a host entry with `"accelerator": "none"` makes
+  it `cpu`. Commands get a small clean environment, not your shell's.
+- Refused here: `assets push`, `host rm --replica-of`, and `clean --uv-cache` when the cache is the
+  machine's own.
+
+### Where the Drive login starts: `drive_root`
+
+`drive` paths are under the repo's Drive folder (`projects/<name>`), counted from My Drive. An rclone
+login can start lower. `drive_root` says where, so one spec reaches one folder from every host. Absent,
+the login starts at My Drive. A login that starts beside or below the repo's folder is refused, because
+writing through it would make a second copy of the folder. `"rclone_remote": "gdrive,root_folder_id=root"`
+starts at My Drive whatever the remote's own setting; it serves every repo, but is not yet tried in a job.
+
 ## Queue jobs
 
 A job with a `queue` field works through a list of items until the product holds them all
@@ -265,7 +312,7 @@ repo's.
     Colab session; a failed step waits 2 minutes before the next.
   - **A lost host.** On a Colab host each step's watchdog asks, after `LOST_POLLS` (20, 10 min)
     failed reads in a row, whether the session still exists (`colab status`): gone ends the step
-    (`commands.SESSION_LOST`, nothing to pull) and the next step provisions a new session; alive
+    (`follow.SESSION_LOST`, nothing to pull) and the next step provisions a new session; alive
     takes back a stale ssh slot (`colab ssh --force`). A persistent host waits out network loss.
   - **The Drive mount.** When the VM says `waiting for Drive mount`, the loop says the
     `colab drivemount -s <session>` line once per step and runs `on_mount_wait` (a Mac shell

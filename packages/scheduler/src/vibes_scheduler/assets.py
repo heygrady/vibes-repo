@@ -205,6 +205,8 @@ def push(
     from_version: str | None = None, remote: Remote | None = None,
 ) -> None:  # fmt: skip
     reg, spec, conf = registry(repo), asset(repo, name), repo.host(host)
+    if conf.is_local:
+        die(f"{conf.name} is this machine: `assets fetch` takes a version from Drive")
     remote = remote or conf.remote()
     mpath = manifest_path(repo, name, version)
     if not mpath.exists():

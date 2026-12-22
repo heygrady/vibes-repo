@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from vibes_scheduler import commands, environment
+from vibes_scheduler import collect, commands, environment
 
 from .conftest import FakeRemote, KeepingRemote
 
@@ -124,11 +124,11 @@ def test_resume_needs_finished_parts_or_a_self_resuming_script(world) -> None:  
 def test_a_page_never_pulled_is_said_and_is_not_success(world, capsys, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     nothing = lambda *a, **k: 0  # noqa: E731
     for name in ("pull_pages", "sync_outputs", "pull_top_files", "pull_dir"):
-        monkeypatch.setattr(commands, name, nothing)
-    monkeypatch.setattr(commands, "judge_run", lambda c: None)
-    monkeypatch.setattr(commands, "unpulled_pages", lambda *a: ["layer"])
-    monkeypatch.setattr(commands.retention, "clean_after_job", nothing)
+        monkeypatch.setattr(collect, name, nothing)
+    monkeypatch.setattr(collect, "judge_run", lambda c: None)
+    monkeypatch.setattr(collect, "unpulled_pages", lambda *a: ["layer"])
+    monkeypatch.setattr(collect.retention, "clean_after_job", nothing)
     c = world.ctx(world.job(), remote=idle_host().reply("cp "))
-    assert commands.pull_all(c, 0) == 1
+    assert collect.pull_all(c, 0) == 1
     out = capsys.readouterr().out
     assert "never pulled" in out and "layer" in out

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .log import die
+from .portable import CPUS
 from .transfer import sha256_file
 from .watch import Watch, plan_lines, sampler_lines, timebox_lines
 
@@ -262,7 +263,7 @@ fi"""
 cd {remote}
 exec >> run.log 2>&1
 {lead}set -a; . ./job.env; set +a
-echo "[driver] slurm job ${{SLURM_JOB_ID:-none}}: gpu ${{CUDA_VISIBLE_DEVICES:-none}}, $(nproc) cpu"
+echo "[driver] slurm job ${{SLURM_JOB_ID:-none}}: gpu ${{CUDA_VISIBLE_DEVICES:-none}}, {CPUS} cpu"
 {GPU_GUARDS}
 {sampler}
 {body}
