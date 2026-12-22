@@ -27,7 +27,9 @@ which one it is.
 
 ## CPU jobs
 
-One core busy on a many-core machine is the common case. Split by source or file, keep each worker's
+One core busy on a many-core machine is the common case. When one worker runs on long after
+the rest, look at what it is doing (`py-spy dump --pid`): work inside a loop that belongs outside it grows
+with the square of the input, and a small smoke hides it. Split by source or file, keep each worker's
 memory flat, and give the library threads and the workers separate shares of the cores so that they
 don't multiply.
 
