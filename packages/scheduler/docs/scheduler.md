@@ -67,7 +67,8 @@ finished parts, `--rerun` sets the outputs aside and starts again), and otherwis
    makes it a `WARNING:` line. A warning never stops the job: it says to look now, so a job
    thrashing in swap shows within minutes instead of at its time bound. `run`, `stop` and `clean` refuse to act on
    an unreadable queue rather than read it as empty.
-5. **Pull** (`pull`): every file is checked against the sha256 the host computed; a folder is
+5. **Pull** (`pull`): every file is checked against the sha256 the host computed (NVIDIA's compile
+   cache, any `.nv` folder, stays on the host); a folder is
    placed by rename, and a pull never deletes what it did not bring: a local folder holding files
    the pulled copy lacks is kept beside it as `<name>.before-pull-<stamp>` with a warning
    (2026-12-17: a gap-fill run pulled into a product folder and the replace deleted ~12,000

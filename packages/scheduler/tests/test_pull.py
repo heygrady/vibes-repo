@@ -63,12 +63,26 @@ def test_pull_dir_streams_the_folder_by_tar_and_keeps_it_only_when_every_digest_
     sess = Session(tmp_path / "state", "j", host)
     local = tmp_path / "home" / "part-1"
     assert pull_dir(sess, "/h/out/part-1", local) is (sent == b"result\n")
-    assert fake.calls == [["ssh", "fake", "tar -C /h/out/part-1 -cf - ."]]
+    assert fake.calls == [["ssh", "fake", "tar -C /h/out/part-1 --exclude=.nv -cf - ."]]
     if sent == b"result\n":
         assert (local / "r.txt").read_bytes() == sent and (local / ".verified").exists()
         assert any("PULLED" in c and manifest_sha(manifest) in c for c in host.calls)
     else:
         assert not local.exists() and not any("printf" in c for c in host.calls)
+
+
+def test_a_gpu_compile_cache_is_in_neither_the_manifest_nor_the_stream(
+    tmp_path: Path, runner
+) -> None:  # type: ignore[no-untyped-def]
+    host = FakeRemote().reply("", 0, "./src/p1\n")
+    fake = runner(lambda argv, **k: 1)
+    sess = Session(tmp_path / "state", "j", host)
+    pull_dir(sess, "/h/out/serve", tmp_path / "home")
+    pull_pages(sess, {"outputs_dir": "/h/out", "page_marker": "DONE"}, tmp_path / "home")
+    manifest = next(c for c in host.calls if "MANIFEST.sha256" in c)
+    folder, pages = (call[-1] for call in fake.calls)
+    assert "'*/.nv/*'" in manifest and "'*/.nv/*'" in pages
+    assert "--exclude=.nv" in folder and "--exclude=.nv" in pages
 
 
 def test_top_level_files_are_read_by_cat_and_a_digest_mismatch_stays_on_the_host(
