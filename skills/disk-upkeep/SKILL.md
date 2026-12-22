@@ -27,7 +27,8 @@ burndown, classify and archive assets, and clean up session leftovers.
 - **Machine disk survey:** read [references/survey.md](references/survey.md) when running a
   read-only machine-wide survey.
 - **Agent-CLI state:** read [references/agent-cli-state.md](references/agent-cli-state.md) when
-  checking or pruning `~/.codex`, `~/.claude/projects`, or `~/.gemini/antigravity-cli`.
+  checking or pruning what Claude Code, Codex, agy and Grok keep (`yarn repo-doctor machine`), or
+  writing a script that calls one in bulk.
 - **Machine leaks in `/private/var/folders`:** read
   [references/machine-leaks.md](references/machine-leaks.md) when `du` is far below `df` or when
   sweeping Chrome code-sign clones and `$TMPDIR` test leaks.
@@ -106,7 +107,7 @@ Clean these as you finish, and when a warning names them:
 - **Your scratchpad** (`/private/tmp/claude-<uid>/<project>/<session>/scratchpad` in Claude Code; the rig-neutral idea is the session's own scratch folder, see [adapters](../delegate/references/adapters.md)):
   part of every job's finish, not only of a warning. Remove the checkouts, worktrees, environments,
   downloads and job outputs you made there as soon as the step that needed them ends, and look at
-  its size before your final report. Nothing else clears it. How, and what to do about other
+  its size before your final report. macOS removes only what nobody touched for three days. How, and what to do about other
   sessions' folders: [references/agent-temp.md](references/agent-temp.md).
 - **`$TMPDIR`** (`/var/folders/.../T/`): folders a finished tool left behind are scratch. Tests
   must remove their temp folders; a test leak is a producer ticket.
