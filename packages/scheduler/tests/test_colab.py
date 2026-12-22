@@ -88,7 +88,7 @@ def test_ensure_session_reuses_live_session(runner: Any) -> None:
     fake = runner(lambda argv, **kw: (0, "READY"))
     got = colab.ensure_session("vs-live", gpu="L4")
     assert got == "vs-live"
-    assert fake.calls == [["colab", "status", "-s", "vs-live"]]
+    assert fake.calls == [["colab", "status", "-s", "vs-live"], ["colab", "sessions"]]
 
 
 def test_ensure_session_falls_back_when_primary_gpu_times_out(runner: Any) -> None:
@@ -121,7 +121,7 @@ def test_ensure_session_retries_allocation_failure_until_ready(
     monkeypatch.setattr(colab.time, "sleep", fake_sleep)
 
     def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
-        if argv[1] == "status":
+        if argv[1] in ("status", "sessions"):
             return 1, ""
         attempts[0] += 1
         clock[0] += 10.0
@@ -150,7 +150,7 @@ def test_ensure_session_stops_retrying_when_budget_exhausted(
     attempts = [0]
 
     def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
-        if argv[1] == "status":
+        if argv[1] in ("status", "sessions"):
             return 1, ""
         attempts[0] += 1
         clock[0] += 40.0
@@ -160,6 +160,62 @@ def test_ensure_session_stops_retrying_when_budget_exhausted(
     with pytest.raises(SystemExit):
         colab.ensure_session("vs-exhaust", gpu="A100", timeout=100.0, retry_interval=30.0)
     assert attempts[0] == 2
+
+
+HOLDER = "[vs-other-repo-colab-l4] gpu-l4-s-x | Hardware: L4 | Shape: Standard | Variant: GPU"
+
+
+def test_a_second_session_is_refused_naming_the_live_one(
+    runner: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked: list[str] = []
+
+    def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
+        asked.append(argv[1])
+        return (0, HOLDER) if argv[1] == "sessions" else (1, "")
+
+    runner(answer)
+    with pytest.raises(SystemExit):
+        colab.ensure_session("vs-mine", gpu="L4", timeout=600)
+    assert "vs-other-repo-colab-l4" in capsys.readouterr().err
+    assert "new" not in asked
+
+
+def test_a_holder_that_comes_back_ends_the_retries(
+    runner: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(colab.time, "sleep", lambda s: None)
+    lists = iter(["[colab] No active sessions found on server.", HOLDER])
+    tries: list[str] = []
+
+    def answer(argv: list[str], **kw: Any) -> tuple[int, str]:
+        if argv[1] == "sessions":
+            return 0, next(lists)
+        tries.append(argv[1])
+        return 1, "Allocation refused"
+
+    runner(answer)
+    with pytest.raises(SystemExit):
+        colab.ensure_session("vs-mine", gpu="L4", timeout=600)
+    assert tries.count("new") == 1
+
+
+def test_a_cpu_machine_is_not_reused_for_a_gpu_host(
+    runner: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    line = "[vs-mine] m-s-x | Hardware: CPU | Shape: Standard | Variant: DEFAULT"
+    runner(lambda argv, **kw: (0, line))
+    with pytest.raises(SystemExit):
+        colab.ensure_session("vs-mine", gpu="L4")
+    assert "colab stop -s vs-mine" in capsys.readouterr().err
+    assert colab.ensure_session("vs-mine") == "vs-mine"  # a CPU host takes it
+
+
+def test_its_own_session_and_an_unreadable_list_do_not_refuse(runner: Any) -> None:
+    runner(lambda argv, **kw: (0, HOLDER))
+    colab.refuse_second_session("vs-other-repo-colab-l4")
+    runner(lambda argv, **kw: (1, HOLDER))
+    colab.refuse_second_session("vs-mine")
 
 
 def test_usage_status_reads_usage_and_sessions(runner: Any) -> None:

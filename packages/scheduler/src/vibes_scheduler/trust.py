@@ -380,10 +380,16 @@ def _keep_envelope(c: Ctx) -> str | None:
 
 
 def _submitted_key(keys: dict[str, Any], probe: dict[str, Any]) -> str | None:
-    """The trust key whose runs hold this run's submit entry, if any."""
-    return next(
-        (k for k, rec in keys.items() if any(_same(r, probe) for r in rec.get("runs", []))), None
-    )
+    """The trust key whose runs hold this run's submit entry, if any. A host with no Slurm gives
+    no job number, so a `--rerun` after a spec change matches its earlier entry too, under the old
+    key: the newest submission is this run's."""
+    held = [
+        (r.get("submitted") or "", n, k)
+        for n, (k, rec) in enumerate(keys.items())
+        for r in rec.get("runs", [])
+        if _same(r, probe)
+    ]
+    return max(held)[2] if held else None
 
 
 def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:

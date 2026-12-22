@@ -362,6 +362,18 @@ def test_a_pulled_run_proves_the_key_it_was_submitted_under(world, capsys) -> No
     assert f"submitted under key {old_key}" in capsys.readouterr().out
 
 
+def test_a_rerun_without_slurm_proves_its_new_key(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    # tecmo 2026-12-21 on Colab: a smoke rerun under its old name after a spec change was
+    # credited to the first submission's key, so the full run was refused twice
+    smoke = world.ctx(world.job(modes=SMOKE), remote=FakeRemote(), mode="smoke")
+    finish(smoke, 1, "status: red")
+    old_key, smoke.trust_key = smoke.trust_key, "new-key"
+    finish(smoke, 0, "status: green")
+    assert trust.key_runs(smoke.repo.state, "new-key")[-1]["verdict"] == "green"
+    assert trust.key_runs(smoke.repo.state, old_key)[-1]["exit"] == 1
+    assert "submitted under key" not in capsys.readouterr().out
+
+
 def test_a_failed_exit_is_never_printed_green(world, capsys) -> None:  # type: ignore[no-untyped-def]
     smoke = world.ctx(world.job(modes=SMOKE), remote=FakeRemote(), mode="smoke")
     finish(smoke, 1, "status: green")
