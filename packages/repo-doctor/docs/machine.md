@@ -28,7 +28,10 @@ A tool that is not on the machine has no row.
   Measured 2026-12-21: 0.5 s each. Ids come from a read-only query. A thread stays when it is pinned,
   named or open in a process, or when anything it spawned is recent, pinned or named, because Codex's
   delete takes those with it. Each is looked up again just before its delete. Ten refusals in a row
-  stop the run.
+  stop the run. The cap suits a day's worth (about 140 at most before mining calls stopped saving). **A
+  backlog is cleared once, not a day at a time**: one `codex app-server` process taking `thread/delete`
+  calls one after another, each answered before the next, does 4 a second (40,000 in about 3 hours,
+  2026-12-21), with the same rules for what stays.
 - **Claude's temp folder** (`claude-temp.ts`): listed only, unless `--claude-temp` is given too. A
   session folder may go when nothing in it was written for seven days, no process has a file open
   there, and no listed session owns it. A checkout inside it must have no uncommitted work, no commit

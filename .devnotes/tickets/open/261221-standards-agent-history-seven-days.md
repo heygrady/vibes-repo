@@ -28,11 +28,11 @@ session logs at all." And: "We're hoping for something graceful, not something b
 - [ ] repo-doctor, scheduler and the skills are released, rig-core too, and the repos' pins moved.
 - [ ] The owner has said whether the daily run is installed (`daily-expire.sh install <repo>...`).
 - [ ] Claude has no transcript and Grok no session over 7 days old (17 and 17 on 2026-12-21, before a sweep).
-- [ ] Codex has no unnamed thread over 7 days old: 40,478 left, 500 a run, about 140 new ones a day before mining
-      calls stopped saving. So 81 to 112 daily runs.
+- [ ] Codex has no unnamed thread over 7 days old. The backlog of 40,009 is being cleared in one pass on
+      2026-12-21 through Codex's `thread/delete` (4 a second, about 3 hours), not by the daily run.
 
 ## Owner decisions
 
 - Shrinking Codex's two databases (9.7 GiB) needs a VACUUM with Codex closed. Deletes only free pages inside.
 - 239 old named threads stay; 165 of them are Codex's own "guardian" subagents.
-- `/Volumes/Archive/codex-archive` (19 GB): old interactive sessions the retired tecmo prune moved there.
+- `/Volumes/Archive/codex-archive` (19 GB, old interactive sessions): the owner said delete, 2026-12-21; the delete was started that day.
