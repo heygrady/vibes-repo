@@ -11,7 +11,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import advice, colab, detached, drive_spec, retention, serve, spec, trust
+from . import advice, colab, detached, drive_spec, matching, retention, serve, spec, trust
 from .health import health_tick
 from .host import Ctx, check_requires, preflight, probe, stage_wheels, submit
 from .log import die, say
@@ -266,6 +266,7 @@ def run(
     watchdog: Watchdog | None = None,
 ) -> int:  # fmt: skip
     if c.conf.is_colab and c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
+        matching.gate(c)  # before a session is paid for; other hosts at preflight
         colab.ensure_session(
             c.colab_session,
             gpu=c.conf.colab_gpu,
@@ -363,6 +364,7 @@ def doctor(repo: Repo, job_files: list[Path]) -> int:
                 spec.plan_command_problem(job),
                 spec.ladder_problem(job),
                 serve.problem(job),
+                matching.problem(job, repo.hosts()["hosts"]),
             )
             if p
         ]

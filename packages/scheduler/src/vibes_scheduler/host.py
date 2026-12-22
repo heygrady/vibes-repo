@@ -14,7 +14,18 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import asset_drive, colab, detached, drive_spec, envs, queue_spec, serve, spec, wheels
+from . import (
+    asset_drive,
+    colab,
+    detached,
+    drive_spec,
+    envs,
+    matching,
+    queue_spec,
+    serve,
+    spec,
+    wheels,
+)
 from .driver import (
     container_setup,
     driver,
@@ -258,7 +269,8 @@ def probe(c: Ctx) -> None:
 
 def preflight(c: Ctx) -> None:
     """The job-file rules (docs/spec.md): not held, checkpointed or declared, plan stated,
-    assets verified."""
+    it fits the host, assets verified."""
+    matching.gate(c, tell=True)
     problem = (
         spec.held(c.job)
         or spec.checkpoint_problem(c.job)
@@ -365,6 +377,7 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     env = {
         **c.conf.host_env,
         **spec.thread_caps(c.job, int(req["cpus"])),
+        **matching.job_env(c.job, c.conf, c.remote, req),
         **c.job.get("env", {}),
     }
     if c.wheels:  # setup's `uv pip install <name>` finds the shipped wheel, at the locked version
@@ -378,7 +391,8 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     if on_drive:
         env.update(drive_spec.env_for(c.job, c.repo, c.conf, c.remote, c.mode))
     send = c.sess.remote.send
-    send(f"cat > {c.remote}/job.env", render_job_env(env).encode())
+    scratch = f"{c.remote}/{matching.SCRATCH}"
+    send(f"mkdir -p {scratch} && cat > {c.remote}/job.env", render_job_env(env).encode())
     server = serve.is_server(c.job)  # its run script is server.sh, under serve.py's wrapper
     run_name = serve.SERVER_SCRIPT if server else queue_spec.JOB_RUN if queue else "run.sh"
     if on_drive:

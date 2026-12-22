@@ -61,6 +61,18 @@ class QueueSpec:
         )
 
 
+def mount_problem(job: dict[str, Any], conf: Host) -> str | None:
+    """Why the queue's Drive paths cannot be read on this host, or None."""
+    raw = job.get("queue")
+    paths = [raw.get("items"), raw.get("done")] if isinstance(raw, dict) else []
+    if conf.gdrive_mount or not any(str(p or "").startswith(GDRIVE) for p in paths):
+        return None
+    return (
+        f"queue paths on Drive need a Drive mount on {conf.name} (`gdrive_mount`); a VM "
+        "never gets the owner's rclone token"
+    )
+
+
 def problem(job: dict[str, Any], conf: Host) -> str | None:
     """Why a job's `queue` cannot run on this host, or None (no queue: None)."""
     raw = job.get("queue")
@@ -82,12 +94,9 @@ def problem(job: dict[str, Any], conf: Host) -> str | None:
     hours = float(job.get("max_hours") or 12)
     if q.chunk_hours > hours:
         return f"queue.chunk_hours ({q.chunk_hours:g}) is past the run's max_hours ({hours:g})"
-    on_drive = [p for p in (q.items, q.done) if p.startswith(GDRIVE)]
-    if on_drive and not conf.gdrive_mount:
-        return (
-            f"queue paths on Drive need a Drive mount on {conf.name} (`gdrive_mount`); a VM "
-            "never gets the owner's rclone token"
-        )
+    unmounted = mount_problem(job, conf)
+    if unmounted:
+        return unmounted
     if q.mirror and not q.done.startswith(GDRIVE):
         return "queue.mirror copies a Drive product: `done` must be a gdrive: path"
     if job.get("serve"):

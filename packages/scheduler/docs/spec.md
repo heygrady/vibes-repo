@@ -21,7 +21,8 @@ headroom check still reads it.
 | `download_to` | where outputs land, under the repo root (an absolute path is a warning, or a refusal under `relativeDownloads`) |
 | `page_marker`, `page_depth`, `page_pull_seconds` | finished parts pulled as they appear |
 | `stall_minutes` | `run.log` quiet this long makes the health line a warning (default 30) |
-| `host` | `{gpus, cpus, mem_gb, container, time_minutes, nice}`; defaults 1 GPU, 8 CPUs, 32 GB, no container |
+| `host` | `{gpus, cpus, mem_gb, container, time_minutes, nice, gpu?, gpu_gib?, endpoint?}`; defaults 1 GPU, 8 CPUs, 32 GB, no container; the last three are [below](#where-a-job-fits) |
+| `not_on` | `{"<host or kind>": "<reason>"}`: hosts the job must not run on, for a limit no number expresses |
 | `assets` | `{"<name>": "<version>"}`: replicas the job reads; each becomes `$ASSET_<NAME>`; refused unless verified |
 | `environment` | `{"recipe": "<name>", "inputs": [...], "packages": [...]}`: the environment from the host's store, keyed and shared ([scheduler.md](scheduler.md#environments)); `packages` (with or without a recipe) are private packages from the repo's `uv.lock`, shipped as locked wheels ([scheduler.md](scheduler.md#private-packages)); deprecated: `{"private_git": true, "max_minutes": 60}`, build setup with the forwarded agent ([environment.md](environment.md)) |
 | `checkpoint` | `short: <why>` or `end-only: <why, ticket>` when there is no `page_marker` |
@@ -39,6 +40,41 @@ headroom check still reads it.
 | `drive` | `{reads, writes, run?, as?}`: the job fetches its inputs from Google Drive and files its own results there; the Mac pulls records only ([drive-jobs.md](drive-jobs.md)) |
 | `serve` | `{health_url, probe, ready_minutes?}`: a server job, whose run script serves until stopped ([server jobs](#server-jobs-on-the-ladder)) |
 | `plan_command` | a shell command run before `run.sh`; its stdout is kept as `<outputs_dir>/plan/plan.txt`; the line `[plan] nothing to run` ends the job ok without `run.sh` |
+
+## Where a job fits
+
+`run` compares the job with the host's entry in `hosts.json` before anything is sent (on Colab,
+before a session starts) and refuses naming every gap. `vibes-scheduler where JOB.json [--mode M]
+[--set K=V] [--json]` gives the same answer for every host, with no connection; it exits 1 when the
+job fits none. The code is `matching.py`.
+
+| The job says | Refused when the host |
+| --- | --- |
+| `host.gpu`: `none`, `any` (CUDA or MPS) or `cuda`. Absent: `cuda` for a job with `gpus`, else `none` | has no such accelerator |
+| `host.gpu_gib`: GPU memory it needs | has less |
+| `host.endpoint`: a model server by name | declares `endpoints` without it |
+| `host.container` | runs no containers |
+| `host.mem_gb`, `host.cpus` | is a Slurm host with less |
+| `plan.memory_gib` | is a Colab or ssh host with less RAM. Nothing enforces `mem_gb` there, so a larger request is only a note |
+| `drive`, or `queue` paths on Drive | has no Drive login or mount |
+| `not_on` | is named, or its kind is |
+
+A fact the host entry does not declare is **unknown**: it is shown and never refuses. Free disk is
+still read on the host when the run starts. Host facts and their defaults:
+[scheduler.md](scheduler.md#host-facts).
+
+**What the job can read**, on every host and inside containers. A value nobody knows is not set, and
+the job's own `env` wins.
+
+| Variable | Value |
+| --- | --- |
+| `JOB_DIR`, `JOB_OUT_DIR` | the run folder, and `outputs_dir` |
+| `SCRATCH` | a folder in the run folder that is never pulled and goes with the run |
+| `JOB_DEVICE` | `cuda`, `mps` or `cpu` |
+| `JOB_GPU_GIB` | the card's memory, from the host entry; not what is free |
+| `JOB_CPUS`, `JOB_MEM_GB` | the request, or what the host has when that is less |
+| `JOB_ENDPOINT` | the URL of `host.endpoint` on this host. `127.0.0.1` in a container is the container itself |
+| `JOB_PYTHON` | the recipe environment's Python, in the run step |
 
 ## Server jobs on the ladder
 

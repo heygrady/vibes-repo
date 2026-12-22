@@ -2,6 +2,7 @@
 
     vibes-scheduler [--repo DIR] run JOB.json [--mode smoke|burnin|full] [--set K=V ...]
         [--host H] [--rerun | --resume] [--nice N] [--no-follow] [--skip-ladder REASON]
+    vibes-scheduler [--repo DIR] where JOB.json [--mode M] [--set K=V ...] [--json]
     vibes-scheduler [--repo DIR] pull|stop JOB.json [--mode M] [--set K=V ...] [--host H]
     vibes-scheduler [--repo DIR] clean JOB.json [--mode M] [--set K=V ...] [--force]
     vibes-scheduler [--repo DIR] queue run|status JOB.json [--set K=V ...] [--host H]
@@ -36,6 +37,7 @@ from . import (
     assets,
     commands,
     envs,
+    matching,
     queue_live,
     rejudge,
     retention,
@@ -86,6 +88,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="keep a Colab session alive after the run finishes (for chained runs)",
     )
+    w = sub.add_parser("where", help="the hosts a job fits, from the files alone (no connection)")
+    w.add_argument("job")
+    w.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
+    w.add_argument("--mode", choices=spec.MODES, default="full", help=mode_help)
+    w.add_argument("--json", action="store_true", help="gaps, unknowns and host facts as JSON")
     qp = sub.add_parser(
         "queue", parents=[common], help="a queue job to its end: ladder once, chunks, mirror"
     )
@@ -210,6 +217,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(assets.status(repo, a.host))
         return 0
+    if a.command == "where":
+        values = dict(kv.split("=", 1) for kv in a.set or [])
+        return matching.where(repo, Path(a.job), values, a.mode, a.json)
     if a.command == "queue":
         values = dict(kv.split("=", 1) for kv in a.set or [])
         if a.queue_command == "status":
