@@ -1,5 +1,7 @@
 #!/bin/bash
-# Run `yarn storage:expire --apply` in each repo once a day on a Mac, through launchd.
+# The daily clean-up of a Mac, through launchd: once for the machine, the agent CLIs' history over
+# 7 days old (`repo-doctor machine --prune --apply`, with the first repo's repo-doctor); then in each
+# repo `yarn storage:expire --apply`, and `vibes-scheduler clean` for each host of kind `local`.
 #
 #   daily-expire.sh install <repo folder>...   schedule it, 04:30 daily (or at the next wake)
 #   daily-expire.sh run <repo folder>...       what launchd calls: every repo, one after another
@@ -11,17 +13,37 @@ label=dev.vibes.storage-expire
 plist="$HOME/Library/LaunchAgents/$label.plist"
 log="$HOME/Library/Logs/vibes-storage-expire.log"
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
-export PATH="$HOME/.local/share/vite-plus/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH="$HOME/.local/share/vite-plus/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+# The names of this repo's scheduler hosts that are this machine.
+local_hosts() {
+  [ -f scheduler.json ] || return 0
+  node -e '
+    const read = (file) => JSON.parse(require("fs").readFileSync(file, "utf8"));
+    for (const [name, host] of Object.entries(read(read("scheduler.json").hosts).hosts))
+      if (host.kind === "local") console.log(name);'
+}
+
+clean_jobs() {
+  local hosts host
+  hosts="$(local_hosts)" || return 1
+  for host in $hosts; do
+    .venv/bin/vibes-scheduler clean --older-than 7d --host "$host" || return 1
+  done
+}
 
 run() {
   local failed="" repo
+  echo "== $(date '+%Y-%m-%d %H:%M') this machine"
+  (cd "$1" && yarn repo-doctor machine --prune --apply) || failed=" machine"
   for repo in "$@"; do
     echo "== $(date '+%Y-%m-%d %H:%M') $repo"
     (cd "$repo" && yarn storage:expire --apply) || failed="$failed $(basename "$repo")"
+    (cd "$repo" && clean_jobs) || failed="$failed $(basename "$repo")-jobs"
   done
   [ -z "$failed" ] && return 0
   echo "FAILED:$failed"
-  osascript -e "display notification \"Kept what was not saved. See vibes-storage-expire.log\" with title \"Storage expiry failed:$failed\""
+  osascript -e "display notification \"Nothing unsaved was deleted. See vibes-storage-expire.log\" with title \"Daily clean-up failed:$failed\""
   return 1
 }
 
@@ -53,8 +75,8 @@ PLIST
 command="${1:-}"
 [ $# -gt 0 ] && shift
 case "$command" in
-  run) run "$@" ;;
+  run) [ $# -gt 0 ] || { echo "name at least one repo folder" >&2; exit 2; }; run "$@" ;;
   install) install "$@" ;;
   uninstall) launchctl bootout "gui/$UID/$label"; rm -f "$plist" ;;
-  *) sed -n '2,9p' "$self"; exit 2 ;;
+  *) sed -n '2,10p' "$self"; exit 2 ;;
 esac

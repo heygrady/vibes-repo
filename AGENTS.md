@@ -90,6 +90,10 @@ other repos' packages follow the `cross-repo` skill.
 
 ## Rules
 
+- **Storage warning or low disk?** Check the agents' temp files first: they sit outside every repo, so
+  no storage check sees them (13 GB on 2026-12-21). `du -sk /private/tmp/claude-$(id -u)/s/* | sort -rn | head`,
+  clean your own, ask before touching another session's (`disk-upkeep` skill). Clear your scratchpad's
+  checkouts, environments and downloads when a job ends.
 - **Skills are the product.** A rule lives in exactly one skill; others link to it. Customers read
   only the skills (through their links), so a skill may not depend on `docs/`.
 - **Keep skills short.** `SKILL.md` under 200 lines; detail in `references/`. The description says

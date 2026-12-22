@@ -33,7 +33,7 @@ lsof -c Google 2>/dev/null | grep -o 'code_sign_clone\.[A-Za-z0-9]*' | sort -u
 
 Every other clone is scratch. Producer fix: Chrome for Testing, Chromium or the headless shell
 for agent browsing; close the browser instead of killing it; a sweep that keeps the live clone
-(tecmo's `packages/local-paths/tool_history.ts` is one). The freed space shows in `df` within a day
+(tecmo's `packages/local-paths/chrome_clones.ts` is one). The freed space shows in `df` within a day
 (SKILL.md, step 4). The policy (browser per use, lifecycle, owned flags, the sweep's owner) is
 the [browser-lifecycle](../../browser-lifecycle/SKILL.md) skill.
 

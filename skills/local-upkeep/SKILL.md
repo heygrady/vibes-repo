@@ -41,6 +41,8 @@ specific to `.local/`. What a dataset is, its format and how it is read or writt
    An ended lease on a `this` record is **not** deleted: it is flagged for the owner.
    Nor is a folder a model registry references, by hand either: move the files and repoint first.
 6. **Run the doctor** (`yarn repo-doctor storage`) at the end of any job that touched `.local/`.
+   It does not see the session scratchpad: check and clean that too
+   ([agents' temp files](../disk-upkeep/references/agent-temp.md)).
 
 The repo keeps `.local/AGENTS.md` (generated from the tracked `docs/storage.md`; the table is the
 source of truth because `.local/` is gitignored): one line per folder with its designation,

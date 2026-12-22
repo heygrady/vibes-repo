@@ -39,6 +39,7 @@ from . import (
     collect,
     commands,
     envs,
+    input_cache,
     matching,
     new,
     queue_live,
@@ -272,12 +273,17 @@ def main(argv: list[str] | None = None) -> int:
         build_parser().error("clean takes a job file OR --older-than/--uv-cache/--envs, not both")
     if bulk:
         rc = 0
+        if (here := repo.host(a.host)).is_local and not Path(here.root).is_dir():
+            print(f"no job has run on {here.name}: nothing to clean")
+            return 0
         if a.older_than:
             rc = retention.clean_old(
                 repo, a.older_than, a.host, dry_run=a.dry_run, keep_unproven=a.keep_unproven
             )
         if rc == 0 and (a.envs or a.older_than):
             rc = envs.clean_envs(repo, a.host, dry_run=a.dry_run)
+        if rc == 0 and a.older_than:
+            rc = input_cache.clean_inputs(repo, a.host, dry_run=a.dry_run)
         if rc == 0 and a.uv_cache:
             rc = retention.clean_uv_cache(repo, a.host, dry_run=a.dry_run)
         return rc

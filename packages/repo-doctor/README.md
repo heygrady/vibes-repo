@@ -17,10 +17,11 @@ repo-doctor gh                    # the repo's GitHub side, read-only (--json, -
 repo-doctor new-repo ~/projects/acme --name acme --keep ts,py   # a new repo from vibes-repo-example (--keep none)
 repo-doctor registry              # ~/.yarnrc.yml and ~/.npmrc from one policy; dry run (--apply writes)
 repo-doctor storage               # the storage doctor, read-only: .local and .archive assets (--json)
+repo-doctor machine               # what the agent CLIs keep on this machine (--json; --prune [--apply])
 ```
 
 The repo rules: [docs/check.md](docs/check.md). The machine's registry config:
-[docs/registry.md](docs/registry.md). The storage doctor: [docs/storage.md](docs/storage.md)
+[docs/registry.md](docs/registry.md). The machine check: [docs/machine.md](docs/machine.md). The storage doctor: [docs/storage.md](docs/storage.md)
 (disk-upkeep skill). Links between repos, both languages: [docs/links.md](docs/links.md) (cross-repo skill). The
 GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). New repos:
 [docs/new-repo.md](docs/new-repo.md) (repo-create skill). Skill links:
@@ -49,6 +50,8 @@ GitHub doctor: [docs/gh.md](docs/gh.md) (gh-repo skill). New repos:
   `npmrc.ts` just enough of each format).
 - `src/storage/`: `storage` (`asset.ts` the record, `table.ts` the tracked table, `check.ts` the
   walk and the findings).
+- `src/machine/`: `machine` (`system.ts` the one interface to commands and files; `check.ts` the
+  sizes and settings; `agy.ts`, `codex.ts`, `claude-temp.ts` one prune each).
 - `src/links/`: `link`, `pin`, `links`, `rename` (`ops.ts` the verbs, `ts.ts` and `py.ts` per
   language, `hops.ts` a linked package's own links, `py-set.ts` and `py-agree.ts` the pin-as-a-set policy, `drift.ts`, `yarnrc.ts` the
   `.yarnrc.yml` the `yarn-github-scope` rule asks for).

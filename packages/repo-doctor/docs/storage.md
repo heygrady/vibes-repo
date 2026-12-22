@@ -4,7 +4,8 @@ Read-only check of a repo's `.local/` and `.archive/` against the asset records 
 table (`disk-upkeep`, `local-upkeep` and `archive-upkeep` skills). It reports and never deletes,
 moves or writes. Exit 0 means every asset is on policy ("the storage doctor is green"), 1 means
 findings, `--json` prints `{ findings, counts, soleCopies, skipped }`. `--doc` names the table
-(default `docs/storage.md`).
+(default `docs/storage.md`). Folders no repo owns (agent-CLI history, temp files) are the machine
+check's: [machine.md](machine.md).
 
 ## What counts as an asset
 

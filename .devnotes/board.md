@@ -102,6 +102,7 @@ track's Now or a ticket, then run it again). It is not committed.
 | [261213-tests-rarely-write-files](tickets/open/261213-tests-rarely-write-files.md) | Tests rarely write real files; in-memory when they must |  |
 | [261214-scheduler-colab-backend](tickets/open/261214-scheduler-colab-backend.md) | vibes-scheduler: first-class Google Colab backend via colab-cli | main |
 | [261221-scheduler-portable-jobs](tickets/open/261221-scheduler-portable-jobs.md) | portable jobs: one contract between a job and its host (project 09, phases 1 to 4 approved) | main |
+| [261221-standards-agent-history-seven-days](tickets/open/261221-standards-agent-history-seven-days.md) | agent CLIs keep seven days of history: built, waits for a release and the owner's word on the daily run |
 
 ## adoption
 

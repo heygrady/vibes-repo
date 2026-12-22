@@ -368,6 +368,11 @@ The age rule is the spec the retention tests check (`tests/test_retention.py`):
   and reports "a product lives in this run: move it to its record or an asset, then repoint".
 - After a pass, broken links under the host root are a warning list (uv cache git checkouts
   excluded).
+- Then the host's Drive input cache (`<root>/drive-cache`): an input no run has used for 7 days
+  goes (`drive_host.CACHE_DAYS`), and so does a download nobody finished; one a run still links to
+  stays. A Drive job does this itself when it starts, so this is for a machine that runs few jobs.
+- On a `local` host where no job has run yet, `clean` says so and exits 0. `disk-upkeep`'s
+  `daily-expire.sh` runs it for every `local` host.
 - After every job the pull step runs the same pass for the repo on that host with the host's
   `retention` age (`hosts.json`, default `7d`); a failure is said, never raised. Colab hosts skip it
   (an `ssh` host runs it: with no Slurm queue, a live `PID` alone keeps a run).

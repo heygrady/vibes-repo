@@ -21,8 +21,9 @@ Check in this order:
 1. **Leaks first:** `/private/var/folders/<..>/{T,X,C}` (`$TMPDIR` is `T`).
 2. **Repo and user caches:** each repo's `.local/` and its subfolders, `~/.cache`,
    `~/Library/Caches`, `~/.npm`, `~/.yarn/berry` (package caches: prune with their own command).
-3. **Agent-CLI state** ([agent-cli-state.md](agent-cli-state.md)) and
-   `/private/tmp/claude-<uid>/*`.
+3. **Agents' temp files** ([agent-temp.md](agent-temp.md)): `/private/tmp/claude-<uid>`, a row per
+   session folder over 200 MB. Never skip it: nothing else reports it. Then **agent-CLI state**
+   ([agent-cli-state.md](agent-cli-state.md)).
 4. **Owner's apps and games:** `~/Library/Application Support`, Claude Desktop's VM image. These
    are not burndown items ("low quality fixes", owner, 2026-11-11): note their size in the survey,
    propose nothing.
