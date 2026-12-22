@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.30.0 (2026-12-21)
+
+### Features
+
+- feat(scheduler): clean also empties the drive cache of unused inputs (3fd4c58)
+
 ## 0.29.0 (2026-12-21)
 
 ### Features
