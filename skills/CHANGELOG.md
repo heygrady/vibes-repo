@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.24.0 (2026-12-21)
+
+### Features
+
+- feat(skills): disk-upkeep can run storage expiry daily on a Mac (ce72c50)
+
 ## 0.23.1 (2026-12-21)
 
 ### Docs
