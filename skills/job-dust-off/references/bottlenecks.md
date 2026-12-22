@@ -31,16 +31,4 @@ One core busy on a many-core machine is the common case. Split by source or file
 memory flat, and give the library threads and the workers separate shares of the cores so that they
 don't multiply.
 
-## An example
-
-Two jobs in football-scans, 2026-12-22, both green and both reused from the month before:
-
-- **Crop vectors.** The GPU was 87% busy, which looked fine. It ran in fp32 with a third of the
-  memory. A two-minute test on 2,034 crops: 105 a second in fp32, 263 in bf16, vectors matching at
-  0.9998 on average; batches of 32, 128 and 256 made no difference. Restarted part way, the whole job went from 76
-  to about 196 blocks a second in its first minutes. GPU use then fell to about 50%, because the CPU
-  side had become the slow part: the next thing to fix.
-- **Pair scores.** Five models scored the same 913,319 rows. Each one tokenized every row again, on
-  one thread, while the GPU waited; batches held 64 rows although half the rows were under 160
-  characters; and 22% of the rows were exact repeats. Reading the code found all of it before the
-  job ran.
+Real jobs with their numbers: [cases.md](cases.md).
