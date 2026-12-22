@@ -1,5 +1,12 @@
 # vibes-scheduler
 
+## 0.31.3 (2026-12-21)
+
+### Fixes
+
+- fix(scheduler): a rerun without slurm proves the key it was submitted under (c94e823)
+- fix(scheduler): one colab session at a time, and no cpu machine for a gpu host (69672ca)
+
 ## 0.31.2 (2026-12-21)
 
 ### Fixes
