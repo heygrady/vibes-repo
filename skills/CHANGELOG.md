@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.26.0 (2026-12-22)
+
+### Features
+
+- feat(skills): job-dust-off, a speed review before a job runs (8ca2b69)
+
+### Docs
+
+- docs(skills): job-dust-off takes GPU time from the job's timers under WSL (b9c3d6a)
+
 ## 0.25.0 (2026-12-21)
 
 ### Features

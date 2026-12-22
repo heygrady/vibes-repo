@@ -7,7 +7,8 @@ resource plan, per-machine rules, and reuse/receipt policy.
 
 ## Stage 0 — Code review for organization & performance policy
 
-Before launching any run, review the job code against these rules:
+Before launching any run, review the job code against these rules. For its speed (batching, what
+feeds the GPU, repeated work) use the `job-dust-off` skill: a green smoke does not show it.
 
 - **Autoscale to available hardware:**
   - Size CPU/RAM worker pools with `host_core.pool_size` rather than hardcoding counts or using
