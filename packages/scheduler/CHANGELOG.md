@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.29.0 (2026-12-21)
+
+### Features
+
+- feat(scheduler): this Mac as a local host, a smoke per host kind, and new jobs from a template (2f35b94)
+
 ## 0.28.0 (2026-12-21)
 
 ### Features

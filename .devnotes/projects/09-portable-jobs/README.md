@@ -1,8 +1,9 @@
 # 09: portable jobs, one contract between a job and its host
 
 Track: [standards](../../tracks/standards.md). Ticket:
-[261221-scheduler-portable-jobs](../../tickets/open/261221-scheduler-portable-jobs.md). Status: **phase 1 built 2026-12-21 on `feat/portable-jobs`, waiting for review; phases 2 to 4
-approved, 5 and 6 not.** Continues the contract in
+[261221-scheduler-portable-jobs](../../tickets/open/261221-scheduler-portable-jobs.md). Status: **phase 1 released in scheduler 0.28.0;
+phases 3 and 4 built 2026-12-21 on `feat/scheduler-local-host`, in review; phase 2 waits for a GPU and
+a quiet tecmo; 5 and 6 not approved.** Continues the contract in
 [05, job-contract.md](../05-vibes-scheduler/job-contract.md) (2026-11-08), written before Google
 Drive became the home of job data. Lists of jobs to convert, keep and delete:
 [migration.md](migration.md).
@@ -138,7 +139,7 @@ specs.
 
 ```json
 {
-  "name": "card-join-score",
+  "name": "card-join-score-${FILL}-${RUN}",
   "max_hours": "${HOURS:-3}",
   "environment": {"recipe": "card-join"},
   "run_script": "tools/rented-gpu/jobs/card_join_score.sh",
@@ -168,14 +169,14 @@ part_close "$FILL"                 # writes DONE last; the scheduler files the p
 ```
 
 It is a sketch: code upload and authorization fields are left out, and the memory numbers must be
-measured. The name has no `${RUN}` on purpose (see Trust, below).
+measured. The name ends in `drive.run` on purpose (see Trust, below).
 
 ### The adapter: name the seam that exists
 
 `ssh.Remote` (`argv`, `run`, `send`) is already the transport, and `ColabRemote` already subclasses it.
 Launch, state and stop are instead `is_colab` / `is_ssh` / `is_detached` branches, about 35 of them in
-a dozen modules. [V] Gather the launch, state and stop branches behind one small interface as `local` is
-added, and leave the rest until touched:
+a dozen modules. [V] Phase 3 gathered the launch, state and stop branches in `control.py`; the rest stay
+until touched:
 
 | Part | Methods |
 | --- | --- |
@@ -192,7 +193,9 @@ environments and Drive, and every job would then have two contracts.
 Two faults in the trust key matter once jobs move. [V] `trustkey.py`, `host.py`
 
 - It includes the job's name after values are filled in. A name with `${RUN}` is a new key each run, so
-  the ladder starts over and gets skipped. Fix: put the run in `drive.run`, not the name.
+  the ladder starts over and gets skipped. Keeping the run out of the name, as this plan first said, is
+  worse: a second `RUN` finds the first one finished and does nothing. Built: for a `drive` job whose
+  name ends in `drive.run`, the key leaves the run out.
 - It does not include the machine. A smoke on the 5090 clears a full run on a Mac or L4. Fix: keep the
   key, but ask for one smoke on each new host **kind and accelerator**; no second burn-in.
 
@@ -216,8 +219,8 @@ Specific traps:
   `set -u` is an error. [V, checked here] Several `df`, `find`, `du` and `cp` flags the scheduler uses
   are GNU only. [I] The library and templates must run on bash 3.2.
 - **The Mac's Drive login is rooted at the football-scans folder**, the 5090's at My Drive. The scheduler
-  would build a nested duplicate `projects/<repo>` from the Mac. The host entry needs its own Drive
-  root. [V for the roots, I for the result]
+  would build a nested duplicate `projects/<repo>` from the Mac. Built: `drive_root` in the host entry,
+  and a refusal when the login cannot reach the folder. [V with stub remotes]
 - **Containers on Colab and pods are refused** since phase 1. Before, the docs said Colab ignored them,
   but the driver called `podman`, which is not there. No recorded run used one. [V]
 - **The Colab mount with a `drive` section is unproven.** The first proof covers it.
@@ -250,8 +253,8 @@ Specific traps:
 - `vibes-scheduler new parts|result NAME` writes one spec and one script of about 10 lines, as above.
   serve-core already renders serve jobs.
 - `$JOB_LIB`, staged by the scheduler: `part_done`, `part_open`, `part_close`. About 30 lines of shell.
-- The launch check refuses only what would fail on the chosen host. `repo-doctor` gets two findings,
-  for specs changed after adoption: a job that uploads a credential, and a job with a `drive` section
+- The launch check refuses only what would fail on the chosen host. `vibes-scheduler doctor` gives two
+  warnings (it reads specs, scripts and the hosts file; `repo-doctor` reads none of them): a job that uploads a credential, and a job with a `drive` section
   whose script also names a Drive path or a host's home. No style rules and no duplicate detector.
 
 ## Changes by package
@@ -271,14 +274,18 @@ Size: S is a few files, M one package area, L several packages or repos.
 
 | # | Phase | Done when | Size |
 | --- | --- | --- | --- |
-| 1 | **Match (built, in review).** Job fields, host facts, `where`, clean refusals, `$JOB_*` | `where` is right for ten named live jobs on every host; no old spec changes behaviour | M |
+| 1 | **Match (released, 0.28.0).** Job fields, host facts, `where`, clean refusals, `$JOB_*` | `where` is right for ten named live jobs on every host; no old spec changes behaviour | M |
 | 2 | **First proof.** Card-join scoring on the `drive` section, 5090 and Colab L4 | the proof below passes; the old spec and script are deleted | M |
-| 3 | **This Mac.** `local` kind, seam gathered, memory check, Drive root | the same files pass on the Mac; a too-big job is refused | M |
-| 4 | **Template.** `new`, `$JOB_LIB`, two doctor findings | the next real job starts from `new` and runs on two hosts | S |
+| 3 | **This Mac (built, in review).** `local` kind, seam gathered, memory check, Drive root | the same files pass on the Mac; a too-big job is refused | M |
+| 4 | **Template (built, in review).** `new`, `$JOB_LIB`, two doctor findings | the next real job starts from `new` and runs on two hosts | S |
 | 5 | **Live families**, one at a time ([migration.md](migration.md)) | OCR is one spec for three hosts; reading and claims use Drive; no job uploads a key; dead specs and launchers are gone | L |
 | 6 | **serve-core, rig-core** | one host table; a mining job runs on the 5090 and the Mac by endpoint name | M |
 
 Phases 1 to 4 are the value. Stop after 4 if the live families do not need more.
+
+Phases 3 and 4 were proved here with a throwaway repo, tiny CPU jobs and stub Drive remotes. Not yet
+proved: a real job on the Mac's GPU, the real Drive login from a `local` run, and the template on a
+second host. Their done-when stays open until then.
 
 ## The first proof
 

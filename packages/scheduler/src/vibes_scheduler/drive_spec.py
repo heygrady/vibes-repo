@@ -49,6 +49,13 @@ def _bad_path(path: object) -> bool:
 
 def problem(job: dict[str, Any], conf: Host) -> str | None:
     """Why a job's `drive` cannot run on this host, or None (no `drive`: None)."""
+    if job.get("drive") is None:
+        return None
+    return section_problem(job) or login_problem(conf)
+
+
+def section_problem(job: dict[str, Any]) -> str | None:
+    """Why the `drive` section itself is wrong on any host, or None."""
     raw = job.get("drive")
     if raw is None:
         return None
@@ -75,13 +82,19 @@ def problem(job: dict[str, Any], conf: Host) -> str | None:
     for key in ("queue", "serve"):
         if job.get(key):
             return f"a job cannot have both `drive` and `{key}`"
-    return login_problem(conf)
+    return None
 
 
 def login_problem(conf: Host) -> str | None:
     """Why this host cannot reach Drive for a `drive` job, or None."""
     if conf.gdrive_mount or conf.rclone_remote:
-        return None
+        if conf.drive_path is not None:
+            return None
+        return (
+            f"{conf.name}'s Drive login starts at {conf.drive_root} (`drive_root`), and this "
+            f"repo's folder {conf.drive_folder} is not under it: writing there would make a second "
+            "copy of the folder. Name a login that starts at My Drive"
+        )
     return f"{conf.name} has no Drive login: set `rclone_remote` in its hosts.json entry"
 
 
@@ -95,11 +108,12 @@ def destination(job: dict[str, Any], mode: str, stamp: str = "") -> str:
     return f"{str(d['writes']).strip('/')}/parts/{d.get('run') or job['name']}"
 
 
-def root_spec(repo: Repo, conf: Host) -> str:
-    """The repo's Drive folder as `vibes_store.drive.from_spec` reads it on the host."""
+def root_spec(conf: Host) -> str:
+    """The repo's Drive folder as `vibes_store.drive.from_spec` reads it on the host, whatever
+    folder the host's login starts at (`Host.drive_path`)."""
     if conf.gdrive_mount:
-        return f"{conf.gdrive_mount}/{repo.drive_folder}"
-    return f"rclone:{conf.rclone_remote}:{repo.drive_folder}"
+        return f"{conf.gdrive_mount}/{conf.drive_path}".rstrip("/")
+    return f"rclone:{conf.rclone_remote}:{conf.drive_path}"
 
 
 def env_for(job: dict[str, Any], repo: Repo, conf: Host, remote: str, mode: str) -> dict[str, str]:
@@ -113,7 +127,7 @@ def env_for(job: dict[str, Any], repo: Repo, conf: Host, remote: str, mode: str)
     env = {
         "DRIVE_JOB_NAME": str(job["name"]),
         "DRIVE_HOST": conf.name,
-        "DRIVE_ROOT": root_spec(repo, conf),
+        "DRIVE_ROOT": root_spec(conf),
         "DRIVE_DEST": destination(job, mode),
         "DRIVE_READS": json.dumps(reads),
         "DRIVE_OUTPUTS": str(job["outputs_dir"]),

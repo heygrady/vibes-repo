@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from vibes_scheduler import commands, queue_loop
+from vibes_scheduler import follow, queue_loop
 from vibes_scheduler.queue_loop import QueueState, Step, drive_queue, mirror_once
 from vibes_scheduler.queue_spec import QueueSpec
 from vibes_store import drive
@@ -63,7 +63,7 @@ def test_the_ladder_runs_once_then_chunks_until_nothing_is_left(tmp_path: Path) 
 def test_refusals_lost_hosts_and_idle_chunks_are_failures_and_three_in_a_row_stop(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert Q is not None
     h = Stub([Step("full", 1, why="refused"), Step("full", 0, 50, 40, 60),
-              Step("full", commands.SESSION_LOST, why="the host was lost"),
+              Step("full", follow.SESSION_LOST, why="the host was lost"),
               Step("full", 0, 40, 40, 60), Step("full", 3, 40, None, 60)], rungs=())  # fmt: skip
     st = QueueState("q-1")
     assert drive_queue(Q, st, h, tmp_path) == 1

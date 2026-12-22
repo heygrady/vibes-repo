@@ -12,7 +12,12 @@ launchers (project 05).
   the commands (`vibes_scheduler.cli`).
 - `vibes-scheduler where JOB.json [--mode M] [--set K=V] [--json]`: which hosts the job fits, and every
   gap where it does not, from the files alone ([where a job fits](docs/spec.md#where-a-job-fits)).
-- `vibes-scheduler doctor JOB.json...`: uploads that miss uv workspace closure paths.
+- `vibes-scheduler new parts|result NAME --recipe R --reads F --writes F`: a new job's spec and script
+  ([start from the template](docs/drive-jobs.md#start-from-the-template)).
+- `vibes-scheduler doctor JOB.json...`: uploads that miss uv workspace closure paths; warns about an
+  uploaded login and a Drive job tied to one machine.
+- **This machine as a host** (`"kind": "local"`), for small runs named with `--host`
+  ([local](docs/scheduler.md#this-machine-kind-local)).
 - **Colab and Drive:** a Colab job reads and writes Drive through `colab drivemount`, approved in a Rex
   pane (expected and proper, never rclone on a VM): `docs/scheduler.md`, "Google Drive on a Colab VM".
 - `vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]`: the storage
@@ -31,7 +36,7 @@ launchers (project 05).
   ([queue jobs](docs/scheduler.md#queue-jobs)).
 - `workspace`: `expand_upload`, `closure`, `members`, `problems` (a `workspace` upload entry).
 - `Repo.load(root)` / `Repo.find()`: a repo from its `scheduler.json` (hosts, assets, state).
-- `Ctx(repo, job_file, host, values, mode=...)` with `commands.run | pull | stop | clean | status`.
+- `Ctx(repo, job_file, host, values, mode=...)` with `commands.run | stop | clean`, `collect.pull`, `status.status`.
 - `spec`: `self_resumes`, `checkpoint_problem`, `held`, `plan_problems`, `resume_problem`, `asset_env`, `asset_check`, `telemetry_mode`, `telemetry_problem`, `plan_command_problem`.
 - `matching`: `match`, `facts`, `problem`, `gate`, `job_env`, `where`.
 - `assets`: `make_manifest`, `push`, `status`, `verify_script`.

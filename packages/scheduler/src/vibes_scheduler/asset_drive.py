@@ -14,7 +14,7 @@ from vibes_store import drive
 
 from . import asset_host
 from .assets import asset, registry, replica_path
-from .drive_spec import root_spec
+from .drive_spec import login_problem, root_spec
 from .log import die, say
 from .repo import Host, Repo
 from .ssh import Remote
@@ -34,17 +34,17 @@ def drive_path(name: str, version: str) -> str:
 
 
 def reachable(conf: Host) -> bool:
-    return bool(conf.gdrive_mount or conf.rclone_remote)
+    return login_problem(conf) is None
 
 
-def command(repo: Repo, conf: Host, step: str, name: str, version: str, home: str) -> str:
+def command(conf: Host, step: str, name: str, version: str, home: str) -> str:
     """The shell line that runs one step on the host and prints what it said, then `rc=<n>`."""
     q = shlex.quote
     tools = f"{home}/.drive"
     dest = replica_path(home, name, version)
     mount = f"DRIVE_MOUNT={q(conf.gdrive_mount)} " if conf.gdrive_mount else ""
     work = (
-        f"{mount}python3 {q(tools)}/vibes_asset.py {step} {q(root_spec(repo, conf))} "
+        f"{mount}python3 {q(tools)}/vibes_asset.py {step} {q(root_spec(conf))} "
         f"{q(drive_path(name, version))} {q(dest)}"
     )
     out = f"{q(tools)}/{step}-{name}-{version}.out"
@@ -69,14 +69,14 @@ def move(
     asset(repo, name)  # an unknown name stops here
     conf = repo.host(host)
     if not reachable(conf):
-        die(f"{conf.name} has no Drive login: set `rclone_remote` in its hosts.json entry")
+        die(str(login_problem(conf)))
     rem = remote or conf.remote()
     home = conf.asset_home(registry(repo)["home"])
     tools = shlex.quote(f"{home}/.drive")
     rem.run(f"mkdir -p {tools}", 30)
     for module, file in ((asset_host, "vibes_asset.py"), (drive, "vibes_drive.py")):
         rem.send(f"cat > {tools}/{file}", Path(str(module.__file__)).read_bytes())
-    rc, out = rem.run(command(repo, conf, step, name, version, home), TIMEOUT_MIN * 60 + 600)
+    rc, out = rem.run(command(conf, step, name, version, home), TIMEOUT_MIN * 60 + 600)
     lines = out.strip().splitlines()
     for line in lines:
         if line.startswith("[assets]"):

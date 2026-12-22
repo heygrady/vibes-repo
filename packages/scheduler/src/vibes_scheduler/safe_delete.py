@@ -17,7 +17,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import processes
+from . import local_host, processes
 from .log import die, say
 from .repo import Host
 from .retention import SAFE_PATH, broken_links
@@ -53,6 +53,8 @@ def refusal(conf: Host, path: str) -> str | None:
         return "is the repo's folder itself"
     if not any(norm.startswith(r + "/") for r in roots):
         return f"outside the repo's folders on the host ({', '.join(roots)})"
+    if conf.is_local and not any(local_host.inside(norm, r) for r in roots):
+        return f"reached through a link that leaves {conf.root}"
     return None
 
 
@@ -218,6 +220,8 @@ def host_rm(
     for each. Exit 1 when anything was refused."""
     if replica_of is not None and not replica_of.is_dir():
         die(f"--replica-of {replica_of}: not a local folder")
+    if replica_of is not None and conf.is_local:
+        die(f"{conf.name} is this machine: --replica-of compares a host with it")
     targets = []
     for p in paths:
         full = resolve(conf, p)

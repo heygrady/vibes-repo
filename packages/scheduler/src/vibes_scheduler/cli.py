@@ -15,6 +15,7 @@
     vibes-scheduler [--repo DIR] storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]
     vibes-scheduler [--repo DIR] host rm --host H PATH... [--replica-of LOCAL] [--why TEXT]
         [--dry-run]
+    vibes-scheduler [--repo DIR] new parts|result NAME --recipe R --reads FOLDER --writes FOLDER
     vibes-scheduler [--repo DIR] doctor JOB.json [JOB.json ...]
     vibes-scheduler [--repo DIR] assets manifest NAME [--version V]
     vibes-scheduler [--repo DIR] assets push NAME --version V [--host H] [--from-version OLD]
@@ -35,17 +36,22 @@ from pathlib import Path
 from . import (
     asset_drive,
     assets,
+    collect,
     commands,
     envs,
     matching,
+    new,
     queue_live,
     rejudge,
     retention,
     safe_delete,
     spec,
+    spec_doctor,
+    status,
     storage,
     transports,
     trust,
+    trust_place,
 )
 from .host import Ctx
 from .repo import Repo
@@ -108,7 +114,14 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--host-core", default="host-core", help="rejudge: the local host-core")
     sub.add_parser("pull", parents=[job], help="pull a job's finished pages")
     sub.add_parser("status", parents=[common], help="GPU, memory, disk, queue and runs")
-    d = sub.add_parser("doctor", help="uploads: hand lists that miss workspace closure paths")
+    n = sub.add_parser("new", help="write a portable job: one spec, one short script")
+    n.add_argument("shape", choices=new.SHAPES, help="many parts, or one whole result")
+    n.add_argument("name")
+    n.add_argument("--recipe", help="the environment recipe; omit it to list the repo's")
+    n.add_argument("--reads", required=True, metavar="FOLDER", help="the input folder on Drive")
+    n.add_argument("--writes", required=True, metavar="FOLDER", help="the product's Drive folder")
+    n.add_argument("--dir", type=Path, help="where to write (default: jobs/ beside the hosts file)")
+    d = sub.add_parser("doctor", help="what is wrong with a job file, read without a host")
     d.add_argument("jobs", nargs="+", help="job files (read raw: ${VAR} paths are skipped)")
     sub.add_parser("stop", parents=[job], help="cancel a queued or running job")
     cl = sub.add_parser("clean", parents=[common], help="delete a finished run, or old runs")
@@ -225,8 +238,10 @@ def main(argv: list[str] | None = None) -> int:
         if a.queue_command == "status":
             return queue_live.status(repo, Path(a.job), values)
         return queue_live.run(repo, Path(a.job), a.host, values)
+    if a.command == "new":
+        return new.new(repo, a.shape, a.name, a.recipe, a.reads, a.writes, a.dir)
     if a.command == "doctor":
-        return commands.doctor(repo, [Path(j) for j in a.jobs])
+        return spec_doctor.doctor(repo, [Path(j) for j in a.jobs])
     if a.command == "trust":
         values = dict(kv.split("=", 1) for kv in a.set or [])
         rejudging = a.words[0] == "rejudge"
@@ -244,9 +259,11 @@ def main(argv: list[str] | None = None) -> int:
         priors = trust.prior_keys_for(repo.root, job_file, values)
         trust.carry_priors(repo.state, key, priors, trust.spec_digest(job_file))
         print(trust.describe(repo.state, key, job_file.name))
+        runs = trust_place.runs_behind(trust.load(repo.state)["keys"], key)
+        print(f"ran clean on: {', '.join(trust_place.proven_places(repo, runs)) or 'nothing yet'}")
         return 0
     if a.command == "status":
-        print(commands.status(repo, a.host))
+        print(status.status(repo, a.host))
         return 0
     bulk = a.command == "clean" and (a.older_than is not None or a.uv_cache or a.envs)
     if a.command == "clean" and a.job is None and not bulk:
@@ -273,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
             c, a.rerun, a.resume, a.nice, a.no_follow, a.skip_ladder, a.keep_session
         )
     if a.command == "pull":
-        return commands.pull(c)
+        return collect.pull(c)
     if a.command == "stop":
         return commands.stop(c)
     return commands.clean(c, a.force)

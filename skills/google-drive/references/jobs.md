@@ -40,22 +40,26 @@ An index such as `manifest.json` is rebuilt from the receipts. Two machines neve
 
 ## With the scheduler: a `drive` section
 
-Give the job spec a `drive` section and write none of the moving yourself. The scheduler's code on
+Start a new job with `vibes-scheduler new parts|result NAME`, not from a copy of the last one. Its spec
+has a `drive` section, so you write none of the moving yourself. The scheduler's code on
 the machine fetches the inputs, files each finished folder, checks it and writes the receipt:
 
 ```json
 "drive": {"reads": {"model": "card-join/models/loop-s06"}, "writes": "card-join/scores", "run": "${RUN}"}
 ```
 
-The script reads `$DRIVE_IN_MODEL`, writes finished folders with a `DONE` under `outputs_dir`, and
-skips the ones listed in `$DRIVE_DONE`. Container jobs work the same way. A registered `assets`
+The script reads `$DRIVE_IN_MODEL` and uses `part_done`, `part_open` and `part_close` from `$JOB_LIB` to
+skip filed parts and mark finished ones. Container jobs work the same way. A registered `assets`
 version the host lacks also comes from Drive (`assets publish` puts it there). All of it:
 [drive-jobs.md](../../../packages/scheduler/docs/drive-jobs.md). The sections below are for jobs
-that do not use it.
+that do not use it: `queue` and `serve` jobs, and older ones.
 
 ## Colab
 
-Wait for the mount at the start. The phrase `waiting for Drive mount` is what the scheduler and
+Starting the job includes opening the approval pane (the command is in the
+[skill](../SKILL.md)), with a `drive` section too. A scheduler queue job can do it with `on_mount_wait`.
+
+Without a `drive` section, wait for the mount at the start. The phrase `waiting for Drive mount` is what the scheduler and
 driver scripts look for, so keep it.
 
 ```sh
@@ -68,20 +72,8 @@ until [ -d "$ROOT" ]; do
 done
 ```
 
-Write a finished part under a temporary name and rename it, then write the receipt:
-
-```sh
-mkdir -p "$ROOT/jobs/$JOB/outputs/$RUN"
-dest="$ROOT/jobs/$JOB/outputs/$RUN/part-0001.parquet"
-cp part-0001.parquet "$dest.tmp" && mv "$dest.tmp" "$dest"
-# after the last part:
-echo 0 > "$ROOT/jobs/$JOB/outputs/$RUN/DONE"
-```
-
-Before stopping the session, confirm from the Mac that the files and receipt are on Drive.
-
-Starting the job includes opening the approval pane (the command is in the
-[skill](../SKILL.md)). A scheduler queue job can do it with `on_mount_wait`.
+Copy a finished part to a temporary name, rename it, and write `DONE` after the last one. Before
+stopping the session, confirm from the Mac that the files and receipt are on Drive.
 
 ## The 5090 and rented machines
 

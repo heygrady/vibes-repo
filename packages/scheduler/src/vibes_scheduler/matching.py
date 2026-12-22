@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeGuard
 
-from . import drive_spec, queue_spec, spec
+from . import drive_spec, job_lib, queue_spec, spec
 from .driver import DEFAULT_REQUEST
 from .log import die, say
 from .repo import HOST_KINDS, Host, Repo
@@ -58,7 +58,8 @@ class Facts:
 def facts(conf: Host) -> Facts:
     """The host entry's facts, with the defaults its kind or its other fields settle: a Slurm host
     runs containers and a detached one has no podman; a Colab entry's `gpu` or `tpu` says what the
-    VM has, and it spends Compute Units; a Slurm or ssh entry with `gpu_gib` has a CUDA card.
+    VM has, and it spends Compute Units; a Slurm or ssh entry with `gpu_gib` has a CUDA card; a
+    `local` host is a Mac (`mps`, never CUDA).
     ValueError names a fact with a bad value."""
     raw = conf.raw
     for key in ("gpu_gib", "ram_gib", "cpus"):
@@ -79,7 +80,9 @@ def facts(conf: Host) -> Facts:
             f"got {accelerator!r}"
         )
     if accelerator is None:
-        if conf.is_colab:
+        if conf.is_local:
+            accelerator = "mps"
+        elif conf.is_colab:
             accelerator = "cuda" if conf.colab_gpu else None if conf.colab_tpu else "none"
         elif gpu_gib is not None:
             accelerator = "cuda" if gpu_gib else "none"
@@ -234,7 +237,11 @@ def job_env(job: dict[str, Any], conf: Host, remote: str, req: dict[str, Any]) -
     is left out. The job's own `env` wins over these."""
     have = facts(conf)
     want = job.get("host") or {}
-    env = {"JOB_DIR": remote, "SCRATCH": f"{remote}/{SCRATCH}"}
+    env = {
+        "JOB_DIR": remote,
+        "SCRATCH": f"{remote}/{SCRATCH}",
+        "JOB_LIB": f"{remote}/{job_lib.FILE}",
+    }
     if job.get("outputs_dir"):
         env["JOB_OUT_DIR"] = str(job["outputs_dir"])
     if gpu_need(job) == "none" or have.accelerator == "none":

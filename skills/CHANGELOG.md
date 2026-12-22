@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.23.2 (2026-12-21)
+
+### Docs
+
+- docs(google-drive): new jobs start from the scheduler's template (576a9e9)
+
 ## 0.23.1 (2026-12-21)
 
 ### Docs

@@ -74,6 +74,10 @@ def shaping(job: dict[str, Any], *, top: bool = True) -> dict[str, Any]:
         out["modes"] = {
             m: shaping(v, top=False) if isinstance(v, dict) else v for m, v in job["modes"].items()
         }
+    drive = job.get("drive")
+    if top and isinstance(drive, dict) and drive.get("run") and "name" in out:
+        # `sizes-7` filing run 7 is the job `sizes`: a new run is not a new job to prove
+        out["name"] = str(out["name"]).removesuffix(f"-{drive['run']}")
     return {k: v for k, v in out.items() if v not in ({}, [], None)}  # absent == empty
 
 

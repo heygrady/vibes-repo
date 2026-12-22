@@ -5,8 +5,8 @@ watchdog (the queue loop's) may call a host gone, after LOST_POLLS failed reads 
 from __future__ import annotations
 
 import pytest
-from vibes_scheduler import commands
-from vibes_scheduler.commands import GONE_POLLS, gone_verdict
+from vibes_scheduler import follow
+from vibes_scheduler.follow import GONE_POLLS, gone_verdict
 
 from .conftest import FakeRemote
 
@@ -77,11 +77,11 @@ def test_follow_rides_out_a_failed_read_and_a_squeue_blip(world, monkeypatch, ca
     monkeypatch.setattr(ctx, "slurm_state", state)
     monkeypatch.setattr(ctx, "slurm_ended", lambda: False)
     monkeypatch.setattr(ctx, "health", lambda: None)
-    monkeypatch.setattr(commands.time, "sleep", lambda _s: None)
-    monkeypatch.setattr(commands, "POLL_S", 0)
-    monkeypatch.setattr(commands, "pull_finished", lambda _c: None)
-    monkeypatch.setattr(commands, "sync_outputs", lambda *_a: None)
-    assert commands.follow(ctx) == 0
+    monkeypatch.setattr(follow.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(follow, "POLL_S", 0)
+    monkeypatch.setattr(follow, "pull_finished", lambda _c: None)
+    monkeypatch.setattr(follow, "sync_outputs", lambda *_a: None)
+    assert follow.follow(ctx) == 0
     said = capsys.readouterr()
     out = said.out + said.err
     assert "left the queue without DONE" not in out
@@ -93,8 +93,8 @@ def test_follow_fails_a_job_that_stays_unlisted(world, monkeypatch, capsys) -> N
     ctx = world.ctx(world.job(), remote=follow_host([""]))
     monkeypatch.setattr(ctx, "slurm_state", lambda: "")
     monkeypatch.setattr(ctx, "slurm_ended", lambda: None)
-    monkeypatch.setattr(commands.time, "sleep", lambda _s: None)
-    assert commands.follow(ctx) == 1
+    monkeypatch.setattr(follow.time, "sleep", lambda _s: None)
+    assert follow.follow(ctx) == 1
     assert "left the queue without DONE" in capsys.readouterr().out
 
 
@@ -125,15 +125,15 @@ def test_follow_warns_once_about_a_ghost_and_keeps_following(world, monkeypatch,
     monkeypatch.setattr(ctx, "slurm_state", lambda: next(polls))
     monkeypatch.setattr(ctx, "slurm_ended", lambda: True)
     monkeypatch.setattr(ctx, "health", lambda: None)
-    monkeypatch.setattr(commands.time, "sleep", lambda _s: None)
-    monkeypatch.setattr(commands, "pull_finished", lambda _c: None)
-    monkeypatch.setattr(commands, "sync_outputs", lambda *_a: None)
-    assert commands.follow(ctx) == 1
+    monkeypatch.setattr(follow.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(follow, "pull_finished", lambda _c: None)
+    monkeypatch.setattr(follow, "sync_outputs", lambda *_a: None)
+    assert follow.follow(ctx) == 1
     out = capsys.readouterr().out
     assert out.count("GHOST") == 1 and "keeps following" in out
 
 
-class Gone(commands.Watchdog):
+class Gone(follow.Watchdog):
     def __init__(self) -> None:
         self.asked = 0
 
@@ -143,11 +143,11 @@ class Gone(commands.Watchdog):
 
 
 def test_follow_gives_up_on_a_lost_host_only_when_the_watchdog_says_so(world, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    monkeypatch.setattr(commands.time, "sleep", lambda s: None)
+    monkeypatch.setattr(follow.time, "sleep", lambda s: None)
     host = FakeRemote().reply("DONE", 255, "")
     dog = Gone()
-    assert commands.follow(world.ctx(world.job(), remote=host), dog) == commands.SESSION_LOST
-    assert dog.asked == 1 and len(host.calls) == commands.LOST_POLLS
+    assert follow.follow(world.ctx(world.job(), remote=host), dog) == follow.SESSION_LOST
+    assert dog.asked == 1 and len(host.calls) == follow.LOST_POLLS
 
 
 def test_health_reads_the_cgroup_answer_and_idle_is_never_negative(world) -> None:  # type: ignore[no-untyped-def]

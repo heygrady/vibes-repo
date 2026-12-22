@@ -1,7 +1,8 @@
 """One ssh target and the run state of one job.
 
-`Remote` builds the ssh command line, the only place ssh is spawned from. Tests stand in for it
-with a `Remote` that answers from a script. `Session` is a `Remote` plus the small JSON state file
+`Remote` builds the ssh command line, the only place ssh is spawned from; `LocalRemote` is the
+same thing for this machine, a plain bash. Tests stand in for them with a `Remote` that answers
+from a script. `Session` is a `Remote` plus the small JSON state file
 a rerun reads (what was pulled, the Slurm job id), mode 600, under the repo's state folder.
 """
 
@@ -56,6 +57,28 @@ class Remote:
     def send(self, command: str, data: bytes) -> None:
         """Run `command` on the machine with `data` on its stdin; raise when it fails."""
         processes.runner.run(self.argv(command), input=data, check=True)
+
+
+# All a job on this machine inherits from the shell that launched it: the same small environment an
+# ssh login gives. A venv, a PYTHONPATH or a token in the launching shell never reaches the job.
+LOCAL_ENV = ("HOME", "USER", "LOGNAME", "TMPDIR", "LANG")
+
+
+@dataclass(frozen=True)
+class LocalRemote(Remote):
+    """This machine (a host of kind `local`): the same commands, in a bash started here."""
+
+    target: str = "this machine"
+    path: tuple[str, ...] = ()  # the host entry's, ahead of the system's (macOS's python3 is 3.9)
+
+    def argv(self, command: str | None = None, *, forward_agent: bool = False) -> list[str]:
+        keep = (*LOCAL_ENV, *(("SSH_AUTH_SOCK",) if forward_agent else ()))
+        env = [f"{k}={os.environ[k]}" for k in keep if os.environ.get(k)]
+        # COPYFILE_DISABLE: macOS tar would add a `._x` file beside each file with attributes
+        path = ":".join((*self.path, "/usr/bin", "/bin", "/usr/sbin", "/sbin"))
+        env += [f"PATH={path}", "SHELL=/bin/bash", "COPYFILE_DISABLE=1"]
+        head = ["/usr/bin/env", "-i", *env, "/bin/bash"]
+        return head + (["-c", command] if command is not None else [])
 
 
 class Session:
