@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.31.0 (2026-12-21)
+
+### Features
+
+- feat(scheduler): a job's inputs are sized against the host's disk budget before a byte moves (d6f4bf5)
+
 ## 0.30.0 (2026-12-21)
 
 ### Features
