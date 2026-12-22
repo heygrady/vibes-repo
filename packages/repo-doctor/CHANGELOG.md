@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.29.0 (2026-12-21)
+
+### Features
+
+- feat(repo-doctor): machine checks and prunes what the agent CLIs keep (4eb2921)
+
 ## 0.28.1 (2026-12-21)
 
 ### Fixes
