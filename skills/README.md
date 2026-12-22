@@ -43,6 +43,7 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `gh-repo`           | core     | GitHub through gh: the gh doctor, which token does what, packages, settings, CI runs |
 | `cli-feature`       | core     | CLI tools and commands: gunshi (TS), cyclopts (Python), exit codes           |
 | `agents-doctor`     | core     | A repo's AGENTS.md files on policy                                           |
+| `job-dust-off`      | core     | A job's speed before it runs: read, measure, fix, check the outputs match, watch the full run |
 | `disk-upkeep`       | core     | Disk floor, warnings as ticket burndowns, designation and retention for big assets |
 | `local-upkeep`     | core     | The local folder ceremony: checkout, lease, budget, tag, expire; `.local/AGENTS.md` |
 | `archive-upkeep`   | core     | The archive ceremony: official copies, publish to HF, migrate, clean up; `.archive/AGENTS.md` |
