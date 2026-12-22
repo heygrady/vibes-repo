@@ -14,6 +14,7 @@ import hashlib
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 from collections.abc import Iterable
@@ -21,9 +22,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-from . import processes
+from . import local_host, processes
 from .log import die, say
-from .ssh import Session
+from .ssh import LocalRemote, Session
 
 CHUNK_MB = 256
 
@@ -167,6 +168,36 @@ def _upload_tar(sess: Session, root: Path, files: list[str], dest: str) -> None:
         die(f"upload of {dest} failed")
 
 
+CLONE_MB = 8  # on this machine, a file this big is cloned, not copied
+
+
+def _place_here(sess: Session, root: Path, files: list[str], dest: str) -> None:
+    """An upload to this machine: big files as APFS clones, which take no disk, and the small
+    rest copied. Across two disks a clone is a copy: that is said, and refused when it would
+    leave less than the floor free."""
+    folder = Path(dest)
+    folder.mkdir(parents=True, exist_ok=True)
+    sizes = {f: (root / f).stat().st_size for f in files}
+    big = [f for f in files if sizes[f] >= CLONE_MB << 20]
+    small = [f for f in files if f not in set(big)]
+    cloned = [f for f in big if local_host.same_disk(root / f, folder)]
+    copied = sum(sizes.values()) - sum(sizes[f] for f in cloned)
+    if copied > 1 << 30:
+        free = shutil.disk_usage(folder).free
+        say(f"upload {dest}: {copied / 2**30:.1f} GiB is copied here and takes that much more disk")
+        if free - copied < local_host.DISK_GIB * 2**30:
+            die(
+                f"copying {copied / 2**30:.1f} GiB would leave under {local_host.DISK_GIB:g} GiB "
+                "free; read it from Drive (`drive.reads`) or put it on the run root's disk"
+            )
+    if small:
+        _upload_tar(sess, root, small, dest)
+    for f in big:
+        local_host.clone(root / f, folder / f)
+    if cloned:
+        say(f"upload {dest}: {len(cloned)} big file(s) cloned in place, no extra disk")
+
+
 def upload(sess: Session, repo_root: Path, run_dir: str, spec: dict[str, Any]) -> None:
     """Put the listed paths (relative to the spec's `root` under the repo) in `dest` on the host.
     Skipped when the host already holds a marker for the same file list and sizes."""
@@ -187,17 +218,20 @@ def upload(sess: Session, repo_root: Path, run_dir: str, spec: dict[str, Any]) -
         return
     size = sum((root / f).stat().st_size for f in files)
     say(f"upload {len(files)} files ({size / 1e6:.1f} MB) -> {spec['dest']}")
+    here = isinstance(sess.remote, LocalRemote)
+    if here:
+        _place_here(sess, root, files, spec["dest"])
     chunk = int(float(spec.get("chunk_mb", CHUNK_MB)) * (1 << 20))
     big = [f for f in files if (root / f).stat().st_size >= chunk]
     small = [f for f in files if f not in big]
-    if small:
+    if small and not here:
         _upload_tar(sess, root, small, spec["dest"])
     max_streams = int(getattr(sess.remote, "max_streams", 6))
     streams = min(int(spec.get("streams", max_streams)), max_streams)
-    for f in big:
+    for f in [] if here else big:
         parts_dir = f"{run_dir}/upload-parts"
         upload_big(sess, root, f, spec["dest"], parts_dir, streams, chunk)
-    for f in spec.get("verify", []):  # sha256 of the big inputs, local against remote
+    for f in [] if here else spec.get("verify", []):  # sha256, local against remote
         local = sha256_file(root / f)
         _, out = sess.run(f"sha256sum {shlex.quote(spec['dest'] + '/' + f)}", 600)
         if out.split()[:1] != [local]:

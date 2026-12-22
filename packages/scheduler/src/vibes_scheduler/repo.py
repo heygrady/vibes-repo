@@ -35,14 +35,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from . import local_host
 from .log import die, say
-from .ssh import SSH_OPTIONS, Remote
+from .ssh import SSH_OPTIONS, LocalRemote, Remote
 
 CONFIG_NAME = "scheduler.json"
 # `slurm` (the default): jobs go through sbatch. `colab`: a Colab VM over colab-cli, detached
 # process control, session lifecycle. `ssh`: any machine over plain ssh (a rented pod), detached
 # process control like Colab, never stopped or torn down by the scheduler (docs/hosts.md).
-HOST_KINDS = ("slurm", "colab", "ssh")
+# `local`: the machine this runs on, no ssh; only ever used when named (docs/scheduler.md).
+HOST_KINDS = ("slurm", "colab", "ssh", "local")
+LOCAL_PATH = ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin")
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,7 @@ class Host:
     root: str
     path: tuple[str, ...]
     raw: dict[str, Any]
+    drive_folder: str = ""  # the repo's folder in My Drive (`Repo.drive_folder`)
 
     @property
     def kind(self) -> str:
@@ -87,10 +91,15 @@ class Host:
         return self.kind == "ssh"
 
     @property
+    def is_local(self) -> bool:
+        """This machine: no ssh, one job at a time, never used unless named."""
+        return self.kind == "local"
+
+    @property
     def is_detached(self) -> bool:
         """No Slurm on the host: the driver runs as a detached process with a PID file
         (detached.py), and nothing reads squeue, sacct or Slurm's cgroups."""
-        return self.kind in ("colab", "ssh")
+        return self.kind in ("colab", "ssh", "local")
 
     @property
     def port(self) -> int | None:
@@ -109,7 +118,10 @@ class Host:
         return (*SSH_OPTIONS, *extra)
 
     def remote(self) -> Remote:
-        """The plain-ssh `Remote` for this host (Colab hosts use `colab.ColabRemote`)."""
+        """The plain-ssh `Remote` for this host, or this machine's own shell (Colab hosts use
+        `colab.ColabRemote`)."""
+        if self.is_local:
+            return LocalRemote(path=self.path)
         return Remote(self.ssh, self.ssh_options)
 
     @property
@@ -161,8 +173,9 @@ class Host:
 
     @property
     def uv_link_mode(self) -> str:
-        """Host-owned `UV_LINK_MODE` (hardlink on persistent hosts, copy on Colab)."""
-        default = "copy" if self.is_colab else "hardlink"
+        """Host-owned `UV_LINK_MODE` (hardlink on persistent hosts, copy on Colab, clone on a
+        Mac: no extra disk, and a job can never write into the owner's uv cache)."""
+        default = "copy" if self.is_colab else "clone" if self.is_local else "hardlink"
         return str(self.raw.get("uv_link_mode") or default).strip()
 
     @property
@@ -208,6 +221,25 @@ class Host:
     def rclone_remote(self) -> str | None:
         """Optional rclone remote name for Google Drive (e.g. `gdrive`)."""
         return str(self.raw.get("rclone_remote") or "").strip().rstrip(":") or None
+
+    @property
+    def drive_root(self) -> str:
+        """The folder of My Drive this host's login (or mount) starts at; empty: My Drive itself.
+        The Mac's `gdrive:` may start inside one repo's folder (`projects/football-scans`)."""
+        return str(self.raw.get("drive_root") or "").strip().strip("/")
+
+    def from_drive_root(self, folder: str) -> str | None:
+        """A My Drive folder as this host's login spells it (empty: the login starts there), or
+        None when the login starts somewhere the folder is not under."""
+        start = self.drive_root
+        if not start or folder == start:
+            return "" if start else folder
+        return folder.removeprefix(start + "/") if folder.startswith(start + "/") else None
+
+    @property
+    def drive_path(self) -> str | None:
+        """The repo's own Drive folder, by `from_drive_root`."""
+        return self.from_drive_root(self.drive_folder)
 
     @property
     def host_env(self) -> dict[str, str]:
@@ -298,7 +330,7 @@ class Repo:
 
     def host(self, name: str | None = None) -> Host:
         data = self.hosts()
-        name = name or data["default"]
+        asked, name = name, name or data["default"]
         if name not in data["hosts"]:
             die(f"unknown host {name!r}; {self.hosts_file.name} lists {sorted(data['hosts'])}")
         conf = dict(data["hosts"][name])
@@ -308,8 +340,18 @@ class Repo:
         if kind == "colab":
             root = str(conf.get("root") or "/content/gpu-jobs")
             path = tuple(conf.get("path") or ("/usr/local/bin", "/usr/bin", "/bin"))
-            return Host(name, "root@colab", root, path, conf)
-        return Host(name, self.ssh_target(name, conf), conf["root"], tuple(conf["path"]), conf)
+            return Host(name, "root@colab", root, path, conf, self.drive_folder)
+        if kind == "local":
+            if not asked:
+                die(f"{name!r} is this machine, never a default: name it with `--host {name}`")
+            root = str((self.root / (conf.get("root") or ".local/jobs")).absolute())
+            unsafe = local_host.root_problem(Path(root), self.root)
+            if unsafe:
+                die(f"host {name!r}: {unsafe}")
+            path = tuple(str(Path(p).expanduser()) for p in conf.get("path") or LOCAL_PATH)
+            return Host(name, "this machine", root, path, conf, self.drive_folder)
+        target = self.ssh_target(name, conf)
+        return Host(name, target, conf["root"], tuple(conf["path"]), conf, self.drive_folder)
 
     def ssh_target(self, name: str, conf: dict[str, Any]) -> str:
         """`ssh` as written, else `<user>@<machine>` with the machine named by the environments

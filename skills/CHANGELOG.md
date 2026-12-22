@@ -6,6 +6,12 @@
 
 - feat(skills): disk-upkeep can run storage expiry daily on a Mac (ce72c50)
 
+## 0.23.2 (2026-12-21)
+
+### Docs
+
+- docs(google-drive): new jobs start from the scheduler's template (576a9e9)
+
 ## 0.23.1 (2026-12-21)
 
 ### Docs

@@ -13,6 +13,7 @@ from typing import Any
 
 from vibes_store import drive
 
+from .log import die
 from .repo import Host, Repo
 
 
@@ -44,11 +45,12 @@ class GDriveTarget:
     relative: str  # e.g. "inputs/dataset@abc123" or "runs/my-run"
     remote: str = "gdrive"
     mount_root: str | None = None
+    base: str | None = None  # the repo's folder from where the host's login starts (`drive_root`)
 
     @property
     def project_rel(self) -> str:
-        rel = self.relative.strip("/")
-        return f"projects/{self.repo_label}/{rel}" if rel else f"projects/{self.repo_label}"
+        base = f"projects/{self.repo_label}" if self.base is None else self.base
+        return "/".join(p for p in (base, self.relative.strip("/")) if p)
 
     @property
     def rclone_spec(self) -> str:
@@ -73,11 +75,16 @@ def gdrive_target(
     remote: str | None = None,
 ) -> GDriveTarget:
     """Build a portable Google Drive target for `repo` on `conf`."""
+    folder = f"projects/{repo.label}"
+    base = conf.from_drive_root(folder)
+    if base is None:
+        die(f"{conf.name}'s Drive login starts at {conf.drive_root}: {folder} is not under it")
     return GDriveTarget(
         repo_label=repo.label,
         relative=relative,
         remote=(remote or conf.rclone_remote or "gdrive").rstrip(":"),
         mount_root=conf.gdrive_mount,
+        base=base,
     )
 
 

@@ -35,7 +35,8 @@ own helper. `workspaceData` is optional: runtime folders per uv package for `wor
 ```
 
 `ssh` is an ssh target (a `user@host` or an alias), with an optional `port`. `kind` is `slurm` (the
-default), `colab` or `ssh` (a plain machine with no Slurm: [scheduler.md](scheduler.md#plain-ssh-hosts-kind-ssh)). A host may instead give `user` and
+default), `colab`, `ssh` (a plain machine with no Slurm: [scheduler.md](scheduler.md#plain-ssh-hosts-kind-ssh))
+or `local` (this machine, only when named: [scheduler.md](scheduler.md#this-machine-kind-local)). A host may instead give `user` and
 `environment`, with the machine named by `environments.<environment>.host` in the `environments`
 file (the repo's `vibes.json`), the one place the machine is named. `root` holds `runs/<name>` and
 `shared/`; `path` is prepended to `PATH` for every remote command. `host_core` (optional) is the
@@ -49,6 +50,7 @@ names and paths live in this file, never in the package.
 ## 3. Run
 
 ```sh
+uv run vibes-scheduler new parts NAME --recipe R --reads DRIVE_FOLDER --writes DRIVE_FOLDER
 uv run vibes-scheduler run tools/rented-gpu/jobs/JOB.json --set KEY=VALUE
 uv run vibes-scheduler pull|stop|clean JOB.json     # clean takes --force
 uv run vibes-scheduler clean --older-than 7d [--dry-run] [--keep-unproven]   # bulk: the age rule (pulled or not, logged); keeps linked-into runs; --keep-unproven restores the proof rule

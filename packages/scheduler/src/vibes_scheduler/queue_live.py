@@ -14,7 +14,7 @@ from typing import Any
 
 from vibes_store import drive
 
-from . import colab, commands, processes, trust
+from . import colab, commands, follow, processes, trust
 from .host import Ctx
 from .log import say
 from .queue_host import WAIT_PHRASE
@@ -25,7 +25,7 @@ from .spec import ladder_exempt
 from .values import subst
 
 
-class Dog(commands.Watchdog):
+class Dog(follow.Watchdog):
     """Each step's watchdog: says when the VM waits for its Drive mount (and runs the repo's
     `on_mount_wait` once), and on a Colab host asks whether the session is gone, taking back a
     stale ssh slot when it is not."""
@@ -81,12 +81,12 @@ class Live:
         st = trust.level_of(rec)
         if st.danger:
             return ["burnin"]
-        if st.level != "untrusted" or ladder_exempt(c.job):
-            return []
-        if not rec.get("runs") and trust.proven_twin(
-            c.repo.state, c.trust_key, trust.spec_digest(c.job_file)
-        ):
-            return []  # a script edit of a proven key starts provisional (trust.gate)
+        twin = trust.proven_twin(c.repo.state, c.trust_key, trust.spec_digest(c.job_file))
+        fresh = twin[0] if twin and not rec.get("runs") else None
+        if st.level != "untrusted" or fresh or ladder_exempt(c.job):
+            # proven (a script edit of a proven key starts provisional, trust.gate): a smoke only
+            # where it never ran
+            return ["smoke"] if trust.place_needed(c, fresh) else []
         green = {
             r.get("mode")
             for r in rec.get("runs", [])
@@ -101,7 +101,7 @@ class Live:
             code = commands.run(c, rerun=True, keep_session=True, watchdog=dog)
         except SystemExit as e:  # a refusal (preflight, the trust gate, a host that is not up)
             return Step(mode, int(e.code or 1), why="refused (the error line above says why)")
-        if code == commands.SESSION_LOST:
+        if code == follow.SESSION_LOST:
             return Step(mode, code, why="the host was lost")
         got = counts(c) if code != 130 else {}
         return Step(mode, code, got.get("before"), got.get("after"), got.get("items"))

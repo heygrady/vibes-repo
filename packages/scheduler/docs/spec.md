@@ -55,8 +55,8 @@ job fits none. The code is `matching.py`.
 | `host.endpoint`: a model server by name | declares `endpoints` without it |
 | `host.container` | runs no containers |
 | `host.mem_gb`, `host.cpus` | is a Slurm host with less |
-| `plan.memory_gib` | is a Colab or ssh host with less RAM. Nothing enforces `mem_gb` there, so a larger request is only a note |
-| `drive`, or `queue` paths on Drive | has no Drive login or mount |
+| `plan.memory_gib` | is a Colab, ssh or local host with less RAM. Nothing enforces `mem_gb` there, so a larger request is only a note |
+| `drive`, or `queue` paths on Drive | has no Drive login or mount, or its login cannot reach the repo's folder ([`drive_root`](scheduler.md#where-the-drive-login-starts-drive_root)) |
 | `not_on` | is named, or its kind is |
 
 A fact the host entry does not declare is **unknown**: it is shown and never refuses. Free disk is
@@ -75,6 +75,7 @@ the job's own `env` wins.
 | `JOB_CPUS`, `JOB_MEM_GB` | the request, or what the host has when that is less |
 | `JOB_ENDPOINT` | the URL of `host.endpoint` on this host. `127.0.0.1` in a container is the container itself |
 | `JOB_PYTHON` | the recipe environment's Python, in the run step |
+| `JOB_LIB` | shell helpers to source: `part_done`, `part_open`, `part_close` ([drive-jobs.md](drive-jobs.md#what-the-jobs-script-does)) |
 
 ## Server jobs on the ladder
 
@@ -200,6 +201,13 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
   naming the commands (a hard refusal, lead 2026-12-10). `--skip-ladder "<reason>"` runs it
   anyway: the reason goes into the run record (the state file's `skip_ladder`) and the trust file;
   such a run never promotes the key or clears a danger.
+- **One smoke on each new kind of host.** A proven key still needs one clean run on a host of another
+  kind or accelerator (`slurm/cuda`, `colab/cuda`, `local/mps`) before a full run there; no second
+  burn-in. All Colab GPUs are one place. Each run records its `place`. An older record is placed by its
+  host's entry, and one that names no known host counts for the repo's default host. `trust` prints
+  `ran clean on: ...`.
+- **A run is not a new job.** For a `drive` job whose name ends in its `drive.run` (`sizes-${RUN}`),
+  the key leaves the run out. Any other job is keyed by its whole name.
 - **Overrides.** `trust JOB.json` shows how many of the key's full runs skipped the ladder. A
   second `--skip-ladder` in a row on a key prints that the rule or the spec is wrong, not the
   run: ticket it, then fix the check or the job.
@@ -212,6 +220,8 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
   script that resumes); a `plan.memory_gib` whose `memory_driver` names no measurement; scripts
   that mark steps with no `steps` list of `{name, kind: gpu|cpu}` in the spec; `max_hours` under
   2 h or under 3x the longest full run the key holds (`share-the-5090`).
+  Two **warnings**, also never a failure: the job uploads a login (by file name; nothing is opened), and
+  the script of a `drive` job names a Drive path or a host's home folder.
 - **Unjudged** (no telemetry, no `host_core`, host-core missing on the host): a smoke or burn-in
   with exit 0 counts as green with a printed warning, so a host without host-core does not block
   every job; an unjudged full run never makes a key `trusted` (it stays `provisional`).

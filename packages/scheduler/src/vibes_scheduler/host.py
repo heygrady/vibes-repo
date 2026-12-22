@@ -10,22 +10,24 @@ from __future__ import annotations
 import json
 import os
 import shlex
-import time
 from pathlib import Path
 from typing import Any
 
 from . import (
     asset_drive,
     colab,
-    detached,
     drive_spec,
     envs,
+    job_lib,
+    local_host,
     matching,
+    portable,
     queue_spec,
     serve,
     spec,
     wheels,
 )
+from .control import control_for
 from .driver import (
     container_setup,
     driver,
@@ -33,7 +35,6 @@ from .driver import (
     render_job_env,
     request,
     rewrite,
-    sbatch_args,
 )
 from .environment import build_environment, wants_private_git
 from .health import ghost_message, ghost_scan
@@ -50,10 +51,6 @@ from .workspace import expand_upload
 
 # Where Slurm's cgroup v2 plugin puts each job (a glob: the scope is named per host).
 CGROUP_JOBS = "/sys/fs/cgroup/system.slice/*slurmstepd.scope"
-# Slurm job states that mean the job is still queued or running (sacct State column).
-ACTIVE_STATES = frozenset(
-    {"PENDING", "RUNNING", "REQUEUED", "RESIZING", "SUSPENDED", "CONFIGURING", "COMPLETING"}
-)
 
 
 class Ctx:
@@ -69,6 +66,7 @@ class Ctx:
         self.repo = repo
         self.conf: Host = repo.host(host)
         self.host = self.conf.name
+        self.control = control_for(self.conf)
         self.mode, self.job_file = mode, job_file
         whole = subst(json.loads(job_file.read_text()), values or {})
         try:
@@ -91,6 +89,10 @@ class Ctx:
             ]
         except (ValueError, OSError) as e:
             die(f"{self.name}: {e}")
+        if self.conf.is_local:  # every command, `clean` too: nothing outside the run root
+            unsafe = local_host.job_problem(self.job, self.root)
+            if unsafe:
+                die(f"{self.name}: {unsafe}")
         self.remote = f"{self.root}/runs/{self.name}"
         self.colab_session: str | None = (
             (os.environ.get("VIBES_COLAB_SESSION") or colab.session_name(repo.label, self.host))
@@ -167,30 +169,12 @@ class Ctx:
         """The queue state of this run's Slurm job: '' when it is not queued (no job id, or squeue
         does not list it), None when the host could not be read (ssh failed). A failed read is
         never "not queued": the follower would fail a running job (2026-11-20, Slurm 1019)."""
-        if self.conf.is_detached:
-            return detached.process_state(self)
-        rc, out = self.sh(
-            f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) || {{ echo @@nojob; exit 0; }}; "
-            "squeue -h -j $j -o '%T %r' 2>/dev/null; echo @@$?"
-        )
-        if rc != 0 or "@@" not in out:
-            return None
-        body, _, _ = out.rpartition("@@")
-        return body.strip()
+        return self.control.state(self)
 
     def slurm_ended(self) -> bool | None:
         """Slurm's accounting on this run's job: True when it has ended, False while it is still
         active, None when accounting cannot say (no record yet, sacct missing, ssh failed)."""
-        if self.conf.is_detached:
-            return detached.process_ended(self)
-        rc, out = self.sh(
-            f"j=$(cat {self.remote}/SLURM_JOB 2>/dev/null) && "
-            "sacct -n -X -P -j $j -o State 2>/dev/null | head -1"
-        )
-        state = out.strip().split()[0] if rc == 0 and out.strip() else ""
-        if not state:
-            return None
-        return state not in ACTIVE_STATES
+        return self.control.ended(self)
 
     def ghost(self) -> str | None:
         """The warning when this run's Slurm job is listed RUNNING but started before the host's
@@ -240,9 +224,12 @@ class Ctx:
 
 
 def probe(c: Ctx) -> None:
+    if c.conf.is_local:
+        probe_local(c)
+        return
     rc, out = c.sh(
         "echo up; nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader; "
-        f"mkdir -p {c.root}/runs {c.root}/shared && df -BG --output=avail {c.root} | tail -1",
+        f"mkdir -p {c.root}/runs {c.root}/shared && {portable.free_gib(c.root)}",
         timeout=30,
     )
     if rc != 0 or not out.startswith("up"):
@@ -265,6 +252,21 @@ def probe(c: Ctx) -> None:
             )
         if needed and avail_gib < needed:
             die(f"host {c.host} has {avail_gib:.0f} GiB free, below job plan.disk_gib={needed:.0f}")
+
+
+def probe_local(c: Ctx) -> None:
+    """This machine: nothing to reach; make the run root. `check_free` reads what is free."""
+    local_host.claim_root(Path(c.root))
+    c.sh(f"mkdir -p {c.root}/runs {c.root}/shared", 30)
+
+
+def check_free(c: Ctx) -> None:
+    """A `local` host is also somebody's desk: the job must fit what is free right now."""
+    if not c.conf.is_local:
+        return
+    problems = local_host.launch_problems(c.job, local_host.read_free(Path(c.root)), c.conf.raw)
+    if problems:
+        die(f"{c.name} does not start on {c.host} now: {'; '.join(problems)}")
 
 
 def preflight(c: Ctx) -> None:
@@ -312,6 +314,7 @@ def preflight(c: Ctx) -> None:
     if c.job.get("assets") and not home:
         die(f"{c.name}: the job names assets but scheduler.json has no `assets` registry")
     check_uploads(c)
+    check_free(c)
     if home:
         _, missing = c.sh(c.resolved_asset_check(), 30)
         if missing.strip():
@@ -366,6 +369,8 @@ def check_requires(c: Ctx) -> None:
 def localize_uploads(c: Ctx) -> None:
     """Uploaded shell scripts get the same path rewrite as setup.sh and run.sh, so one script
     calling another finds the host's folders."""
+    if not c.job["uploads"]:
+        return  # `find` with no folder would walk the login's home
     dests = " ".join(shlex.quote(s["dest"]) for s in c.job["uploads"])
     perl = localize_script(c.remote, c.root)
     c.sh(f"find {dests} -name '*.sh' -type f -exec perl -pi -e {shlex.quote(perl)} {{}} +", 120)
@@ -393,6 +398,7 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     send = c.sess.remote.send
     scratch = f"{c.remote}/{matching.SCRATCH}"
     send(f"mkdir -p {scratch} && cat > {c.remote}/job.env", render_job_env(env).encode())
+    send(f"cat > {c.remote}/{job_lib.FILE}", job_lib.SCRIPT.encode())
     server = serve.is_server(c.job)  # its run script is server.sh, under serve.py's wrapper
     run_name = serve.SERVER_SCRIPT if server else queue_spec.JOB_RUN if queue else "run.sh"
     if on_drive:
@@ -446,17 +452,4 @@ def submit(c: Ctx, nice: int = 0) -> None:
     stage_files(c, req, hours)
     if wants_private_git(c.job):
         build_environment(c, req, hours)
-    if c.conf.is_detached:  # no Slurm: cpus and mem_gb are not enforced, only the driver's bound
-        detached.launch_detached(c, req)
-        return
-    args = shlex.join(sbatch_args(c.name, c.remote, req, hours, nice))
-    rc, out = c.sh(f"cd {c.remote} && touch run.log && {args}")
-    job_id = out.strip().split(";")[0]
-    if rc != 0 or not job_id.isdigit():
-        die(f"sbatch failed on the host: {out.strip()[-300:]}")
-    c.sh(f"echo {job_id} > {c.remote}/SLURM_JOB")
-    c.sess["slurm_job"] = job_id
-    c.sess["launched_at"] = time.time()
-    what = f"{req['gpus']} gpu, {req['cpus']} cpus, {req['mem_gb']} GB"
-    where = f"container {req['container']}" if req["container"] else "host venv"
-    say(f"submitted Slurm job {job_id} on {c.host} ({what}; {where}): {c.remote}/run.log")
+    c.control.launch(c, req, hours, nice)

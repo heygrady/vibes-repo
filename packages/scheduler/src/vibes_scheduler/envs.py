@@ -20,6 +20,7 @@ from vibes_store import drive
 
 from . import colab, env_host, env_store
 from .log import say
+from .portable import FLOCK
 from .repo import Host, Repo
 from .retention import parse_age
 from .ssh import Remote, Session
@@ -186,6 +187,7 @@ def driver_lines(plan: Plan, remote: str, build: str = "bash setup.sh") -> str:
         else ""
     )
     return f"""rc=0; skip=; tr=3
+{FLOCK}
 mkdir -p {q(plan.envs)} || rc=1
 export UV_CACHE_DIR="${{UV_CACHE_DIR:-{root}/cache/uv}}"
 read -r env_name env_platform \\

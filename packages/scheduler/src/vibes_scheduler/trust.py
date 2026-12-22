@@ -27,6 +27,8 @@
   burn-in (or, for a smoke's danger, a smoke) with no red finding; `--skip-ladder` still runs and
   never clears it. A failed exit with no finding neither advances nor demotes. A full run of an
   untrusted key is refused unless `--skip-ladder "<reason>"`.
+- **Places.** The first full run on a new kind of host or accelerator needs one clean run there
+  (a smoke), never a second burn-in (trust_place.py).
 - **Overrides** are counted per key: `trust` shows how many full runs skipped the ladder, and a
   second `--skip-ladder` in a row prints that the rule or the spec is wrong (ticket it).
 - **Resumed runs.** A full run that resumes after recorded steps (its burn-in's, in the same run
@@ -56,7 +58,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import spec
+from . import spec, trust_place
 from .log import die, say
 from .trustkey import (  # noqa: F401  (the key functions are trust's public face)
     behaviour_key,
@@ -256,6 +258,15 @@ def gate(c: Ctx, skip_reason: str | None) -> None:
         _say_overrides(rec, skip_reason)
         return
     if st.level != "untrusted":
+        needs = place_needed(c, c.inherits)
+        if needs and not skip_reason:
+            die(
+                f"{c.name}: trust key {c.trust_key} is {st.level}, but nothing of it has run on "
+                f"{needs}: one smoke there first, `run {c.job_file.name} --host {c.host} --mode "
+                'smoke` (no second burn-in), or pass `--skip-ladder "<reason>"`'
+            )
+        if needs:
+            say(f"{c.name}: warning: never ran on {needs}, the smoke skipped: {skip_reason}")
         what = f"judged against {st.envelope}" if c.baseline else "no burn-in envelope kept"
         say(f"{c.name}: trust key {c.trust_key} is {st.level}; {what}")
         return
@@ -271,12 +282,23 @@ def gate(c: Ctx, skip_reason: str | None) -> None:
     _say_overrides(rec, skip_reason)
 
 
+def place_needed(c: Ctx, twin: str | None = None) -> str | None:
+    """The place (`local/mps`) a full run of a proven key still needs a smoke on, or None."""
+    if spec.ladder_exempt(c.job):
+        return None
+    keys = load(c.repo.state)["keys"]
+    runs = trust_place.runs_behind(keys, c.trust_key)
+    runs += trust_place.runs_behind(keys, twin) if twin else []
+    return None if trust_place.proven(c.repo, runs, c.conf) else trust_place.of_host(c.conf)
+
+
 def submitted(c: Ctx, skip_reason: str | None) -> None:
     """After a submit: the run's entry (no exit yet), keyed by run name and Slurm job."""
     entry = {
         "run": c.name,
         "slurm_job": c.sess.get("slurm_job"),
         "host": c.host,
+        "place": trust_place.of_host(c.conf),
         "mode": c.mode,
         "submitted": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "exit": None,

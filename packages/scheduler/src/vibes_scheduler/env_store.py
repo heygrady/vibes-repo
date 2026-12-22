@@ -17,6 +17,7 @@ import hashlib
 import importlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -79,6 +80,9 @@ def read_platform() -> str:
         os_release = Path("/etc/os-release").read_text()
     except OSError:
         os_release = f"ID={sys.platform}"
+        if sys.platform == "darwin":  # wheels depend on the macOS release and the chip
+            mac = platform.mac_ver()[0].split(".")[0]
+            os_release = f"ID=macos\nVERSION_ID={mac}-{platform.machine()}"
     smi: str | None = None
     if shutil.which("nvidia-smi"):
         done = subprocess.run(
