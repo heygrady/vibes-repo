@@ -183,9 +183,10 @@ def clean_old(
 
 
 def clean_after_job(repo: Repo, host: str | None, remote: Remote | None = None) -> None:
-    """Run the retention pass for this repo on this host with the host's configured age after a
-    job finishes, then the environment eviction (`envs.clean_envs`), then the storage report
-    (`storage.report_after_job`, no fix). Never fatal: a failure is said, not raised."""
+    """After a job: the retention pass for this repo on this host with the host's configured age,
+    then the environments (`envs.clean_envs`), the Drive cache (`input_cache.clean_inputs`) and
+    the storage report (`storage.report_after_job`, no fix). Never fatal: a failure is said, not
+    raised."""
     try:
         conf = repo.host(host)
         clean_old(repo, conf.retention, host, remote)
@@ -197,6 +198,12 @@ def clean_after_job(repo: Repo, host: str | None, remote: Remote | None = None) 
         clean_envs(repo, host, remote)
     except (Exception, SystemExit) as e:
         say(f"environment eviction after the job skipped: {type(e).__name__}: {e}")
+    try:
+        from .input_cache import clean_inputs  # it imports this module
+
+        clean_inputs(repo, host, remote)
+    except (Exception, SystemExit) as e:
+        say(f"Drive cache eviction after the job skipped: {type(e).__name__}: {e}")
     from .storage import report_after_job  # storage imports this module
 
     report_after_job(repo, host, remote)
