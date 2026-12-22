@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.28.0 (2026-12-21)
+
+### Features
+
+- feat(scheduler): match a job's needs to its host before running, and where lists the hosts that fit (dfa814d)
+
 ## 0.27.1 (2026-12-21)
 
 ### Fixes
