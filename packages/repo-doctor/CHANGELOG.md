@@ -1,5 +1,12 @@
 # @heygrady/repo-doctor
 
+## 0.28.1 (2026-12-21)
+
+### Fixes
+
+- fix(repo-doctor): expiry to Drive keeps a folder written in the last two days (e410a87)
+- fix(repo-doctor): expiry looks inside container folders and never takes a live lease with it (24253f8)
+
 ## 0.28.0 (2026-12-21)
 
 ### Features
