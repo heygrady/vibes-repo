@@ -42,6 +42,25 @@ rest, prose included), relative to the repo, the registry's folder or `.archive/
 registry does not parse (`storage-bad-record`), or the archive is not mounted, nothing is expired. A
 model folder with no registry references nothing and holds nothing back.
 
+## Expiring to Drive (`src/storage/expire.ts`, `save.ts`)
+
+`storage --expire` lists what policy lets go; `--apply` deletes it. With `--save-to <rclone path>`,
+`--apply` deletes a folder only after its copy on Drive is proven, one folder at a time:
+
+1. Pack it as `<name>.tar.zst` and compare the archive with the folder, every file by sha256.
+2. Upload it with `<name>.mtree` (the file list) to `<save-to>/<today>/<where it was under .local>/`,
+   never replacing a different file, and compare checksums there.
+3. List the folder again. If it changed meanwhile, it stays.
+
+It looks under `.local` only (the archive drive is slow to walk and is not what fills up), and still
+keeps what the archive's model registries reference.
+
+Any failure keeps the folder, says `kept, not saved`, and exits 1. Because it is saved, a folder
+with weights goes too. A folder that a tracked `.py`, `.ts`, `.sh` or `.json` file still names stays
+(`still named by <file>`). Needs macOS's `tar` (bsdtar) and rclone; a folder that hard-links one
+file twice inside itself does not match its archive and stays. Restore with
+`tar --zstd -xf <name>.tar.zst -C .local/<where it was>`.
+
 ## Findings
 
 | Rule | When |

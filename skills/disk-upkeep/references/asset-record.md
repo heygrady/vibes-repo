@@ -139,6 +139,11 @@ Always skips symlinks, sole copies (`record: "this"`), folders a model registry 
 (`.archive/models/*/registry.json` and every `registry.lock.json`; all folders while a registry is
 unreadable), and folders holding model weights unless `--include-weights` is passed.
 
+**Save, then delete** is the way to expire anything that is not plainly junk: add
+`--save-to "gdrive,root_folder_id=root:projects/<repo>/expired"`. Each expired `.local` folder is
+packed, checked file by file, uploaded, checked again on Drive and only then deleted; a folder that
+code still names, or that could not be saved, stays. Read the dry run first (leave out `--apply`).
+
 ## Backup scope: Time Machine follows the designation
 
 Time Machine copies a changed file whole, so a rebuildable folder costs the backup again at every
