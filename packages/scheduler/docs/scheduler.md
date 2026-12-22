@@ -138,6 +138,11 @@ runs detached (`PID` file), state polls `kill -0`, and `status` reads `colab usa
 
 **Never set `high_mem`** (Colab's `--high-mem`): it costs far more and none of our projects has ever needed it; the standard shape already brings plenty of RAM (A100/G4/H100: about 80 GB). Turn it on only after a smoke test hits a real host-RAM limit and you can show why the job needs the RAM; write that reason beside the host entry.
 
+**One session at a time, for the whole account** (owner, 2026-12-21), whatever the repo or card. `run` reads
+`colab sessions` before every try and stops, naming the live session, instead of retrying: a retry could
+take the slot while the other job changes machines. Wait until that job's whole queue is done. A live session of the host's own name is reused, unless it is a
+CPU machine and the host names a `gpu`.
+
 ### Google Drive on a Colab VM
 
 Permissions and job patterns for every machine: the `google-drive` skill. This section is what the

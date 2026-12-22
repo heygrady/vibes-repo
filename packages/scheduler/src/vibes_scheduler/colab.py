@@ -118,6 +118,35 @@ def session_exists(session: str, colab_bin: str = "colab") -> bool:
     return out.returncode == 0
 
 
+SESSION_LINE = re.compile(r"^\[([^\]]+)\].*\| *Hardware: *([^|\n]*).*$", re.MULTILINE)
+
+
+def live_sessions(colab_bin: str = "colab") -> dict[str, tuple[str, str]]:
+    """The account's live sessions by name: the hardware (`L4`, `CPU`) and the whole
+    `colab sessions` line. Empty when the list cannot be read."""
+    try:
+        out = processes.runner.run(
+            [colab_bin, "sessions"], capture_output=True, text=True, timeout=30
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return {}
+    if out.returncode != 0:
+        return {}
+    return {m[1]: (m[2].strip(), m[0].strip()) for m in SESSION_LINE.finditer(out.stdout or "")}
+
+
+def refuse_second_session(session: str, colab_bin: str = "colab") -> None:
+    """Colab allows the account one session at a time, across repos. Retrying beside a live one
+    never works while it lives, and takes its slot the moment its queue changes machines."""
+    others = [line for name, (_, line) in live_sessions(colab_bin).items() if name != session]
+    if others:
+        die(
+            f"Colab session {session} not started: the account runs one session at a time and "
+            f"another is live: {'; '.join(others)}. Wait until its owner's whole queue is done "
+            "(its name says the repo; read that repo's daily log), then run this again"
+        )
+
+
 def _accelerator_candidates(
     gpu: str | None, tpu: str | None, fallback_gpus: tuple[str, ...]
 ) -> list[tuple[str | None, str | None]]:
@@ -144,8 +173,14 @@ def ensure_session(
     colab_bin: str = "colab",
 ) -> str:
     """Reuse a live Colab session or provision a fresh one, retrying allocation errors until
-    `timeout` expires (then trying `fallback_gpus`, if any)."""
+    `timeout` expires (then trying `fallback_gpus`, if any). Refused while the account has another
+    session live (`refuse_second_session`)."""
     if session_exists(session, colab_bin):
+        if gpu and live_sessions(colab_bin).get(session, ("", ""))[0] == "CPU":
+            die(
+                f"Colab session {session} is a CPU machine and the host asks for {gpu} (an ssh to a "
+                f"stopped session makes one): `colab stop -s {session}`, then run this again"
+            )
         say(f"reusing live Colab session {session}")
         return session
     candidates = _accelerator_candidates(gpu, tpu, fallback_gpus)
@@ -166,6 +201,7 @@ def ensure_session(
             remaining = deadline - time.monotonic()
             if attempt > 1 and remaining <= 0:
                 break
+            refuse_second_session(session, colab_bin)  # each try: a holder can come back
             say(
                 f"provisioning Colab session {session} ({label}"
                 + (f", attempt {attempt}" if attempt > 1 else "")
