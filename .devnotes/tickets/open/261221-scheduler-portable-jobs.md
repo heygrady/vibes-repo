@@ -35,5 +35,9 @@ Phase 5 (conversions, deletions, pod logins) and phase 6 go back to the owner fi
 - 2026-12-21: phase 1 built. 226 real specs in four repos matched in every mode: no refusal on a job's
   own host, no trust key moved. `where` cannot see a path fixed to one machine: stage-path and
   ratings-path need a `not_on` when tecmo's pin moves.
+- 2026-12-21: phases 3 and 4 built; proved with a throwaway repo and a stub Drive. Boxes stay open: no
+  real job has run on the Mac and none made by `new` has run on two hosts. Trust on the real files:
+  no job lost it on a host it has used (football-scans 15 pairs, tecmo 60).
+- Known limit on `local` and ssh: at `max_hours` a child that made its own session can outlive the run.
 - Phase 2 waits for tecmo's live L4 scoring run and its scheduler pin (0.25.2), and for a healthy, free
   5090 (its GPU crashed at 16:14).
