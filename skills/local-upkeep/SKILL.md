@@ -32,6 +32,9 @@ specific to `.local/`. What a dataset is, its format and how it is read or writt
    a long job should run on a sync host where the repo has one.
 4. **Extend or expire.** A renewal edits `until` and records the reason in that day's log.
    At the end of a job, delete your own scratch and expire your checkouts (set `until` to today).
+   For expired folders other sessions left, save them to Drive before deleting:
+   `repo-doctor storage --expire --save-to <rclone path>`
+   ([asset record](../disk-upkeep/references/asset-record.md#scratch-leases)).
    For candidate scratch, do the cleanup when the candidate is promoted or dropped.
 5. **Expire.** A checkout with a verified record and an ended lease is deleted, no questions.
    Verify the record still exists first (one `ls`/`hf` call), delete, log the logical bytes freed.
