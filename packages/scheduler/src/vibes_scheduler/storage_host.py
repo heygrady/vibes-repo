@@ -192,7 +192,8 @@ def local_rows(root: Path) -> list[dict[str, Any]]:
 def prune_plan(folder: Path, budget: float) -> list[dict[str, Any]]:
     """What a cache over `budget` bytes loses: its children oldest first (the newest mtime inside
     each), until it fits. A child holding over half the folder with several entries (a wrapper
-    such as `hub/`) is opened up instead, at most three levels down."""
+    such as `hub/`) is opened up instead, at most three levels down. An image shard cache (a folder
+    of `segments/`, `vibes_store.image_shards`) always loses single segments, never the whole."""
     total = tree_stats(folder)[0]
     if total <= budget:
         return []
@@ -201,6 +202,10 @@ def prune_plan(folder: Path, budget: float) -> list[dict[str, Any]]:
     def gather(d: Path, depth: int) -> None:
         for child in sorted(d.iterdir()):
             if child.name in IGNORED:
+                continue
+            if (child / "segments").is_dir() and not child.is_symlink():
+                for seg in sorted((child / "segments").iterdir()):
+                    units.append((seg, *tree_stats(seg)))
                 continue
             size, newest = tree_stats(child)
             kids = list(child.iterdir()) if child.is_dir() and not child.is_symlink() else []

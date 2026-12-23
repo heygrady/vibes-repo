@@ -412,7 +412,8 @@ doctor's check (`repo-doctor storage`, ADR 0005) for the repo's folder on a host
 - **`--fix`** (hosts only; Drive is report-only for now): scratch past its lease (not record
   `this`) is deleted, and each cache over budget loses units oldest first (by the newest mtime
   inside each) until it fits; a child holding over half the cache with several entries (`hub/`)
-  is opened up instead, at most three levels down. Both go through the safe delete below;
+  is opened up instead, at most three levels down. An image shard cache (`segments/`) loses single
+  segments, never the whole. Both go through the safe delete below;
   `keep`, `sync`, `archive` and `checkout` are never touched. `--dry-run` lists them.
 - **After every job** the pull step prints the report's summary line and its red lines (no fix),
   beside `clean --older-than` and `clean --envs`; never fatal, Colab skipped. The walk took about
