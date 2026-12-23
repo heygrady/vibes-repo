@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.27.0 (2026-12-22)
+
+### Features
+
+- feat(store): image shard caches keep a size limit, least recently used first (018df10)
+
+### Docs
+
+- docs(skills): job-dust-off has the quadratic loop case (c0b45b5)
+
 ## 0.26.1 (2026-12-22)
 
 ### Docs
