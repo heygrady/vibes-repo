@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.11.0 (2026-12-22)
+
+### Features
+
+- feat(store): image shard caches keep a size limit, least recently used first (018df10)
+
 ## 0.10.1 (2026-12-18)
 
 ### Fixes

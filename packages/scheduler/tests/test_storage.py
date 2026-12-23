@@ -119,6 +119,17 @@ def test_a_cache_loses_its_oldest_units_and_a_wrapper_is_opened(tmp_path: Path) 
     assert prune_plan(cache, budget=10**12) == []
 
 
+def test_a_shard_cache_over_budget_loses_segments_not_the_whole_cache(tmp_path: Path) -> None:
+    for i, name in enumerate(("crops", "pages", "crops", "pages")):
+        seg = tmp_path / "v1" / name / "segments" / f"s{i}"
+        seg.mkdir(parents=True)
+        (seg / "shard-00000.tar").write_bytes(b"x" * 100_000)
+        os.utime(seg / "shard-00000.tar", (1000 + i, 1000 + i))
+        os.utime(seg, (1000 + i, 1000 + i))
+    plan = prune_plan(tmp_path, budget=tree_stats(tmp_path)[0] - 150_000)
+    assert [Path(u["path"]).name for u in plan] == ["s0", "s1"]
+
+
 def host_with(rows: list[dict[str, Any]], plan: list[dict[str, Any]] | None = None) -> FakeRemote:
     return (
         FakeRemote()

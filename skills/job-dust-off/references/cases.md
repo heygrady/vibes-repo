@@ -17,6 +17,7 @@ nearly always there.
 | fs picture crops | A slow image filter, cutting crops one at a time | The same pixels by a faster route | 13.0 s to 1.2 s for 1,078 crops |
 | fs Drive check before OCR | Opened 963 guides one at a time, more than once | Open each once, 16 at a time | 20 minutes to about 2 |
 | tecmo edition select | Read every table for players already matched | Read them only for the rest | About 130 s to 7.6 s |
+| fs swap judge | One rounding step sat a level too deep in a loop, so every group redid the whole source (found with `py-spy dump` when one worker ran on for minutes) | Move it out of the loop | 8.1 s to 0.08 s for 3,000 groups, same arrays; the gap grows with the source |
 | tecmo question scoring | The same names compared 1.86 million times | Remember answers within a document | 108 s to 38.5 s, same output |
 
 ## Batching

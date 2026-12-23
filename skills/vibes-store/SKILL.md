@@ -83,8 +83,10 @@ A dataset is any table a second step, a second person or a later run reads. Each
   index** (or a Parquet binary column for small thumbnails/headshots), never tens of thousands of
   loose `.png`/`.jpg` files. Write a finished set with `vibes_store.image_shards.write_image_shards`
   and read it with `ImageShardReader`. A cache that grows run by run (crops keyed by input hash) is
-  an `ImageShardCache`: each run appends a segment, reads look across segments, and `compact`
-  merges them and drops keys the cache no longer wants (orphaned by a key change, over budget).
+  an `ImageShardCache`: each run appends a segment and reads look across segments. Keep it under
+  its `asset.json` budget (`record_budget`) with `trim`, which drops whole segments, least recently
+  used first (`dry_run` lists them); `compact` drops keys a key change orphaned, in memory, so only
+  on a small cache.
 - **A `.duckdb` file** is scratch or a hand-off to a worker (opened read-only), never a record and
   never published; Parquet is the default hand-off. DuckDB as a working store is out: one writing
   process, where SQLite lets others read during a write.

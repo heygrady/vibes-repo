@@ -16,9 +16,11 @@ import tarfile
 import threading
 import time
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
+
+from .shard_trim import SEGMENTS_DIR, TOUCH_SECONDS, TrimPlan, apply_trim, plan_trim, touch
 
 DEFAULT_SHARD_BYTES = 256 * 1024 * 1024  # 256 MiB
 INDEX_FILE = "index.parquet"
@@ -184,19 +186,19 @@ class ImageShardReader:
         return data
 
 
-SEGMENTS_DIR = "segments"
-
-
 class ImageShardCache:
     """A rebuildable image cache that grows run by run without loose files (ADR 0005).
 
     `root/segments/<segment>/` each hold one `write_image_shards` set (`.tar` shards and an
     `index.parquet`). A run looks keys up across every segment (`get`), buffers what it makes
     (`add`), and writes the buffer as a new segment (`flush`, also when the buffer passes a
-    shard's worth of bytes). `compact` rewrites every segment into one, dropping the keys `keep`
-    rejects (crops orphaned by a key change, entries past a budget), then removes the old
-    segments. A segment appears only when whole: it is written under a temporary name and renamed.
-    One process writes a cache at a time; within it, `get`, `add` and `flush` are thread-safe.
+    shard's worth of bytes). `trim` keeps the cache under a size limit by dropping whole segments,
+    least recently used first. `compact` rewrites every segment into one, dropping the keys `keep`
+    rejects (crops orphaned by a key change), then removes the old segments; it holds every kept
+    image in memory, so it is for small caches. A segment appears only when whole:
+    it is written under a temporary name and renamed.
+    One process writes a cache at a time; within it, `get`, `add`, `flush` and `trim` are
+    thread-safe. A segment another process dropped reads as a miss.
     """
 
     def __init__(self, root: Path, *, max_shard_bytes: int = DEFAULT_SHARD_BYTES) -> None:
@@ -207,6 +209,7 @@ class ImageShardCache:
         self._buffer_bytes = 0
         self._readers: list[ImageShardReader] = [ImageShardReader(p) for p in self._scan()]
         self._seq = 0
+        self._used: dict[Path, float] = {}  # segments this process wrote or read -> last stamp
 
     def _scan(self) -> list[Path]:
         seg_root = self.root / SEGMENTS_DIR
@@ -222,15 +225,39 @@ class ImageShardCache:
         with self._lock:
             return [r.out_dir for r in self._readers]
 
+    def _find(self, key: str) -> list[ImageShardReader]:
+        """The segments holding `key`, newest first. They count as used by this process from here on
+        (one step under the lock), so no trim of its own drops them."""
+        now, stamp = time.monotonic(), []
+        with self._lock:
+            found = [r for r in reversed(self._readers) if r.info(key) is not None]
+            for reader in found:
+                last = self._used.get(reader.out_dir)
+                if last is None or now - last >= TOUCH_SECONDS:
+                    self._used[reader.out_dir] = now
+                    stamp.append(reader.out_dir)
+        for segment in stamp:
+            touch(segment)
+        return found
+
+    def _forget(self, gone: set[Path]) -> None:
+        with self._lock:
+            self._readers = [r for r in self._readers if r.out_dir not in gone]
+            for path in gone:
+                self._used.pop(path, None)
+
     def get(self, key: str, *, verify: bool = False) -> bytes | None:
         """The newest bytes stored for `key`: the unflushed buffer first, then newest segment."""
         with self._lock:
             item = self._buffer.get(key)
-            readers = list(self._readers)
         if item is not None:
             return item.data
-        for reader in reversed(readers):
-            data = reader.get(key, verify=verify)
+        for reader in self._find(key):
+            try:
+                data = reader.get(key, verify=verify)
+            except FileNotFoundError:  # another process trimmed the segment
+                self._forget({reader.out_dir})
+                continue
             if data is not None:
                 return data
         return None
@@ -239,8 +266,7 @@ class ImageShardCache:
         with self._lock:
             if key in self._buffer:
                 return True
-            readers = list(self._readers)
-        return any(r.info(key) is not None for r in readers)
+        return bool(self._find(key))
 
     def add(self, item: ImageItem) -> Path | None:
         """Buffer one image; returns the new segment when the buffer was flushed."""
@@ -252,13 +278,18 @@ class ImageShardCache:
         return self.flush() if full else None
 
     def _write_segment(self, items: list[ImageItem]) -> ImageShardReader:
-        self._seq += 1
-        stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
-        name = f"{stamp}-{os.getpid()}-{self._seq:04d}"
         seg_root = self.root / SEGMENTS_DIR
+        stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+        while True:  # another cache object of this process may have written this second
+            self._seq += 1
+            name = f"{stamp}-{os.getpid()}-{self._seq:04d}"
+            if not (seg_root / name).exists():
+                break
         tmp = seg_root / f".{name}.tmp"
         write_image_shards(items, tmp, max_shard_bytes=self.max_shard_bytes)
         final = seg_root / name
+        with self._lock:
+            self._used[final] = time.monotonic()  # before it appears: no trim can take it
         tmp.replace(final)
         return ImageShardReader(final)
 
@@ -277,6 +308,11 @@ class ImageShardCache:
                     del self._buffer[item.key]
                     self._buffer_bytes -= len(item.data)
         return reader.out_dir
+
+    def trim(self, max_bytes: int, *, dry_run: bool = False) -> TrimPlan:
+        """Drop whole segments, least recently used first, until the cache is under `max_bytes`.
+        `dry_run` only says what would go. See `trim_caches`."""
+        return trim_caches([self], max_bytes, dry_run=dry_run)
 
     def compact(self, keep: Callable[[str], bool] | None = None) -> Path | None:
         """Rewrite every segment into one, newest copy of each key wins, dropping keys `keep`
@@ -302,6 +338,33 @@ class ImageShardCache:
         new = self._write_segment(items) if items else None
         with self._lock:
             self._readers = [new] if new else []
+            for reader in old:
+                self._used.pop(reader.out_dir, None)
         for reader in old:
             shutil.rmtree(reader.out_dir)
         return new.out_dir if new else None
+
+
+def trim_caches(
+    caches: list[ImageShardCache], max_bytes: int, *, dry_run: bool = False
+) -> TrimPlan:
+    """Keep several caches under one limit, dropping the least recently used segments across them.
+
+    A segment this process wrote or read stays, so a run never loses a picture it is about to use:
+    the plan's `after` is then over the limit, and the caller should stop adding. Unflushed images
+    are not counted."""
+    in_use: set[Path] = set()
+    for cache in caches:
+        with cache._lock:
+            in_use |= set(cache._used)
+    plan = plan_trim([c.root for c in caches], max_bytes, in_use)
+    if dry_run:
+        return plan
+    drop = {s.path for s in plan.drop}
+    for cache in caches:  # out of the readers first, less what a thread asked for since the plan
+        with cache._lock:
+            drop -= set(cache._used)
+            cache._readers = [r for r in cache._readers if r.out_dir not in drop]
+    plan = replace(plan, drop=tuple(s for s in plan.drop if s.path in drop))
+    apply_trim(plan)
+    return plan

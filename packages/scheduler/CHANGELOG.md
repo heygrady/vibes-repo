@@ -1,5 +1,15 @@
 # vibes-scheduler
 
+## 0.32.1 (2026-12-22)
+
+### Fixes
+
+- fix(scheduler): the storage plan prunes a shard cache by segment, never whole (00b6bf5)
+
+### Notes
+
+- Dependency bumps: store 0.11.0
+
 ## 0.32.0 (2026-12-22)
 
 ### Features
