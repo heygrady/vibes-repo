@@ -218,7 +218,8 @@ def unfiled(repo: Repo) -> str | None:
     now = cache.held(repo.root)
     if now is None:
         return None  # no declaration here; `status` in the repo says what is wrong
-    return f"CACHE {repo.label}: {size(now.only_here_bytes)} GiB unfiled, {size(now.changed_bytes)} GiB changed"
+    here, changed = size(now.only_here_bytes), size(now.changed_bytes)
+    return f"CACHE {repo.label}: {here} GiB unfiled, {changed} GiB changed"
 
 
 def places(
