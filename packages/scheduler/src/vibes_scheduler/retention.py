@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -30,6 +31,7 @@ from .repo import Host, Repo
 from .spec import OUTPUTS_FILE
 from .ssh import Remote, Session
 
+AFTER_JOB_S = 3600  # the pass walks the whole host for links: a minute, with the GPU idle
 UNITS = {"h": 60, "d": 1440, "w": 10080}
 SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -289,8 +291,18 @@ def clean_old(
 def clean_after_job(repo: Repo, host: str | None, remote: Remote | None = None) -> None:
     """After a job: the retention pass for this repo on this host with the host's ages, then the
     environments (`envs.clean_envs`), the Drive cache (`input_cache.clean_inputs`), the disk
-    budgets (`quota`) and the storage report (`storage.report_after_job`, no fix). Never fatal:
-    a failure is said, not raised."""
+    budgets (`quota`) and the storage report (`storage.report_after_job`, no fix). At most once
+    an hour per host, so a chain of short jobs does not wait on it each time; a full run still
+    makes its own budget pass first. Never fatal: a failure is said, not raised."""
+    stamp = repo.state / f"after-job-{re.sub(r'[^A-Za-z0-9._-]', '-', host or 'default')}.stamp"
+    try:
+        if stamp.exists() and 0 <= time.time() - stamp.stat().st_mtime < AFTER_JOB_S:
+            say("host clean-up: done less than an hour ago, left for a later run")
+            return
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.touch()  # before the pass: a job that ends meanwhile does not start a second one
+    except OSError as e:
+        say(f"host clean-up: cannot keep its hourly mark ({e}); running it")
     try:
         conf = repo.host(host)
         clean_old(repo, conf.retention, host, remote)

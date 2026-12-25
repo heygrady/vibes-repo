@@ -40,7 +40,7 @@ after every job apply the same rules to the run folders under `<root>/runs`:
   stays. A Drive job does this itself when it starts.
 - On a `local` host where no job has run yet, `clean` says so and exits 0. `disk-upkeep`'s
   `daily-expire.sh` runs it for every `local` host.
-- After every job the same pass runs for the repo on that host, then the environments, the Drive
+- After a job, at most once an hour per host, the same pass runs for the repo on that host, then the environments, the Drive
   cache, the [budgets](disk-budget.md#host-budgets) and the storage report; a failure is said, never
   raised. A Colab VM is thrown away with its session: nothing is cleaned there.
 
