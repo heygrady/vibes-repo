@@ -242,11 +242,15 @@ def test_a_pod_nobody_recorded_stops_a_second_booking(
 
 
 def test_a_job_that_reads_another_jobs_leftovers_books_nothing(
-    world: World, runpod: FakeRunpod
+    world: World, runpod: FakeRunpod, monkeypatch: pytest.MonkeyPatch, capsys: Any
 ) -> None:
-    with pytest.raises(SystemExit, match="nothing booked: .*/workspace/r6-base"):
+    ends_with(monkeypatch, 0)
+    assert run(world, job={"env": {"RUN_OUT": "/workspace/job/out", "D": "/workspace/job/x"}}) == 0
+    assert len(runpod.booked) == 1  # its own folder is no leftover
+    with pytest.raises(SystemExit):
         run(world, job={"env": {"STORE": "/workspace/r6-base/blocks.sqlite"}})
-    assert runpod.booked == [] and record(world) == {}
+    assert "nothing booked: t1 reads /workspace/r6-base" in capsys.readouterr().err
+    assert len(runpod.booked) == 1 and record(world) == {}
 
 
 def test_a_drive_job_without_a_login_prints_the_steps_waits_and_gives_up(

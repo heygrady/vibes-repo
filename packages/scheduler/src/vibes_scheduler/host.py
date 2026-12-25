@@ -82,6 +82,7 @@ class Ctx:
         self.inherits: str | None = None  # the proven key this one's scripts were edited from
         self.name: str = raw["name"]
         self.root = self.conf.root
+        self.written: dict[str, Any] = raw  # the spec before its paths become this host's
         self.job: dict[str, Any] = rewrite(raw, self.root, self.name)
         # a `workspace` upload becomes plain `paths` once, so every step reads the same list
         try:

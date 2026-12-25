@@ -215,7 +215,7 @@ def ready(c: Ctx, book: float | None, skip_ladder: str | None = None, again: boo
         else:
             preflight(c, connected=False)
             trust.gate(c, skip_ladder)
-            if left := leftovers.left_by_another(c.repo.root, c.job):
+            if left := leftovers.left_by_another(c.repo.root, c.written):
                 die(f"nothing booked: {c.name} reads {', '.join(left)}, which another job left on "
                     "another host, so it would stop on a new pod: give it an asset or a `drive` "
                     'read (docs/portable-jobs.md, "Data another job left")')  # fmt: skip
