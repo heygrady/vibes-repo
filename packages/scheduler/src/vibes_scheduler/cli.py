@@ -2,8 +2,11 @@
 
     vibes-scheduler [--repo DIR] run JOB.json [--mode smoke|burnin|full] [--set K=V ...]
         [--host H] [--rerun | --resume] [--nice N] [--no-follow] [--skip-ladder REASON]
+        [--book PRICE]
     vibes-scheduler [--repo DIR] where JOB.json [--mode M] [--set K=V ...] [--json]
-    vibes-scheduler [--repo DIR] pull|stop JOB.json [--mode M] [--set K=V ...] [--host H]
+    vibes-scheduler [--repo DIR] pull JOB.json [--mode M] [--set K=V ...] [--host H]
+    vibes-scheduler [--repo DIR] stop JOB.json [--mode M] [--set K=V ...] [--host H] [--release]
+    vibes-scheduler [--repo DIR] pod status|end --host H [--force]
     vibes-scheduler [--repo DIR] clean JOB.json [--mode M] [--set K=V ...] [--force]
     vibes-scheduler [--repo DIR] queue run|status JOB.json [--set K=V ...] [--host H]
     vibes-scheduler [--repo DIR] trust JOB.json [--set K=V ...]
@@ -13,6 +16,8 @@
     vibes-scheduler [--repo DIR] clean --envs [--host H] [--dry-run]
     vibes-scheduler [--repo DIR] status [--host H]
     vibes-scheduler [--repo DIR] storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]
+    vibes-scheduler [--repo DIR] places [--with REPO ...]
+    vibes-scheduler [--repo DIR] host hold RUN... (--until DATE --why TEXT | --release) [--host H]
     vibes-scheduler [--repo DIR] host rm --host H PATH... [--replica-of LOCAL] [--why TEXT]
         [--dry-run]
     vibes-scheduler [--repo DIR] new parts|result NAME --recipe R --reads FOLDER --writes FOLDER
@@ -36,12 +41,13 @@ from pathlib import Path
 from . import (
     asset_drive,
     assets,
-    collect,
     commands,
     envs,
+    holds,
     input_cache,
-    matching,
     new,
+    places,
+    pods,
     queue_live,
     rejudge,
     retention,
@@ -50,9 +56,11 @@ from . import (
     spec_doctor,
     status,
     storage,
+    tiers,
     transports,
     trust,
     trust_place,
+    where,
 )
 from .host import Ctx
 from .repo import Repo
@@ -93,8 +101,12 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument(
         "--keep-session",
         action="store_true",
-        help="keep a Colab session alive after the run finishes (for chained runs)",
+        help="keep a Colab session or a pod after the run finishes (for chained runs)",
     )
+    r.add_argument(
+        "--book", type=float, metavar="PRICE",
+        help="a runpod host: rent a pod for this run, at up to PRICE dollars an hour",
+    )  # fmt: skip
     w = sub.add_parser("where", help="the hosts a job fits, from the files alone (no connection)")
     w.add_argument("job")
     w.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
@@ -121,10 +133,15 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--recipe", help="the environment recipe; omit it to list the repo's")
     n.add_argument("--reads", required=True, metavar="FOLDER", help="the input folder on Drive")
     n.add_argument("--writes", required=True, metavar="FOLDER", help="the product's Drive folder")
+    n.add_argument("--tier", choices=tiers.LADDER, default="cpu", help="the smallest card it needs")
     n.add_argument("--dir", type=Path, help="where to write (default: jobs/ beside the hosts file)")
     d = sub.add_parser("doctor", help="what is wrong with a job file, read without a host")
     d.add_argument("jobs", nargs="+", help="job files (read raw: ${VAR} paths are skipped)")
-    sub.add_parser("stop", parents=[job], help="cancel a queued or running job")
+    so = sub.add_parser("stop", parents=[job], help="end the job; a rented machine is kept")
+    so.add_argument("--release", action="store_true", help="also end its Colab session or its pod")
+    pd = sub.add_parser("pod", parents=[common], help="the pod rented for a runpod host")
+    pd.add_argument("pod_command", choices=("status", "end"))
+    pd.add_argument("--force", action="store_true", help="end it although a job runs on it")
     cl = sub.add_parser("clean", parents=[common], help="delete a finished run, or old runs")
     cl.add_argument("job", nargs="?", help="a job file (one run), or none with --older-than")
     cl.add_argument("--set", action="append", help="KEY=VALUE substituted for ${KEY} in the job")
@@ -176,6 +193,11 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("--fix", action="store_true", help="prune caches over budget, expired scratch")
     st.add_argument("--dry-run", action="store_true", help="with --fix: list what would go")
     st.add_argument("--json", action="store_true", help="rows and findings as JSON")
+    pl = sub.add_parser("places", help="one table: the Mac, the hosts and Drive, used and budget")
+    pl.add_argument(
+        "--with", dest="others", action="append", type=Path, metavar="REPO",
+        help="another repo's places in the same table",
+    )  # fmt: skip
     hrm = sub.add_parser("host", help="host folders").add_subparsers(
         dest="host_command", required=True
     )
@@ -186,6 +208,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rm.add_argument("--why", help="the reason, for the cleanup log")
     rm.add_argument("--dry-run", action="store_true", help="say what would go; delete nothing")
+    rm.add_argument("--force", action="store_true", help="also remove a held run")
+    hh = hrm.add_parser("hold", parents=[common], help="keep run folders from every deletion")
+    hh.add_argument(
+        "runs",
+        nargs="+",
+        metavar="RUN",
+        help="run names, or a pattern with * for runs not made yet",
+    )
+    hh.add_argument("--until", metavar="DATE", help="the hold's last day, at most 14 days ahead")
+    hh.add_argument("--why", help="what settles it")
+    hh.add_argument("--release", action="store_true", help="end the hold")
     gsub = sub.add_parser(
         "gdrive", help="portable google-drive/projects/<repo>/ transport (Colab mount or rclone)"
     ).add_subparsers(dest="gdrive_command", required=True)
@@ -215,10 +248,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.command == "storage":
         return storage.storage(repo, a.host, a.gdrive, a.fix, a.dry_run, a.json)
+    if a.command == "places":
+        others = [Repo.load(p.resolve()) for p in a.others or []]
+        return places.places(repo, others=others)
     if a.command == "host":
         conf = repo.host(a.host)
-        sess = Session(repo.state, f"host-{conf.name}-rm", conf.remote())
-        return safe_delete.host_rm(sess, conf, a.paths, a.replica_of, a.why, a.dry_run)
+        sess = Session(repo.state, f"host-{conf.name}-{a.host_command}", conf.remote())
+        if a.host_command == "rm":
+            return safe_delete.host_rm(sess, conf, a.paths, a.replica_of, a.why, a.dry_run, a.force)
+        if a.release:
+            return holds.release(sess, conf, a.runs)
+        if not (a.until and a.why):
+            build_parser().error("host hold takes --until and --why, or --release")
+        return holds.set_holds(sess, conf, a.runs, a.until, a.why)
     if a.command == "assets":
         if a.assets_command == "manifest":
             assets.make_manifest(repo, a.name, a.version)
@@ -233,14 +275,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.command == "where":
         values = dict(kv.split("=", 1) for kv in a.set or [])
-        return matching.where(repo, Path(a.job), values, a.mode, a.json)
+        return where.where(repo, Path(a.job), values, a.mode, a.json)
+    if a.command == "pod":
+        conf = repo.host(a.host)
+        if not conf.is_runpod:
+            build_parser().error(f"{conf.name} is a {conf.kind} host: `pod` is for a runpod host")
+        return (
+            pods.end_command(repo, conf, a.force)
+            if a.pod_command == "end"
+            else pods.status(repo, conf)
+        )
     if a.command == "queue":
         values = dict(kv.split("=", 1) for kv in a.set or [])
         if a.queue_command == "status":
             return queue_live.status(repo, Path(a.job), values)
         return queue_live.run(repo, Path(a.job), a.host, values)
     if a.command == "new":
-        return new.new(repo, a.shape, a.name, a.recipe, a.reads, a.writes, a.dir)
+        return new.new(repo, a.shape, a.name, a.recipe, a.reads, a.writes, a.dir, a.tier)
     if a.command == "doctor":
         return spec_doctor.doctor(repo, [Path(j) for j in a.jobs])
     if a.command == "trust":
@@ -293,12 +344,15 @@ def main(argv: list[str] | None = None) -> int:
     c = _ctx(repo, a)
     if a.command == "run":
         return commands.run(
-            c, a.rerun, a.resume, a.nice, a.no_follow, a.skip_ladder, a.keep_session
+            c, a.rerun, a.resume, a.nice, a.no_follow, a.skip_ladder, a.keep_session, book=a.book
         )
+    if c.conf.is_runpod and not pods.booked(repo, c.host):
+        print(f"{c.host}: no pod is booked, so nothing of {c.name} is there")
+        return 1
     if a.command == "pull":
-        return collect.pull(c)
+        return commands.fetch(c)
     if a.command == "stop":
-        return commands.stop(c)
+        return commands.stop(c, a.release)
     return commands.clean(c, a.force)
 
 

@@ -10,13 +10,15 @@ from __future__ import annotations
 import shlex
 import time
 
-from . import colab, detached, drive_spec, matching, spec, trust
+from . import colab, detached, drive_spec, holds, matching, pods, spec, system_host, trust
 from .collect import pull, pull_all
 from .follow import SESSION_LOST, Watchdog, follow
 from .host import Ctx, check_requires, preflight, probe, stage_wheels, submit
 from .log import die, say
 from .pull import held_locally, host_manifest, pulled_on_host
 from .transfer import upload
+
+FILING_S = 120  # how long `stop --release` waits for a stopped job to end
 
 
 def set_aside(c: Ctx) -> None:
@@ -69,8 +71,28 @@ def signal_yield(c: Ctx) -> None:
 def run(
     c: Ctx, rerun: bool = False, do_resume: bool = False, nice: int | None = None,
     no_follow: bool = False, skip_ladder: str | None = None, keep_session: bool = False,
+    watchdog: Watchdog | None = None, book: float | None = None,
+) -> int:  # fmt: skip
+    """Run the job on its host. A `runpod` host is rented first and given back after (pods.py)."""
+    if not c.conf.is_runpod:
+        return run_here(c, rerun, do_resume, nice, no_follow, skip_ladder, keep_session, watchdog)
+    pods.ready(c, book, skip_ladder, again=rerun or do_resume)
+    code: int | None = None
+    try:
+        code = run_here(
+            c, rerun, do_resume, nice, no_follow, skip_ladder, watchdog=watchdog or pods.PodWatch(c)
+        )
+    finally:
+        ended = pods.settle(c, code, keep_session)
+    return code or (0 if ended else 1)
+
+
+def run_here(
+    c: Ctx, rerun: bool = False, do_resume: bool = False, nice: int | None = None,
+    no_follow: bool = False, skip_ladder: str | None = None, keep_session: bool = False,
     watchdog: Watchdog | None = None,
 ) -> int:  # fmt: skip
+    """Submit or reattach, follow, collect, on a host that is up."""
     if c.conf.is_colab and c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
         matching.gate(c)  # before a session is paid for; other hosts at preflight
         colab.ensure_session(
@@ -107,6 +129,7 @@ def run(
                 forget_pulls(c)  # a fresh run's pages are not the last run's: pull them all
             preflight(c)  # every submit: checkpoint declared, plan stated, assets verified
             trust.gate(c, skip_ladder)  # a full run needs a proven spec (smoke, then burn-in)
+            system_host.ensure(c)  # `host.system`, on a host that has no image for it
             if finished and do_resume:
                 resume(c)
             elif finished:
@@ -151,9 +174,30 @@ def run(
     return rc
 
 
-def stop(c: Ctx) -> int:
-    """End the job the way its host does it (control.py); a server that ended cleanly is pulled."""
-    return pull(c) if c.control.stop(c) else 0
+def fetch(c: Ctx) -> int:
+    """`pull`; a pod whose finished job's results are home or on Drive is given back."""
+    code = pull(c)
+    if c.conf.is_runpod and not pods.settle(c, code):
+        return 1
+    return code
+
+
+def stop(c: Ctx, release: bool = False) -> int:
+    """End the job the way its host does it (control.py); a server that ended cleanly is pulled.
+    RELEASE also gives back a Colab session or a pod, which `stop` alone keeps."""
+    if not release:
+        return pull(c) if c.control.stop(c) else 0
+    code = 0
+    if c.slurm_state() is None:
+        say(f"{c.host} does not answer: giving it back without a word from {c.name}")
+    elif c.control.stop(c):
+        code = pull(c)
+    else:
+        for _ in range(FILING_S // 5):  # a stopped Drive job files its finished parts first
+            if not c.slurm_state():
+                break
+            time.sleep(5)
+    return code if c.control.release(c) else 1
 
 
 def clean(c: Ctx, force: bool = False) -> int:
@@ -199,6 +243,8 @@ def clean(c: Ctx, force: bool = False) -> int:
             f"outputs {unpulled} were never pulled (no verified local copy matches the host); "
             "`run` or `pull` fetches them, or pass --force"
         )
+    if not c.conf.is_colab:
+        holds.refuse_if_held(c.sess, c.conf, c.remote)
     c.sh(f"rm -rf {shlex.quote(c.remote)}", timeout=600)
     if c.conf.is_colab and c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
         colab.stop_session(c.colab_session)

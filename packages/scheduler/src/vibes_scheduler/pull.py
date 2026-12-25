@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from . import processes
+from .holds import stop_if_held
 from .log import say
 from .repo import PullRecord
 from .ssh import Session
@@ -103,8 +104,8 @@ def drop_weights(sess: Session, job: dict[str, Any], folders: list[str]) -> None
     names = " -o ".join(f"-name {shlex.quote(w)}" for w in WEIGHTS)
     where = " ".join(shlex.quote(f"./{f}") for f in folders)
     rc, gone = sess.run(
-        f"cd {shlex.quote(job['outputs_dir'])} && "
-        f"find {where} -type f \\( {names} \\) -size {WEIGHTS_OVER} -print -delete",
+        f"cd {shlex.quote(job['outputs_dir'])} && {{ {stop_if_held()}"
+        f"find {where} -type f \\( {names} \\) -size {WEIGHTS_OVER} -print -delete; }}",
         120,
     )
     if rc != 0:

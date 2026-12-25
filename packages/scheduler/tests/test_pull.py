@@ -200,7 +200,8 @@ def test_a_trials_weights_go_on_the_host_before_the_folder_is_hashed(
     assert order == (["drop", "hash"] if trial else ["hash"])
     if trial:
         drop = next(c for c in host.calls if "-delete" in c)
-        assert drop.startswith("cd /h/out && find ./part-1 -type f ") and "'*.safetensors'" in drop
+        assert drop.startswith("cd /h/out && ") and "/HOLD" in drop  # a held run keeps them
+        assert "find ./part-1 -type f " in drop and "'*.safetensors'" in drop
     assert (tmp_path / "home" / "part-1" / "r.txt").read_bytes() == b"result\n"
 
 

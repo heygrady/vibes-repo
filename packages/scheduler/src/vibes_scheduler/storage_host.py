@@ -1,4 +1,4 @@
-"""The storage doctor's host side (docs/scheduler.md#storage-doctor): walk a repo's folder on a
+"""The storage doctor's host side (docs/storage.md): walk a repo's folder on a
 host or a Drive mount, read every `asset.json`, and list each folder the policy sees.
 
 Stdlib only, no package imports: the launcher stages this file on the host as
@@ -72,6 +72,12 @@ def parse_record(text: str) -> dict[str, Any] | str:
         if key in raw and not isinstance(raw[key], int | float):
             return f"{key} must be a number of GiB"
     return raw
+
+
+def only_copy(text: str) -> bool:
+    """True when an `asset.json` says the folder's only copy is there (`record: this`)."""
+    rec = parse_record(text)
+    return isinstance(rec, dict) and rec.get("record") == "this"
 
 
 def budget_bytes(rec: dict[str, Any]) -> float | None | str:
@@ -193,11 +199,16 @@ def prune_plan(folder: Path, budget: float) -> list[dict[str, Any]]:
     """What a cache over `budget` bytes loses: its children oldest first (the newest mtime inside
     each), until it fits. A child holding over half the folder with several entries (a wrapper
     such as `hub/`) is opened up instead, at most three levels down. An image shard cache (a folder
-    of `segments/`, `vibes_store.image_shards`) always loses single segments, never the whole."""
+    of `segments/`, `vibes_store.image_shards`) always loses single segments, never the whole.
+    Nothing that is, holds or sits in a folder whose record says `this` (the only copy) goes."""
     total = tree_stats(folder)[0]
     if total <= budget:
         return []
     units: list[tuple[Path, int, float]] = []
+    sole = [folder / rel for rel, text in walk_records(folder).items() if only_copy(text)]
+
+    def protected(unit: Path) -> bool:
+        return any(unit == s or s in unit.parents or unit in s.parents for s in sole)
 
     def gather(d: Path, depth: int) -> None:
         for child in sorted(d.iterdir()):
@@ -216,7 +227,7 @@ def prune_plan(folder: Path, budget: float) -> list[dict[str, Any]]:
 
     gather(folder, 1)
     out, left = [], total
-    for path, size, newest in sorted(units, key=lambda u: u[2]):
+    for path, size, newest in sorted((u for u in units if not protected(u[0])), key=lambda u: u[2]):
         if left <= budget:
             break
         out.append({"path": str(path), "bytes": size, "newest": newest})

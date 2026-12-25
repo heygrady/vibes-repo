@@ -81,6 +81,35 @@ class FakeRunner:
         return SimpleNamespace(stdout=None, stdin=stdin, returncode=code, wait=lambda: code)
 
 
+def drive_answer(
+    tree: Path, spec: str, about: dict[str, int] | None = None, twice: tuple[str, ...] = ()
+) -> Callable[..., Any]:
+    """An rclone that serves `tree` as the Drive folder `spec`: `lsjson`, the `copy` of the
+    records and `about`. `twice` names paths Drive holds two of. Any other spec is not found."""
+
+    def answer(argv: list[str], **_kw: object) -> tuple[int, str]:
+        if argv[:2] == ["rclone", "about"]:
+            return 0, json.dumps(about or {})
+        if argv[1] == "lsjson":
+            if argv[-1] != spec:
+                return 3, ""
+            entries = [
+                {"Path": str(p.relative_to(tree)), "IsDir": p.is_dir(),
+                 "Size": -1 if p.is_dir() else p.stat().st_size,
+                 "ModTime": f"2026-12-01T00:00:{int(p.stat().st_mtime) % 60:02d}Z"}
+                for p in sorted(tree.rglob("*"))
+            ]  # fmt: skip
+            return 0, json.dumps(entries + [e for e in entries if e["Path"] in twice])
+        assert argv[1:3] == ["copy", spec], argv
+        for record in tree.rglob("asset.json"):
+            target = Path(argv[3]) / record.relative_to(tree)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(record.read_bytes())
+        return 0, ""
+
+    return answer
+
+
 @pytest.fixture
 def runner(monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[..., Any]], FakeRunner]:
     """Install a FakeRunner as `processes.runner` for this test; return it."""
