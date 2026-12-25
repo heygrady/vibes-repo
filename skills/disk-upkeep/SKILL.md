@@ -61,7 +61,8 @@ measurements). What holds is:
 | No limit, so nobody notices | a budget per place: over it, caches are evicted, then new full runs are refused |
 | Idle agent worktrees | the nightly pass removes clean, unused ones and keeps their branches |
 
-Drive's expired scratch is deleted nightly, to its trash (`storage --gdrive --fix`, 3 days past the lease):
+Drive's expired scratch under `jobs/`, `work/`, `scratch/` and `expired/` is deleted nightly, to its
+trash (`storage --gdrive --fix`, 3 days past the lease):
 renew `lease.until` on a work folder still in use.
 
 `vibes-scheduler places` (0.34 and later) prints one table of every place, its size and its budget. Look there first.
