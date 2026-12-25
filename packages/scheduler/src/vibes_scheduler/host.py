@@ -23,8 +23,10 @@ from . import (
     matching,
     portable,
     queue_spec,
+    quota,
     serve,
     spec,
+    system_host,
     wheels,
 )
 from .control import control_for
@@ -80,6 +82,7 @@ class Ctx:
         self.inherits: str | None = None  # the proven key this one's scripts were edited from
         self.name: str = raw["name"]
         self.root = self.conf.root
+        self.written: dict[str, Any] = raw  # the spec before its paths become this host's
         self.job: dict[str, Any] = rewrite(raw, self.root, self.name)
         # a `workspace` upload becomes plain `paths` once, so every step reads the same list
         try:
@@ -270,9 +273,10 @@ def check_free(c: Ctx) -> None:
         die(f"{c.name} does not start on {c.host} now: {'; '.join(problems)}")
 
 
-def preflight(c: Ctx) -> None:
+def preflight(c: Ctx, connected: bool = True) -> None:
     """The job-file rules (docs/spec.md): not held, checkpointed or declared, plan stated,
-    it fits the host, assets verified."""
+    it fits the host, assets verified. Not CONNECTED: only what the files here can say, for a
+    machine that costs money from the first minute (pods.py)."""
     matching.gate(c, tell=True)
     problem = (
         spec.held(c.job)
@@ -320,6 +324,8 @@ def preflight(c: Ctx) -> None:
     if c.job.get("assets") and not home:
         die(f"{c.name}: the job names assets but scheduler.json has no `assets` registry")
     check_uploads(c)
+    if not connected:
+        return
     check_free(c)
     if home:
         _, missing = c.sh(c.resolved_asset_check(), 30)
@@ -332,6 +338,7 @@ def preflight(c: Ctx) -> None:
                     "to fetch: `vibes-scheduler assets publish` it from a host that holds it, or "
                     "`assets push` it from here"
                 )
+    quota.gate(c.repo, c.conf, c.mode, c.sess.remote)
 
 
 def check_uploads(c: Ctx) -> None:
@@ -428,7 +435,7 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     send(f"cat > {c.remote}/{MODE_FILE}", f"{c.mode}\n".encode())  # `status` shows it
     send(f"cat > {c.remote}/{BASELINE}", c.baseline.read_bytes() if c.baseline else b"")
     if req["build"]:
-        send(f"cat > {c.remote}/Containerfile", (c.repo.root / req["build"]).read_bytes())
+        send(f"cat > {c.remote}/Containerfile", req["build"])
     image = req["container"] or None
     assets = c.asset_home if c.job.get("assets") else None
     # a recipe beside a container is built and used inside the image, keyed by it (Colab as before)
@@ -453,7 +460,7 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
 
 
 def submit(c: Ctx, nice: int = 0) -> None:
-    req = request(c.job, c.repo.root, c.repo.label)
+    req = request(c.job, c.repo.root, c.repo.label, system_host.in_an_image(c.conf))
     hours = float(c.job.get("max_hours", 12))
     stage_files(c, req, hours)
     if wants_private_git(c.job):

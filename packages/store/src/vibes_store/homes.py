@@ -95,10 +95,48 @@ def _obj(v: object, where: str) -> dict[str, object]:
     return v
 
 
+@dataclass(frozen=True)
+class CacheSpec:
+    """The repo's fetch cache (`vibes_store.cache`): the Drive folder that holds the record, the
+    folder under `.local/` the copies go to, its budget and the free space a fetch leaves."""
+
+    drive: str  # an rclone folder: `gdrive,root_folder_id=root:projects/<repo>`
+    dir: str
+    budget_gib: float
+    keep_free_gib: float = 15.0
+
+    @classmethod
+    def parse(cls, raw: object, where: str) -> CacheSpec:
+        o = _obj(raw, where)
+        extra = set(o) - {"$comment", "drive", "dir", "budget_gib", "keep_free_gib"}
+        if extra:
+            raise HomesError(f"{where}: unknown keys {sorted(extra)}")
+        drive, folder = o.get("drive"), o.get("dir")
+        if not isinstance(drive, str) or ":" not in drive or drive.endswith(":"):
+            raise HomesError(f"{where}: drive must be an rclone folder, <remote>:<path>")
+        parts = Path(folder).parts if isinstance(folder, str) else ()
+        if len(parts) < 2 or parts[0] != ".local" or ".." in parts:
+            raise HomesError(f"{where}: dir must be a folder under .local/")
+        sizes = []
+        for key, value in (("budget_gib", None), ("keep_free_gib", 15.0)):
+            n = o.get(key, value)
+            if not isinstance(n, int | float) or n < 0:
+                raise HomesError(f"{where}: {key} is a number of GiB")
+            sizes.append(float(n))
+        return cls(drive.rstrip("/"), "/".join(parts), *sizes)
+
+
 class Homes:
     """A parsed homes.json for one repo."""
 
-    def __init__(self, repo: Path, volumes: dict[str, Volume], products: dict[str, Product]):
+    def __init__(
+        self,
+        repo: Path,
+        volumes: dict[str, Volume],
+        products: dict[str, Product],
+        cache: CacheSpec | None = None,
+    ):
+        self.cache = cache
         self.repo = repo
         self.volumes = volumes
         self.products = products
@@ -118,7 +156,7 @@ class Homes:
     @classmethod
     def parse(cls, repo: Path, raw: object, where: str = str(FILE)) -> Homes:
         top = _obj(raw, where)
-        extra = set(top) - {"$comment", "volumes", "products"}
+        extra = set(top) - {"$comment", "volumes", "products", "cache"}
         if extra:
             raise HomesError(f"{where}: unknown keys {sorted(extra)}")
         volumes: dict[str, Volume] = {}
@@ -153,7 +191,8 @@ class Homes:
                     for m, r in _obj(o.get("read", {}), f"product {name} read").items()
                 },
             )
-        return cls(repo, volumes, products)
+        cache = CacheSpec.parse(top["cache"], f"{where} cache") if "cache" in top else None
+        return cls(repo, volumes, products, cache)
 
     def product(self, name: str) -> Product:
         if name not in self.products:

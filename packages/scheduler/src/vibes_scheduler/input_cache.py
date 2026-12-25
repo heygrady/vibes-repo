@@ -11,9 +11,9 @@ from __future__ import annotations
 import shlex
 
 from .drive_host import CACHE_DAYS
+from .links import linked_into
 from .log import say
 from .repo import Repo
-from .retention import linked_into
 from .ssh import Remote, Session
 
 MINUTES = CACHE_DAYS * 1440

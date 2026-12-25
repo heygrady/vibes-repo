@@ -3,7 +3,8 @@
 Track: [standards](../../tracks/standards.md). Ticket:
 [261221-scheduler-portable-jobs](../../tickets/open/261221-scheduler-portable-jobs.md). Status: **phase 1 released in scheduler 0.28.0;
 phases 3 and 4 built 2026-12-21 on `feat/scheduler-local-host`, in review; phase 2 waits for a GPU and
-a quiet tecmo; 5 and 6 not approved.** Continues the contract in
+a quiet tecmo; 5 and 6 not approved. Tiers and RunPod as a host kind built 2026-12-25, not run for real.**
+The contract as built is the package's `docs/portable-jobs.md`; this page is the plan. Continues the contract in
 [05, job-contract.md](../05-vibes-scheduler/job-contract.md) (2026-11-08), written before Google
 Drive became the home of job data. Lists of jobs to convert, keep and delete:
 [migration.md](migration.md).

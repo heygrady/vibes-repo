@@ -119,6 +119,12 @@ export {
 } from "./storage/expire.ts";
 export { initWorkAssets, type InitWorkOptions } from "./storage/init.ts";
 export {
+  worktreeLines,
+  worktrees,
+  type Worktree,
+  type WorktreeOptions,
+} from "./storage/worktrees.ts";
+export {
   DEFAULT_SMALL_FILES_THRESHOLD,
   smallFilesFindings,
   type SmallFilesOptions,

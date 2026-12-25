@@ -1,8 +1,8 @@
 """Design goal: the storage doctor sees every folder of a repo's share on a host or a Drive folder
 the way the Mac doctor sees `.local/`: a folder with no record (and no parent record) is
-undesignated, a cache over its budget, a scratch past its lease and a bad record are red, a `keep`
-with neither `budget_gib` nor `versions` is a warning and one grown past twice its `size_gib` is
-red, each with its size; the host walk and the rclone walk agree; `--fix` deletes only expired
+undesignated, a cache over its budget, a scratch past its lease, a bad record, a `keep` on a
+host with neither `budget_gib` nor `versions` and one grown past twice its `size_gib` are red,
+each with its size; the host walk and the rclone walk agree; `--fix` deletes only expired
 scratch and a cache's oldest units, never `keep`; the after-job report never fails the job."""
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 from vibes_scheduler import storage
 from vibes_scheduler.storage_host import classify, local_rows, prune_plan, tree_stats
 
-from .conftest import FakeRemote
+from .conftest import FakeRemote, drive_answer
 
 TODAY = "2026-12-18"
 
@@ -71,8 +71,10 @@ def test_the_host_walk_finds_each_case_with_its_size(tmp_path: Path) -> None:
     assert got["storage-keep-grown"] == {"shared/grown"}
     assert got["storage-lease-expired"] == {"shared/old", "runs/r2"}
     assert got["storage-bad-record"] == {"shared/bad"}
-    warn = [f for f in found if f.rule == "storage-keep-unbounded"][0]
-    assert warn.severity == "warning" and "GiB" in warn.message
+    keep = [f for f in found if f.rule == "storage-keep-unbounded"][0]
+    assert keep.severity == "red" and "file it on Drive" in keep.message
+    on_drive = storage.findings(rows, TODAY, lambda _t: False, on_drive=True)
+    assert "storage-keep-unbounded" not in rules(on_drive)
     assert (
         "scratch is deletable by policy" in [f for f in found if f.path == "shared/old"][0].message
     )
@@ -80,20 +82,7 @@ def test_the_host_walk_finds_each_case_with_its_size(tmp_path: Path) -> None:
 
 def test_the_rclone_walk_agrees_with_a_mount(tmp_path: Path, runner) -> None:  # type: ignore[no-untyped-def]
     mount = share(tmp_path / "drive")
-    listing = [
-        {"Path": str(p.relative_to(mount)), "Size": p.stat().st_size}
-        for p in mount.rglob("*")
-        if p.is_file()
-    ]
-
-    def answer(argv: list[str], **_kw: object) -> tuple[int, str]:
-        if argv[:2] == ["rclone", "lsjson"]:
-            assert argv[2:] == ["-R", "--files-only", "gdrive:projects/fixture"]
-            return 0, json.dumps(listing)
-        assert argv[:2] == ["rclone", "cat"]
-        return 0, (mount / argv[2].removeprefix("gdrive:projects/fixture/")).read_text()
-
-    runner(answer)
+    runner(drive_answer(mount, "gdrive:projects/fixture"))
     remote = rules(storage.findings(storage.rclone_rows("gdrive:projects/fixture"), TODAY, bool))
     mounted = rules(storage.findings(local_rows(mount), TODAY, bool))
     assert remote == mounted
@@ -136,6 +125,8 @@ def host_with(rows: list[dict[str, Any]], plan: list[dict[str, Any]] | None = No
         .reply(" rows ", 0, json.dumps(rows))
         .reply(" plan-prune ", 0, json.dumps(plan or []))
         .reply("-type l -exec", 0, "")
+        .reply("-name HOLD", 0, "")
+        .reply("! -type d", 0, "")
         .reply("-xtype l", 0, "")
         .reply("rm -rf", 0, "")
     )
@@ -147,7 +138,7 @@ def test_the_report_names_sizes_and_fails_on_red(world, capsys) -> None:  # type
     assert storage.storage(world.repo(), remote=host) == 1
     out = capsys.readouterr().out
     assert out.startswith("storage on box (") and "RED storage-undesignated: orphan" in out
-    assert "WARN storage-keep-unbounded: shared/pile" in out
+    assert "RED storage-keep-unbounded: shared/pile" in out
     assert not any("rm -rf" in c for c in host.calls)  # a report deletes nothing
     assert storage.storage(world.repo(), remote=host, as_json=True) == 1
     assert json.loads(capsys.readouterr().out)["findings"]

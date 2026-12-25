@@ -3,7 +3,7 @@ a detached host), and runs."""
 
 from __future__ import annotations
 
-from . import colab, portable, trust
+from . import colab, pods, portable, trust
 from .detached import live_runs_script
 from .health import ghost_message, ghost_scan
 from .repo import Repo
@@ -15,6 +15,8 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
     conf = repo.host(host)
     if conf.is_colab and remote is None:
         return colab.usage_status(conf.name)
+    if conf.is_runpod and not pods.booked(repo, conf.name):
+        return pods.describe(repo, conf)
     sess = Session(repo.state, f"host-{conf.name}-status", remote or conf.remote())
     root = conf.root
     if conf.is_detached:  # no Slurm: the live run drivers are the queue

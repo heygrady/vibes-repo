@@ -1,9 +1,8 @@
 """`vibes-scheduler storage`: the storage doctor for a host or a Drive folder (ticket
-261218-standards-remote-storage-doctor, docs/scheduler.md#storage-doctor).
+261218-standards-remote-storage-doctor, docs/storage.md#storage-doctor-storage).
 
 The rows come from `storage_host` (staged and run on the host, or on Colab over its Drive mount)
-or from rclone on the Mac through `vibes_store.drive` (`rclone lsjson -R --files-only` sizes,
-`rclone cat` each record);
+or, for Drive from the Mac, from `drive_check` (one rclone listing);
 the findings carry the Mac doctor's rule names. `--fix` prunes caches over budget, oldest first,
 and deletes scratch past its lease, both through `safe_delete`; never `keep` or `sync`.
 """
@@ -18,9 +17,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from vibes_store import drive
-
-from . import processes, storage_host
+from . import drive_check, holds, storage_host
 from .log import die, say
 from .repo import Host, Repo
 from .safe_delete import Target, gib, safe_delete
@@ -48,9 +45,10 @@ def lease_clause(rec: dict[str, Any]) -> str:
 
 
 def findings(
-    rows: list[dict[str, Any]], today: str, closed: Callable[[str], bool]
+    rows: list[dict[str, Any]], today: str, closed: Callable[[str], bool], on_drive: bool = False
 ) -> list[Finding]:
-    """The policy's findings over the rows (`closed(ticket)`: is a `lease.closes` ticket closed)."""
+    """The policy's findings over the rows (`closed(ticket)`: is a `lease.closes` ticket closed).
+    `keep` is only valid where the record is: `on_drive` it needs no bound, on a host it does."""
     out: list[Finding] = []
 
     def add(rule: str, path: str, message: str, severity: str = "red") -> None:
@@ -90,14 +88,15 @@ def findings(
                 f"{gib(size)} used, over its budget of {gib(budget)} by {gib(size - budget)}",
             )
         external = str(rec.get("record", "")).startswith("external:")
-        if kind == "keep" and not external:
+        own_rules = path in storage_host.SCHEDULER  # `runs/`, `envs/`: `clean` bounds them
+        if kind == "keep" and not external and not own_rules:
             recorded = rec.get("size_gib")
-            if budget is None and not rec.get("versions"):
+            if budget is None and not rec.get("versions") and not on_drive:
                 add(
                     "storage-keep-unbounded",
                     path,
-                    f"keep with neither budget_gib nor versions: nothing bounds it ({gib(size)})",
-                    "warning",
+                    "keep on a host with neither budget_gib nor versions: file it on Drive, then "
+                    f"make it a cache or a checkout ({gib(size)})",
                 )
             if isinstance(recorded, int | float) and size > 2 * recorded * 2**30:
                 add(
@@ -133,31 +132,8 @@ def run_helper(sess: Session, tool_dir: str, *args: str) -> Any:
 
 
 def rclone_rows(spec: str) -> list[dict[str, Any]]:
-    """The rows of a Drive folder read from the Mac (`vibes_store.drive` over rclone): one
-    listing, then each record."""
-    vol = drive.RcloneVolume(spec, run=lambda argv, **kw: processes.runner.run(argv, **kw))
-    try:
-        files = vol.ls(recursive=True, files_only=True)
-    except drive.DriveError as e:
-        die(str(e))
-    sizes: dict[str, int] = {}
-    kids: dict[str, set[tuple[str, bool]]] = {}
-    records: dict[str, str] = {}
-    for f in files:
-        parts = f.path.split("/")
-        for i in range(len(parts)):
-            rel = "/".join(parts[:i])
-            sizes[rel] = sizes.get(rel, 0) + f.size
-            kids.setdefault(rel, set()).add((parts[i], i < len(parts) - 1))
-        sizes[f.path] = f.size
-        if parts[-1] == "asset.json":
-            try:
-                records["/".join(parts[:-1])] = vol.read_bytes(f.path).decode()
-            except (drive.DriveError, UnicodeDecodeError):
-                records["/".join(parts[:-1])] = "<unreadable>"
-    return storage_host.classify(
-        records, lambda rel: sorted(kids.get(rel, ())), lambda rel: sizes.get(rel, 0)
-    )
+    """The rows of a Drive folder read from the Mac over rclone (`drive_check.scan`)."""
+    return drive_check.scan(spec).rows
 
 
 @dataclass(frozen=True)
@@ -171,21 +147,21 @@ def volume(
     repo: Repo, host: str | None, gdrive: str | None, remote: Remote | None = None
 ) -> Volume:
     """The host's repo folder; with `gdrive` the repo's Drive folder: Colab's mount on a Colab
-    host, else rclone from the Mac (`gdrive` a spec such as `gdrive:` when the remote's root is
-    already the repo folder, `""` for `<remote>:projects/<repo>`)."""
+    host, else rclone from the Mac, through this machine's own login (`drive_check.mac_spec`),
+    never the host's. A `gdrive` spec is used as written."""
     conf = repo.host(host)
     if gdrive:
         return Volume("Drive", gdrive.rstrip("/"), None)
     if gdrive is not None:
-        target = gdrive_target(repo, conf, "")
-        if conf.is_colab and target.mounted_path:
+        if conf.is_colab and conf.gdrive_mount:
             from .envs import host_remote
 
+            target = gdrive_target(repo, conf, "")
             sess = Session(
                 repo.state, f"host-{conf.name}-storage", remote or host_remote(repo, conf)
             )
-            return Volume(f"Drive on {conf.name}", target.mounted_path, sess)
-        return Volume("Drive", target.rclone_spec, None)
+            return Volume(f"Drive on {conf.name}", str(target.mounted_path), sess)
+        return Volume("Drive", drive_check.mac_spec(repo), None)
     if conf.is_colab:
         die(f"{conf.name} is a Colab VM, thrown away with its session: use --gdrive for its Drive")
     sess = Session(repo.state, f"host-{conf.name}-storage", remote or conf.remote())
@@ -201,6 +177,10 @@ def rows_of(vol: Volume, conf: Host) -> list[dict[str, Any]]:
 # --- report and fix ----------------------------------------------------------------------------
 
 
+ROWS_SHOWN = 25
+PER_RULE = 12
+
+
 def report_text(vol: Volume, rows: list[dict[str, Any]], found: list[Finding]) -> str:
     total = sum(r["bytes"] for r in rows)
     red = sum(f.severity == "red" for f in found)
@@ -208,7 +188,8 @@ def report_text(vol: Volume, rows: list[dict[str, Any]], found: list[Finding]) -
         f"storage on {vol.label} ({vol.root}): {len(rows)} folder(s), {gib(total)}; "
         f"{red} red, {len(found) - red} warning(s)"
     ]
-    for r in sorted(rows, key=lambda r: -r["bytes"]):
+    ordered = sorted(rows, key=lambda r: -r["bytes"])
+    for r in ordered[:ROWS_SHOWN]:
         rec = r.get("record") or {}
         kind = rec.get("designation") or r["kind"]
         budget = storage_host.budget_bytes(rec) if rec else None
@@ -216,9 +197,47 @@ def report_text(vol: Volume, rows: list[dict[str, Any]], found: list[Finding]) -
         until = (rec.get("lease") or {}).get("until")
         extra += f"  lease {until}" if until else ""
         lines.append(f"  {gib(r['bytes']):>10}  {kind:<12} {r['path']}{extra}")
-    for f in sorted(found, key=lambda f: (f.severity != "red", f.rule, f.path)):
-        lines.append(f"{'RED' if f.severity == 'red' else 'WARN'} {f.rule}: {f.path}: {f.message}")
+    if rest := ordered[ROWS_SHOWN:]:
+        lines.append(f"  +{len(rest)} smaller folder(s), {gib(sum(r['bytes'] for r in rest))}")
+    sizes = {r["path"]: r["bytes"] for r in rows}
+    shown: dict[str, int] = {}
+    order = sorted(
+        found, key=lambda f: (f.severity != "red", f.rule, -sizes.get(f.path, 0), f.path)
+    )
+    for f in order:
+        shown[f.rule] = shown.get(f.rule, 0) + 1
+        if shown[f.rule] <= PER_RULE:
+            mark = "RED" if f.severity == "red" else "WARN"
+            lines.append(f"{mark} {f.rule}: {f.path}: {f.message}")
+    for rule, count in shown.items():
+        if count > PER_RULE:
+            lines.append(f"  +{count - PER_RULE} more {rule} (--json lists all)")
     return "\n".join(lines)
+
+
+def held_lines(vol: Volume) -> list[str]:
+    """The holds in force on a host."""
+    assert vol.sess is not None
+    found = holds.read(vol.sess, vol.root)
+    if found is None:
+        return ["HOLD: the holds cannot be read"]
+    return [f"HOLD {h.line()}" for h in found]
+
+
+def drive_lines(
+    found: drive_check.Scan, account: dict[str, int] | None, rows_found: list[Finding]
+) -> str:
+    """What the Drive report says above its folders."""
+    late = {f.path for f in rows_found if f.rule == "storage-lease-expired"}
+    outputs = [r for r in found.rows if r["path"] in late and r["path"].startswith("jobs/")]
+    return "\n".join(
+        [
+            drive_check.account_line(account),
+            f"repo total: {gib(found.total)} of a {gib(drive_check.budget(found))} budget",
+            f"job outputs past their lease: {len(outputs)} folder(s), "
+            f"{gib(sum(r['bytes'] for r in outputs))}",
+        ]
+    )
 
 
 def fix_targets(vol: Volume, conf: Host, rows: list[dict[str, Any]], today: str) -> list[Target]:
@@ -258,8 +277,13 @@ def storage(
     conf = repo.host(host)
     vol = volume(repo, host, gdrive, remote)
     today = time.strftime("%Y-%m-%d")
-    rows = rows_of(vol, conf)
-    found = findings(rows, today, closed_tickets(repo))
+    seen = drive_check.scan(vol.root) if vol.sess is None else None
+    rows = seen.rows if seen else rows_of(vol, conf)
+    found = findings(rows, today, closed_tickets(repo), on_drive=gdrive is not None)
+    account = drive_check.about(vol.root) if seen else None
+    head = drive_lines(seen, account, found) if seen else ""
+    if seen:
+        found += [Finding(*f) for f in drive_check.extra_findings(seen)]
     if as_json:
         print(
             json.dumps(
@@ -268,12 +292,15 @@ def storage(
                     "root": vol.root,
                     "rows": rows,
                     "findings": [asdict(f) for f in found],
+                    **({"account": account, "total": seen.total} if seen else {}),
                 },
                 indent=2,
             )
         )
     else:
-        print(report_text(vol, rows, found))
+        text = report_text(vol, rows, found).split("\n", 1)
+        held = held_lines(vol) if gdrive is None else []
+        print("\n".join([text[0], *([head] if head else []), *text[1:], *held]))
     if fix:
         if vol.sess is None or gdrive is not None:
             say("--fix on Drive is not built yet: the report is all (delete by hand with a log)")

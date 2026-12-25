@@ -42,6 +42,35 @@ one's entry: an input is held once, and one budget covers it. Give them the same
 Hugging Face downloads and copies a job's own script makes. Plan:
 `.devnotes/projects/10-local-copies/README.md`.
 
+## Host budgets
+
+The limits above bound what a job downloads. These bound what stays on a host (`quota.py`). All are
+opt-in per `hosts.json` entry, in GiB:
+
+| Field | Bounds |
+| --- | --- |
+| `budget_gib` | this repo's `root` (another repo's folder inside it, marked `external:`, is not counted) |
+| `host_budget_gib` | everything under `host_root` |
+| `host_root` | that folder, when it is wider than `root` (also where links are looked for) |
+
+Suggested for the 5090 (ADR 0006): `"host_root": "/home/<user>/gpu-jobs"`,
+`"host_budget_gib": 400`, and a `budget_gib` per repo.
+
+- **Over budget, evict first.** After every job, and before a full run: practice runs and filed
+  runs ([retention](storage.md#retention-clean---older-than)), then expired scratch and caches over
+  their own budget, then the least recently written parts of this repo's caches (a `cache` record
+  with a `rebuild`), only as many as needed and only while no job is queued or running there.
+- **Still over, warn, then refuse.** For 3 days from the first time a host is seen over budget,
+  full runs go and `run` warns with the date; from then it refuses a new full run for this repo on
+  this host and names the five biggest folders. Smokes and burn-ins still run. The first time is
+  kept in `<state>/over-budget.json` and forgotten once the host is under again.
+- [Held runs](storage.md#holds) are not evicted.
+- **Never** evicted or offered for deletion: a folder whose record says `this` (the only copy). It
+  is listed as such: file it on Drive first.
+- `soft_budget_gib` is the older warning-only line in `status`.
+
+Tests: `tests/test_quota.py`.
+
 ## Tests (`tests/test_budget_host.py`)
 
 A fake cache in a temp folder with free space passed in: each refusal, what goes first, what never goes,

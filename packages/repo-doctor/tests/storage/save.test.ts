@@ -47,6 +47,8 @@ function expire(repo: string, commands: SaveCommands, over: ExpireOptions = {}) 
     sizeOf: () => 1,
     readerOf: () => undefined,
     lastWrite: () => 0,
+    openPaths: () => "n/elsewhere\n",
+    fetch: null,
     commands,
     ...over,
   });
@@ -103,7 +105,7 @@ describe("expireStorage with saveTo", () => {
     const repo = repoWithExpired();
     const calls: string[] = [];
     const named = expire(repo, fake(calls), { readerOf: () => "jobs/infer.json" });
-    expect(named.skipped).toEqual([{ path: OLD, reason: "still named by jobs/infer.json" }]);
+    expect(named.skipped).toMatchObject([{ path: OLD, reader: "jobs/infer.json", bytes: 1 }]);
     expect(expire(repo, fake(calls), { apply: false }).removed).toMatchObject([{ deleted: false }]);
     expect(calls).toEqual([]);
     expect(existsSync(dirname(join(repo, OLD)))).toBe(true);

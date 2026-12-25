@@ -3,6 +3,9 @@ import { execFileSync } from "node:child_process";
 import { basename, dirname, extname, join } from "node:path";
 import { parseAsset } from "./asset.ts";
 import { checkStorage, duBytes, holdsRecords, isoToday, type StorageOptions } from "./check.ts";
+import { cacheDir, fetchCache, type FetchCache } from "./fetch-cache.ts";
+import { newestWrite } from "./measure.ts";
+import { openPathsOf } from "./open-files.ts";
 import { saveCommands, saveFolder, type SaveCommands } from "./save.ts";
 
 const WEIGHT_EXTENSIONS = new Set([
@@ -29,6 +32,10 @@ export interface ExpireOptions extends StorageOptions {
   readonly commands?: SaveCommands;
   /** The tracked code file that names a folder, if any; injectable for tests. */
   readonly readerOf?: (repo: string, name: string) => string | undefined;
+  /** The repo's fetch cache, `null` for none; by default what `storage/homes.json` declares. */
+  readonly fetch?: FetchCache | null;
+  /** The open paths, `lsof -Fn` text, empty when they cannot be listed; injectable for tests. */
+  readonly openPaths?: () => string;
   /** When anything in a folder was last written, in ms; injectable for tests. */
   readonly lastWrite?: (abs: string) => number;
 }
@@ -45,6 +52,10 @@ export interface ExpiredItem {
 export interface SkippedExpiredItem {
   readonly path: string;
   readonly reason: string;
+  /** Its size, when it is over its lease only because of its reader. */
+  readonly bytes?: number;
+  /** The code file that names it, in a repo with no fetch cache to bring it back. */
+  readonly reader?: string;
   /** A save or delete that went wrong, unlike a folder policy keeps. */
   readonly failed?: boolean;
 }
@@ -98,31 +109,29 @@ function heldInside(dir: string, today: string): string | undefined {
 /** With `saveTo`, a folder written this recently is in use, whatever its lease says. */
 const IN_USE_MS = 2 * 24 * 60 * 60 * 1000;
 
-/** The newest write anywhere in a folder (or the file itself), in ms. */
-export function newestWrite(abs: string): number {
-  const st = lstatSync(abs);
-  if (!st.isDirectory()) return st.mtimeMs;
-  return readdirSync(abs).reduce((t, name) => Math.max(t, newestWrite(join(abs, name))), 0);
-}
+export { newestWrite };
+
+/** Tests and prose name folders without reading them. */
+const NOT_READERS = [
+  "**/*.lock.json",
+  ".devnotes/**",
+  "docs/**",
+  "**/docs/**",
+  "storage/**",
+  "**/tests/**",
+  "**/test/**",
+  "**/test_*.py",
+  "**/conftest.py",
+  "**/*_test.py",
+  "**/*.test.ts",
+].map((glob) => `:(exclude,glob)${glob}`);
 
 /** The first tracked code or job file that names the folder: something may still read it here. */
 export function trackedReader(repo: string, name: string): string | undefined {
   try {
     const out = execFileSync(
       "git",
-      [
-        "grep",
-        "-lFw",
-        "-e",
-        name,
-        "--",
-        "*.py",
-        "*.ts",
-        "*.sh",
-        "*.json",
-        ":!*.lock.json",
-        ":!.devnotes",
-      ],
+      ["grep", "-lFw", "-e", name, "--", "*.py", "*.ts", "*.sh", "*.json", ...NOT_READERS],
       { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
     return out.split("\n")[0] || undefined;
@@ -135,8 +144,10 @@ export function trackedReader(repo: string, name: string): string | undefined {
 /** Remove expired `scratch` assets (dry run by default), skipping symlinks, sole copies,
  * folders a model registry references (all, while a registry cannot be read), and weights unless
  * `includeWeights` is set. With `saveTo`, each folder is first saved to Drive and checked
- * (`saveFolder`): weights go too, a folder that tracked code still names or that was written in
- * the last two days stays, and one that could not be saved is kept and reported as failed. */
+ * (`saveFolder`): weights go too; a folder written in the last two days or with a file open stays,
+ * and one that could not be saved is kept and reported as failed. A folder that tracked code names
+ * is filed at its own path instead, where the repo's fetch cache brings it back from; without one
+ * it stays, with its size and the reader. The fetch cache's own folder is left to `evict`. */
 export function expireStorage(repo: string, options: ExpireOptions = {}): ExpireReport {
   const apply = options.apply ?? false;
   const includeWeights = options.includeWeights ?? false;
@@ -145,6 +156,10 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
   const commands = options.commands ?? saveCommands;
   const readerOf = options.readerOf ?? trackedReader;
   const lastWrite = options.lastWrite ?? newestWrite;
+  const fetch = options.fetch === undefined ? fetchCache(repo) : (options.fetch ?? undefined);
+  const cache = fetch?.dir ?? cacheDir(repo);
+  let opened: string | undefined;
+  const openPaths = (): string => (opened ??= (options.openPaths ?? openPathsOf)());
   const today = options.today ?? isoToday();
   // Saving to Drive frees the internal disk: `.local` only, not a walk of the archive drive.
   const roots = options.roots ?? (saveTo ? [".local"] : undefined);
@@ -162,6 +177,7 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
 
   for (const asset of report.assets) {
     if (!expiredPaths.has(asset.path)) continue;
+    if (cache && (asset.path === cache || asset.path.startsWith(`${cache}/`))) continue;
     if (asset.designation !== "scratch" || asset.record === "this") {
       skipped.push({
         path: asset.path,
@@ -206,22 +222,38 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
       });
       continue;
     }
-    const reader = saveTo ? readerOf(repo, basename(asset.path)) : undefined;
-    if (reader) {
-      skipped.push({ path: asset.path, reason: `still named by ${reader}` });
-      continue;
-    }
     if (saveTo && Date.now() - lastWrite(real) < IN_USE_MS) {
       skipped.push({ path: asset.path, reason: "written in the last two days" });
       continue;
     }
+    if (saveTo) {
+      const list = openPaths();
+      const open = !list
+        ? "cannot list open files"
+        : list.includes(`${real}/`) || list.includes(`${real}\n`)
+          ? "a file in it is open"
+          : undefined;
+      if (open) {
+        skipped.push({ path: asset.path, reason: open });
+        continue;
+      }
+    }
+    const reader = saveTo ? readerOf(repo, basename(asset.path)) : undefined;
     const bytes = sizeOf(real);
+    if (reader && !fetch) {
+      const reason = `over its lease, kept: named by ${reader}, and no fetch cache can bring it back`;
+      skipped.push({ path: asset.path, reason, bytes, reader });
+      continue;
+    }
     let savedTo: string | undefined;
     if (apply) {
       if (saveTo) {
         const parent = dirname(asset.path).replace(/^\.local\/?/u, "");
         try {
-          savedTo = saveFolder(real, [saveTo, today, parent].filter(Boolean).join("/"), commands);
+          savedTo =
+            reader && fetch
+              ? fetch.file(asset.path)
+              : saveFolder(real, [saveTo, today, parent].filter(Boolean).join("/"), commands);
         } catch (error) {
           const why = error instanceof Error ? error.message : String(error);
           skipped.push({ path: asset.path, reason: `kept, not saved: ${why}`, failed: true });

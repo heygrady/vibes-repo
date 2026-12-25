@@ -1,5 +1,5 @@
 """Safe delete on a host: `vibes-scheduler host rm` and the storage doctor's `--fix` (ticket
-261215, docs/scheduler.md#safe-delete-host-rm).
+261215, docs/storage.md#safe-delete-host-rm).
 
 A folder goes only when it is inside the repo's folders on the host, nothing under the host root
 links into it (retention's guard: a product lives there), and, with `--replica-of`, rsync finds
@@ -17,7 +17,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import local_host, processes
+from . import holds, local_host, processes
+from .links import inbound, links_under
 from .log import die, say
 from .repo import Host
 from .retention import SAFE_PATH, broken_links
@@ -65,36 +66,6 @@ def resolve(conf: Host, path: str) -> str:
     )
 
 
-def links_under(sess: Session, root: str) -> list[tuple[str, str]] | None:
-    """Every symlink under `root` with its target made absolute (a relative target is resolved
-    from the link's folder); None when the host could not answer."""
-    script = (
-        f"find {shlex.quote(root)} -type l -exec sh -c "
-        '\'for l do printf "%s\\t%s\\n" "$l" "$(readlink "$l")"; done\' sh {} + '
-        "2>/dev/null; true"
-    )
-    rc, out = sess.run(script, 600)
-    if rc != 0:
-        return None
-    links = []
-    for line in out.splitlines():
-        link, _, target = line.partition("\t")
-        if link and target:
-            absolute = posixpath.normpath(posixpath.join(posixpath.dirname(link), target))
-            links.append((link, absolute))
-    return links
-
-
-def inbound(links: Sequence[tuple[str, str]], path: str) -> list[str]:
-    """Links from outside `path` whose target is `path` or inside it (retention's rule)."""
-    inside = path.rstrip("/") + "/"
-    return [
-        link
-        for link, target in links
-        if not link.startswith(inside) and (target == path or target.startswith(inside))
-    ]
-
-
 def only_on_host(conf: Host, path: str, local: Path) -> list[str] | None:
     """Files under `path` on the host that `local` lacks (rsync dry run, nothing copied); None
     when rsync failed."""
@@ -121,6 +92,20 @@ def measure(sess: Session, paths: Sequence[str]) -> dict[str, int | None]:
     return sizes
 
 
+def freed_bytes(sess: Session, paths: Sequence[str]) -> int | None:
+    """What deleting `paths` together frees: a file also linked from outside them (a venv
+    hard-linked from the uv cache) frees nothing. None where `find -printf` is missing."""
+    quoted = " ".join(shlex.quote(p) for p in paths)
+    script = (
+        f"find {quoted} ! -type d -printf '%D:%i %n %b\\n' 2>/dev/null | "
+        "awk '{c[$1]++; n[$1]=$2; b[$1]=$3} END {for (k in c) if (c[k] >= n[k]) f += b[k]; "
+        'if (NR) printf "freed %.0f\\n", f * 512}\''
+    )
+    rc, out = sess.run(script, 600)
+    found = out.split()
+    return int(found[1]) if rc == 0 and found[:1] == ["freed"] else None
+
+
 def gib(n: float | None) -> str:
     return "?" if n is None else f"{n / 2**30:.1f} GiB"
 
@@ -131,8 +116,10 @@ def safe_delete(
     targets: Sequence[Target],
     dry_run: bool = False,
     who: str = "host rm",
+    force: bool = False,
 ) -> tuple[int, int]:
-    """Delete each target that passes the guards; (deleted or would be, refused)."""
+    """Delete each target that passes the guards; (deleted or would be, refused). A held run
+    (`holds`) stays unless `force`."""
     if conf.is_colab:
         die("a Colab VM is thrown away with its session: nothing to delete there")
     ok: list[Target] = []
@@ -146,9 +133,13 @@ def safe_delete(
             ok.append(t)
     if not ok:
         return 0, refused
-    links = links_under(sess, conf.root)
+    links = links_under(sess, conf.host_root)
     if links is None:
-        say(f"refused all: cannot list the links under {conf.root} on {conf.name}")
+        say(f"refused all: cannot list the links under {conf.host_root} on {conf.name}")
+        return 0, refused + len(ok)
+    held = holds.read(sess, conf.host_root)
+    if held is None:
+        say(f"refused all: cannot read the holds under {conf.host_root} on {conf.name}")
         return 0, refused + len(ok)
     unknown = [t.path for t in ok if t.bytes is None]
     sizes = measure(sess, unknown) if unknown else {}
@@ -158,6 +149,11 @@ def safe_delete(
         size = t.bytes if t.bytes is not None else sizes.get(t.path)
         into = inbound(links, t.path)
         proof = ""
+        hold = None if force else next((h for h in held if h.covers(t.path)), None)
+        if hold:
+            say(f"refused: {t.path}: {hold.line()}")
+            refused += 1
+            continue
         if size is None:
             say(f"refused: {t.path}: not found on {conf.name}")
         elif into:
@@ -178,8 +174,14 @@ def safe_delete(
             refused += 1
             continue
         go.append((Target(t.path, t.why + proof, size), size))
+    freed = freed_bytes(sess, [t.path for t, _ in go]) if go else None
+    if go:  # the real figure first: a folder's own size counts the links it shares
+        verb = "dry run: would delete" if dry_run else "deleting"
+        real = "" if freed is None else f", freeing {gib(freed)} (hard links counted once)"
+        say(f"{verb} {len(go)} folder(s){real}")
     for t, size in go:
-        say(f"{'would remove' if dry_run else 'removing'} {t.path} ({gib(size)}): {t.why}")
+        verb = "would remove" if dry_run else "removing"
+        say(f"{verb} {t.path} ({gib(size)} by du, shared links included): {t.why}")
     if dry_run or not go:
         return len(go), refused
     log = f"{conf.root.rstrip('/')}/cleanup-{time.strftime('%Y-%m-%d')}.txt"
@@ -196,8 +198,8 @@ def safe_delete(
         for line in out.splitlines():
             if line.startswith("FAILED"):
                 say(f"WARNING: could not remove {line.removeprefix('FAILED ')}")
-    say(f"{len(go)} folder(s) removed ({gib(sum(s for _, s in go))}), {refused} refused; "
-        f"logged in {log}")  # fmt: skip
+    real = "" if freed is None else f" ({gib(freed)} freed)"
+    say(f"{len(go)} folder(s) removed{real}, {refused} refused; logged in {log}")
     after = broken_links(sess, conf.root, conf.uv_cache_dir)
     new = [x for x in after if x not in before]
     if new:
@@ -215,6 +217,7 @@ def host_rm(
     replica_of: Path | None = None,
     why: str | None = None,
     dry_run: bool = False,
+    force: bool = False,
 ) -> int:
     """`vibes-scheduler host rm`: one replica folder for one path, else `<replica_of>/<name>`
     for each. Exit 1 when anything was refused."""
@@ -229,5 +232,5 @@ def host_rm(
         if replica_of is not None:
             local = replica_of if len(paths) == 1 else replica_of / posixpath.basename(full)
         targets.append(Target(full, why or "asked for by hand", None, local))
-    _, refused = safe_delete(sess, conf, targets, dry_run)
+    _, refused = safe_delete(sess, conf, targets, dry_run, force=force)
     return 1 if refused else 0

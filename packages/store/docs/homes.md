@@ -34,6 +34,11 @@ Policy about a folder (designation, budget, lease, verified copies) stays in its
   ref it reads, which must be the record or a mirror. A machine missing from `read` has no reading.
 - `$comment` keys are allowed at the top, on a volume and on a product.
 
+## `cache`
+
+An optional top-level key declares the repo's fetch cache, the budgeted folder that `.archive`
+readers read from: [cache.md](cache.md).
+
 ## Machines
 
 `detect_machine()`: `VIBES_MACHINE` when set; else `colab` when `/content` exists and a `COLAB_*`

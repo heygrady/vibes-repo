@@ -106,6 +106,22 @@ projects/<repo>/
   `projects/<repo>`. In football-scans it does; writing `gdrive:football-scans/...` there makes a
   nested duplicate. My Drive's root is `gdrive,root_folder_id=root:`.
 
+## Upkeep
+
+Drive has no budget per folder: My Drive is one pool, and a folder per project is the normal way to use it
+(shared drives are for work and school accounts). So the budget is ours to keep: 1 TiB per repo is a
+question, not a wall ([ADR 0006](../../docs/decisions/0006-drive-is-the-home-everything-else-is-a-budgeted-cache.md)).
+
+- **Weekly**, `vibes-scheduler storage --gdrive`: size against the budget, trash, two files or folders with
+  one name, job outputs past their lease, versions beyond current and previous.
+- **New results get a new path.** Overwriting in place leaves old versions behind that also use space.
+- **Trash** counts for 30 days, then goes by itself. `rclone cleanup` empties the whole account's trash,
+  not one project's: the owner's call.
+- **Not used:** Drive for desktop. macOS decides how big its cache grows, so it can fill the disk we are
+  protecting. To browse, use the web page.
+- **rclone settings that suit Drive:** `--transfers 4 --checkers 8 --drive-chunk-size 64M
+  --drive-stop-on-upload-limit`, and `--fast-list` to list or check a whole tree.
+
 ## Moving something off the Mac or the USB drive
 
 1. Pack loose small files first ([vibes-store](../vibes-store/SKILL.md)).

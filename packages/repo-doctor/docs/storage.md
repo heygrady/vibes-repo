@@ -64,11 +64,39 @@ It looks under `.local` only (the archive drive is slow to walk and is not what 
 keeps what the archive's model registries reference.
 
 Any failure keeps the folder, says `kept, not saved`, and exits 1. Because it is saved, a folder
-with weights goes too. A folder that a tracked `.py`, `.ts`, `.sh` or `.json` file still names stays
-(`still named by <file>`), and so does one
-written in the last two days: a folder with no record inherits a shared date, and may be in use. Needs macOS's `tar` (bsdtar) and rclone; a folder that hard-links one
-file twice inside itself does not match its archive and stays. Restore with
+with weights goes too. A folder written in the last two days stays (a folder with no record
+inherits a shared date, and may be in use), and so does one with a file open, or all of them when
+open files cannot be listed. Needs macOS's `tar` (bsdtar), `lsof` and rclone; a folder that
+hard-links one file twice inside itself does not match its archive and stays. Restore with
 `tar --zstd -xf <name>.tar.zst -C .local/<where it was>`.
+
+### A folder that code names
+
+A tracked `.py`, `.ts`, `.sh` or `.json` file that names the folder is its **reader** (tests,
+`docs/`, `.devnotes/` and lock files are not). Its lease still ends:
+
+- **The repo has a fetch cache** (`storage/homes.json` `cache`, and `.venv`; vibes-store
+  `docs/cache.md`): the folder is filed at its own path with `vibes_store.cache file`, then
+  removed. The reader brings it back with `vibes_store.cache fetch <path>`.
+- **It has none:** the folder stays, reported over its lease with its size and the reader.
+
+The cache folder itself is never expired: `evict` keeps its budget. When `.archive` links into it,
+the check skips `.archive`.
+
+## Git worktrees (`src/storage/worktrees.ts`)
+
+`storage` lists every linked worktree (`git worktree list`): size, last commit, commits on no
+other branch, and what `--expire` would do. `--expire --apply` does it. Idle means no lock, no
+process with a file open in it, and nothing written for two days.
+
+| Worktree | What happens |
+| --- | --- |
+| idle and clean | `git worktree remove`, never `--force`; the branch stays |
+| idle with uncommitted or untracked files, ignored files nothing rebuilds, or a detached commit | stays; its ignored `.venv`, `node_modules` and own uv cache go |
+| locked, in use or written lately | untouched |
+
+A repo whose uv `cache-dir` is relative fills a new cache in every worktree. `UV_CACHE_DIR` set to
+the main tree's cache, as an absolute path, overrides it and shares one.
 
 ## Findings
 

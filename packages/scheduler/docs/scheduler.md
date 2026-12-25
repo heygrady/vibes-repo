@@ -17,7 +17,7 @@ machine itself. Stdlib only; no ML dependency.
 | `repo` | `Repo`: root, hosts file, asset registry, state folder, policies, from `scheduler.json` | [adopting.md](adopting.md) |
 | `spec` | the job-file rules: checkpoint, held, resource plan, assets as env | [spec.md](spec.md) |
 | `host`, `commands` | one job on one host: preflight, stage, submit, stop, clean | below |
-| `control` | the seam between kinds of host: `launch`, `state`, `ended`, `stop` for Slurm, detached (ssh), Colab and local | below |
+| `control` | the seam between kinds of host: `launch`, `state`, `ended`, `stop` and `release` for Slurm, detached (ssh), Colab, RunPod and local | below |
 | `follow`, `collect` | following a run to its end; pulling, judging and recording it | below |
 | `local_host`, `portable` | this machine as a host: its folder, its free memory, ending a job whole; shell forms that work with GNU and BSD tools | [below](#this-machine-kind-local) |
 | `new`, `job_lib` | the job template and the shell helpers a script sources | [drive-jobs.md](drive-jobs.md#start-from-the-template) |
@@ -35,7 +35,9 @@ machine itself. Stdlib only; no ML dependency.
 | `booking` | the shared-resource ledger lines | below |
 | `ssh` | `Remote` (the only place ssh is spawned), `Session` state | below |
 | `queue_spec`, `queue_host`, `queue_loop`, `queue_live` | queue jobs: the `queue` field, the host count (`vibes_queue.py`), the Mac loop to the queue's end | [below](#queue-jobs) |
-| `matching` | does a job fit a host: needs, host facts, gaps, `where`, the `JOB_*` variables | [spec.md](spec.md#where-a-job-fits) |
+| `system`, `system_host` | `host.system`: the Debian packages a job needs, as an image, an install or a check | [spec.md](spec.md#system-packages) |
+| `matching`, `tiers`, `where`, `leftovers` | does a job fit a host: needs, the ladder of tiers, host facts, gaps, the `where` table, data another job left, the `JOB_*` variables | [portable-jobs.md](portable-jobs.md), [spec.md](spec.md#where-a-job-fits) |
+| `pods`, `pod_entry`, `pod_host`, `runpod_api` | a RunPod pod, booked for one run and given back | [runpod.md](runpod.md) |
 | `colab` | Google Colab backend (`"kind": "colab"` in `hosts.json`): `ColabRemote` over `colab ssh --proxy-mode`, detached `PID` launch, session provisioning with fallback GPUs, auto-stop on finish | below |
 | `detached` | job control with no Slurm (`colab`, `ssh` and `local` hosts): the detached `PID` launch, `kill -0` state, the process-group stop, one job at a time on an `ssh` host | [below](#plain-ssh-hosts-kind-ssh) |
 
@@ -98,7 +100,8 @@ Details that matter, each with a test:
   `host_core`; unsampled with one line when there is none), and a `plan_command` runs between
   setup and the run ([spec.md](spec.md#job-health-sampling-judging-the-plan-step)).
 - **Containers.** `host.container` is false (host venv), true (the job's `image`), an image name,
-  or `{"build": "<Containerfile>"}`: built once on the host, tagged by the file's content. The
+  or `{"build": "<Containerfile>"}`: built once on the host, tagged by the file's content;
+  [`host.system`](spec.md#system-packages) builds one from a list and works on every host. The
   container is named `job-<slurm id>` and the driver removes it itself, after the run and on
   TERM, because Slurm kills conmon with the job and podman's own cleanup never runs; it first
   removes any container podman calls running whose conmon is gone.
@@ -118,11 +121,12 @@ unknown and refuses nothing.
 
 | Fact | Default |
 | --- | --- |
+| `tier`: `cpu`, `gpu`, `l4`, `3090`, `5090` or `h100` ([the ladder](portable-jobs.md#tiers)) | Colab and RunPod: from the card's name (the lowest, with `fallback_gpus`). `local`: `gpu`. Others: unknown. One above its card, accelerator or `gpu_gib` is refused |
 | `accelerator`: `cuda`, `mps` or `none` | Colab: `cuda` with a `gpu`, unknown with a `tpu`, else `none`. `local`: `mps`. Others: `cuda` when `gpu_gib` is given, else unknown |
 | `gpu_gib`, `ram_gib`, `cpus` | unknown |
 | `containers`: true or false | true on a Slurm host, false on Colab, ssh and local |
 | `endpoints`: `{"qwen4": "http://127.0.0.1:8080"}`, as reached from that host | unknown; `{}` says it has none |
-| `spends`: true when a run costs money | true on Colab, else unknown |
+| `spends`: true when a run costs money | true on Colab and RunPod, else unknown |
 
 ## Google Colab hosts (`"kind": "colab"`)
 
@@ -131,7 +135,8 @@ A host entry in `hosts.json` with `"kind": "colab"` runs the same job specs on G
 `ProxyCommand="colab ssh --proxy-mode -s <session>"` (including `-A` agent forwarding for
 the deprecated `environment.private_git`). Fields: `gpu` (`T4`, `L4`, `A100`, `G4`, `H100`), optional `tpu`,
 `high_mem`, `fallback_gpus`, `provision_timeout_s` (default 90), `auto_stop` (default `true`:
-terminates the VM once `pull_all` completes so idle Compute Units are never burned), and optional
+terminates the VM once a full run's `pull_all` completes; `stop` ends the job and keeps the VM, `stop
+--release` ends both), and optional
 `root` (default `/content/gpu-jobs`) and `assets_home`. Because Colab has no Slurm, `driver.sh`
 runs detached (`PID` file), state polls `kill -0`, and `status` reads `colab usage` and
 `colab sessions` without allocating a VM.
@@ -180,7 +185,7 @@ and waits on `rex capture -b <block>` until the pane shows `exit code`. One appr
 ## Plain ssh hosts (`"kind": "ssh"`)
 
 A host entry with `"kind": "ssh"` is any Linux machine reached over plain ssh with no Slurm: a
-rented pod (RunPod), a cloud VM, a spare box. Transport is the same `Remote` as a Slurm host; job
+cloud VM, a spare box, a pod you rented by hand (one the scheduler rents is [`runpod`](runpod.md)). Transport is the same `Remote` as a Slurm host; job
 control is Colab's (the `detached` module): `driver.sh` starts under `setsid` with its `PID` in the
 run folder, state polls `kill -0`, `stop` signals the driver's process group. The scheduler never
 stops, terminates or tears down the machine: a booked pod is kept until its owner lets it go.
@@ -359,84 +364,10 @@ processes, so a test asserts what was sent and how the answer was read. Generate
 as text. A change to the generated scripts is proved once by a small job on a real host, not by a
 test that stays. Each test file's docstring states its design goal.
 
-## Retention (`clean --older-than`)
+## Retention, storage doctor, places and safe delete
 
-The age rule is the spec the retention tests check (`tests/test_retention.py`):
-
-- A run past the age is deleted whether pulled or not; each deletion is logged with its reason
-  ("pulled" or "no pull proof (age rule)"). `--keep-unproven` keeps the older proof rule: only
-  finished runs proven pulled go, the rest are listed.
-- An unfinished run (no `DONE`) goes too, once nothing in its folder has changed for the age,
-  unless Slurm still lists its `SLURM_JOB` or its `PID` file names a live process; an unreadable
-  queue deletes nothing.
-- A run something links into is kept: before deleting, the pass looks for symlinks under the host
-  root whose target is the run or inside it (absolute targets; relative links are not resolved)
-  and reports "a product lives in this run: move it to its record or an asset, then repoint".
-- After a pass, broken links under the host root are a warning list (uv cache git checkouts
-  excluded).
-- Then the host's Drive input cache (`<root>/drive-cache`): an input no run has used for 7 days
-  goes (`drive_host.CACHE_DAYS`), and so does a download nobody finished; one a run still links to
-  stays. A Drive job does this itself when it starts, so this is for a machine that runs few jobs.
-- On a `local` host where no job has run yet, `clean` says so and exits 0. `disk-upkeep`'s
-  `daily-expire.sh` runs it for every `local` host.
-- After every job the pull step runs the same pass for the repo on that host with the host's
-  `retention` age (`hosts.json`, default `7d`); a failure is said, never raised. Colab hosts skip it
-  (an `ssh` host runs it: with no Slurm queue, a live `PID` alone keeps a run).
-
-## Storage doctor (`storage`)
-
-`vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]` is the Mac
-doctor's check (`repo-doctor storage`, ADR 0005) for the repo's folder on a host and on Drive
-(ticket `261218-standards-remote-storage-doctor`; tests `test_storage.py`, `shell_storage.py`):
-
-- **The walk.** On a host, `storage_host.py` is staged as `<root>/envs/.tool/vibes_storage_host.py`
-  and run with the host's `python3` over the host root (the repo's folder, `shared/` included):
-  every `asset.json`, sizes in bytes on disk (hard links once, symlinks not followed). With
-  `--gdrive`, a Colab host walks its Drive mount (`<gdrive_mount>/projects/<repo>`); any other
-  reads Drive from the Mac through `vibes_store.drive` over rclone (`rclone lsjson -R --files-only` for sizes, `rclone cat`
-  for each record) at `<rclone_remote or gdrive>:projects/<repo>`, or at `SPEC` (`gdrive:` when
-  the remote's root is already the repo folder). A Colab VM itself is refused: it is thrown away.
-- **What it sees.** The root's own record is ignored (it declares the repo's share). A folder with
-  a record is an asset; folders below are walked only for nested records; an `external:` record
-  belongs to another repo and is not walked. A folder with no record and a record somewhere below
-  is a container, and each of its other children needs one. `runs/` and `envs/` at the root are
-  the scheduler's (`clean --older-than`, `clean --envs`). `cleanup-*.txt` at the root is ignored.
-- **Findings** (the Mac names; red unless said): `storage-undesignated` (no record, no parent
-  record: a folder or a loose file, with its size), `storage-bad-record` (bad JSON or fields, a
-  cache without `rebuild`, a bad budget), `storage-no-lease` (scratch without `lease.until`),
-  `storage-lease-expired` (`until` past, or the `closes` ticket closed in the local repo; scratch
-  says "deletable by policy"), `storage-over-budget` (`budget_gib`, a number, or the Mac's
-  `"budget": "10 GiB"`), and for `keep`: `storage-keep-unbounded` (warning: neither a budget nor
-  `versions`) and `storage-keep-grown` (past twice its recorded `size_gib`).
-- Exit 1 when the report has a red finding. `--json` prints the rows and findings.
-- **`--fix`** (hosts only; Drive is report-only for now): scratch past its lease (not record
-  `this`) is deleted, and each cache over budget loses units oldest first (by the newest mtime
-  inside each) until it fits; a child holding over half the cache with several entries (`hub/`)
-  is opened up instead, at most three levels down. An image shard cache (`segments/`) loses single
-  segments, never the whole. Both go through the safe delete below;
-  `keep`, `sync`, `archive` and `checkout` are never touched. `--dry-run` lists them.
-- **After every job** the pull step prints the report's summary line and its red lines (no fix),
-  beside `clean --older-than` and `clean --envs`; never fatal, Colab skipped. The walk took about
-  a second on the 5090's 154 GiB share (2026-12-18).
-
-## Safe delete (`host rm`)
-
-`vibes-scheduler host rm --host H PATH... [--replica-of LOCAL] [--why TEXT] [--dry-run]`, and
-the same core under `storage --fix` (ticket 261215; tests `test_safe_delete.py`). Agents delete
-host folders with it, never with `rm` by hand.
-
-- A `PATH` is absolute or relative to the host root, and must be a plain normalized path strictly
-  inside the host root (or the host's `assets_home`); anything else is refused.
-- **Link guard.** One `find <root> -type l` lists every link with its target (relative targets
-  resolved from the link's folder); a path that a link outside it points into is refused: "a
-  product lives here: move it to its record or an asset, then repoint".
-- **Replica proof.** With `--replica-of`, `rsync -rn --ignore-existing --out-format=%n
-  host:PATH/ LOCAL/` must list no file (nothing exists only on the host); with several paths,
-  `LOCAL` is their parent and each is compared with `LOCAL/<name>`.
-- Each deletion appends a line to `<root>/cleanup-<date>.txt` on the host: the time, the path,
-  its size (`du -sk` before), who (`host rm` or `storage --fix`) and why (with the replica proof).
-- After the pass, broken links (`find -xtype l`, retention's exclusions) that were not broken
-  before are a warning. Exit 1 when anything was refused. Colab hosts are refused.
+In [storage.md](storage.md): what `clean` removes and when, the storage check for a host and for
+Drive, the one-table `places` report and `host rm`. Disk budgets: [disk-budget.md](disk-budget.md).
 
 ## Environments
 
@@ -488,8 +419,8 @@ A job names a **recipe** instead of building its environment in its run folder (
   environment (a named image is taken by its reference: pin a tag or digest). Lock, `READY`,
   `last_used` and `clean --envs` are unchanged. A setup whose image already carries the tool
   links it into `$ENV_DIR/bin` rather than building it. A container with no recipe runs setup in
-  every container, as before. A host without containers (Colab, ssh) refuses the job: give the
-  spec `container: false` there and let the recipe build the environment.
+  every container, as before. A host without containers (Colab, ssh) refuses the job: use
+  [`host.system`](spec.md#system-packages) in its place, and let the recipe build the environment.
 - Jobs without `recipe` run exactly as before (`SETUP_OK` in the run folder).
 
 **The Drive tier, for hosts that forget** (Colab). Host setting `env_cache`: `"gdrive"` is

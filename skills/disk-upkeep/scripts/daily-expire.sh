@@ -1,7 +1,12 @@
 #!/bin/bash
 # The daily clean-up of a Mac, through launchd: once for the machine, the agent CLIs' history over
 # 7 days old (`repo-doctor machine --prune --apply`, with the first repo's repo-doctor); then in each
-# repo `yarn storage:expire --apply`, and `vibes-scheduler clean` for each host of kind `local`.
+# repo `yarn storage:expire --apply` (which also removes idle git worktrees), `vibes_store.cache
+# evict` where the repo declares a fetch cache, and `vibes-scheduler clean` for each host of kind
+# `local`. Then, where the repo's vibes-scheduler knows run holds (`host hold`): `clean` on each
+# other host that answers over ssh (not Colab or a rented pod), the Drive check once a week, and
+# at the end of the log one `places` table for all the repos; its last line names what is over
+# budget or growing fast. A host that does not answer is one line and never fails the night.
 #
 #   daily-expire.sh install <repo folder>...   schedule it, 04:30 daily (or at the next wake)
 #   daily-expire.sh run <repo folder>...       what launchd calls: every repo, one after another
@@ -24,12 +29,86 @@ local_hosts() {
       if (host.kind === "local") console.log(name);'
 }
 
+# Trim the fetch cache to its budget, where storage/homes.json declares one.
+evict_cache() {
+  grep -q '"cache"' storage/homes.json 2>/dev/null || return 0
+  .venv/bin/python -m vibes_store.cache evict
+}
+
 clean_jobs() {
   local hosts host
   hosts="$(local_hosts)" || return 1
   for host in $hosts; do
     .venv/bin/vibes-scheduler clean --older-than 7d --host "$host" || return 1
   done
+}
+
+# This repo's lasting remote hosts, one "name ssh-destination" a line.
+remote_hosts() {
+  [ -f scheduler.json ] || return 0
+  node -e '
+    const read = (file) => JSON.parse(require("fs").readFileSync(file, "utf8"));
+    for (const [name, host] of Object.entries(read(read("scheduler.json").hosts).hosts))
+      if (!["colab", "local", "runpod"].includes(host.kind) && host.ssh)
+        console.log(name, host.ssh);'
+}
+
+# An older vibes-scheduler would delete held runs, so the passes below need one that knows holds.
+knows_holds() {
+  .venv/bin/vibes-scheduler host hold --help >/dev/null 2>&1
+}
+
+# The retention pass on each remote host that answers; only what changed or needs a look is kept.
+clean_hosts() {
+  [ -f scheduler.json ] || return 0
+  if ! knows_holds; then
+    echo "hosts: not cleaned: this repo's vibes-scheduler has no run holds yet (upgrade it)"
+    return 0
+  fi
+  local hosts host dest out failed=0
+  hosts="$(remote_hosts)" || return 1
+  while read -r host dest; do
+    [ -n "$host" ] || continue
+    if ! ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$dest" true >/dev/null 2>&1; then
+      echo "$host: does not answer; not cleaned tonight"
+      continue
+    fi
+    if out="$(.venv/bin/vibes-scheduler clean --older-than 7d --host "$host" </dev/null 2>&1)"; then
+      printf '%s\n' "$out" | grep -E 'removed|freeing|refused|no copy on Drive|WARNING|HOLD'
+    else
+      printf '%s: clean failed\n%s\n' "$host" "$(printf '%s\n' "$out" | tail -5)"
+      failed=1
+    fi
+  done <<<"$hosts"
+  return $failed
+}
+
+# The Drive check, once a week: its findings never fail the night.
+drive_weekly() {
+  [ -f scheduler.json ] && knows_holds || return 0
+  local stamp out
+  stamp="$HOME/Library/Logs/vibes-storage-drive-$(basename "$PWD").stamp"
+  [ -n "$(find "$stamp" -mtime -7 2>/dev/null)" ] && return 0
+  out="$(.venv/bin/vibes-scheduler storage --gdrive </dev/null 2>&1)"
+  # a report has a "red" or "green" line; anything else is a check that did not run
+  if printf '%s\n' "$out" | grep -qE '(red|warning|green)'; then
+    printf '%s\n' "$out" | head -20
+    touch "$stamp"
+  else
+    printf 'Drive check did not run:\n%s\n' "$(printf '%s\n' "$out" | tail -3)"
+  fi
+}
+
+# One table of every place, for all the repos that have a scheduler with `places`.
+places_table() {
+  local repo first="" with=()
+  for repo in "$@"; do
+    [ -f "$repo/scheduler.json" ] && (cd "$repo" && knows_holds) || continue
+    if [ -z "$first" ]; then first="$repo"; else with+=(--with "$repo"); fi
+  done
+  [ -n "$first" ] || return 0
+  (cd "$first" && .venv/bin/vibes-scheduler places ${with[@]+"${with[@]}"} </dev/null) ||
+    echo "places: the table could not be made"
 }
 
 run() {
@@ -39,10 +118,14 @@ run() {
   for repo in "$@"; do
     echo "== $(date '+%Y-%m-%d %H:%M') $repo"
     (cd "$repo" && yarn storage:expire --apply) || failed="$failed $(basename "$repo")"
+    (cd "$repo" && evict_cache) || failed="$failed $(basename "$repo")-cache"
     (cd "$repo" && clean_jobs) || failed="$failed $(basename "$repo")-jobs"
+    (cd "$repo" && clean_hosts) || failed="$failed $(basename "$repo")-hosts"
+    (cd "$repo" && drive_weekly)
   done
+  [ -n "$failed" ] && echo "FAILED:$failed"
+  places_table "$@"
   [ -z "$failed" ] && return 0
-  echo "FAILED:$failed"
   osascript -e "display notification \"Nothing unsaved was deleted. See vibes-storage-expire.log\" with title \"Daily clean-up failed:$failed\""
   return 1
 }
@@ -78,5 +161,5 @@ case "$command" in
   run) [ $# -gt 0 ] || { echo "name at least one repo folder" >&2; exit 2; }; run "$@" ;;
   install) install "$@" ;;
   uninstall) launchctl bootout "gui/$UID/$label"; rm -f "$plist" ;;
-  *) sed -n '2,10p' "$self"; exit 2 ;;
+  *) sed -n '2,15p' "$self"; exit 2 ;;
 esac

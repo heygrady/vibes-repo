@@ -22,7 +22,8 @@ on the machine that does the work. Once it is submitted the Mac can be off.
 
 Paths are under the repo's Drive folder: `driveRoot` in `scheduler.json`, else `projects/<name>`.
 The spec names no login. A Colab host uses its mount; any other host uses the rclone login its
-`hosts.json` entry names (`"rclone_remote": "gdrive"`), and is refused without one. A login that does not start at My Drive also
+`hosts.json` entry names (`"rclone_remote": "gdrive"`), and is refused without one; a rented pod gets the
+owner's login for that rental ([runpod.md](runpod.md#what-the-owner-gives)). A login that does not start at My Drive also
 needs [`drive_root`](scheduler.md#where-the-drive-login-starts-drive_root).
 
 On a host that reaches Drive, a job without `drive` (and not a `queue` or `serve` job) warns on every
@@ -33,7 +34,7 @@ a refusal.
 ## Start from the template
 
 ```sh
-vibes-scheduler new parts page-sizes --recipe card-join --reads pages/v3 --writes page-sizes
+vibes-scheduler new parts page-sizes --tier cpu --recipe card-join --reads pages/v3 --writes page-sizes
 ```
 
 It writes one spec and one short script, and never overwrites. `parts` is many independent results;

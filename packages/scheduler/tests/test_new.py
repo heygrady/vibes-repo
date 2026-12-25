@@ -114,7 +114,42 @@ def test_a_drive_job_that_names_a_place_is_warned_about(
     hosts = {"box": {"root": "/home/me/gpu-jobs"}}
     job = {"drive": {"writes": "x"}}
     assert bool(portability.warnings(tmp_path, job, {"r.sh": line}, hosts)) is tied
-    assert portability.warnings(tmp_path, {}, {"r.sh": line}, hosts) == []
+    # without `drive`, Drive's own paths are the job's business; another machine's home never is
+    assert bool(portability.warnings(tmp_path, {}, {"r.sh": line}, hosts)) is ("/home/me/" in line)
+
+
+HOSTS: dict[str, Any] = {
+    "box": {"root": "/home/me/gpu-jobs"},
+    "l4": {"kind": "colab", "gpu": "L4"},
+    "pod": {"kind": "ssh", "root": "/workspace/gpu-jobs"},
+}
+
+
+def test_a_spec_that_names_a_hosts_home_is_warned_about_and_its_prose_is_not(
+    tmp_path: Path,
+) -> None:
+    job = {"env": {"MODELS": "/home/me/models"}, "about": "was /content/x once"}
+    (said,) = portability.warnings(tmp_path, job, {}, HOSTS)
+    assert "/home/me" in said and "$ASSET_<NAME>" in said
+    assert portability.warnings(tmp_path, {"env": {"A": "/workspace/job/x"}}, {}, HOSTS) == []
+
+
+def test_a_container_only_one_host_runs_is_warned_about(tmp_path: Path) -> None:
+    job: dict[str, Any] = {"host": {"container": "img"}}
+    (said,) = portability.warnings(tmp_path, job, {}, HOSTS)
+    assert "only box runs containers" in said and "`environment` recipe" in said
+    assert portability.warnings(tmp_path, {"host": {"container": False}}, {}, HOSTS) == []
+    job["not_on"] = {"colab": "why", "ssh": "why"}  # it says it belongs to one host, and why
+    assert portability.warnings(tmp_path, job, {}, HOSTS) == []
+
+
+def test_a_new_job_states_its_tier(world: World) -> None:
+    make(world, "parts", "a", "--recipe", "tiny")
+    make(world, "parts", "b", "--recipe", "tiny", "--tier", "l4")
+    jobs = world.repo_root / "jobs"
+    host = json.loads((jobs / "a.json").read_text())["host"]
+    assert host["tier"] == "cpu" and "gpu" not in host and "gpus" not in host
+    assert json.loads((jobs / "b.json").read_text())["host"]["tier"] == "l4"
 
 
 # --- one Drive folder, wherever the host's login starts -----------------------------------------

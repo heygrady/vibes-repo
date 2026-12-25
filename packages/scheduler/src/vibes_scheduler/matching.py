@@ -2,7 +2,7 @@
 
 `match` is pure and reads the job and the host entry alone (hosts.json), so `run` asks it before
 anything is sent and `where` asks it of every host without a connection (docs/spec.md, "Where a
-job fits").
+job fits"). The tier decides first (tiers.py); `gpu_gib`, memory, disk and `not_on` refine it.
 
 A **gap** refuses the run. A fact nobody declared is **unknown** and never refuses. A **note** is
 a mismatch that does not stop a run: with no Slurm nothing enforces `host.mem_gb`, so there only
@@ -11,18 +11,18 @@ the planned peak (`plan.memory_gib`) is held against the machine's memory.
 
 from __future__ import annotations
 
-import json
+import contextlib
+import io
 import re
 from collections.abc import Collection
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeGuard
 
-from . import drive_spec, job_lib, queue_spec, spec
+from . import drive_spec, job_lib, pod_entry, queue_spec, system, tiers
 from .driver import DEFAULT_REQUEST
 from .log import die, say
 from .repo import HOST_KINDS, Host, Repo
-from .values import numbers, subst
+from .tiers import unset as _unset
 
 if TYPE_CHECKING:
     from .host import Ctx
@@ -37,11 +37,6 @@ def _number(v: Any) -> TypeGuard[float]:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def _unset(v: Any) -> bool:
-    """A `${KEY}` nobody gave a value yet (`where` and `doctor` read specs without `--set`)."""
-    return isinstance(v, str) and "${" in v
-
-
 @dataclass(frozen=True)
 class Facts:
     """What a host has; None is unknown."""
@@ -53,13 +48,15 @@ class Facts:
     containers: bool | None = None
     endpoints: dict[str, str] | None = None
     spends: bool | None = None
+    tier: str | None = None
 
 
 def facts(conf: Host) -> Facts:
     """The host entry's facts, with the defaults its kind or its other fields settle: a Slurm host
     runs containers and a detached one has no podman; a Colab entry's `gpu` or `tpu` says what the
-    VM has, and it spends Compute Units; a Slurm or ssh entry with `gpu_gib` has a CUDA card; a
-    `local` host is a Mac (`mps`, never CUDA).
+    VM has, and it spends Compute Units; a RunPod entry's `gpu` says its card, and it spends money;
+    a Slurm or ssh entry with `gpu_gib` has a CUDA card; a `local` host is a Mac (`mps`, never
+    CUDA).
     ValueError names a fact with a bad value."""
     raw = conf.raw
     for key in ("gpu_gib", "ram_gib", "cpus"):
@@ -79,6 +76,9 @@ def facts(conf: Host) -> Facts:
             f"host {conf.name}: `accelerator` is one of {', '.join(ACCELERATORS)}, "
             f"got {accelerator!r}"
         )
+    card = tiers.CARDS.get(str(raw.get("gpu"))) if conf.is_runpod else None
+    if gpu_gib is None and card:
+        gpu_gib = card[1]
     if accelerator is None:
         if conf.is_local:
             accelerator = "mps"
@@ -86,6 +86,12 @@ def facts(conf: Host) -> Facts:
             accelerator = "cuda" if conf.colab_gpu else None if conf.colab_tpu else "none"
         elif gpu_gib is not None:
             accelerator = "cuda" if gpu_gib else "none"
+    try:
+        tier = _host_tier(conf, accelerator, gpu_gib)
+    except ValueError as e:
+        raise ValueError(f"host {conf.name}: {e}") from None
+    if accelerator is None and tier not in (None, "gpu"):
+        accelerator = "none" if tier == "cpu" else "cuda"
     containers, spends = raw.get("containers"), raw.get("spends")
     return Facts(
         accelerator=accelerator,
@@ -94,21 +100,49 @@ def facts(conf: Host) -> Facts:
         cpus=raw.get("cpus"),
         containers=not conf.is_detached if containers is None else containers,
         endpoints=ends,
-        spends=True if spends is None and conf.is_colab else spends,
+        spends=True if spends is None and (conf.is_colab or conf.is_runpod) else spends,
+        tier=tier,
     )
 
 
+def _host_tier(conf: Host, accelerator: str | None, gpu_gib: float | None) -> str | None:
+    """The entry's `tier`, else what its card's name or its accelerator settles, else None. A
+    Colab entry with fallback cards promises only the lowest of them."""
+    cards = [conf.raw.get("gpu"), *(conf.raw.get("fallback_gpus") or [])]
+    known = [tiers.CARDS[str(c)][0] for c in cards if str(c) in tiers.CARDS]
+    named = conf.is_colab or conf.is_runpod
+    lowest = min(known, key=tiers.LADDER.index) if named and len(known) == len(cards) else None
+    if conf.raw.get("tier") is not None:
+        try:
+            tier = tiers.parse(conf.raw["tier"])
+        except ValueError as e:
+            raise ValueError(f"`tier` {e}") from None
+        if lowest and tiers.below(lowest, tier):
+            raise ValueError(f"`tier` is {tier}, and it may start a card of tier {lowest}")
+        if bad := tiers.host_problem(tier, accelerator, gpu_gib):
+            raise ValueError(bad)
+        return tier
+    return lowest or {"mps": "gpu", "none": "cpu"}.get(accelerator or "")
+
+
 def gpu_need(job: dict[str, Any]) -> str:
-    """`host.gpu`, else what the request always meant: CUDA for a job that asks for a GPU."""
+    """What the tier asks for, else `host.gpu`, else what the request always meant: CUDA for a job
+    that asks for a GPU."""
     want = job.get("host") or {}
+    tier = tiers.of_job(job)
+    if tier:
+        return tiers.gpu_need(tier, want.get("gpu"))
     gpus = want.get("gpus", DEFAULT_REQUEST["gpus"])
     return str(want.get("gpu") or ("cuda" if _unset(gpus) or gpus else "none"))
 
 
 def problem(job: dict[str, Any], hosts: Collection[str]) -> str | None:
-    """Why the job's `host.gpu`, `host.gpu_gib`, `host.endpoint` or `not_on` is malformed, or
-    None. HOSTS are the repo's host names: a `not_on` typo would otherwise exclude nothing."""
+    """Why a field of the job that `match` reads (`host.tier`, `gpu`, `gpu_gib`, `system`,
+    `endpoint`, `not_on`) is malformed, or None.
+    HOSTS are the repo's host names: a `not_on` typo would otherwise exclude nothing."""
     want = job.get("host") or {}
+    if bad := tiers.problem(want) or system.problem(want):
+        return bad
     gpu, gib, end, gpus = (want.get(k) for k in ("gpu", "gpu_gib", "endpoint", "gpus"))
     if gpu is not None and not _unset(gpu) and gpu not in GPU_NEEDS:
         return f"host.gpu is one of {', '.join(GPU_NEEDS)}, got {gpu!r}"
@@ -172,8 +206,15 @@ def match(job: dict[str, Any], conf: Host) -> Match:
     for key in dict.fromkeys((conf.name, conf.kind)):
         if key in never:
             m.gaps.append(f"not_on {key}: {never[key]}")
-    gpu = gpu_need(job)
-    if gpu != "none":
+    gpu, tier = gpu_need(job), tiers.of_job(job)
+    if tier and have.tier is None and tier != "cpu":
+        m.unknown.append("tier")
+        floor = tiers.FLOOR_GIB.get(tier, 0)
+        if have.gpu_gib is not None and have.gpu_gib < floor:
+            m.gaps.append(f"tier {tier} is {floor} GB of GPU memory, the host has {have.gpu_gib:g}")
+    if tier and have.tier and tiers.below(have.tier, tier):
+        m.gaps.append(f"the job needs tier {tier}, the host is {have.tier}")
+    elif gpu != "none":
         if have.accelerator is None:
             m.unknown.append("accelerator")
         elif have.accelerator == "none" or (gpu == "cuda" and have.accelerator != "cuda"):
@@ -191,11 +232,21 @@ def match(job: dict[str, Any], conf: Host) -> Match:
     else:
         m._at_most("host.mem_gb", want.get("mem_gb"), have.ram_gib, "ram_gib", " GiB")
         m._at_most("host.cpus", want.get("cpus"), have.cpus, "cpus", "")
+    if conf.is_runpod:  # booked for this long, with this disk
+        pod = pod_entry.entry(conf.raw)
+        fact = f"max_rental_hours less {pod_entry.SETUP_H:g} to set up and to file"
+        hours = pod.max_rental_hours - pod_entry.SETUP_H
+        m._at_most("max_hours", job.get("max_hours", 12), hours, fact, " h")
+        m._at_most("plan.disk_gib", plan.get("disk_gib"), pod.disk_gib, "disk_gib", " GiB")
     if want.get("container") and have.containers is False:
         m.gaps.append(
             "the job runs in a container (host.container) and the host runs none; use an "
-            "environment recipe with `container: false`"
+            "environment recipe, with `host.system` for the system packages it needs"
         )
+    if want.get("system") and conf.is_local:
+        m.notes.append("host.system is checked at launch, not installed")
+    elif want.get("system") and not have.containers and not (conf.is_colab or conf.is_runpod):
+        m.notes.append("host.system is installed only where the login is root on Debian")
     end = want.get("endpoint")
     if end:
         if have.endpoints is None:
@@ -212,8 +263,19 @@ def match(job: dict[str, Any], conf: Host) -> Match:
     return m
 
 
+def fitting(repo: Repo, job: dict[str, Any], but: str = "") -> list[str]:
+    """The repo's hosts this job fits, without BUT; an entry that cannot be read is left out."""
+    names = []
+    for name in repo.hosts()["hosts"]:
+        with contextlib.suppress(SystemExit, ValueError), contextlib.redirect_stderr(io.StringIO()):
+            if name != but and match(job, repo.host(name)).fits:
+                names.append(name)
+    return names
+
+
 def gate(c: Ctx, *, tell: bool = False) -> Match:
-    """Refuse a job that does not fit its host, naming every gap; TELL says what is unknown."""
+    """Refuse a job that does not fit its host, naming every gap and the hosts that do fit; TELL
+    says what is unknown."""
     try:
         bad = problem(c.job, c.repo.hosts()["hosts"])
         m = match(c.job, c.conf)
@@ -222,9 +284,10 @@ def gate(c: Ctx, *, tell: bool = False) -> Match:
     if bad:
         die(f"{c.name}: {bad}")
     if m.gaps:
+        fits = ", ".join(fitting(c.repo, c.job, c.host)) or "no host in the hosts file"
         die(
-            f"{c.name} does not fit {c.host}: {'; '.join(m.gaps)} "
-            f"(`vibes-scheduler where {c.job_file}` lists the hosts it fits)"
+            f"{c.name} does not fit {c.host}: {'; '.join(m.gaps)}. It fits: {fits} "
+            f"(`vibes-scheduler where {c.job_file}` says why)"
         )
     end = (c.job.get("host") or {}).get("endpoint")
     if tell and end and m.facts.endpoints is None:
@@ -262,37 +325,3 @@ def job_env(job: dict[str, Any], conf: Host, remote: str, req: dict[str, Any]) -
     if url:
         env["JOB_ENDPOINT"] = url
     return env
-
-
-def where(
-    repo: Repo, job_file: Path, values: dict[str, str], mode: str = "full", as_json: bool = False
-) -> int:
-    """Print every host of the repo as `fits` or `no` with its gaps. No connection is made; free
-    disk is read when a run starts. Exit 1 when the job fits no host."""
-    names = repo.hosts()["hosts"]
-    try:
-        job = numbers(spec.apply_mode(subst(json.loads(job_file.read_text()), values), mode))
-        bad = problem(job, names)
-        rows = [match(job, repo.host(name)) for name in names]
-    except ValueError as e:
-        die(f"{job_file.name}: {e}")
-    if bad:
-        die(f"{job_file.name}: {bad}")
-    if as_json:
-        hosts = [
-            {
-                "host": m.host, "kind": m.kind, "fits": m.fits, "gaps": m.gaps,
-                "unknown": m.unknown, "notes": m.notes, "facts": vars(m.facts),
-            }
-            for m in rows
-        ]  # fmt: skip
-        print(json.dumps({"job": job["name"], "mode": mode, "hosts": hosts}, indent=2))
-    else:
-        width = max(len(m.host) for m in rows)
-        for m in rows:
-            print(f"{m.host:<{width}}  {'fits' if m.fits else 'no: ' + '; '.join(m.gaps)}")
-            extra = [f"unknown: {', '.join(m.unknown)}"] if m.unknown else []
-            extra += m.notes + (["spends money or Compute Units"] if m.facts.spends else [])
-            for line in extra:
-                print(f"{'':<{width}}  - {line}")
-    return 0 if any(m.fits for m in rows) else 1

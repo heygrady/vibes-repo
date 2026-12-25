@@ -143,7 +143,8 @@ def launch_problems(job: dict[str, Any], free: Free | None, raw: dict[str, Any])
     if not isinstance(peak, int | float):
         out.append("the job states no plan.memory_gib: say its peak, or measure it first")
     else:
-        gpu = want.get("gpu_gib") if want.get("gpu") == "any" else 0  # one memory for both here
+        shared = want.get("gpu") == "any" or want.get("tier") == "gpu"  # one memory for both here
+        gpu = want.get("gpu_gib") if shared else 0
         need = float(peak) + float(gpu or 0)
         reserve = float(raw.get("reserve_gib", RESERVE_GIB))
         if need > free.memory_gib - reserve:

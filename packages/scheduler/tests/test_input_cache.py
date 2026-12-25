@@ -18,7 +18,7 @@ def host_with(listing: str, links: str = "") -> FakeRemote:
     return (
         FakeRemote()
         .reply("for d in */*/", 0, listing)
-        .reply("-lname", 0, links)
+        .reply("-type l -exec", 0, links)
         .reply("rm -rf", 0, "")
     )
 
@@ -38,7 +38,8 @@ def test_an_unused_input_goes_and_is_looked_at_again_first(
 
 
 def test_an_input_a_run_links_to_stays(world: World, capsys: pytest.CaptureFixture[str]) -> None:
-    host = host_with(f"10 {ENTRY}\n", links=f"{world.host_root}/runs/r1/inputs/a\n")
+    link = f"{world.host_root}/runs/r1/inputs/a\t../../../drive-cache/{ENTRY}\n"
+    host = host_with(f"10 {ENTRY}\n", links=link)
     assert clean_inputs(world.repo(), remote=host) == 0
     assert not any("rm -rf" in c for c in host.calls)
     assert "runs/r1/inputs/a uses it" in capsys.readouterr().out

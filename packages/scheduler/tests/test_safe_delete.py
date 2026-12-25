@@ -28,7 +28,9 @@ def a_host(links: str = "", broken: list[str] | None = None) -> FakeRemote:
     return (
         FakeRemote()
         .reply("-type l -exec", 0, links)
+        .reply("-name HOLD", 0, "")
         .reply("du -sk", 0, "")
+        .reply("! -type d", 0, "freed 512\n")
         .reply("-xtype l", 0, broken_now)
         .reply("rm -rf", 0, "")
     )

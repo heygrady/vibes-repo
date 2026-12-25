@@ -1,6 +1,7 @@
 """`vibes-scheduler new parts|result NAME`: a job that starts portable instead of as a copy.
 
-It writes one spec and one short script. The spec says what the job needs, never where it runs;
+It writes one spec and one short script. The spec says what the job needs (its tier, tiers.py),
+never where it runs;
 its inputs and results are on Drive (`drive`), its environment is a shared recipe, and the script
 uses `$JOB_LIB`. The recipe is named, not invented: the repo's own ones are listed, and only a new
 name gets a setup script of its own.
@@ -77,7 +78,9 @@ def recipes(folder: Path) -> dict[str, dict[str, Any]]:
     return found
 
 
-def spec_for(shape: str, name: str, a: dict[str, str], download_to: str) -> dict[str, Any]:
+def spec_for(
+    shape: str, name: str, a: dict[str, str], download_to: str, tier: str = "cpu"
+) -> dict[str, Any]:
     drive = {"reads": {"input": a["reads"]}, "writes": a["writes"], "run": "${RUN:-1}"}
     if shape == "result":
         drive = {**drive, "writes": f"{a['writes'].rstrip('/')}/${{RUN:-1}}", "as": "version"}
@@ -98,7 +101,7 @@ def spec_for(shape: str, name: str, a: dict[str, str], download_to: str) -> dict
         "drive": drive,
         "outputs_dir": "/workspace/job/out",
         "download_to": f"{download_to}/{name}-${{RUN:-1}}",
-        "host": {"gpu": "none", "gpus": 0, "cpus": 2, "mem_gb": 4, "container": False},
+        "host": {"tier": tier, "cpus": 2, "mem_gb": 4, "container": False},
         "plan": {
             "memory_gib": 2,
             "memory_driver": "a guess: put the peak the smoke run shows here",
@@ -110,7 +113,7 @@ def spec_for(shape: str, name: str, a: dict[str, str], download_to: str) -> dict
 
 def new(
     repo: Repo, shape: str, name: str, recipe: str | None, reads: str, writes: str,
-    folder: Path | None = None,
+    folder: Path | None = None, tier: str = "cpu",
 ) -> int:  # fmt: skip
     if not NAME.fullmatch(name):
         die(f"{name!r}: a job's name is lower-case letters, digits and -")
@@ -133,7 +136,7 @@ def new(
         shape, name,
         {"recipe": recipe, "setup": held["setup"], "run": rel(script), "reads": reads,
          "writes": writes},
-        repo.pull_record.work_root if repo.pull_record else ".local/work/jobs",
+        repo.pull_record.work_root if repo.pull_record else ".local/work/jobs", tier,
     )  # fmt: skip
     job["environment"] |= held["env"]
     files = {

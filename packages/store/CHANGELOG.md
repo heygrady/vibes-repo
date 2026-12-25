@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.12.0 (2026-12-25)
+
+### Features
+
+- feat(vibes-store): a drive-backed folder with a budget: fetch, file, status and evict (e1295ad)
+
 ## 0.11.0 (2026-12-22)
 
 ### Features

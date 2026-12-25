@@ -38,16 +38,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import local_host
+from . import local_host, pod_entry
 from .log import die, say
 from .ssh import SSH_OPTIONS, LocalRemote, Remote
 
 CONFIG_NAME = "scheduler.json"
 # `slurm` (the default): jobs go through sbatch. `colab`: a Colab VM over colab-cli, detached
 # process control, session lifecycle. `ssh`: any machine over plain ssh (a rented pod), detached
-# process control like Colab, never stopped or torn down by the scheduler (docs/hosts.md).
+# process control like Colab, never stopped or torn down by the scheduler. `runpod`: a pod the
+# scheduler books for one run and ends (docs/runpod.md); while it is up, an ssh machine.
 # `local`: the machine this runs on, no ssh; only ever used when named (docs/scheduler.md).
-HOST_KINDS = ("slurm", "colab", "ssh", "local")
+HOST_KINDS = ("slurm", "colab", "ssh", "runpod", "local")
 LOCAL_PATH = ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin")
 
 
@@ -90,8 +91,13 @@ class Host:
 
     @property
     def is_ssh(self) -> bool:
-        """A plain ssh machine with no Slurm (a rented pod): one job at a time, never stopped."""
-        return self.kind == "ssh"
+        """A plain ssh machine with no Slurm, a booked pod included: one job at a time."""
+        return self.kind in ("ssh", "runpod")
+
+    @property
+    def is_runpod(self) -> bool:
+        """A pod the scheduler books and ends (pods.py)."""
+        return self.kind == "runpod"
 
     @property
     def is_local(self) -> bool:
@@ -102,7 +108,7 @@ class Host:
     def is_detached(self) -> bool:
         """No Slurm on the host: the driver runs as a detached process with a PID file
         (detached.py), and nothing reads squeue, sacct or Slurm's cgroups."""
-        return self.kind in ("colab", "ssh", "local")
+        return self.kind in ("colab", "ssh", "runpod", "local")
 
     @property
     def port(self) -> int | None:
@@ -233,6 +239,33 @@ class Host:
     def retention(self) -> str:
         """Age past which `clean --older-than` deletes runs on this host (default 7d)."""
         return str(self.raw.get("retention") or "7d").strip()
+
+    @property
+    def trial_retention(self) -> str:
+        """Age past which a smoke or burn-in run folder is scratch (default 1d)."""
+        return str(self.raw.get("trial_retention") or "1d").strip()
+
+    @property
+    def filed_retention(self) -> str:
+        """Age past which a full run whose results are on Drive or pulled goes (default 3d)."""
+        return str(self.raw.get("filed_retention") or "3d").strip()
+
+    @property
+    def budget_gib(self) -> float | None:
+        """This repo's disk budget on the host: over it, no new full run (docs/disk-budget.md)."""
+        raw = self.raw.get("budget_gib")
+        return float(raw) if raw is not None else None
+
+    @property
+    def host_budget_gib(self) -> float | None:
+        """The budget of everything under `host_root`, whichever repo wrote it."""
+        raw = self.raw.get("host_budget_gib")
+        return float(raw) if raw is not None else None
+
+    @property
+    def host_root(self) -> str:
+        """The folder `host_budget_gib` covers and links are looked for under (default: `root`)."""
+        return str(self.raw.get("host_root") or self.root).rstrip("/")
 
     @property
     def soft_budget_gib(self) -> float | None:
@@ -378,6 +411,12 @@ class Repo:
             root = str(conf.get("root") or "/content/gpu-jobs")
             path = tuple(conf.get("path") or ("/usr/local/bin", "/usr/bin", "/bin"))
             return Host(name, "root@colab", root, path, conf, self.drive_folder)
+        if kind == "runpod":
+            try:
+                ssh, root, path, conf = pod_entry.place(self.state, name, conf)
+            except ValueError as e:
+                die(f"host {name!r}: {e}")
+            return Host(name, ssh, root, path, conf, self.drive_folder)
         if kind == "local":
             if not asked:
                 die(f"{name!r} is this machine, never a default: name it with `--host {name}`")

@@ -47,6 +47,22 @@ may raise it for its own jobs (a job that writes tens of GiB says how much headr
 Check with `df -h /` before heavy work and after any big run. Below the floor, stop starting new
 heavy jobs and burn down.
 
+## Why it comes back, and what stops it
+
+Four places fill up: the Mac, the job host, Drive, and agents' temp files. Cleaning one by hand lasts days
+([ADR 0006](../../docs/decisions/0006-drive-is-the-home-everything-else-is-a-budgeted-cache.md) has the
+measurements). What holds is:
+
+| Cause | What stops it |
+| --- | --- |
+| Folders with no end date, or skipped because code names them | a lease on everything outside Drive; the nightly pass files and removes them |
+| Practice runs kept beside the real one | a smoke or burn-in folder goes a day after it ends |
+| Results relayed through the Mac | the job reads and writes Drive itself; a repo turns on `requireDrive` in `scheduler.json` |
+| No limit, so nobody notices | a budget per place: over it, caches are evicted, then new full runs are refused |
+| Idle agent worktrees | the nightly pass removes clean, unused ones and keeps their branches |
+
+`vibes-scheduler places` (0.34 and later) prints one table of every place, its size and its budget. Look there first.
+
 ## On a disk warning
 
 1. **Measure unique bytes.** Run `df -h /`, then one `du -sk a b c ...` over the known spots
@@ -133,7 +149,8 @@ Clean these as you finish, and when a warning names them:
 
 ## Never touched without the owner
 
-- the corpus and anything reached through a symlink (`realpath` first); `.archive/` deletes follow
+- the corpus and anything reached through a symlink (`realpath` first); Drive's trash
+  (`rclone cleanup` empties the whole account's); `.archive/` deletes follow
   [archive-upkeep](../archive-upkeep/SKILL.md) (a proven duplicate, superseded, or dead folder,
   never a sole copy)
 - another repo's data (its files are its own; e.g. tecmo's)

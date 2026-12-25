@@ -18,6 +18,17 @@ format (`asset.json`), the lease and the tagging and doctor procedures are in it
 specific to `.local/`. What a dataset is, its format and how it is read or written:
 [vibes-store](../vibes-store/SKILL.md).
 
+**Everything here is a cache with a budget** ([ADR 0006](../../docs/decisions/0006-drive-is-the-home-everything-else-is-a-budgeted-cache.md)):
+losing `.local/` should cost time, never data. Three things follow:
+
+- **`keep` belongs on Drive.** A `keep` here is a sole copy waiting to be filed. The one exception is a
+  working database, which stays with a snapshot on Drive.
+- **Being named in code does not make a folder permanent.** After its lease, the nightly pass files it on
+  Drive and removes it, and the reader fetches it back by the same path. A repo gets this once its
+  `storage/homes.json` has a `cache` section; until then the pass lists such folders with their sizes.
+- **Trial runs and weights do not come here.** A job files its results on Drive itself
+  ([jobs](../google-drive/references/jobs.md)).
+
 ## The ceremony
 
 1. **Check out** (a hot dataset for a job): copy it from its record (HF, the archive, or a sync
