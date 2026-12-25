@@ -194,8 +194,8 @@ def safe_delete(
             p = shlex.quote(t.path)
             # a run may leave read-only folders, which `rm -rf` cannot empty until they are writable
             lines.append(
-                f"{{ rm -rf -- {p} 2>/dev/null || {{ find {p} -type d -exec chmod u+rwx {{}} + ; "
-                f"rm -rf -- {p}; }}; }} && printf '%s\\n' {shlex.quote(line)} "
+                f"find {p} -type d ! -perm -u+rwx -exec chmod u+rwx {{}} \\; 2>/dev/null; "
+                f"rm -rf -- {p} && printf '%s\\n' {shlex.quote(line)} "
                 f">> {shlex.quote(log)} || echo FAILED {p}"
             )
         rc, out = sess.run("; ".join(lines), 3600)
