@@ -63,3 +63,16 @@ def test_the_last_line_names_what_grew_over_a_week() -> None:
     assert grew == "ATTENTION grew over 20 GiB in a week: box:jobs by 30.0 GiB"
     assert places.verdict([places.Place("box:jobs", 25 * GIB)], checks, now).startswith("OK")
     assert places.verdict([places.Place("box:jobs")], checks, now).startswith("OK")
+
+
+def test_a_repo_with_a_fetch_cache_says_what_is_only_there(world) -> None:  # type: ignore[no-untyped-def]
+    repo = world.repo()
+    assert places.unfiled(repo) is None  # no storage/homes.json
+    cache = {"drive": "g:p", "dir": ".local/archive", "budget_gib": 1}
+    for path, text in (
+        ("storage/homes.json", json.dumps({"cache": cache})),
+        (".local/archive/a/b", "x"),
+    ):
+        (world.repo_root / path).parent.mkdir(parents=True, exist_ok=True)
+        (world.repo_root / path).write_text(text)
+    assert places.unfiled(repo) == f"CACHE {repo.label}: 0.0 GiB unfiled, 0.0 GiB changed"

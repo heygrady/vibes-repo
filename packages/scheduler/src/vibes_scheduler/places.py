@@ -16,6 +16,11 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from vibes_store.cache_base import Cache
+from vibes_store.cache_evict import status as cache_status
+from vibes_store.errors import StoreError
+from vibes_store.homes import Homes, HomesError
+
 from . import drive_check, holds, processes, quota, storage_host
 from .repo import Host, Repo
 from .ssh import Remote, Session
@@ -211,6 +216,20 @@ def verdict(found: list[Place], checks: list[dict[str, object]], now: float) -> 
     return "ATTENTION " + "; ".join(said) if said else "OK: nothing over budget or growing fast"
 
 
+def unfiled(repo: Repo) -> str | None:
+    """A repo with a fetch cache: what in it is nowhere else yet (vibes-store docs/cache.md)."""
+    try:
+        if Homes.load(repo.root).cache is None:
+            return None
+        now = cache_status(Cache(repo.root))
+    except (StoreError, HomesError, OSError):
+        return None  # no declaration here; `status` in the repo says what is wrong
+    changed = getattr(now, "changed_bytes", 0)  # an older vibes-store has none
+    return (
+        f"CACHE {repo.label}: {size(now.only_here_bytes)} GiB unfiled, {size(changed)} GiB changed"
+    )
+
+
 def places(
     repo: Repo, remote_for: Callable[[Host], Remote] = Host.remote, others: Sequence[Repo] = ()
 ) -> int:
@@ -230,6 +249,8 @@ def places(
     print(table(found, before))
     for line in held:
         print(f"HOLD {line}")
+    for said in filter(None, map(unfiled, repos)):
+        print(said)
     if checks:
         print(f"change is since the last check that read the place (latest {checks[-1]['at']})")
     print(verdict(found, checks, time.time()))

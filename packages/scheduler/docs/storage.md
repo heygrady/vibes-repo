@@ -119,7 +119,8 @@ repo's `.local` and hosts to the same table. Each row has used GiB,
 budget, the change since the last time `places` read that place (history in `<state>/places.json`,
 200 checks) and the three biggest folders. An unreachable place is a row saying so. A host with a
 `host_root` wider than the repo's folder gets a second row for the repo. It only reads
-(`tests/test_places.py`). Under the table: the holds in force, and a last line naming the places
+(`tests/test_places.py`). Under the table: the holds in force, for a repo with a fetch cache the
+GiB in it that are unfiled or changed since filing, and a last line naming the places
 over budget or grown by more than 20 GiB in a week. `disk-upkeep`'s `daily-expire.sh` ends its log
 with it.
 
