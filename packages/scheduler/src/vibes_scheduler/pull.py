@@ -33,6 +33,10 @@ PULLED = (
 # NVIDIA's compile cache lands in a job's outputs when its HOME is there: 100 MB a run, no result
 NOT_RESULTS = "! -path '*/.nv/*'"
 NO_CACHES = "--exclude=.nv"
+# A trial proves a job; the model it leaves is thrown away. Only files this large: a tiny `.pt`
+# is a result (a threshold, a vocabulary), not weights.
+WEIGHTS = ("*.safetensors", "*.pt", "*.pth", "*.ckpt", "pytorch_model*.bin")
+WEIGHTS_OVER = "+1M"
 
 
 def host_manifest(sess: Session, remote_dir: str) -> str | None:
@@ -80,6 +84,34 @@ def pulled_on_host(sess: Session, remote_dir: str) -> bool:
         return False
     rc, held = sess.run(f"cat {shlex.quote(remote_dir + '/' + PULLED)} 2>/dev/null", 30)
     return rc == 0 and held.strip() == manifest_sha(manifest)
+
+
+def drops_weights(job: dict[str, Any], mode: str, remote_run: str) -> bool:
+    """True for a smoke or burn-in whose outputs sit inside its own run folder, unless the spec
+    says `keep_trial_weights`. An `outputs_dir` anywhere else may hold another run's model."""
+    out = str(job.get("outputs_dir") or "")
+    own = out.startswith(remote_run + "/") and ".." not in out.split("/")
+    return mode != "full" and own and not job.get("keep_trial_weights")
+
+
+def drop_weights(sess: Session, job: dict[str, Any], folders: list[str]) -> None:
+    """Delete a trial's model weights on the host, in these finished folders under `outputs_dir`,
+    before they are hashed and pulled: 12 GiB of them reached one Mac in three days (2026-12-25).
+    Links are never followed. No-op unless `Ctx` marked the job (`drops_weights`)."""
+    if not job.get("drop_weights") or not folders:
+        return
+    names = " -o ".join(f"-name {shlex.quote(w)}" for w in WEIGHTS)
+    where = " ".join(shlex.quote(f"./{f}") for f in folders)
+    rc, gone = sess.run(
+        f"cd {shlex.quote(job['outputs_dir'])} && "
+        f"find {where} -type f \\( {names} \\) -size {WEIGHTS_OVER} -print -delete",
+        120,
+    )
+    if rc != 0:
+        say("a trial's weights could not be dropped on the host; they are pulled with the rest")
+    elif gone.split():
+        say(f"trial: dropped {len(gone.splitlines())} weight file(s) on the host "
+            "(`keep_trial_weights` keeps them)")  # fmt: skip
 
 
 def held_locally(local_dir: Path, manifest: str) -> bool:
@@ -215,6 +247,7 @@ def pull_pages(sess: Session, job: dict[str, Any], local_root: Path) -> int:
     new = sorted(ready - have)[:1000]
     if not new:
         return 0
+    drop_weights(sess, job, new)
     # one name per pull: two pulls on one host at once (two jobs, two sessions) must not share
     # the page list or the digest file (a fixed /tmp list did, and pulled the other job's pages)
     token = uuid.uuid4().hex[:12]
@@ -287,6 +320,7 @@ def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bo
     for name in names:
         if name in synced and not final:
             continue
+        drop_weights(sess, job, [name])
         if pull_dir(sess, f"{out}/{name}", local_root / name):
             synced.add(name)
             sess["synced"] = sorted(synced)
@@ -301,17 +335,22 @@ def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list
     against the sha256 the host computed, and written atomically. Returns the names pulled,
     sorted; a file already held with the same digest is skipped."""
     out = job.get("outputs_dir")
-    if not out:
-        return []
+    return pull_files(sess, out, "-maxdepth 1", local_root)[0] if out else []
+
+
+def pull_files(sess: Session, out: str, which: str, local_root: Path) -> tuple[list[str], int]:
+    """Pull the files under `out` that the `find` tests `which` name, to the same paths under
+    `local_root`; returns the names pulled and how many failed (a listing the host could not
+    make is one)."""
     rc, listing = sess.run(
-        f"cd {shlex.quote(out)} 2>/dev/null && find . -maxdepth 1 -type f -print0 | "
+        f"cd {shlex.quote(out)} 2>/dev/null && find . {which} -type f -print0 | "
         "xargs -0 -r sha256sum"
     )
-    pulled = []
+    pulled, failed = [], 0 if rc == 0 else 1
     # sorted: `find` lists in directory order, which differs between filesystems
     for line in sorted(listing.splitlines() if rc == 0 else [], key=lambda x: x.partition("  ")[2]):
         digest, _, rel = line.partition("  ")
-        name = Path(rel).name
+        name = Path(rel).as_posix()
         dest = local_root / name
         if dest.exists() and sha256_file(dest) == digest:
             continue
@@ -321,14 +360,15 @@ def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list
             timeout=600,
         )
         if got.returncode != 0 or hashlib.sha256(got.stdout).hexdigest() != digest:
-            say(f"top-level output {name}: download failed or sha256 mismatch; left on the host")
+            say(f"output {name}: download failed or sha256 mismatch; left on the host")
+            failed += 1
             continue
-        local_root.mkdir(parents=True, exist_ok=True)
+        dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_name(dest.name + ".tmp")
         tmp.write_bytes(got.stdout)
         tmp.replace(dest)
         pulled.append(name)
-    return pulled
+    return pulled, failed
 
 
 def write_asset_record(

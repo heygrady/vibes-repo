@@ -15,6 +15,7 @@ A repo keeps its job files, scripts, asset registry and hosts file. It adds one 
   "yield": { "prefix": "background-", "shared": "shared/background/out" },
   "requirePlan": false,
   "relativeDownloads": false,
+  "requireDrive": false,
   "downloadResolver": "tools.paths:download_root",
   "workspaceData": "tools/rented-gpu/package-data.json"
 }

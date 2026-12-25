@@ -39,7 +39,7 @@ from .driver import (
 from .environment import build_environment, wants_private_git
 from .health import ghost_message, ghost_scan
 from .log import die, say
-from .pull import write_asset_record
+from .pull import drops_weights, write_asset_record
 from .repo import Host, Repo
 from .ssh import Remote, Session
 from .transfer import expand_paths
@@ -94,6 +94,7 @@ class Ctx:
             if unsafe:
                 die(f"{self.name}: {unsafe}")
         self.remote = f"{self.root}/runs/{self.name}"
+        self.job["drop_weights"] = drops_weights(self.job, mode, self.remote)
         self.colab_session: str | None = (
             (os.environ.get("VIBES_COLAB_SESSION") or colab.session_name(repo.label, self.host))
             if self.conf.is_colab
@@ -297,6 +298,11 @@ def preflight(c: Ctx) -> None:
         die(f"{c.name}: the resource plan is incomplete, missing {', '.join(gaps)} (docs/spec.md)")
     if gaps:
         say(f"{c.name}: warning: resource plan fields not stated: {', '.join(gaps)}")
+    relayed = drive_spec.relayed(c.job, c.conf)
+    if relayed and c.repo.require_drive:
+        die(f"{c.name}: {relayed}")
+    if relayed:
+        say(f"{c.name}: warning: {relayed}")
     texts = {
         str(c.job[key]): (c.repo.root / c.job[key]).read_text()
         for key in ("setup_script", "run_script")

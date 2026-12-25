@@ -1,5 +1,13 @@
 # vibes-scheduler
 
+## 0.33.0 (2026-12-25)
+
+### Features
+
+- feat(scheduler): a Drive job's trial never files its model weights (332d6d9)
+- feat(scheduler): a job whose results would pass through the Mac says so, and requireDrive refuses it (56c4ecf)
+- feat(scheduler): a trial's weights stay off the Mac, and a Drive job can bring small results home (b4992a3)
+
 ## 0.32.1 (2026-12-22)
 
 ### Fixes

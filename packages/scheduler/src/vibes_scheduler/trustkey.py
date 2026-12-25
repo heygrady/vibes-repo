@@ -21,6 +21,7 @@ DESCRIPTIVE = frozenset(
         "ladder_reason",
         "telemetry_reason",
         "outputs_elsewhere",
+        "drive_reason",
         "not_on",
     }
 )

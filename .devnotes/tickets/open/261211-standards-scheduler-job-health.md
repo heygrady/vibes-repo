@@ -111,3 +111,6 @@ the wrapping by hand for two tecmo scripts. The scheduler is the one place every
   on D.1 first); its readiness is banked, and **the exit test's tecmo half moves to that batched
   delivery**.
 - 2026-12-14: W3 follow-up filed: [261214-standards-scheduler-trust-spec-digest](261214-standards-scheduler-trust-spec-digest.md) (spec-text edits reset trust; server jobs cannot climb the ladder).
+- 2026-12-24 (from football-scans): the job doctor calls a burn-in that reached its time box a crash. `block-type-lilt-train` ignores SIGTERM until its epoch
+  ends, so `timeout --kill-after` ended it with 137; the driver logged "burn-in time box reached (exit 137): a clean finish", and host-core's `job_doctor.py`
+  (`CRASH_EXITS`) still raised `crash_under_load` (red, "open danger"). `watch.py` already treats 124 and 137 as the time box (`TIMEBOX_CODES`); the doctor needs the same fact.

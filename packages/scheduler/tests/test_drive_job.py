@@ -14,9 +14,10 @@ from vibes_scheduler import drive_host, drive_spec
 from vibes_scheduler.driver import driver
 from vibes_scheduler.host import stage_files
 from vibes_scheduler.repo import Host
+from vibes_scheduler.ssh import Session
 from vibes_scheduler.watch import PLAN_SENTINEL
 
-from .conftest import KeepingRemote
+from .conftest import FakeRemote, KeepingRemote
 
 COLAB = Host("colab-l4", "", "/content/gpu-jobs", (), {"kind": "colab"})
 BOX = Host("box", "u@box", "/srv/jobs", (), {"rclone_remote": "gdrive"})
@@ -40,6 +41,9 @@ def spec(over: dict[str, object] | None = None, **drive: object) -> dict[str, ob
         (spec(reads={"model": "/abs"}), BOX, "drive.reads.model must be"),
         (spec(run="a/b"), BOX, "not a folder name"),
         (spec(color="red"), BOX, "unknown field(s) color"),
+        (spec(brings=["m/metrics.json", "m/*.jsonl"]), BOX, None),
+        (spec(brings="m/metrics.json"), BOX, "drive.brings lists files"),
+        (spec(brings=["../x"]), BOX, "drive.brings lists files"),
         (spec({"outputs_dir": ""}), BOX, "needs `outputs_dir`"),
         (spec({"queue": {"items": "x"}}), COLAB, "both `drive` and `queue`"),
         (spec({"host": {"container": "img"}}), BOX, None),
@@ -54,6 +58,20 @@ def test_a_run_owns_its_folder_and_a_trial_stays_out_of_the_product() -> None:
     assert drive_spec.destination(spec(), "full") == "scores/parts/r1"
     assert drive_spec.destination(spec(**{"as": "version"}), "full") == "scores"
     assert drive_spec.destination(spec(), "smoke", "s1") == "jobs/j/outputs/s1"
+
+
+def test_the_small_results_a_job_names_come_home_and_nothing_else(tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    for named in (["m/metrics.json", "m/*.jsonl"], None):
+        host = FakeRemote().reply("test -d", 1).reply("sha256sum", 0, "")
+        sess = Session(tmp_path / "state", "j", host)
+        job = spec(brings=named) if named else spec()
+        assert drive_spec.pull_records(sess, job, "/run", tmp_path / "home") == 0
+        listings = [c for c in host.calls if c.startswith("cd /out ")]
+        assert len(listings) == (1 if named else 0)
+        if named:
+            assert "-path ./m/metrics.json -o -path './m/*.jsonl'" in listings[0]
+            assert "-size -100M" in listings[0]
+            assert "nothing came home for m/metrics.json" in capsys.readouterr().out
 
 
 def make(tmp: Path, **extra: str) -> drive_host.Job:
@@ -105,6 +123,18 @@ def test_inputs_arrive_parts_are_filed_and_the_receipt_names_them(tmp_path) -> N
     assert (dest(tmp_path) / "_run/runs.jsonl").exists()
     assert not (dest(tmp_path) / "telemetry").exists()
     assert (tmp_path / "run/OUTPUTS").read_text().startswith("elsewhere: on Drive")
+
+
+@pytest.mark.parametrize("drop", ["", "*.safetensors *.pt"])
+def test_a_trials_weights_are_never_filed_and_its_small_files_are(tmp_path, drop) -> None:  # type: ignore[no-untyped-def]
+    job = make(tmp_path, DRIVE_DROP=drop)
+    assert drive_host.begin(job) == 0
+    part(job, "m")
+    (job.out / "m/net.safetensors").write_bytes(b"0" * (2**20 + 1))
+    (job.out / "m/threshold.pt").write_bytes(b"tiny")
+    assert drive_host.end(job, 0) == 0
+    filed = {p.name for p in (dest(tmp_path) / "m").iterdir()}
+    assert filed == {"r.txt", "DONE", "threshold.pt"} | (set() if drop else {"net.safetensors"})
 
 
 def test_a_failed_job_keeps_its_finished_parts_and_gets_no_receipt(tmp_path) -> None:  # type: ignore[no-untyped-def]

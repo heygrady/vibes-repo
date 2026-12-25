@@ -12,10 +12,13 @@ from pathlib import Path
 
 import pytest
 from vibes_scheduler.pull import (
+    drops_weights,
     manifest_sha,
     pull_dir,
+    pull_files,
     pull_pages,
     pull_top_files,
+    sync_outputs,
     write_asset_record,
 )
 from vibes_scheduler.repo import PullRecord
@@ -161,3 +164,55 @@ def test_a_pull_that_holds_every_local_file_replaces_the_folder(tmp_path: Path, 
     assert _pull_one(tmp_path, runner, local, {"r.txt": b"new\n"})
     assert (local / "r.txt").read_bytes() == b"new\n"
     assert [p.name for p in local.parent.iterdir()] == ["src"]
+
+
+@pytest.mark.parametrize(
+    ("mode", "over", "wanted"),
+    [
+        ("smoke", {}, True),
+        ("burnin", {}, True),
+        ("full", {}, False),
+        ("smoke", {"keep_trial_weights": True}, False),
+        ("smoke", {"outputs_dir": "/h/shared/models"}, False),
+        ("smoke", {"outputs_dir": "/h/runs/j-smoke/../other"}, False),
+        ("smoke", {"outputs_dir": "/h/runs/j-smoke-2/out"}, False),
+        ("smoke", {"outputs_dir": None}, False),
+    ],
+)
+def test_only_a_trial_drops_weights_and_only_in_its_own_run_folder(mode, over, wanted) -> None:  # type: ignore[no-untyped-def]
+    job = {"outputs_dir": "/h/runs/j-smoke/out", **over}
+    assert drops_weights(job, mode, "/h/runs/j-smoke") is wanted
+
+
+@pytest.mark.parametrize("trial", [True, False])
+def test_a_trials_weights_go_on_the_host_before_the_folder_is_hashed(
+    tmp_path: Path, runner, trial: bool
+) -> None:  # type: ignore[no-untyped-def]
+    manifest = f"{digest(b'result\n')}  ./r.txt\n"
+    host = FakeRemote().reply("for d in */", 0, "part-1\n").reply("MANIFEST.sha256", 0, manifest)
+    host.reply("printf", 0).reply("-delete", 0, "./part-1/final/model.safetensors\n")
+    archive = tar_of({"r.txt": b"result\n", "MANIFEST.sha256": manifest.encode()})
+    runner(lambda argv, stdout, **k: stdout.write(archive) and 0)
+    sess = Session(tmp_path / "state", "j", host)
+    job = {"outputs_dir": "/h/out", "drop_weights": trial}
+    assert sync_outputs(sess, job, tmp_path / "home") == 0
+    order = ["drop" if "-delete" in c else "hash" for c in host.calls if "find ." in c]
+    assert order == (["drop", "hash"] if trial else ["hash"])
+    if trial:
+        drop = next(c for c in host.calls if "-delete" in c)
+        assert drop.startswith("cd /h/out && find ./part-1 -type f ") and "'*.safetensors'" in drop
+    assert (tmp_path / "home" / "part-1" / "r.txt").read_bytes() == b"result\n"
+
+
+def test_named_files_keep_their_folders_and_a_bad_digest_is_counted(tmp_path: Path, runner) -> None:  # type: ignore[no-untyped-def]
+    good = b'{"f1": 0.7}\n'
+    listing = f"{digest(good)}  ./model/metrics.json\n{digest(b'other')}  ./model/log.txt\n"
+    host = FakeRemote().reply("sha256sum", 0, listing)
+    runner(lambda argv, **k: (0, good))
+    sess = Session(tmp_path / "state", "j", host)
+    got = pull_files(sess, "/h/out", "-path './model/*'", tmp_path / "home")
+    assert got == (["model/metrics.json"], 1)
+    assert (tmp_path / "home" / "model" / "metrics.json").read_bytes() == good
+    assert not (tmp_path / "home" / "model" / "log.txt").exists()
+    unreachable = Session(tmp_path / "state", "j", FakeRemote().reply("sha256sum", 255, ""))
+    assert pull_files(unreachable, "/h/out", "-path './model/*'", tmp_path / "home") == ([], 1)
