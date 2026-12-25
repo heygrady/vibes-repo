@@ -1,5 +1,20 @@
 # vibes-scheduler
 
+## 0.34.0 (2026-12-25)
+
+### Features
+
+- feat(scheduler): one job for every host: tiers, system packages, a runpod host and where (01b4180)
+- feat(scheduler): storage budgets, run retention and holds on hosts, and a drive check (7b9e42d)
+
+### Fixes
+
+- fix(scheduler): a pod is not booked for a job that reads another job's leftovers (5479a78)
+
+### Notes
+
+- Dependency bumps: store 0.12.0
+
 ## 0.33.0 (2026-12-25)
 
 ### Features
