@@ -55,3 +55,4 @@ One afternoon of card-join scoring on `colab-l4` lost about 40 minutes to these.
 - 2026-12-21: 2 built. Without Slurm a run has no job number, so its older entry matched first; the newest
   submission wins now. Open: 1 and 4, which need a live Colab session of our own to prove.
 - 2026-12-23: 6 and 7 added from football-scans' guide vector run.
+- 2026-12-25: 7 still holds. By the Colab tool's own log, no GPU request (L4, A100 or G4) has been granted since 21:00 on 12-22, about 285 refusals (HTTP 503 after 30 s each); a CPU machine was granted on 12-23. While `colab new` retries, the scheduler prints nothing of this for minutes: pass its warnings on.
