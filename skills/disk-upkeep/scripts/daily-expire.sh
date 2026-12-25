@@ -3,7 +3,8 @@
 # 7 days old (`repo-doctor machine --prune --apply`, with the first repo's repo-doctor); then in each
 # repo `yarn storage:expire --apply` (which also removes idle git worktrees); where the repo
 # declares a fetch cache, `vibes_store.cache file --unfiled` (what only the cache has goes to Drive)
-# and then `evict`; and `vibes-scheduler clean` for each host of kind
+# and then `evict`; where `scheduler.json` has a `driveRoot`, `storage --gdrive --fix` (expired
+# scratch on Drive goes to Drive's trash); and `vibes-scheduler clean` for each host of kind
 # `local`. Then, where the repo's vibes-scheduler knows run holds (`host hold`): `clean` on each
 # other host that answers over ssh (not Colab or a rented pod), the Drive check once a week, and
 # at the end of the log one `places` table for all the repos; its last line names what is over
@@ -45,6 +46,18 @@ file_unfiled() {
 evict_cache() {
   grep -q '"cache"' storage/homes.json 2>/dev/null || return 0
   .venv/bin/python -m vibes_store.cache evict
+}
+
+# Expired scratch on Drive goes to Drive's trash. An older scheduler says "not built yet".
+drive_expired() {
+  [ -f scheduler.json ] || return 0
+  node -e 'process.exit(JSON.parse(require("fs").readFileSync("scheduler.json")).driveRoot ? 0 : 1)' ||
+    return 0
+  local out
+  out="$(.venv/bin/vibes-scheduler storage --gdrive --fix </dev/null 2>&1)"
+  printf '%s\n' "$out" | grep -E 'drive fix|not built yet' | tail -40
+  printf '%s\n' "$out" | grep -qE 'drive fix|not built yet|storage on Drive' ||
+    echo "drive fix: did not run: $(printf '%s\n' "$out" | tail -1)"
 }
 
 clean_jobs() {
@@ -132,6 +145,7 @@ run() {
     (cd "$repo" && yarn storage:expire --apply) || failed="$failed $(basename "$repo")"
     (cd "$repo" && file_unfiled)
     (cd "$repo" && evict_cache) || failed="$failed $(basename "$repo")-cache"
+    (cd "$repo" && drive_expired)
     (cd "$repo" && clean_jobs) || failed="$failed $(basename "$repo")-jobs"
     (cd "$repo" && clean_hosts) || failed="$failed $(basename "$repo")-hosts"
     (cd "$repo" && drive_weekly)
@@ -174,5 +188,5 @@ case "$command" in
   run) [ $# -gt 0 ] || { echo "name at least one repo folder" >&2; exit 2; }; run "$@" ;;
   install) install "$@" ;;
   uninstall) launchctl bootout "gui/$UID/$label"; rm -f "$plist" ;;
-  *) sed -n '2,16p' "$self"; exit 2 ;;
+  *) sed -n '2,17p' "$self"; exit 2 ;;
 esac
