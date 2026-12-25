@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.30.0 (2026-12-25)
+
+### Features
+
+- feat(repo-doctor): expiry files what code names, and idle git worktrees are removed (58b1778)
+
 ## 0.29.0 (2026-12-21)
 
 ### Features
