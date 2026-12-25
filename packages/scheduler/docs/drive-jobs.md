@@ -17,7 +17,8 @@ on the machine that does the work. Once it is submitted the Mac can be off.
 | `writes` | the product. Results go to `<writes>/parts/<run>/` |
 | `run` | the run's folder name (default: the job's name). One run, one folder, one writer |
 | `as` | `part` (default), or `version`: `writes` is itself the whole new folder, such as a model |
-| `brings` | small result files that also come home: paths or globs under `outputs_dir`, such as `["model/metrics.json", "model/*.jsonl"]`. One of 100 MB or more stays on Drive |
+| `brings` | small result files that also come home: paths or globs under `outputs_dir`, such as `["model/metrics.json", "model/*.jsonl"]`. One of 100 MB or more stays on Drive. More than 50 files or 200 MB in all: none comes home, and the command that fetches them is printed |
+| `pack` | `true`: a part of many small files is filed as one archive ([below](#many-small-files)). Off by default |
 | `mount_wait_s` | how long to wait for Colab's mount (default 3600) |
 
 Paths are under the repo's Drive folder: `driveRoot` in `scheduler.json`, else `projects/<name>`.
@@ -30,6 +31,23 @@ On a host that reaches Drive, a job without `drive` (and not a `queue` or `serve
 run: its results take the detour through the Mac. Add the section, or say why not in `drive_reason`.
 A repo whose live jobs are converted sets `requireDrive` in `scheduler.json`, and the warning becomes
 a refusal.
+
+## Many small files
+
+Drive creates 3-4 files a second, and the machine is held while they are filed: 3,600 files take 17
+minutes. A part over 500 files says so when it is filed. `"pack": true` files a part that has at
+least 200 files averaging under 4 MiB as one archive and its index, then the marker as usual, so
+`$DRIVE_DONE` and resume work the same and the receipt counts the files inside (`packed`).
+
+- The form is the [Drive cache's](../../store/docs/cache.md): `python -m vibes_store.cache fetch`
+  opens it, and so does `reads` in a later job. A reader that lists loose files on Drive does not:
+  that is why it is off by default.
+- `reads` names the part or a folder above it, never a folder inside a packed part.
+- The host's `tar` must take `--zstd`. When it cannot, or packing fails, the part is filed loose
+  and the log says so. Packing needs free disk for about twice the part, for a moment.
+- A part with a file whose name starts `_pack` or `_filing` is filed loose.
+- A retried part removes what the earlier try left, so there is never a second pack or a pack
+  beside loose files.
 
 ## Start from the template
 
@@ -78,8 +96,8 @@ new `run` name to do it again.
   never into the product. The job's next trial removes the expired ones, and the nightly
   [fix on Drive](storage.md#fix-on-drive) moves any expired scratch to the trash 3 days past its
   lease. A trial's model weights are deleted on the host first (`keep_trial_weights` keeps them).
-- `run` and `pull` bring home telemetry, the logs, the receipt and what `brings` names. Weights
-  stay on Drive. A job that exits 0 with no receipt is reported as failed.
+- `run` and `pull` bring home telemetry, the logs, the receipt and what `brings` names, over one
+  connection, each file checked by sha256. Weights stay on Drive. A job that exits 0 with no receipt is reported as failed.
 - `clean` and `clean --older-than` count a receipt as proof that the run folder can go.
 
 ## Containers, plans and assets

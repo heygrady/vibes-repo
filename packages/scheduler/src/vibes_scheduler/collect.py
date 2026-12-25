@@ -65,7 +65,7 @@ def pull_all(c: Ctx, code: int) -> int:
         try:
             if c.job.get("drive"):  # its results are on Drive already
                 c.record()
-                code = drive_spec.finish(c.sess, c.job, c.remote, c.local_root, code)
+                code = drive_spec.finish(c.sess, c.job, c.remote, c.local_root, code, c.repo)
                 break
             pull_finished(c)
             failed = sync_outputs(c.sess, c.job, c.local_root, final=True)

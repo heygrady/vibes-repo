@@ -13,7 +13,7 @@ import pytest
 from vibes_scheduler import drive_host, drive_spec
 from vibes_scheduler.driver import driver
 from vibes_scheduler.host import stage_files
-from vibes_scheduler.repo import Host
+from vibes_scheduler.repo import Host, Repo
 from vibes_scheduler.ssh import Session
 from vibes_scheduler.watch import PLAN_SENTINEL
 
@@ -60,18 +60,49 @@ def test_a_run_owns_its_folder_and_a_trial_stays_out_of_the_product() -> None:
     assert drive_spec.destination(spec(), "smoke", "s1") == "jobs/j/outputs/s1"
 
 
+def make_repo(tmp_path: Path) -> Repo:
+    (tmp_path / "scheduler.json").write_text(json.dumps({"name": "fixture", "hosts": "h.json"}))
+    (tmp_path / "h.json").write_text(json.dumps({"hosts": {}}))
+    return Repo.load(tmp_path)
+
+
 def test_the_small_results_a_job_names_come_home_and_nothing_else(tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
     for named in (["m/metrics.json", "m/*.jsonl"], None):
-        host = FakeRemote().reply("test -d", 1).reply("sha256sum", 0, "")
+        host = FakeRemote().reply("test -d", 1).reply("sha256sum", 0, "").reply("wc -c", 0, "")
         sess = Session(tmp_path / "state", "j", host)
         job = spec(brings=named) if named else spec()
-        assert drive_spec.pull_records(sess, job, "/run", tmp_path / "home") == 0
-        listings = [c for c in host.calls if c.startswith("cd /out ")]
+        repo = make_repo(tmp_path)
+        assert drive_spec.pull_records(sess, job, "/run", tmp_path / "home", repo) == 0
+        listings = [c for c in host.calls if c.startswith("cd /out ") and "sha256sum" in c]
         assert len(listings) == (1 if named else 0)
         if named:
             assert "-path ./m/metrics.json -o -path './m/*.jsonl'" in listings[0]
             assert "-size -100M" in listings[0]
             assert "nothing came home for m/metrics.json" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("sizes", "pack"), [([1] * 51, False), ([200 * 10**6 + 1], False), ([1] * 51, True)]
+)
+def test_too_many_named_results_stay_on_drive_and_the_fetch_is_printed(  # type: ignore[no-untyped-def]
+    tmp_path, capsys, sizes: list[int], pack: bool
+) -> None:
+    listing = "".join(f"{n} ./m/{i}.json\n" for i, n in enumerate(sizes)) + "9999999999 total\n"
+    host = FakeRemote().reply("test -d", 1).reply("sha256sum", 0, "").reply("wc -c", 0, listing)
+    host.reply("DRIVE_DEST", 0, "scores/parts/r1\n")
+    sess = Session(tmp_path / "state", "j", host)
+    repo = make_repo(tmp_path)
+    (tmp_path / "storage").mkdir()
+    (tmp_path / "storage/homes.json").write_text("{}")
+    job = spec(brings=["m/*.json"], pack=pack)
+    assert drive_spec.pull_records(sess, job, "/run", tmp_path / "home", repo) == 0
+    assert not any("find . \\(" in c and "sha256sum" in c for c in host.calls)
+    said = capsys.readouterr().out
+    if pack:
+        assert f"vibes_store.cache --repo {repo.root} fetch .archive/scores/parts/r1" in said
+    else:
+        assert "rclone copy gdrive,root_folder_id=root:projects/fixture/scores/parts/r1" in said
+        assert "--include '/m/**.json'" in said
 
 
 def make(tmp: Path, **extra: str) -> drive_host.Job:
@@ -211,7 +242,7 @@ def test_staging_puts_the_wrapper_over_the_jobs_step_and_names_its_inputs(world)
     assert "mkdir -p" in sent[drive_spec.JOB_RUN]
     assert "export DRIVE_ROOT=rclone:gdrive:projects/fixture\n" in sent["job.env"]
     assert f"export DRIVE_IN_MODEL={c.remote}/in/drive/model\n" in sent["job.env"]
-    assert {drive_spec.HELPER, "vibes_drive.py"} <= set(sent)
+    assert {drive_spec.HELPER, "vibes_drive.py", "vibes_drive_pack.py"} <= set(sent)
 
 
 def test_runs_share_one_copy_of_an_input_and_a_changed_input_is_a_new_one(tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]

@@ -174,10 +174,11 @@ def broken_links(sess: Session, root: str, uv_cache_dir: str | None) -> list[str
 
 def list_unfiled(sess: Session, conf: Host, rows: list[RunRow], dry_run: bool) -> None:
     """Say which full runs are due but have no copy on Drive, and start their day's wait."""
+    new = [r.name for r in rows if r.warned is None and not dry_run]
+    if new:  # one connection, however many runs
+        marks = [keeping_age(f"{conf.root}/runs/{n}", MARK, '"$(date +%s)"') for n in new]
+        sess.run("; ".join(marks), 120)
     for row in rows:
-        if row.warned is None and not dry_run:
-            run_dir = f"{conf.root}/runs/{row.name}"
-            sess.run(keeping_age(run_dir, MARK, '"$(date +%s)"'), 30)
         since = "" if row.warned is None else " (listed less than a day ago)"
         say(f"no copy on Drive: {row.name}: kept for now{since}")
     wait = "; a dry run starts no wait" if dry_run else ""

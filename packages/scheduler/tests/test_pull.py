@@ -88,21 +88,19 @@ def test_a_gpu_compile_cache_is_in_neither_the_manifest_nor_the_stream(
     assert "--exclude=.nv" in folder and "--exclude=.nv" in pages
 
 
-def test_top_level_files_are_read_by_cat_and_a_digest_mismatch_stays_on_the_host(
+def test_top_level_files_travel_in_one_stream_and_a_digest_mismatch_stays_on_the_host(
     tmp_path: Path, runner
 ) -> None:  # type: ignore[no-untyped-def]
     good, bad = b"0\n", b'{"a": 1}\n'
     listing = f"{digest(good)}  ./DONE\n{digest(b'other')}  ./job.json\n"
     host = FakeRemote().reply("sha256sum", 0, listing)
-    fake = runner(lambda argv, **k: (0, good if argv[-1].endswith("/DONE") else bad))
+    archive = tar_of({"DONE": good, "job.json": bad})
+    fake = runner(lambda argv, stdout, **k: stdout.write(archive) and 0)
     sess = Session(tmp_path / "state", "j", host)
     assert pull_top_files(sess, {"outputs_dir": "/h/out"}, tmp_path / "home") == ["DONE"]
-    assert fake.calls == [
-        ["ssh", "fake", "cat /h/out/DONE"],
-        ["ssh", "fake", "cat /h/out/job.json"],
-    ]
+    assert len(fake.calls) == 1 and "tar -cf - -T" in fake.calls[0][-1]
     assert (tmp_path / "home" / "DONE").read_bytes() == good
-    assert not (tmp_path / "home" / "job.json").exists()
+    assert [p.name for p in (tmp_path / "home").iterdir()] == ["DONE"]
 
 
 def test_each_page_pull_sends_its_own_list_so_two_pulls_on_one_host_never_share_it(
@@ -209,7 +207,8 @@ def test_named_files_keep_their_folders_and_a_bad_digest_is_counted(tmp_path: Pa
     good = b'{"f1": 0.7}\n'
     listing = f"{digest(good)}  ./model/metrics.json\n{digest(b'other')}  ./model/log.txt\n"
     host = FakeRemote().reply("sha256sum", 0, listing)
-    runner(lambda argv, **k: (0, good))
+    archive = tar_of({"model/metrics.json": good, "model/log.txt": b"changed"})
+    runner(lambda argv, stdout, **k: stdout.write(archive) and 0)
     sess = Session(tmp_path / "state", "j", host)
     got = pull_files(sess, "/h/out", "-path './model/*'", tmp_path / "home")
     assert got == (["model/metrics.json"], 1)

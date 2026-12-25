@@ -332,8 +332,8 @@ def sync_outputs(sess: Session, job: dict[str, Any], local_root: Path, final: bo
 
 def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list[str]:
     """Pull the plain files at the top of the job's `outputs_dir` (a train job's `DONE` and
-    `job.json`), which the folder and page pullers never visit: each is read over ssh, checked
-    against the sha256 the host computed, and written atomically. Returns the names pulled,
+    `job.json`), which the folder and page pullers never visit: they travel in one tar stream, each
+    checked against the sha256 the host computed and written atomically. Returns the names pulled,
     sorted; a file already held with the same digest is skipped."""
     out = job.get("outputs_dir")
     return pull_files(sess, out, "-maxdepth 1", local_root)[0] if out else []
@@ -341,35 +341,63 @@ def pull_top_files(sess: Session, job: dict[str, Any], local_root: Path) -> list
 
 def pull_files(sess: Session, out: str, which: str, local_root: Path) -> tuple[list[str], int]:
     """Pull the files under `out` that the `find` tests `which` name, to the same paths under
-    `local_root`; returns the names pulled and how many failed (a listing the host could not
-    make is one)."""
+    `local_root`, in one tar stream checked against the host's sha256; returns the names pulled
+    and how many failed (a listing the host could not make is one)."""
     rc, listing = sess.run(
         f"cd {shlex.quote(out)} 2>/dev/null && find . {which} -type f -print0 | "
         "xargs -0 -r sha256sum"
     )
-    pulled, failed = [], 0 if rc == 0 else 1
-    # sorted: `find` lists in directory order, which differs between filesystems
-    for line in sorted(listing.splitlines() if rc == 0 else [], key=lambda x: x.partition("  ")[2]):
+    if rc != 0:
+        return [], 1
+    wanted: dict[str, str] = {}
+    for line in listing.splitlines():
         digest, _, rel = line.partition("  ")
         name = Path(rel).as_posix()
         dest = local_root / name
-        if dest.exists() and sha256_file(dest) == digest:
-            continue
-        got = processes.runner.run(
-            sess.remote.argv(f"cat {shlex.quote(out + '/' + name)}"),
-            capture_output=True,
-            timeout=600,
-        )
-        if got.returncode != 0 or hashlib.sha256(got.stdout).hexdigest() != digest:
-            say(f"output {name}: download failed or sha256 mismatch; left on the host")
-            failed += 1
-            continue
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        tmp = dest.with_name(dest.name + ".tmp")
-        tmp.write_bytes(got.stdout)
-        tmp.replace(dest)
-        pulled.append(name)
-    return pulled, failed
+        if not (dest.exists() and sha256_file(dest) == digest):
+            wanted[name] = digest
+    if not wanted:
+        return [], 0
+    pulled = _stream(sess, out, wanted, local_root)
+    for name in sorted(set(wanted) - set(pulled)):
+        say(f"output {name}: download failed or sha256 mismatch; left on the host")
+    return sorted(pulled), len(wanted) - len(pulled)
+
+
+def _stream(sess: Session, out: str, wanted: dict[str, str], local_root: Path) -> list[str]:
+    """The `wanted` files (name -> sha256) over one connection; each is placed only when its
+    digest matches. A stream that breaks keeps what arrived whole."""
+    lst = f"/tmp/vibes-scheduler-pull.{uuid.uuid4().hex[:12]}.list"
+    sess.remote.send(f"cat > {lst}", "".join(f"./{n}\n" for n in sorted(wanted)).encode())
+    command = f"cd {shlex.quote(out)} && tar -cf - -T {lst}; rc=$?; rm -f {lst}; exit $rc"
+    local_root.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=".vibes-scheduler-", dir=local_root))
+    pulled: list[str] = []
+    try:
+        archive = tmp / "files.tar"
+        with archive.open("wb") as sink:
+            processes.runner.run(
+                sess.remote.argv(command), stdout=sink, stdin=subprocess.DEVNULL, timeout=3600
+            )  # a file that changed makes tar exit 1: each digest decides
+        try:
+            with tarfile.open(archive) as tf:
+                for member in tf:
+                    name = member.name.removeprefix("./")
+                    source = tf.extractfile(member) if member.isfile() else None
+                    if name not in wanted or source is None:
+                        continue
+                    part = tmp / "one"
+                    with part.open("wb") as fh:
+                        shutil.copyfileobj(source, fh)
+                    if sha256_file(part) == wanted[name]:
+                        (local_root / name).parent.mkdir(parents=True, exist_ok=True)
+                        part.replace(local_root / name)
+                        pulled.append(name)
+        except (tarfile.TarError, OSError) as e:
+            say(f"download from {out} broke off: {type(e).__name__}: {e}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return pulled
 
 
 def write_asset_record(
