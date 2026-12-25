@@ -1,5 +1,15 @@
 # vibes-scheduler
 
+## 0.36.0 (2026-12-25)
+
+### Features
+
+- feat(scheduler): drive jobs pack small files, and results come home in one stream (f773fe5)
+
+### Fixes
+
+- fix(scheduler): a host with no zstd program packs with python's own (bafc80d)
+
 ## 0.35.1 (2026-12-25)
 
 ### Fixes
