@@ -1,5 +1,18 @@
 # @heygrady/vibes-repo-skills
 
+## 0.28.0 (2026-12-25)
+
+### Features
+
+- feat(skills): the nightly clean-up covers job hosts and drive, and ends with one table (3009699)
+- feat(repo-doctor): expiry files what code names, and idle git worktrees are removed (58b1778)
+
+### Docs
+
+- docs(skills): retire a replaced job and its data, and keep one spec per purpose (c3518c0)
+- docs(skills): drive is the home, other disks are budgeted caches, and why disks refill (8b79796)
+- docs(skills): job-dust-off, processes whose math threads fight over the cores (0f03167)
+
 ## 0.27.0 (2026-12-22)
 
 ### Features
