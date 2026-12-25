@@ -150,7 +150,8 @@ code still names, or that could not be saved, stays. Read the dry run first (lea
 [scripts/daily-expire.sh](../scripts/daily-expire.sh) `install <repo>...` runs it daily on a Mac
 (`uninstall` stops it; log `~/Library/Logs/vibes-storage-expire.log`), after the machine's own
 clean-up ([agent-cli-state.md](agent-cli-state.md)) and with the repo's local jobs
-([agent-temp.md](agent-temp.md)). So a lease date is a promise: renew `until` on anything still in
+([agent-temp.md](agent-temp.md)), then the lasting hosts' retention pass, a weekly Drive check and
+one table of every place (the scheduler's `docs/storage.md`). So a lease date is a promise: renew `until` on anything still in
 use.
 
 ## Backup scope: Time Machine follows the designation
