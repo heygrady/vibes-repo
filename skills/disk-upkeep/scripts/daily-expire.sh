@@ -1,7 +1,9 @@
 #!/bin/bash
 # The daily clean-up of a Mac, through launchd: once for the machine, the agent CLIs' history over
 # 7 days old (`repo-doctor machine --prune --apply`, with the first repo's repo-doctor); then in each
-# repo `yarn storage:expire --apply`, and `vibes-scheduler clean` for each host of kind `local`.
+# repo `yarn storage:expire --apply` (which also removes idle git worktrees), `vibes_store.cache
+# evict` where the repo declares a fetch cache, and `vibes-scheduler clean` for each host of kind
+# `local`.
 #
 #   daily-expire.sh install <repo folder>...   schedule it, 04:30 daily (or at the next wake)
 #   daily-expire.sh run <repo folder>...       what launchd calls: every repo, one after another
@@ -24,6 +26,12 @@ local_hosts() {
       if (host.kind === "local") console.log(name);'
 }
 
+# Trim the fetch cache to its budget, where storage/homes.json declares one.
+evict_cache() {
+  grep -q '"cache"' storage/homes.json 2>/dev/null || return 0
+  .venv/bin/python -m vibes_store.cache evict
+}
+
 clean_jobs() {
   local hosts host
   hosts="$(local_hosts)" || return 1
@@ -39,6 +47,7 @@ run() {
   for repo in "$@"; do
     echo "== $(date '+%Y-%m-%d %H:%M') $repo"
     (cd "$repo" && yarn storage:expire --apply) || failed="$failed $(basename "$repo")"
+    (cd "$repo" && evict_cache) || failed="$failed $(basename "$repo")-cache"
     (cd "$repo" && clean_jobs) || failed="$failed $(basename "$repo")-jobs"
   done
   [ -z "$failed" ] && return 0
@@ -78,5 +87,5 @@ case "$command" in
   run) [ $# -gt 0 ] || { echo "name at least one repo folder" >&2; exit 2; }; run "$@" ;;
   install) install "$@" ;;
   uninstall) launchctl bootout "gui/$UID/$label"; rm -f "$plist" ;;
-  *) sed -n '2,10p' "$self"; exit 2 ;;
+  *) sed -n '2,12p' "$self"; exit 2 ;;
 esac

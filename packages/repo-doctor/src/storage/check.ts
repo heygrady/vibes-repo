@@ -1,10 +1,19 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import type { Finding, RepoRule } from "../finding.ts";
-import { DEFAULT_SCRATCH_LEASE_DAYS, parseAsset, parseSize, type Asset } from "./asset.ts";
+import {
+  DEFAULT_SCRATCH_LEASE_DAYS,
+  isoToday,
+  parseAsset,
+  parseSize,
+  type Asset,
+} from "./asset.ts";
+import { archiveIsCache, cacheDir } from "./fetch-cache.ts";
 import { readReferences, type References } from "./references.ts";
+import { duBytes, holdsRecords } from "./measure.ts";
 import { readTable } from "./table.ts";
+
+export { duBytes, holdsRecords, isoToday };
 
 export interface StorageOptions {
   /** The tracked table, relative to the repo root. */
@@ -33,26 +42,8 @@ export interface StorageReport {
   readonly references: References;
 }
 
-const IGNORED = new Set([".DS_Store", "asset.json", "AGENTS.md", "CLAUDE.md"]);
-
-/** `du -sk`, in bytes. The only slow call, made only for assets with a budget. */
-export function duBytes(abs: string): number {
-  const out = execFileSync("du", ["-sk", abs], { encoding: "utf8", timeout: 120_000 });
-  return Number(out.split(/\s/)[0]) * 1024;
-}
-
-/** Today as `YYYY-MM-DD`, local time. */
-export function isoToday(): string {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-}
-
-/** Whether folders directly inside `abs` carry their own `asset.json`: `abs` is a container. */
-export function holdsRecords(abs: string): boolean {
-  return readdirSync(abs, { withFileTypes: true }).some(
-    (e) => e.isDirectory() && existsSync(join(abs, e.name, "asset.json")),
-  );
-}
+/** `.vibes-cache` is the fetch cache's own state. */
+const IGNORED = new Set([".DS_Store", "asset.json", "AGENTS.md", "CLAUDE.md", ".vibes-cache"]);
 
 /** Read-only: list the assets under the roots and report those off policy. Deletes nothing. */
 export function checkStorage(repo: string, options: StorageOptions = {}): StorageReport {
@@ -69,6 +60,7 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
     findings.push({ rule, severity: "error", path, message, fixable: false, key });
 
   const references = readReferences(repo);
+  const cache = cacheDir(repo);
   for (const p of references.problems)
     if (!p.unmounted) add("storage-bad-record", p.path, p.message);
 
@@ -144,6 +136,8 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       familyLimit === undefined &&
       parentStar?.designation === "scratch" &&
       (asset?.source === "table" || (asset?.designation === "scratch" && holdsRecords(abs)));
+    // The fetch cache is one asset: what is in it came from Drive, and `evict` keeps its budget.
+    if (rel === cache) return;
     if (st.isDirectory() && (container || familyLimit !== undefined || descendScratchContainer)) {
       const limit = family?.maxLeaseDays ?? familyLimit ?? (family && DEFAULT_SCRATCH_LEASE_DAYS);
       const childCovered = descendScratchContainer || (!family && (covered || asset !== undefined));
@@ -165,6 +159,10 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       entry = lstatSync(abs);
     } catch {
       continue; // the repo has no such root
+    }
+    if (root === ".archive" && archiveIsCache(repo)) {
+      skipped.push(`${root}: the fetch cache (${cache}), kept by its own budget`);
+      continue;
     }
     let names: string[];
     try {

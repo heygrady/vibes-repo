@@ -45,6 +45,12 @@ export const isDate = (s: string): boolean => {
 };
 export const isRecord = (s: string): boolean => RECORD.test(s);
 
+/** Today as `YYYY-MM-DD`, local time. */
+export function isoToday(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
 
 /** Parse an `asset.json`; the error is a message for a `storage-bad-record` finding. */

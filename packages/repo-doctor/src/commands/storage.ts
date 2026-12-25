@@ -5,6 +5,7 @@ import { checkStorage } from "../storage/check.ts";
 import { expireStorage } from "../storage/expire.ts";
 import { initWorkAssets } from "../storage/init.ts";
 import { smallFilesFindings } from "../storage/small-files.ts";
+import { worktreeLines, worktrees } from "../storage/worktrees.ts";
 
 export default define({
   args: {
@@ -49,9 +50,10 @@ export default define({
         includeWeights: values["include-weights"],
         saveTo: values["save-to"],
       });
-      if (res.skipped.some((s) => s.failed)) process.exitCode = 1;
+      const trees = worktrees(repo, { apply: values.apply });
+      if (res.skipped.some((s) => s.failed) || trees.some((t) => t.failed)) process.exitCode = 1;
       if (values.json) {
-        console.log(JSON.stringify(res, null, 2));
+        console.log(JSON.stringify({ ...res, worktrees: trees }, null, 2));
         return;
       }
       const verb = res.applied ? "deleted" : "would delete";
@@ -62,8 +64,10 @@ export default define({
         );
       }
       for (const item of res.skipped) {
-        console.log(`skipped ${item.path}: ${item.reason}`);
+        const size = item.bytes === undefined ? "" : ` (${(item.bytes / 2 ** 30).toFixed(2)} GiB)`;
+        console.log(`skipped ${item.path}${size}: ${item.reason}`);
       }
+      for (const line of worktreeLines(trees, res.applied)) console.log(line);
       const totalGib = (res.bytesFreed / 2 ** 30).toFixed(2);
       console.log(
         `expire (${res.applied ? "applied" : "dry-run"}): ${res.removed.length} folder(s), ${totalGib} GiB, ${res.skipped.length} skipped`,
@@ -86,12 +90,15 @@ export default define({
     if (!runner.available && values.verbose)
       note.push("backup scope: no tmutil on this machine; nothing to check");
     const findings = [...report.findings, ...backup, ...smallFiles];
+    const trees = worktrees(repo);
     if (values.json) {
-      console.log(JSON.stringify({ ...report, assets: undefined, findings }, null, 2));
+      const out = { ...report, assets: undefined, findings, worktrees: trees };
+      console.log(JSON.stringify(out, null, 2));
     } else {
       for (const n of note) console.log(n);
       if (findings.length > 0) console.log(formatFindings(findings));
       for (const s of report.skipped) console.log(`skipped ${s}`);
+      for (const line of worktreeLines(trees, false)) console.log(line);
       const seen = Object.entries(report.counts)
         .map(([k, n]) => `${n} ${k}`)
         .join(", ");

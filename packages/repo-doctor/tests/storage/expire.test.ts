@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkStorage } from "../../src/storage/check.ts";
-import { expireStorage } from "../../src/storage/expire.ts";
+import { expireStorage, type ExpireOptions } from "../../src/storage/expire.ts";
 import { tempDir } from "../temp.ts";
 
 function setupRepo(): string {
@@ -145,5 +145,79 @@ describe("nested scratch lease checks and expireStorage", () => {
     expect(withWeights.removed.map((r) => r.path)).toEqual([".local/work/gpu-host/with-weights"]);
     expect(existsSync(weightsDir)).toBe(false);
     expect(existsSync(lockedDir)).toBe(true);
+  });
+});
+
+describe("an expired folder that code names, and the fetch cache", () => {
+  const rel = ".local/work/gpu-host/named-run";
+  const run = (repo: string, over: ExpireOptions) =>
+    expireStorage(repo, {
+      today: "2026-12-16",
+      roots: [".local"],
+      apply: true,
+      saveTo: "drive:expired",
+      sizeOf: () => 2 ** 30,
+      readerOf: () => "src/read.py",
+      lastWrite: () => 0,
+      openPaths: () => "n/elsewhere\n",
+      fetch: null,
+      ...over,
+    });
+  const cache = (file: (path: string) => string) => ({ dir: ".local/archive", file });
+
+  it("stays, with its size and reader, in a repo with no fetch cache", () => {
+    const repo = setupRepo();
+    const dir = writePull(repo, rel, "2026-12-06");
+    const res = run(repo, {});
+    expect(res.skipped).toMatchObject([{ path: rel, bytes: 2 ** 30, reader: "src/read.py" }]);
+    expect(existsSync(dir)).toBe(true);
+  });
+
+  it("is filed at its own path and removed where the repo can fetch it", () => {
+    const repo = setupRepo();
+    const dir = writePull(repo, rel, "2026-12-06");
+    const filed: string[] = [];
+    const res = run(repo, { fetch: cache((p) => (filed.push(p), `drive:repo/${p}`)) });
+    expect(filed).toEqual([rel]);
+    expect(res.removed).toMatchObject([{ path: rel, savedTo: `drive:repo/${rel}` }]);
+    expect(existsSync(dir)).toBe(false);
+  });
+
+  it("stays when filing fails or a file in it is open", () => {
+    const repo = setupRepo();
+    const dir = writePull(repo, rel, "2026-12-06");
+    const broken = cache(() => {
+      throw new Error("does not match");
+    });
+    expect(run(repo, { fetch: broken }).skipped).toMatchObject([{ failed: true }]);
+    const open = run(repo, { openPaths: () => `n${realpathSync(dir)}/metrics.json\n` });
+    expect(open.skipped).toMatchObject([{ reason: "a file in it is open" }]);
+    expect(run(repo, { openPaths: () => "" }).removed).toEqual([]);
+    expect(existsSync(dir)).toBe(true);
+  });
+
+  it("leaves the fetch cache's folder to its own eviction", () => {
+    const repo = setupRepo();
+    const dir = writePull(repo, ".local/work/cache", "2026-12-06");
+    const res = run(repo, { fetch: { dir: ".local/work/cache", file: () => "" } });
+    expect([res.removed, res.skipped]).toEqual([[], []]);
+    expect(existsSync(dir)).toBe(true);
+  });
+});
+
+describe("`.archive` as a link into the fetch cache", () => {
+  it("leaves it to the cache: one asset, never walked, `.archive` skipped", () => {
+    const repo = setupRepo();
+    mkdirSync(join(repo, "storage"));
+    writeFileSync(
+      join(repo, "storage/homes.json"),
+      JSON.stringify({ cache: { dir: ".local/work/cache" } }),
+    );
+    const dir = writePull(repo, ".local/work/cache", "2026-12-20");
+    writePull(repo, ".local/work/cache/fetched", "2026-12-06");
+    symlinkSync(dir, join(repo, ".archive"));
+    const report = checkStorage(repo, { today: "2026-12-16" });
+    expect(report.assets.map((a) => a.path)).toEqual([".local/work/cache"]);
+    expect(report.skipped).toEqual([expect.stringContaining("the fetch cache")]);
   });
 });
