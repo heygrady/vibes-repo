@@ -16,10 +16,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
-from vibes_store.cache_base import Cache
-from vibes_store.cache_evict import status as cache_status
-from vibes_store.errors import StoreError
-from vibes_store.homes import Homes, HomesError
+from vibes_store import cache
 
 from . import drive_check, holds, processes, quota, storage_host
 from .repo import Host, Repo
@@ -218,16 +215,10 @@ def verdict(found: list[Place], checks: list[dict[str, object]], now: float) -> 
 
 def unfiled(repo: Repo) -> str | None:
     """A repo with a fetch cache: what in it is nowhere else yet (vibes-store docs/cache.md)."""
-    try:
-        if Homes.load(repo.root).cache is None:
-            return None
-        now = cache_status(Cache(repo.root))
-    except (StoreError, HomesError, OSError):
+    now = cache.held(repo.root)
+    if now is None:
         return None  # no declaration here; `status` in the repo says what is wrong
-    changed = getattr(now, "changed_bytes", 0)  # an older vibes-store has none
-    return (
-        f"CACHE {repo.label}: {size(now.only_here_bytes)} GiB unfiled, {size(changed)} GiB changed"
-    )
+    return f"CACHE {repo.label}: {size(now.only_here_bytes)} GiB unfiled, {size(now.changed_bytes)} GiB changed"
 
 
 def places(
