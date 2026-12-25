@@ -30,6 +30,7 @@ __all__ = [
     "file",
     "file_unfiled",
     "missing",
+    "held",
     "require",
     "status",
 ]
@@ -44,6 +45,14 @@ def missing(path: str | Path, *, repo: Path | None = None) -> str | None:
         return _missing(Cache(repo), path)
     except (HomesError, CacheError):
         return None  # no declaration, or not an `.archive` or `.local` path: nothing to fetch
+
+
+def held(repo: Path) -> Status | None:
+    """What the repo's cache holds, for a report; None without one, or when it cannot be read."""
+    try:
+        return None if Homes.load(repo).cache is None else status(Cache(repo))
+    except (StoreError, HomesError, OSError):
+        return None
 
 
 def require(path: str | Path, *, repo: Path | None = None) -> Path:

@@ -17,3 +17,5 @@ build-backend = "uv_build"
 
 [tool.vibes]
 kind = "py"
+# What other packages may import beside `vibes_store` itself.
+exports = ["cache"]
