@@ -15,6 +15,7 @@ from vibes_store.cache_evict import Evicted, Status, evict, status
 from vibes_store.cache_fetch import fetch
 from vibes_store.cache_fetch import missing as _missing
 from vibes_store.cache_file import file
+from vibes_store.cache_index import refresh
 from vibes_store.cache_unfiled import IDLE_S, Filing, file_unfiled
 from vibes_store.errors import StoreError
 from vibes_store.homes import Homes, HomesError
@@ -31,6 +32,7 @@ __all__ = [
     "file_unfiled",
     "missing",
     "held",
+    "refresh",
     "require",
     "status",
 ]
@@ -89,6 +91,7 @@ def _parser() -> argparse.ArgumentParser:
             command.add_argument("--unfiled", action="store_true", help="all that is only here")
             command.add_argument("--idle", type=_seconds, help="default 12h: not written since")
             command.add_argument("--dry-run", action="store_true", help="with --unfiled")
+    commands.add_parser("refresh", help="list what Drive holds, for `missing`")
     commands.add_parser("status", help="what is here, its size and last use")
     trim = commands.add_parser("evict", help="trim to the budget")
     trim.add_argument("--dry-run", action="store_true")
@@ -119,10 +122,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "file" and args.unfiled:
             idle = IDLE_S if args.idle is None else args.idle
             done = file_unfiled(cache, idle_s=idle, dry_run=args.dry_run)
+            if not args.dry_run:
+                refresh(cache)
             return _print_filing(cache, done, args.dry_run)
         elif args.command == "file":
             for path in args.paths:
                 print(f"filed: {file(cache, path, packed=args.pack)}")
+        elif args.command == "refresh":
+            print(f"Drive holds {refresh(cache)} file(s) and packs: `missing` knows them now")
         elif args.command == "status":
             _print_status(cache, status(cache))
         else:

@@ -27,6 +27,7 @@ from vibes_store.cache_base import (
     join,
     within,
 )
+from vibes_store.cache_index import lacks
 from vibes_store.cache_pack import read_index, unpack
 from vibes_store.drive import _md5
 
@@ -55,6 +56,10 @@ def missing(cache: Cache, path: str | Path) -> str | None:
     partial = (
         key in state["partial"] and unit is None and seen.resolve() == cache.local(key).resolve()
     )
+    if unit is None and not partial and seen.is_dir():  # made here, or fetched before the cache
+        partial = seen.resolve() == cache.local(key).resolve() and lacks(
+            cache, key, state["entries"]
+        )
     if seen.exists() and not partial:
         if unit is not None:
             _touch(cache, unit)

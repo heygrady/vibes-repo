@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from vibes_store import cache as vc
 from vibes_store import cache_pack
+from vibes_store.cache_fetch import missing
 
 from .test_cache import Rig, write
 
@@ -190,3 +191,21 @@ def test_a_folder_with_another_home_on_drive_is_read_and_filed_there(tmp_path: P
         "assets/inputs/v2/c",
         "retired/b",
     ]
+
+
+def test_a_folder_made_by_writing_into_it_is_not_taken_for_whole(tmp_path: Path) -> None:
+    rig = rig_at(tmp_path, elsewhere={"inputs": "assets/inputs"})
+    write(rig.drive.root, {"rounds/r1/a": "a", "rounds/r2/b": "b", "assets/inputs/v1/c": "c"})
+    write(rig.drive.root, {"packed/old/_pack.json": "{}", "packed/old/_pack-1.tar.zst": "x"})
+    put(rig, {"rounds/r3/new": "n", "inputs/v2/new": "n", "packed/new": "n", "fresh/one": "n"})
+    folders = ["rounds", "inputs", "packed", "fresh"]
+    say = [missing(rig.cache, f".archive/{f}") is not None for f in folders]
+    assert say == [False] * 4  # no list of Drive yet: it cannot know
+    assert vc.refresh(rig.cache) == 5
+    say = [missing(rig.cache, f".archive/{f}") is not None for f in folders]
+    assert say == [True, True, True, False]
+    assert missing(rig.cache, ".archive/rounds/r3") is None
+    assert missing(rig.cache, ".archive/rounds/r3/new") is None
+    vc.fetch(rig.cache, ".archive/rounds/r1")
+    vc.fetch(rig.cache, ".archive/rounds/r2")
+    assert missing(rig.cache, ".archive/rounds") is None  # every file Drive has is here

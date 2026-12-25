@@ -44,6 +44,7 @@ what only `.archive` has, then make `.archive` a link to `dir`.
 | `missing <path>...` | one line per path that is not here, exit 1; no network |
 | `file <path>... [--pack/--no-pack]` | a finished file or folder to the record, checked there |
 | `file --unfiled [--idle 12h] [--dry-run]` | everything in the cache folder that is nowhere else |
+| `refresh` | list what Drive holds, for `missing`; `file --unfiled` does it each night |
 | `status` | what is here: size and last use, then how much is unfiled and changed |
 | `evict [--dry-run]` | back under the budget, least recently used first |
 
@@ -56,7 +57,9 @@ helper that also builds paths to write to calls them only where it reads.
 - **One command at a time** changes a cache (a lock file).
 - **No half folder looks whole.** A new folder arrives by one rename. A merge into a folder that
   exists, and a parent folder made only to hold a fetched one, are marked not whole, and `missing`
-  says so.
+  says so. A folder a program made by writing into it is checked against the last list of what
+  Drive holds (`refresh`): when Drive has more in it, `missing` says so. Without a list, or for a
+  file added to Drive since, it cannot know: run `refresh` when switching a repo over.
 - **A changed local file is never overwritten**: `fetch` stops and names it. A file that changed
   on Drive and not here is downloaded again.
 - **Drive is never replaced.** `file` accepts what is there and the same, and refuses a different
