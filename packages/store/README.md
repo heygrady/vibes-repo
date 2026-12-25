@@ -21,6 +21,8 @@ shares.
   `vibes_store.drive_sa.ServiceAccountReader`, the read-only by-file-id reader: [docs](docs/drive.md)
 - `vibes_store.homes`: product homes from the repo's `storage/homes.json` (`home(name)` for this
   machine, `record`, `mirrors`, `check`; no fallbacks): [docs](docs/homes.md)
+- `vibes_store.cache`: `.archive/<path>` read from Drive on request into a budgeted folder
+  (`fetch`, `missing`, `file`, `status`, `evict`): [docs](docs/cache.md)
 - `vibes_store.image_shards`: image corpora as `.tar` shards with a Parquet index, and
   `ImageShardCache`, a cache of them with a size limit: [docs](docs/image-shards.md)
 - `StoreError` and `ManifestError`, `Published`, `Damaged`, `PinMissing`, `SchemaUnknown`

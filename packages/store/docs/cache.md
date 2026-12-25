@@ -1,0 +1,70 @@
+# The fetch cache: `.archive/<path>`, read from Drive on request
+
+A repo's record is `My Drive/projects/<repo>/<path>`. Code keeps reading `.archive/<path>`;
+`.archive` links to a folder under `.local/`, and `vibes_store.cache` brings paths into it when
+asked. Nothing downloads by itself, and a reader has no fallback: a path that is not here fails,
+with a line that names the command (ADR 0006).
+
+## Declared once, in `storage/homes.json`
+
+```json
+{
+  "cache": {
+    "drive": "gdrive,root_folder_id=root:projects/<repo>",
+    "dir": ".local/archive",
+    "budget_gib": 25,
+    "keep_free_gib": 15
+  }
+}
+```
+
+`drive` is the rclone folder of the record, `dir` the folder under `.local/` the copies go to,
+`budget_gib` what it may hold, `keep_free_gib` (default 15) the free space a fetch leaves.
+
+Switching a repo over: bump vibes-store (an older one refuses the `cache` key), add `cache`, file
+what only `.archive` has, then make `.archive` a link to `dir`.
+
+## Commands
+
+`uv run python -m vibes_store.cache <command>`, paths as `.archive/<path>` or `.local/<path>`.
+
+| Command | What it does |
+| --- | --- |
+| `fetch <path>...` | a file or folder from the record to the same path, checked by md5 |
+| `missing <path>...` | one line per path that is not here, exit 1; no network |
+| `file <path>... [--pack/--no-pack]` | a finished file or folder to the record, checked there |
+| `status` | what is here: size and last use, and files that nothing fetched or filed |
+| `evict [--dry-run]` | back under the budget, least recently used first |
+
+From Python: `missing(path)` returns that line or None, and `require(path)` returns the path or
+raises `FileNotFoundError` with the line. Both say nothing in a repo without a `cache`. A path
+helper that also builds paths to write to calls them only where it reads.
+
+## Guarantees
+
+- **One command at a time** changes a cache (a lock file).
+- **No half folder looks whole.** A new folder arrives by one rename. A merge into a folder that
+  exists, and a parent folder made only to hold a fetched one, are marked not whole, and `missing`
+  says so.
+- **A changed local file is never overwritten**: `fetch` stops and names it. A file that changed
+  on Drive and not here is downloaded again.
+- **Drive is never replaced.** `file` accepts what is there and the same, and refuses a different
+  file: use a new path.
+- **A half-filed folder is refused.** While filing, the Drive folder holds `_filing`; `fetch`
+  refuses it until `file` is run again and finishes.
+- **One mkdir before a parallel copy**, since two copies can each make the parent folder.
+- **Eviction removes only what Drive has** with the same md5, keeps what was used in the last
+  12 hours or is open, and keeps changed or unfiled files. `evict` exits 1 when still over.
+- A symlink inside a folder cannot be filed.
+
+## Many small files
+
+Drive creates about two files a second. A new folder of 200 files or more, averaging under 4 MiB,
+is filed as `_pack-<md5>.tar.zst` and `_pack.json` (each file's size and md5). The pack is
+unpacked and compared before it is uploaded, and the index goes up last. `fetch` unpacks it, so a
+reader sees the same files; asking for a path inside brings the whole packed folder. Needs a
+`tar` with `--zstd`. `--pack` and `--no-pack` override the rule for a new folder.
+
+A filed folder gets an `asset.json` (`keep`, its owner, purpose, rebuild, date, file and byte
+counts). A fetched `.local/` folder gets one that says `cache`, so the nightly expiry leaves it
+to `evict`.
