@@ -27,7 +27,7 @@ from vibes_store import drive
 
 from . import budget_host, drive_host
 from .log import say
-from .pull import pull_dir, pull_files, pull_top_files
+from .pull import WEIGHTS, pull_dir, pull_files, pull_top_files
 from .repo import Host, Repo
 from .ssh import Session
 from .watch import DRIVER_FOLDERS, PLAN, PLAN_FILE, plan_skipped
@@ -165,6 +165,8 @@ def env_for(job: dict[str, Any], repo: Repo, conf: Host, remote: str, mode: str)
         "DRIVE_CODE_VERSION": str(job.get("code_version") or ""),
         **{f"DRIVE_IN_{n.upper()}": r["to"] for n, r in reads.items()},
     }
+    if job.get("drop_weights"):
+        env["DRIVE_DROP"] = " ".join(WEIGHTS)
     if d.get("fetch_gib") is not None:
         env["DRIVE_FETCH_GIB"] = str(d["fetch_gib"])
     if conf.gdrive_mount:

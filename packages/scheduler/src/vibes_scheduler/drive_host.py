@@ -15,6 +15,7 @@ The environment is `drive_spec.env_for`'s. Stdlib only, Python 3.10 or later.
 from __future__ import annotations
 
 import fcntl
+import fnmatch
 import hashlib
 import importlib
 import json
@@ -144,9 +145,20 @@ class Job:
                 raise Refused(f"{rel}/{name} differs from the local file on Drive (md5)")
         return {"files": len(mine), "bytes": sum(p.stat().st_size for p in mine.values())}
 
+    def drop_weights(self, local: Path) -> None:
+        """A trial's model weights are thrown away, not filed (`pull.WEIGHTS`, `Ctx`'s rule)."""
+        names = self.env.get("DRIVE_DROP", "").split()
+        for p in local.rglob("*") if names else ():
+            if p.is_symlink() or not p.is_file() or p.stat().st_size <= 2**20:
+                continue
+            if any(fnmatch.fnmatch(p.name, n) for n in names):
+                p.unlink()
+                say(f"trial: dropped {p.relative_to(self.out)}")
+
     def file_part(self, part: str) -> None:
         """One part to Drive: its files, the check, then its marker."""
         local = self.out / part
+        self.drop_weights(local)
         staged = self.state / "sending"
         shutil.rmtree(staged, ignore_errors=True)
         staged.mkdir(parents=True)

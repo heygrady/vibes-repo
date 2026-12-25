@@ -125,6 +125,18 @@ def test_inputs_arrive_parts_are_filed_and_the_receipt_names_them(tmp_path) -> N
     assert (tmp_path / "run/OUTPUTS").read_text().startswith("elsewhere: on Drive")
 
 
+@pytest.mark.parametrize("drop", ["", "*.safetensors *.pt"])
+def test_a_trials_weights_are_never_filed_and_its_small_files_are(tmp_path, drop) -> None:  # type: ignore[no-untyped-def]
+    job = make(tmp_path, DRIVE_DROP=drop)
+    assert drive_host.begin(job) == 0
+    part(job, "m")
+    (job.out / "m/net.safetensors").write_bytes(b"0" * (2**20 + 1))
+    (job.out / "m/threshold.pt").write_bytes(b"tiny")
+    assert drive_host.end(job, 0) == 0
+    filed = {p.name for p in (dest(tmp_path) / "m").iterdir()}
+    assert filed == {"r.txt", "DONE", "threshold.pt"} | (set() if drop else {"net.safetensors"})
+
+
 def test_a_failed_job_keeps_its_finished_parts_and_gets_no_receipt(tmp_path) -> None:  # type: ignore[no-untyped-def]
     job = make(tmp_path)
     drive_host.begin(job)

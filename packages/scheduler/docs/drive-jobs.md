@@ -74,10 +74,10 @@ new `run` name to do it again.
 ## Trials and the Mac
 
 - A smoke or burn-in goes to `jobs/<job>/outputs/<time>/` with a one-day lease in `asset.json`,
-  never into the product. The job's next trial removes the expired ones.
-- `run` and `pull` bring home telemetry, the logs, the receipt and what `brings` names. Weights stay on
-  Drive. A job that exits 0 with no
-  receipt is reported as failed.
+  never into the product. The job's next trial removes the expired ones. Its model weights are
+  deleted on the host first (`keep_trial_weights` keeps them).
+- `run` and `pull` bring home telemetry, the logs, the receipt and what `brings` names. Weights
+  stay on Drive. A job that exits 0 with no receipt is reported as failed.
 - `clean` and `clean --older-than` count a receipt as proof that the run folder can go.
 
 ## Containers, plans and assets
