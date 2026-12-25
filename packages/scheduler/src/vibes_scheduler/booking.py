@@ -11,13 +11,15 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .tiers import with_gpus
+
 HEAVY_GIB = 2.0
 _BUSY = re.compile(r"^- (?P<who>[^:(]+?)(?: \([^)]*\))?: heavy busy\b", re.M)
 _FREE = re.compile(r"^- (?P<who>[^:(]+?)(?: \([^)]*\))?: heavy free\b", re.M)
 
 
 def is_heavy(job: dict[str, Any]) -> bool:
-    plan, host = job.get("plan") or {}, job.get("host") or {}
+    plan, host = job.get("plan") or {}, with_gpus(job.get("host") or {})
     return bool(host.get("gpus", 1)) or float(plan.get("memory_gib", 0)) >= HEAVY_GIB
 
 
@@ -31,7 +33,7 @@ def free_line(who: str, when: str, what: str) -> str:
 
 def busy_from_job(who: str, hhmm: str, job: dict[str, Any]) -> str:
     """The busy line for a job's own plan: minutes from `max_hours`, peak from `plan.memory_gib`."""
-    plan, host = job.get("plan") or {}, job.get("host") or {}
+    plan, host = job.get("plan") or {}, with_gpus(job.get("host") or {})
     kind = "GPU" if host.get("gpus", 1) else "CPU"
     minutes = int(round(float(job.get("max_hours", 12)) * 60))
     return busy_line(who, hhmm, minutes, float(plan.get("memory_gib", 0)), kind, job["name"])

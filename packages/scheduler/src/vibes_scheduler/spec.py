@@ -40,6 +40,8 @@ from __future__ import annotations
 import shlex
 from typing import Any
 
+from . import tiers
+
 KINDS = ("short:", "end-only:")
 HOST_FIELDS = ("mem_gb", "cpus", "gpus")
 PLAN_FIELDS = ("memory_gib", "memory_driver", "disk_gib")
@@ -103,6 +105,7 @@ def end_only_warning(job: dict[str, Any]) -> str | None:
 def plan_problems(job: dict[str, Any]) -> list[str]:
     """The resource-plan fields the spec does not state yet (empty: complete)."""
     host, plan = job.get("host") or {}, job.get("plan") or {}
+    host = tiers.with_gpus(host)
     missing = [f"host.{k}" for k in HOST_FIELDS if k not in host]
     missing += ["max_hours"] if "max_hours" not in job else []
     return missing + [f"plan.{k}" for k in PLAN_FIELDS if k not in plan]

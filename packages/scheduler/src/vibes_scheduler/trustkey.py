@@ -26,12 +26,21 @@ DESCRIPTIVE = frozenset(
     }
 )
 PLAN_PROSE = frozenset({"memory_driver"})
+HOST_MATCHING = frozenset({"tier"})  # where a job may run, not what it uses there
+
+
+def _strip(job: dict[str, Any]) -> dict[str, Any]:
+    """The spec (or one mode) without the `host` fields that only match it to a host."""
+    host = job.get("host")
+    if not isinstance(host, dict) or not HOST_MATCHING & host.keys():
+        return job
+    return {**job, "host": {k: v for k, v in host.items() if k not in HOST_MATCHING}}
 
 
 def _behaviour(job: dict[str, Any]) -> dict[str, Any]:
     """The spec without its descriptive fields (the digest two specs share when only their scripts
     differ: `spec_digest`, and the key of scheduler 0.14-0.17)."""
-    out = {k: v for k, v in job.items() if k not in DESCRIPTIVE}
+    out = {k: v for k, v in _strip(job).items() if k not in DESCRIPTIVE}
     if isinstance(out.get("plan"), dict):
         out["plan"] = {k: v for k, v in out["plan"].items() if k not in PLAN_PROSE}
     if isinstance(out.get("modes"), dict):
@@ -63,6 +72,7 @@ SHAPING_ENV = re.compile(
 
 def shaping(job: dict[str, Any], *, top: bool = True) -> dict[str, Any]:
     """The resource-shaping projection of a raw spec: what the trust key covers."""
+    job = _strip(job)
     extra = {str(n) for n in job.get("trust_env") or []}
     out: dict[str, Any] = {k: job[k] for k in SHAPING if k in job and (top or k != "name")}
     if isinstance(job.get("plan"), dict):

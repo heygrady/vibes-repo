@@ -227,9 +227,13 @@ def test_where_lists_every_host_with_no_connection(
     args = ["--repo", str(world.repo_root), "where", str(path)]
     assert main([*args, "--set", "GIB=16"]) == 0
     out = capsys.readouterr().out
-    assert "box  fits\n     - unknown: accelerator, gpu_gib" in out
-    assert "l4   fits" in out and "spends" in out
-    assert "mac  no: the job needs CUDA, the host's accelerator is mps" in out
+    rows = {line.split()[0]: line for line in out.splitlines()[1:]}
+    assert rows["HOST"].split() == ["HOST", "KIND", "TIER", "FITS", "WHY"]
+    assert rows["box"].split()[:4] == ["box", "slurm", "?", "yes"]
+    assert "unknown: accelerator, gpu_gib" in rows["box"]
+    assert rows["l4"].split()[:4] == ["l4", "colab", "l4", "yes"] and "spends" in rows["l4"]
+    assert rows["mac"].split()[:4] == ["mac", "slurm", "gpu", "no"]
+    assert "the job needs CUDA, the host's accelerator is mps" in rows["mac"]
     assert main([*args, "--json"]) == 0  # an unset value is unknown, not an error
     rows = {r["host"]: r for r in json.loads(capsys.readouterr().out)["hosts"]}
     assert rows["mac"]["fits"] is False and "GIB" in rows["l4"]["unknown"][0]
@@ -242,7 +246,7 @@ def test_where_reads_the_mode_and_fails_when_nothing_fits(world: World, capsys: 
     args = ["--repo", str(world.repo_root), "where", str(path)]
     assert main(args) == 1
     assert main([*args, "--mode", "smoke"]) == 0
-    assert "fits" in capsys.readouterr().out
+    assert "box   slurm  ?     yes" in capsys.readouterr().out
 
 
 def test_doctor_names_a_bad_need(world: World, capsys: Any) -> None:

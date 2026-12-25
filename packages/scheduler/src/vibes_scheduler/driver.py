@@ -13,9 +13,9 @@ import textwrap
 from pathlib import Path
 from typing import Any
 
+from . import system, tiers
 from .log import die
 from .portable import CPUS
-from .transfer import sha256_file
 from .watch import Watch, plan_lines, sampler_lines, timebox_lines
 
 DEFAULT_REQUEST = {"gpus": 1, "cpus": 8, "mem_gb": 32, "container": False}
@@ -100,12 +100,16 @@ def render_job_env(env: dict[str, Any]) -> str:
     )
 
 
-def request(job: dict[str, Any], repo_root: Path, image_prefix: str) -> dict[str, Any]:
+def request(
+    job: dict[str, Any], repo_root: Path, image_prefix: str, boxes: bool = False
+) -> dict[str, Any]:
     """The Slurm request and container image. `container` is false (host venv), true (the job's
     `image`), an image name, or `{"build": "<Containerfile>"}`: an image built once on the host
-    and tagged by the file's content, so the installs run only when the file changes."""
+    and tagged by the file's content, so the installs run only when the file changes. On a host
+    that runs containers (BOXES), `system` is the same with a Containerfile made from the list.
+    `build` is the Containerfile's content, None when nothing is built."""
     want = job.get("host") or {}
-    req = {**DEFAULT_REQUEST, **want, "build": None}
+    req = {**DEFAULT_REQUEST, **tiers.with_gpus(want), "build": None}
     if want.get("gpu") == "none":  # `gpu: none` alone asks Slurm for no card (matching.problem)
         req["gpus"] = 0
     box = req["container"]
@@ -115,9 +119,11 @@ def request(job: dict[str, Any], repo_root: Path, image_prefix: str) -> dict[str
         req["container"] = job["image"]
     elif isinstance(box, dict):
         path = repo_root / box["build"]
-        digest = sha256_file(path)[:12]
-        req["container"] = f"localhost/{image_prefix}-{path.name.split('.')[0]}:{digest}"
-        req["build"] = box["build"]
+        req["build"] = path.read_bytes()
+        req["container"] = system.image(image_prefix, path.name.split(".")[0], req["build"])
+    elif boxes and (names := system.packages(job)):
+        req["build"] = system.containerfile(names)
+        req["container"] = system.image(image_prefix, "system", req["build"])
     return req
 
 

@@ -5,7 +5,7 @@ track: standards
 from: tecmo card-join session (2026-12-21, scoring fills on colab-l4)
 labels: [scheduler, colab, trust]
 created: 2026-12-21
-updated: 2026-12-23
+updated: 2026-12-25
 links:
   - 261214-scheduler-colab-backend.md
   - 261214-standards-scheduler-trust-spec-digest.md
@@ -44,7 +44,7 @@ One afternoon of card-join scoring on `colab-l4` lost about 40 minutes to these.
 - [x] A reused Colab session that is a CPU machine is refused for a GPU host.
 - [ ] A dead link is re-opened on the live session first.
 - [x] A second session is refused at once, naming the live one.
-- [ ] `stop` on a Colab host ends the job and keeps the machine; releasing it is asked for by name, and
+- [x] `stop` on a Colab host ends the job and keeps the machine; releasing it is asked for by name, and
       the help says which happens.
 - [ ] A command records the account's one unnamed live session under a host's name.
 
@@ -56,3 +56,5 @@ One afternoon of card-join scoring on `colab-l4` lost about 40 minutes to these.
   submission wins now. Open: 1 and 4, which need a live Colab session of our own to prove.
 - 2026-12-23: 6 and 7 added from football-scans' guide vector run.
 - 2026-12-25: 7 still holds. By the Colab tool's own log, no GPU request (L4, A100 or G4) has been granted since 21:00 on 12-22, about 285 refusals (HTTP 503 after 30 s each); a CPU machine was granted on 12-23. While `colab new` retries, the scheduler prints nothing of this for minutes: pass its warnings on.
+- 2026-12-25: 6 built: `stop` ends the job and keeps the session, `stop --release` ends both. Tests with a fake
+  only; no live session was touched.

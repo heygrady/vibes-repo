@@ -21,7 +21,7 @@ headroom check still reads it.
 | `download_to` | where outputs land, under the repo root (an absolute path is a warning, or a refusal under `relativeDownloads`) |
 | `page_marker`, `page_depth`, `page_pull_seconds` | finished parts pulled as they appear |
 | `stall_minutes` | `run.log` quiet this long makes the health line a warning (default 30) |
-| `host` | `{gpus, cpus, mem_gb, container, time_minutes, nice, gpu?, gpu_gib?, endpoint?}`; defaults 1 GPU, 8 CPUs, 32 GB, no container; the last three are [below](#where-a-job-fits) |
+| `host` | `{tier?, cpus, mem_gb, system?, container, time_minutes, nice, gpus?, gpu?, gpu_gib?, endpoint?}`; defaults 1 GPU (none with `tier: cpu`), 8 CPUs, 32 GB, no container; what it needs of a machine is [below](#where-a-job-fits) |
 | `not_on` | `{"<host or kind>": "<reason>"}`: hosts the job must not run on, for a limit no number expresses |
 | `assets` | `{"<name>": "<version>"}`: replicas the job reads; each becomes `$ASSET_<NAME>`; refused unless verified |
 | `environment` | `{"recipe": "<name>", "inputs": [...], "packages": [...]}`: the environment from the host's store, keyed and shared ([scheduler.md](scheduler.md#environments)); `packages` (with or without a recipe) are private packages from the repo's `uv.lock`, shipped as locked wheels ([scheduler.md](scheduler.md#private-packages)); deprecated: `{"private_git": true, "max_minutes": 60}`, build setup with the forwarded agent ([environment.md](environment.md)) |
@@ -45,25 +45,52 @@ headroom check still reads it.
 
 ## Where a job fits
 
-`run` compares the job with the host's entry in `hosts.json` before anything is sent (on Colab,
-before a session starts) and refuses naming every gap. `vibes-scheduler where JOB.json [--mode M]
-[--set K=V] [--json]` gives the same answer for every host, with no connection; it exits 1 when the
-job fits none. The code is `matching.py`.
+How to write and move a job, and the ladder of tiers: [portable-jobs.md](portable-jobs.md).
+
+`run` compares the job with the host's entry in `hosts.json` before anything is sent (on Colab and
+RunPod, before a machine is started) and refuses naming every gap and the hosts that do fit.
+`vibes-scheduler where JOB.json [--mode M] [--set K=V] [--json]` prints one table: every host, its tier,
+whether the job fits, and why. `?` is a job that needs [data another job
+left](portable-jobs.md#data-another-job-left), which `run` does not refuse. It makes no connection and exits
+1 when no host is a `yes`. The code is `matching.py`, `tiers.py`, `leftovers.py` and `where.py`.
 
 | The job says | Refused when the host |
 | --- | --- |
-| `host.gpu`: `none`, `any` (CUDA or MPS) or `cuda`. Absent: `cuda` for a job with `gpus`, else `none` | has no such accelerator |
+| `host.tier`: `cpu`, `gpu`, `l4`, `3090`, `5090` or `h100`, the smallest card that will do | has a lower tier. With no tier declared, its accelerator and `gpu_gib` are held against the rung |
+| `host.gpu`: `none`, `any` (CUDA or MPS) or `cuda`. Absent: what the tier says; with no tier, `cuda` for a job with `gpus`, else `none` | has no such accelerator |
 | `host.gpu_gib`: GPU memory it needs | has less |
 | `host.endpoint`: a model server by name | declares `endpoints` without it |
-| `host.container` | runs no containers |
+| `host.container` | runs no containers ([`host.system`](#system-packages) asks for packages on any host) |
 | `host.mem_gb`, `host.cpus` | is a Slurm host with less |
 | `plan.memory_gib` | is a Colab, ssh or local host with less RAM. Nothing enforces `mem_gb` there, so a larger request is only a note |
 | `drive`, or `queue` paths on Drive | has no Drive login or mount, or its login cannot reach the repo's folder ([`drive_root`](scheduler.md#where-the-drive-login-starts-drive_root)) |
+| `max_hours` (plus half an hour), `plan.disk_gib` | is a RunPod host with a shorter rental or a smaller disk |
 | `not_on` | is named, or its kind is |
+
+**`tier` wins over `gpu` and `gpus`, and never in silence:** with a tier both may be left out, saying the
+same is fine, and a contradiction is refused (`gpu: cuda` beside `tier: gpu` narrows it). A spec with no
+tier behaves as before tiers existed. `tier` only matches, so it is not part of the trust key.
 
 A fact the host entry does not declare is **unknown**: it is shown and never refuses. Free disk is
 still read on the host when the run starts. Host facts and their defaults:
 [scheduler.md](scheduler.md#host-facts).
+
+### System packages
+
+`"system": ["poppler-utils", "libgomp1"]` in `host` names the Debian packages a job needs beside its Python
+environment. It replaces a `container` that only installed packages; both in one job are refused, and so is
+anything that is not a plain Debian package name. `ca-certificates` and uv 0.13.7 always come along. The code
+is `system.py` (the list) and `system_host.py` (a machine).
+
+| Host | What happens |
+| --- | --- |
+| runs containers (the 5090) | an image from `ubuntu:24.04` and the list, built once, tagged by its content, and run and mounted as a `container.build` is |
+| Debian, the login is root (Colab, RunPod, an ssh machine) | before the uploads, `apt-get` installs what is missing, and uv only where there is none |
+| Debian, not root; or not Debian | checked: the run is refused, naming what is missing |
+| `local` (a Mac) | nothing is installed: a known package that is missing refuses the run with the `brew` command, an unknown name is a warning |
+
+The list is part of the trust key, so replacing `container` with it is a new key; a job that keeps its
+`container` keeps its key.
 
 **What the job can read**, on every host and inside containers. A value nobody knows is not set, and
 the job's own `env` wins.
@@ -340,5 +367,6 @@ is a warning; `${VAR}` paths are skipped.
 - **No machine paths in job files.** `download_to` is repo-relative; a repo may refuse otherwise.
 - **The owner's go.** `authorization` carries it; `HELD` drafts never run.
 
-The pod-era fields (`gpu`, `max_cost_usd`, `fallback_gpus`, `registry`, `min_vcpu`) are ignored:
-RunPod is disabled and its launcher is not part of this package.
+The pod-era top-level fields (`gpu`, `max_cost_usd`, `fallback_gpus`, `registry`, `min_vcpu`) are ignored: a
+job says what it needs in `host`, and what may be rented and for how much is in the host's entry
+([runpod.md](runpod.md)).

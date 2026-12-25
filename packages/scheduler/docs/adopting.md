@@ -45,7 +45,7 @@ file (the repo's `vibes.json`), the one place the machine is named. `root` holds
 pinned vibes-model tag outside any job's venv (`uv tool install` or a venv under `<root>/shared`):
 the driver samples every run with it and `pull` and `status` judge with it; without it runs go
 unsampled with a warning ([spec.md](spec.md#job-health-sampling-judging-the-plan-step)).
-`gpu_gib`, `ram_gib` and the other [host facts](scheduler.md#host-facts) decide which jobs fit. Host
+`tier`, `gpu_gib`, `ram_gib` and the other [host facts](scheduler.md#host-facts) decide which jobs fit. Host
 names and paths live in this file, never in the package.
 
 ## 3. Run
@@ -53,7 +53,8 @@ names and paths live in this file, never in the package.
 ```sh
 uv run vibes-scheduler new parts NAME --recipe R --reads DRIVE_FOLDER --writes DRIVE_FOLDER
 uv run vibes-scheduler run tools/rented-gpu/jobs/JOB.json --set KEY=VALUE
-uv run vibes-scheduler pull|stop|clean JOB.json     # clean takes --force
+uv run vibes-scheduler where JOB.json               # the hosts it fits, and why
+uv run vibes-scheduler pull|stop|clean JOB.json     # clean takes --force, stop --release
 uv run vibes-scheduler clean --older-than 7d [--dry-run] [--keep-unproven]   # bulk: the age rule (pulled or not, logged); keeps linked-into runs; --keep-unproven restores the proof rule
 uv run vibes-scheduler status
 uv run vibes-scheduler assets manifest|push|status

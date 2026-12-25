@@ -76,6 +76,11 @@ class SlurmControl:
         say(f"cancelled {c.name} on {c.host}")
         return False
 
+    def release(self, c: Ctx) -> bool:
+        """Give back a rented machine; True when nothing is left that costs anything."""
+        say(f"{c.host} is not rented: nothing to release")
+        return True
+
 
 class DetachedControl:
     """A plain machine over ssh: a detached driver with a PID file. cpus and mem_gb are not
@@ -109,17 +114,40 @@ class DetachedControl:
         c.sh(detached.kill_command(c.remote), 30)
         say(f"stopped {c.name} on {c.host} (the host keeps running)")
 
+    def release(self, c: Ctx) -> bool:
+        say(f"{c.host} is not rented by the scheduler: nothing to release")
+        return True
+
 
 class ColabControl(DetachedControl):
-    """A Colab VM: stopping the job ends its session."""
+    """A Colab VM: `stop` ends the job and keeps the session, with its disk and its Drive approval;
+    the session itself ends only by `release`."""
 
-    def stop(self, c: Ctx) -> bool:
-        if c.slurm_state():
-            c.sh(detached.kill_command(c.remote), 30)
-        if c.colab_session and isinstance(c.sess.remote, colab.ColabRemote):
-            colab.stop_session(c.colab_session)
-        say(f"stopped {c.name} on {c.host}")
-        return False
+    def end(self, c: Ctx) -> None:
+        c.sh(detached.kill_command(c.remote), 30)
+        say(
+            f"stopped {c.name}; the Colab session {c.colab_session} keeps running and spends "
+            "Compute Units: `stop` with `--release` ends it"
+        )
+
+    def release(self, c: Ctx) -> bool:
+        name = c.colab_session
+        if not name or not isinstance(c.sess.remote, colab.ColabRemote):
+            return True
+        return colab.stop_session(name) or not colab.session_exists(name)
+
+
+class PodControl(DetachedControl):
+    """A booked RunPod pod: `stop` ends the job and keeps the pod; `release` ends the pod."""
+
+    def end(self, c: Ctx) -> None:
+        c.sh(detached.kill_command(c.remote), 30)
+        say(f"stopped {c.name}; its pod keeps running and costs money: `--release` ends it")
+
+    def release(self, c: Ctx) -> bool:
+        from . import pods  # pods works through a Ctx, which holds this class
+
+        return pods.end(c.repo, c.host)
 
 
 class LocalControl(DetachedControl):
@@ -167,5 +195,10 @@ Control = SlurmControl | DetachedControl
 
 
 def control_for(conf: Host) -> Control:
-    kinds = {"colab": ColabControl, "ssh": DetachedControl, "local": LocalControl}
+    kinds: dict[str, type[Control]] = {
+        "colab": ColabControl,
+        "ssh": DetachedControl,
+        "runpod": PodControl,
+        "local": LocalControl,
+    }
     return kinds.get(conf.kind, SlurmControl)()

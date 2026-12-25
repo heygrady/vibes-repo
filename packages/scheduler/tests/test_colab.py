@@ -1,6 +1,7 @@
 """Design goal: a `"kind": "colab"` host runs the same job specs over `colab ssh --proxy-mode`,
 provisions with fallback GPUs when a tier is at capacity, launches detached via PID (no Slurm),
-builds `private_git` directly over `ssh -A`, and stops the Colab session on stop or clean."""
+builds `private_git` directly over `ssh -A`, and stops the Colab session on clean, or on stop only
+when asked by name (`--release`)."""
 
 from __future__ import annotations
 
@@ -249,6 +250,7 @@ def test_detached_launch_state_stop_and_private_git_on_colab(world: World, runne
     assert c.slurm_state() == "RUNNING"
     assert c.ghost() is None and c.health() is None
     assert commands.stop(c) == 0
+    assert any("pkill -TERM" in x for x in fake.calls)
 
     # private_git on Colab runs build.sh directly over ssh -A (never sbatch)
     runner(lambda argv, **kw: (0, "256 SHA256:key"))
@@ -301,3 +303,23 @@ def test_colab_session_env_override(world: World, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("VIBES_COLAB_SESSION", "vs-custom-live")
     c = Ctx(world.repo(), world.job("cenv"), host="colab-l4")
     assert c.colab_session == "vs-custom-live"
+
+
+def test_stop_keeps_the_session_and_release_ends_it(
+    world: World, runner: Any, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-12-23: a `stop` to restart one job gave away an L4 that had taken a night to get."""
+    _add_colab_host(world)
+    states = iter(["RUNNING\n@@0\n", "RUNNING\n@@0\n", "RUNNING\n@@0\n", "@@0\n"])
+
+    def ssh(argv: list[str], **kw: Any) -> Any:
+        return (0, next(states) if "kill -0" in argv[-1] else "")
+
+    calls = runner(ssh).calls
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    c = Ctx(world.repo(), world.job("cjob"), host="colab-l4")
+    assert commands.stop(c) == 0
+    assert "keeps running" in capsys.readouterr().out
+    assert not any(a[:2] == ["colab", "stop"] for a in calls)
+    assert commands.stop(c, release=True) == 0
+    assert ["colab", "stop", "-s", c.colab_session] in calls
