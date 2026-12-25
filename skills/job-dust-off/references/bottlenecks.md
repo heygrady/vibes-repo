@@ -12,6 +12,7 @@ which one it is.
 | GPU busy but low, many short items | Fixed small batches (32 or 64 rows whatever their length) | Sort by length and fill batches to a token budget, so short rows go in larger groups |
 | A pause after every batch | Each answer is copied back before the next batch starts (`.cpu()`, `.item()`) | Keep answers on the GPU and copy them at the end or in chunks; pin memory and send without blocking |
 | Many idle cores while preparation is the slow part | Parallel tokenizing switched off, or a fixed worker count | `TOKENIZERS_PARALLELISM=true` when nothing forks after it; size pools with `host_core.pool_size` |
+| All cores near 100%, GPU idle, a small step hundreds of times too slow | Several processes, each with its own math threads (`OMP_NUM_THREADS`), more than the cores | Threads times processes within the job's cores |
 | Reads show up in every batch | Small files or whole tables read one at a time | Read in larger pieces, only the columns needed, from the local disk |
 | Gaps between jobs | Each waits for a person to start the next | Queue it behind the current one |
 

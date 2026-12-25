@@ -19,6 +19,7 @@ nearly always there.
 | tecmo edition select | Read every table for players already matched | Read them only for the rest | About 130 s to 7.6 s |
 | fs swap judge | One rounding step sat a level too deep in a loop, so every group redid the whole source (found with `py-spy dump` when one worker ran on for minutes) | Move it out of the loop | 8.1 s to 0.08 s for 3,000 groups, same arrays; the gap grows with the source |
 | tecmo question scoring | The same names compared 1.86 million times | Remember answers within a document | 108 s to 38.5 s, same output |
+| fs region training, preparing | Four processes with 6 math threads each on 12 cores fought over them, and a 768 x 768 sum was redone for every page of 70 rows | Threads times processes within the job's cores; sum 64 pages at a time | 330-450 s to 10 s a model, with the GPU idle; one small matrix step went from 18 ms to 0.09 ms |
 
 ## Batching
 
