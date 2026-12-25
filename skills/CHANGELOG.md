@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.29.1 (2026-12-25)
+
+### Docs
+
+- docs(skills): where drive's nightly clean-up may delete (8a149d4)
+
 ## 0.29.0 (2026-12-25)
 
 ### Features
