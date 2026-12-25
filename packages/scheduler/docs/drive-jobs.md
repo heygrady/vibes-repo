@@ -17,6 +17,7 @@ on the machine that does the work. Once it is submitted the Mac can be off.
 | `writes` | the product. Results go to `<writes>/parts/<run>/` |
 | `run` | the run's folder name (default: the job's name). One run, one folder, one writer |
 | `as` | `part` (default), or `version`: `writes` is itself the whole new folder, such as a model |
+| `brings` | small result files that also come home: paths or globs under `outputs_dir`, such as `["model/metrics.json", "model/*.jsonl"]`. One of 100 MB or more stays on Drive |
 | `mount_wait_s` | how long to wait for Colab's mount (default 3600) |
 
 Paths are under the repo's Drive folder: `driveRoot` in `scheduler.json`, else `projects/<name>`.
@@ -69,7 +70,8 @@ new `run` name to do it again.
 
 - A smoke or burn-in goes to `jobs/<job>/outputs/<time>/` with a one-day lease in `asset.json`,
   never into the product. The job's next trial removes the expired ones.
-- `run` and `pull` bring home telemetry, the logs and the receipt. A job that exits 0 with no
+- `run` and `pull` bring home telemetry, the logs, the receipt and what `brings` names. Weights stay on
+  Drive. A job that exits 0 with no
   receipt is reported as failed.
 - `clean` and `clean --older-than` count a receipt as proof that the run folder can go.
 

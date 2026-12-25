@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import time
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -26,7 +27,7 @@ from vibes_store import drive
 
 from . import budget_host, drive_host
 from .log import say
-from .pull import pull_dir, pull_top_files
+from .pull import pull_dir, pull_files, pull_top_files
 from .repo import Host, Repo
 from .ssh import Session
 from .watch import DRIVER_FOLDERS, PLAN, PLAN_FILE, plan_skipped
@@ -35,8 +36,9 @@ HELPER = "vibes_drive_job.py"
 JOB_RUN = "drive-run.sh"  # the job's own run step, under the wrapper's run.sh
 STATE = "drive"  # in the run folder: status.json, done.txt, RECEIPT.json
 INPUTS = "in/drive"  # in the run folder; `in/` is outside the setup key
-KNOWN = {"reads", "writes", "run", "as", "mount_wait_s", "fetch_gib"}
+KNOWN = {"reads", "writes", "run", "as", "mount_wait_s", "fetch_gib", "brings"}
 TRIAL_DAYS = 1
+BRINGS_MAX = "100M"  # `drive.brings` is for small results; `find -size` rounds up to whole MiB
 NAME = re.compile(r"[a-z][a-z0-9_]*")
 RUN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -81,6 +83,9 @@ def section_problem(job: dict[str, Any]) -> str | None:
         isinstance(size, bool) or not isinstance(size, int | float) or size <= 0
     ):
         return f"drive.fetch_gib is the download's size in GiB, got {size!r}"
+    brings = raw.get("brings") or []
+    if not isinstance(brings, list) or any(_bad_path(b) for b in brings):
+        return "drive.brings lists files under `outputs_dir`, such as `model/metrics.json`"
     if not job.get("outputs_dir"):
         return "a drive job needs `outputs_dir`: its finished folders are what gets filed"
     for key in ("queue", "serve"):
@@ -192,13 +197,21 @@ def stage(send: Callable[[str, bytes], None], remote: str) -> None:
 
 
 def pull_records(sess: Session, job: dict[str, Any], remote: str, local_root: Path) -> int:
-    """All the Mac takes from a Drive job: telemetry, the plan and `drive/`'s small files."""
+    """All the Mac takes from a Drive job: telemetry, the plan, `drive/`'s small files and the
+    small results `drive.brings` names. A named file over `BRINGS_MAX` stays on Drive."""
     failed = 0
     for name in DRIVER_FOLDERS:
         path = f"{job['outputs_dir']}/{name}"
         if sess.run(f"test -d {path}")[0] == 0 and not pull_dir(sess, path, local_root / name):
             failed += 1
     pull_top_files(sess, {"outputs_dir": f"{remote}/{STATE}"}, local_root / STATE)
+    if brings := job["drive"].get("brings"):
+        names = " -o ".join(f"-path {shlex.quote(f'./{b}')}" for b in brings)
+        which = f"\\( {names} \\) -size -{BRINGS_MAX}"
+        failed += pull_files(sess, job["outputs_dir"], which, local_root)[1]
+        for b in brings:
+            if not any(local_root.glob(b)):
+                say(f"drive.brings: nothing came home for {b}")
     return failed
 
 
