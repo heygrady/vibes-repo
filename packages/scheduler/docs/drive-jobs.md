@@ -43,7 +43,7 @@ least 200 files averaging under 4 MiB as one archive and its index, then the mar
   opens it, and so does `reads` in a later job. A reader that lists loose files on Drive does not:
   that is why it is off by default.
 - `reads` names the part or a folder above it, never a folder inside a packed part.
-- The host's `tar` must take `--zstd`. When it cannot, or packing fails, the part is filed loose
+- The host needs a `zstd` program for its `tar`, or Python 3.14. When it has neither, or packing fails, the part is filed loose
   and the log says so. Packing needs free disk for about twice the part, for a moment.
 - A part with a file whose name starts `_pack` or `_filing` is filed loose.
 - A retried part removes what the earlier try left, so there is never a second pack or a pack

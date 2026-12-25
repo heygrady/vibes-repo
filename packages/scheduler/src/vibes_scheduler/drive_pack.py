@@ -4,7 +4,8 @@ machine for 17 minutes; one archive and its index take seconds.
 
 The form is `vibes_store.cache_pack`'s, so `python -m vibes_store.cache fetch` opens it:
 `_pack-<first 12 of its md5>.tar.zst`, and `_pack.json` with `pack`, `md5`, `size` and
-`files` (path -> [size, md5]). Needs the host's `tar` to take `--zstd`. Stdlib only, Python 3.10.
+`files` (path -> [size, md5]). Written by the host's `tar --zstd`, or by Python 3.14's own zstd
+where there is no `zstd` program (the 5090). Stdlib only, Python 3.10.
 """
 
 from __future__ import annotations
@@ -14,6 +15,8 @@ import json
 import os
 import shutil
 import subprocess
+import sys
+import tarfile
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +59,40 @@ def warning(part: str, count: int) -> str | None:
     )
 
 
+def _python_zstd() -> bool:
+    """Use Python's zstd: no `zstd` program for tar to call, and a Python that has its own."""
+    return shutil.which("zstd") is None and sys.version_info >= (3, 14)
+
+
+def _create(archive: Path, folder: Path, names: Path) -> None:
+    if not _python_zstd():
+        _tar("-h", "-cf", str(archive), "-C", str(folder), "-T", str(names))
+        return
+    try:
+        with _open(archive, "w:zst") as tf:
+            tf.dereference = True
+            for name in names.read_text().splitlines():
+                tf.add(folder / name, arcname=name)
+    except (tarfile.TarError, OSError) as e:
+        raise BadPack(f"python's tar failed: {e}") from e
+
+
+def _extract(archive: Path, into: Path) -> None:
+    if not _python_zstd():
+        _tar("-xf", str(archive), "-C", str(into))
+        return
+    try:
+        with _open(archive, "r:zst") as tf:
+            tf.extractall(into, filter="data")
+    except (tarfile.TarError, OSError) as e:
+        raise BadPack(f"python's tar failed: {e}") from e
+
+
+def _open(archive: Path, mode: str) -> Any:
+    opener: Any = tarfile.open  # typeshed's modes follow the oldest Python we support
+    return opener(archive, mode)
+
+
 def _tar(*args: str) -> None:
     env = {**os.environ, "COPYFILE_DISABLE": "1"}  # no `._` files from macOS
     try:
@@ -72,7 +109,7 @@ def pack(folder: Path, files: dict[str, Path], into: Path) -> tuple[Path, Path]:
     names = into / "names"
     names.write_text("".join(f"./{rel}\n" for rel in listed))  # `./`: never read as an option
     archive = into / "pack.tar.zst"
-    _tar("-h", "-cf", str(archive), "-C", str(folder), "-T", str(names))
+    _create(archive, folder, names)
     names.unlink()
     unpack(archive, into / "check", listed)
     shutil.rmtree(into / "check")
@@ -110,7 +147,7 @@ def read_index(data: bytes) -> tuple[str, Files] | None:
 def unpack(archive: Path, into: Path, files: Files) -> None:
     """Extract `archive` into the empty folder `into` and check every file the index lists."""
     into.mkdir(parents=True)
-    _tar("-xf", str(archive), "-C", str(into))
+    _extract(archive, into)
     for rel, (size, digest) in files.items():
         got = into / rel
         if not got.is_file() or got.stat().st_size != size or md5(got) != digest:

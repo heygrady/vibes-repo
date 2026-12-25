@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
@@ -34,6 +35,7 @@ def plain_tar(monkeypatch: pytest.MonkeyPatch) -> None:
                 tf.extractall(args[args.index("-C") + 1], filter="data")
 
     monkeypatch.setattr(drive_pack, "_tar", tar)
+    monkeypatch.setattr(drive_pack, "_python_zstd", lambda: False)
     monkeypatch.setattr(drive_pack, "MIN_FILES", 3)
 
 
@@ -180,3 +182,19 @@ def test_an_index_that_leaves_its_folder_is_refused(bad: str) -> None:
     with pytest.raises(drive_pack.BadPack, match="outside its folder"):
         drive_pack.read_index(json.dumps(body).encode())
     assert drive_pack.read_index(b'{"a job": "file of that name"}') is None
+
+
+@pytest.mark.skipif(sys.version_info < (3, 14), reason="python has its own zstd from 3.14")
+def test_python_packs_where_there_is_no_zstd_program(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(drive_pack.shutil, "which", lambda _: None)
+    folder, work = tmp_path / "part", tmp_path / "work"
+    (folder / "sub").mkdir(parents=True)
+    work.mkdir()
+    files = {f"sub/{i}.json": folder / f"sub/{i}.json" for i in range(3)}
+    for rel, path in files.items():
+        path.write_text(rel)
+    archive, index = drive_pack.pack(folder, files, work)
+    found = drive_pack.read_index(index.read_bytes())
+    assert found is not None and archive.read_bytes()[:4] == bytes.fromhex("28b52ffd")
+    drive_pack.unpack(archive, tmp_path / "back", found[1])
+    assert (tmp_path / "back/sub/2.json").read_text() == "sub/2.json"
