@@ -86,6 +86,21 @@ def test_an_unstated_plan_warns_until_the_repo_requires_it(world, capsys) -> Non
     assert "resource plan is incomplete" in refused(world, capsys)
 
 
+def test_results_relayed_past_drive_warn_until_the_repo_requires_drive(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    submit(world)
+    assert "can file them on Drive" not in capsys.readouterr().out  # this host has no login
+    hosts = json.loads((world.repo_root / "hosts.json").read_text())
+    hosts["hosts"]["box"]["rclone_remote"] = "gdrive"
+    (world.repo_root / "hosts.json").write_text(json.dumps(hosts))
+    submit(world)
+    assert "warning: its results are pulled through this machine" in capsys.readouterr().out
+    path = world.repo_root / "scheduler.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "requireDrive": True}))
+    assert "add a `drive` section" in refused(world, capsys)
+    submit(world, drive_reason="a probe: 2 KB of text")
+    assert "Drive" not in capsys.readouterr().out
+
+
 def test_a_private_git_build_needs_the_host_venv_and_a_key_in_the_agent(  # type: ignore[no-untyped-def]
     world, monkeypatch, capsys
 ) -> None:

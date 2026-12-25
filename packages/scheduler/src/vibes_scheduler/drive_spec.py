@@ -107,6 +107,21 @@ def login_problem(conf: Host) -> str | None:
     return f"{conf.name} has no Drive login: set `rclone_remote` in its hosts.json entry"
 
 
+def relayed(job: dict[str, Any], conf: Host) -> str | None:
+    """Why this run's results would go through the machine that launched it although the host can
+    file them on Drive itself, or None. A queue or server job, this machine, and a job that says
+    why in `drive_reason` are left alone."""
+    if any(job.get(k) for k in ("drive", "drive_reason", "queue", "serve")):
+        return None
+    if not job.get("outputs_dir") or conf.is_local or login_problem(conf):
+        return None
+    return (
+        f"its results are pulled through this machine, and {conf.name} can file them on Drive "
+        "itself: add a `drive` section (docs/drive-jobs.md; `brings` names the small files that "
+        "still come home), or say why not in `drive_reason`"
+    )
+
+
 def destination(job: dict[str, Any], mode: str, stamp: str = "") -> str:
     """This run's own folder. A smoke or burn-in never lands in the product, and each is new."""
     d = job["drive"]

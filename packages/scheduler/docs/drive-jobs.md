@@ -25,6 +25,11 @@ The spec names no login. A Colab host uses its mount; any other host uses the rc
 `hosts.json` entry names (`"rclone_remote": "gdrive"`), and is refused without one. A login that does not start at My Drive also
 needs [`drive_root`](scheduler.md#where-the-drive-login-starts-drive_root).
 
+On a host that reaches Drive, a job without `drive` (and not a `queue` or `serve` job) warns on every
+run: its results take the detour through the Mac. Add the section, or say why not in `drive_reason`.
+A repo whose live jobs are converted sets `requireDrive` in `scheduler.json`, and the warning becomes
+a refusal.
+
 ## Start from the template
 
 ```sh

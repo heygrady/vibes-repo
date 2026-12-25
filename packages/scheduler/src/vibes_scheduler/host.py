@@ -298,6 +298,11 @@ def preflight(c: Ctx) -> None:
         die(f"{c.name}: the resource plan is incomplete, missing {', '.join(gaps)} (docs/spec.md)")
     if gaps:
         say(f"{c.name}: warning: resource plan fields not stated: {', '.join(gaps)}")
+    relayed = drive_spec.relayed(c.job, c.conf)
+    if relayed and c.repo.require_drive:
+        die(f"{c.name}: {relayed}")
+    if relayed:
+        say(f"{c.name}: warning: {relayed}")
     texts = {
         str(c.job[key]): (c.repo.root / c.job[key]).read_text()
         for key in ("setup_script", "run_script")
