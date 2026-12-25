@@ -51,6 +51,6 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `google-drive`      | core     | Google Drive as the home of products and job outputs: which login each machine uses and what it can see, jobs that write to Drive, errors |
 | `agent-workers`     | optional | Another vendor's agent as your subagent (helium, terra, sol): relay, brief, declared sandbox, setup |
 | `delegate`          | core     | Handing work to a subagent and overseeing it without doing it twice: the brief, the red/yellow/green report, the probe, trust per kind of task |
-| `doc-rework`        | optional | Reworking a grown Markdown document for comprehension and organization (`docs/documents.md`): diagnose, outline, rewrite, audit, reader tests; helium writes, terra audits |
+| `doc-rework`        | optional | Writing, reviewing and reworking Markdown documents of every kind: what a good one is, content review, outline, fact check against the source, blind comparison; helium writes, a mid-medium agent of another vendor checks facts |
 | `record-decision`   | optional | ADRs in repos that keep them: decided when written, superseded not edited (linked there) |
 | `repo-create`       | optional | A new repo from the vibes-repo-example template (account-level link, too)         |

@@ -6,13 +6,18 @@ neighbours; sized to respect the next agent's context. **Status:** active (opene
 
 ## Scope
 
-The `doc-rework` skill and the document policy ([docs/documents.md](../../docs/documents.md));
-the documents hierarchy and its promotion rules (document -> `references/*.md` ->
-`references/<domain>/README.md` + its files -> its own skill or doc folder), the length policy
-that mirrors the code policy, and the rig that applies them (helium writes, terra audits,
-helium's second pass, sol manages). Not here: what any one skill teaches (its own track).
+The `doc-rework` skill, which since 2026-12-25 owns the whole document standard: what a good
+document is, content review, the kinds of documents, and how the process runs with workers. Not
+here: what any one skill teaches (its own track).
 
 ## Now
+
+- 2026-12-25: `doc-rework` rewritten and `docs/documents.md` folded into it. The process now starts
+  from a purpose card and a content review, writes from the source, and checks facts against the
+  source instead of against the old text. First use at scale: the neat-js READMEs. Next: a survey of
+  `skills/` and `docs/` with the new content review, worst first.
+
+## History
 
 - 2026-11-18 (restart, Sonnet manager from football-scans): four contradictions settled and
   ten skill reworks installed and committed on `fix/worker-turn-limit` (toolchain commands split into
@@ -22,7 +27,7 @@ helium's second pass, sol manages). Not here: what any one skill teaches (its ow
   vibes-model label-rig additions still need their own commit pass.
 
 - 2026-11-18: opened from football-scans' block-type session; sol manages the rig and the policy
-  work: [261118-documents-domain-hierarchy-and-length](../tickets/open/261118-documents-domain-hierarchy-and-length.md).
+  work: [261118-documents-domain-hierarchy-and-length](../tickets/closed/261118-documents-domain-hierarchy-and-length.md).
 - Owner's named launcher workaround resolves module discovery. Still blocked on 2026-11-18:
   actual terra launch fails with Codex `Operation not permitted`; quota also cannot write
   `~/.cache/rig-core/`. Stopped under the owner's explicit rule; no rework or audit started.

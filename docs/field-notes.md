@@ -340,3 +340,24 @@ exited 0; a customer found it, not us.
   catch causes we have not named; it belongs in the release path (CI before publishing), not on
   every commit. Open question, not built.
 
+## 2026-12-25: the document guide, tested on real documents
+
+Setting: `doc-rework` was rewritten around the reader's purpose, then tried on three documents: a
+package README, a skill and a devnotes project page. Helium medium wrote; a fresh Sonnet reader got
+the old and the new version as A and B, without knowing which was which, and did the reader's tasks
+with both.
+
+- *All three readers chose the new version* and called the difference clear.
+- *Guarding against lost facts was the wrong safeguard.* The old process kept a ledger of every fact
+  and audited the draft against it, so each round put text back. Now the checker compares with the
+  source only, and the lead reads one list of what was left out.
+- *Writers keep what the fact sheet had.* Drafts grew between rounds (executor README 542 to 891
+  words, the skill 707 to 1,051). A word limit would have cut the wrong things. What worked: every
+  heading names the task it serves, and the editor does the tasks with the draft; what no task
+  touched goes first.
+- *A purpose card written by the writer leans toward the rewrite.* The lead writes or checks the
+  card that a blind reader gets.
+- *Not tested yet:* the last revision, which came out of these trials, has not had a blind
+  comparison of its own.
+
+Changed `doc-rework` (all of it) and removed `docs/documents.md`.
