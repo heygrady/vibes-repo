@@ -26,6 +26,11 @@ name, any folder's name, or the path under the cache. Game ROMs (`*.nes`, `*.sfc
 like, `ROMS` in `cache_base.py`) are always on that list; a ROM inside a zip is not seen, so list
 its folder. A vibes-store older than this key refuses the file.
 
+`elsewhere` (optional) is for a folder whose record already has another path on Drive:
+`{"model-inputs": "assets/model-inputs"}` reads and files `.archive/model-inputs/...` there, so the
+data has one home. The longest matching path wins. Listing or fetching a folder above it does not
+include it.
+
 Switching a repo over: bump vibes-store (an older one refuses the `cache` key), add `cache`, file
 what only `.archive` has, then make `.archive` a link to `dir`.
 

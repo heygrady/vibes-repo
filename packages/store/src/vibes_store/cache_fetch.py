@@ -84,7 +84,7 @@ def pack_over(cache: Cache, key: str) -> str | None:
     for folder in reversed(ancestors(key)):
         if cache.stat(f"{folder}/{PACK_INDEX}") is None:
             continue
-        files = read_index(cache.drive.read_bytes(f"{folder}/{PACK_INDEX}"))[3]
+        files = read_index(cache.drive.read_bytes(cache.on_drive(f"{folder}/{PACK_INDEX}")))[3]
         if any(within(rel, key[len(folder) + 1 :]) for rel in files):
             return folder
     return None
@@ -114,7 +114,9 @@ def read_record(cache: Cache, unit: str) -> tuple[str, Record]:
     record = Record(True, meta=RECORD_META in listed)
     for index in [r for r in listed if r.rsplit("/", 1)[-1] == PACK_INDEX]:
         folder = index.removesuffix(PACK_INDEX).rstrip("/")
-        name, md5, size, files = read_index(cache.drive.read_bytes(f"{unit}/{index}"))
+        name, md5, size, files = read_index(
+            cache.drive.read_bytes(cache.on_drive(f"{unit}/{index}"))
+        )
         record.packs[folder] = (name, md5, size, files)
         record.files.update({join(folder, rel): value for rel, value in files.items()})
     for rel, value in listed.items():

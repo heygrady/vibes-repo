@@ -139,7 +139,7 @@ def _on_drive(cache: Cache, folder: str) -> dict[str, str]:
     if folder and cache.stat(folder) is None:
         return {}
     found = {}
-    for entry in cache.drive.ls(folder, hashes=True):
+    for entry in cache.drive.ls(cache.on_drive(folder), hashes=True):
         if entry.path in found:
             where = cache.spec_of(folder)
             raise CacheError(f"two entries named {entry.path} in {where}: fix on Drive")

@@ -155,8 +155,15 @@ class Cache:
     def shown(self, key: str) -> str:
         return key if within(key, LOCAL) else f"{ARCHIVE}/{key}"
 
+    def on_drive(self, key: str) -> str:
+        """The path of `key` under the repo's Drive folder: itself, or where `elsewhere` says."""
+        for base, there in self.spec.elsewhere:
+            if within(key, base):
+                return there + key[len(base) :]
+        return key
+
     def spec_of(self, key: str) -> str:
-        return _join(self.drive.root, key)
+        return _join(self.drive.root, self.on_drive(key))
 
     # Drive
 
@@ -178,7 +185,7 @@ class Cache:
     def listing(self, key: str) -> Files:
         """The files under the folder `key` on Drive; two with one name is an error."""
         out: Files = {}
-        for e in self.drive.ls(key, recursive=True, files_only=True, hashes=True):
+        for e in self.drive.ls(self.on_drive(key), recursive=True, files_only=True, hashes=True):
             if e.path in out:
                 raise CacheError(f"two files named {e.path} in {self.spec_of(key)}: fix on Drive")
             if e.md5:  # a Google Doc has none and is not data

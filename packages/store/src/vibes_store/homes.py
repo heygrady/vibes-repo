@@ -105,11 +105,14 @@ class CacheSpec:
     budget_gib: float
     keep_free_gib: float = 15.0
     exclude: tuple[str, ...] = ()  # never filed: names, folder names or paths, as patterns
+    # A folder whose record has another path on Drive: (key, path there), the longest key first.
+    elsewhere: tuple[tuple[str, str], ...] = ()
 
     @classmethod
     def parse(cls, raw: object, where: str) -> CacheSpec:
         o = _obj(raw, where)
-        extra = set(o) - {"$comment", "drive", "dir", "budget_gib", "keep_free_gib", "exclude"}
+        known = {"$comment", "drive", "dir", "budget_gib", "keep_free_gib", "exclude", "elsewhere"}
+        extra = set(o) - known
         if extra:
             raise HomesError(f"{where}: unknown keys {sorted(extra)}")
         drive, folder = o.get("drive"), o.get("dir")
@@ -127,7 +130,20 @@ class CacheSpec:
         never = o.get("exclude", [])
         if not isinstance(never, list) or not all(isinstance(p, str) and p for p in never):
             raise HomesError(f"{where}: exclude is a list of patterns")
-        return cls(drive.rstrip("/"), "/".join(parts), *sizes, exclude=tuple(never))
+        moved = o.get("elsewhere", {})
+        if not isinstance(moved, dict) or not all(
+            isinstance(p, str) and p and p == p.strip("/") and ".." not in p.split("/")
+            for pair in moved.items()
+            for p in pair
+        ):
+            raise HomesError(f"{where}: elsewhere maps a path to its path on Drive")
+        return cls(
+            drive.rstrip("/"),
+            "/".join(parts),
+            *sizes,
+            exclude=tuple(never),
+            elsewhere=tuple(sorted(moved.items(), key=lambda pair: -len(pair[0]))),
+        )
 
 
 class Homes:

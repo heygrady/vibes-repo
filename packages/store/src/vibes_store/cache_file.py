@@ -190,7 +190,7 @@ def _file_folder(
     pack_it = (should_pack(files) if packed is None else packed) and len(absent) == len(files)
     cache.rclone("mkdir", spec)
     if FILING not in listed:
-        cache.drive.write_bytes(f"{key}/{FILING}", b"filing\n")
+        cache.drive.write_bytes(cache.on_drive(f"{key}/{FILING}"), b"filing\n")
     packs: dict[str, Any] = {}
     if pack_it:
         with cache.scratch() as tmp:
@@ -201,7 +201,7 @@ def _file_folder(
                 raise CacheError(f"{spec}/{archive.name} does not match after the upload")
             _unchanged(cache, key, source, files)
             index = index_bytes(archive.name, md5, archive.stat().st_size, files)
-            cache.drive.write_bytes(f"{key}/{PACK_INDEX}", index)
+            cache.drive.write_bytes(cache.on_drive(f"{key}/{PACK_INDEX}"), index)
             packs = {"": [archive.name, md5]}
     else:
         upload(cache, key, source, absent)
@@ -234,6 +234,6 @@ def _finish(cache: Cache, key: str, source: Path, files: Files, listed: Files) -
             "files": len(files),
             "bytes": sum(s for s, _ in files.values()),
         }
-        cache.drive.write_json(f"{key}/{RECORD_META}", record)
+        cache.drive.write_json(cache.on_drive(f"{key}/{RECORD_META}"), record)
     if FILING in listed:
         cache.rclone("deletefile", cache.spec_of(f"{key}/{FILING}"))

@@ -266,7 +266,14 @@ def test_missing_is_silent_without_a_declared_cache(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "bad", [{"dir": "data"}, {"drive": "gdrive:"}, {"budget_gib": "1"}, {"extra": 1}]
+    "bad",
+    [
+        {"dir": "data"},
+        {"drive": "gdrive:"},
+        {"budget_gib": "1"},
+        {"extra": 1},
+        {"elsewhere": {"a": "../b"}},
+    ],
 )
 def test_a_malformed_cache_declaration_is_refused(tmp_path: Path, bad: dict[str, Any]) -> None:
     spec = {"drive": "g:p", "dir": ".local/a", "budget_gib": 1, **bad}

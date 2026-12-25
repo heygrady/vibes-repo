@@ -18,12 +18,12 @@ from .test_cache import Rig, write
 HOUR = 3600
 
 
-def rig_at(tmp_path: Path, exclude: list[str] | None = None, budget_gib: float = 1.0) -> Rig:
+def rig_at(tmp_path: Path, budget_gib: float = 1.0, **declared: object) -> Rig:
     rig = Rig(tmp_path.resolve(), budget_gib)
-    if exclude:
+    if declared:
         path = rig.repo / "storage/homes.json"
         body = json.loads(path.read_text())
-        body["cache"]["exclude"] = exclude
+        body["cache"].update(declared)
         path.write_text(json.dumps(body))
         rig.cache = vc.Cache(
             rig.repo, run=rig.drive, now=lambda: rig.clock, opened=lambda: rig.opened,
@@ -174,3 +174,19 @@ def test_the_command_takes_paths_or_unfiled(tmp_path: Path) -> None:
     for argv in (["file"], ["file", "x", "--unfiled"], ["file", "x", "--dry-run"]):
         with pytest.raises(SystemExit):
             vc.main(["--repo", str(tmp_path / "repo"), *argv])
+
+
+def test_a_folder_with_another_home_on_drive_is_read_and_filed_there(tmp_path: Path) -> None:
+    rig = rig_at(tmp_path, elsewhere={"inputs": "assets/inputs", "inputs/old": "retired"})
+    write(rig.drive.root, {"assets/inputs/v1/a": "a", "retired/b": "b"})
+    assert (vc.fetch(rig.cache, ".archive/inputs/v1") / "a").read_text() == "a"
+    assert (vc.fetch(rig.cache, ".archive/inputs/old") / "b").read_text() == "b"
+    put(rig, {"inputs/v2/c": "c", "inputs/v1/later": "d"})
+    assert not vc.file_unfiled(rig.cache).failed
+    there = [k for k in on_drive(rig) if not k.endswith("asset.json")]
+    assert there == [
+        "assets/inputs/v1/a",
+        "assets/inputs/v1/later",
+        "assets/inputs/v2/c",
+        "retired/b",
+    ]
