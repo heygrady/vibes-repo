@@ -21,7 +21,8 @@ something, that step belongs in the job.
    never a product folder: a pull once replaced product folders and lost about 12,000 pages
    (2026-12-17).
 
-Smoke and burn-in runs write to their own folder, so they are never mistaken for the real output.
+Smoke and burn-in runs write to their own folder, so they are never mistaken for the real output. That folder
+is scratch: it goes a day after the run ends.
 A training job sends its chosen checkpoint to Drive, not every epoch, and no weights to the Mac.
 
 ## Where outputs go
@@ -72,8 +73,9 @@ until [ -d "$ROOT" ]; do
 done
 ```
 
-Copy a finished part to a temporary name, rename it, and write `DONE` after the last one. Before
-stopping the session, confirm from the Mac that the files and receipt are on Drive.
+Copy a finished part to a temporary name, rename it, and write `DONE` after the last one. The mount uploads
+later than it says it wrote: before stopping the session, run `drive.flush_and_unmount()` there, then confirm
+from the Mac that the files and receipt are on Drive.
 
 ## The 5090 and rented machines
 
@@ -95,12 +97,14 @@ stopping the session, confirm from the Mac that the files and receipt are on Dri
 
 ## Limits
 
-- 750 GB uploaded per account per day, copies included; then uploads stop for about 24 hours.
+- 750 GB uploaded per account per day, copies included; then uploads stop for about 24 hours. Google states
+  this for Workspace accounts; we assume it for ours.
+- 500,000 items in one folder, and folders at most 100 deep.
 - 5 TB per file.
 - About 2 new files a second (rclone's figure). Ten thousand small files is over an hour.
 - 403 `userRateLimitExceeded` or `rateLimitExceeded`, 429 and 5xx: retry with growing waits.
   rclone does this by itself.
-- Deleted files go to the trash and still use storage until it is emptied.
+- Deleted files go to the trash and still use storage until it is emptied or 30 days pass.
 
 ## Before the first real run
 

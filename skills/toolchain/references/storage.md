@@ -8,7 +8,7 @@ Where data lives in a repo, and the rules that keep what cannot be rebuilt safe.
 | `.local/scratch/<track>/<YYMMDD>-<slug>/` | throwaway session output                | expires; never cited as a source            |
 | `.local/data/<dataset>/` + `README.md`  | dev datasets                              | README says how to rebuild it               |
 | `.operator/`                            | what the operator drops for agents        | processed, then deleted (below)             |
-| `.archive/` (symlink)                   | bulk or cold data on another drive        | code fails when the drive is absent         |
+| `.archive/` (symlink)                   | bulk or cold data; its home is Google Drive (`archive-upkeep` skill) | fetched back by path, or missing until the USB drive is mounted in a repo not switched yet |
 
 Every asset needs a record (`asset.json` or a row in `docs/storage.md`: designation, system of
 record, lease; `disk-upkeep`, `local-upkeep`, `archive-upkeep` skills), checked by

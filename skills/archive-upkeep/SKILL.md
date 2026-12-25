@@ -19,10 +19,17 @@ specific to the archive. The one ceremony skill per tier keeps the facts apart: 
 hold and when it goes differs, while the record, lease and doctor procedure are shared.
 Format, manifest and how a dataset is read or published: [vibes-store](../vibes-store/SKILL.md).
 
-**Drive first now** (owner, 2026-12-21: "I would use the usb drive for less and less"). A new
-product or job output gets its home on Google Drive ([google-drive](../google-drive/SKILL.md)), not
-here. What is already here moves to Drive as it is next touched, checked by md5 before the archive
-copy goes.
+**The archive is now on Google Drive** ([ADR 0006](../../docs/decisions/0006-drive-is-the-home-everything-else-is-a-budgeted-cache.md)).
+The owner, 2026-12-25: "let's get these projects off of the archive usb drive so I can unplug it ... Google
+Drive is really the one we should use." So `.archive` means one of two things, and `ls -l .archive` tells you:
+
+- **Switched** (`.archive` leads to `.local/archive`): the record is `My Drive/projects/<repo>/<path>` and the
+  folder is a cache of it with a budget. Code keeps reading `.archive/<path>`; fetch what is missing with
+  `python -m vibes_store.cache fetch <path>`, and archive a new folder with `... cache file <path>`, which
+  uploads, checks md5 and never overwrites (vibes-store `docs/cache.md`). Nothing in it is a sole copy.
+- **Not switched yet** (`.archive` leads to `/Volumes/Archive`): the rules below hold as written, and new
+  products still go to Drive, not here. The USB copy stays as a cold copy after the switch; nothing on it is
+  deleted to make the move.
 
 ## Rules of the archive
 

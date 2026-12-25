@@ -103,10 +103,10 @@ discipline as compute, never left unmonitored.
 | Store / Volume | Path contract | Holds | Reached with |
 | --- | --- | --- | --- |
 | **local volume** | `~/projects/<repo>/.local/<asset>` | hot working state: caches, short-leased scratch, SQLite working stores | local path |
-| **archive volume** | `~/projects/<repo>/.archive/<asset>` | cold record on local/USB archive; never worked on in place | local path, after checkout (`archive-upkeep`) |
+| **archive volume** | `~/projects/<repo>/.archive/<asset>` | after the switch to Drive, a cache of the repo's Drive folder (`vibes_store.cache`); before it, the USB archive. Never worked on in place | local path, after checkout (`archive-upkeep`) |
 | **tailscale-volume** | `tailscale-volume/projects/<repo>/<asset>` | network-shared archive (Tailscale SMB/SFTP), visible to local and `tailscale-gpu` | mounted path or SFTP |
 | **tailscale-gpu-volume** | `tailscale-gpu-volume/projects/<repo>/<asset>` | `tailscale-gpu` host's local NVMe scratch, caches, and active run folders | SSH / job driver |
-| **google-drive** | `google-drive/projects/<repo>/<asset>` | portable shared workspace across every runner (Colab, `tailscale-gpu`, RunPod, Vast.ai); same archive/lease contract | native mount (Colab) or `rclone` |
+| **google-drive** | `google-drive/projects/<repo>/<asset>` | the record, for every runner (Colab, `tailscale-gpu`, RunPod, Vast.ai); same archive/lease contract | native mount (Colab) or `rclone` |
 | **R2** | bucket by digest | shared Parquet by digest; meeting point for workers without disk | DuckDB `r2://` with a session secret |
 | **Hugging Face** | private repo + rev | models and label datasets, versions as revisions | leased checkout or `hf://` |
 | **Neon** | app database | app tables and shared registries | app code writes; DuckDB read-only |

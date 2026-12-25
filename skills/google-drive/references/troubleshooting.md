@@ -22,7 +22,11 @@ Mac sees the file, it is a permission or scope problem, not missing data.
 
 Find them: `rclone dedupe list gdrive:<path>` (it only lists).
 
-Don't let `rclone dedupe` choose "newest" or "largest": either copy may hold data the other lacks.
+Don't let `rclone dedupe` choose "newest" or "largest": either copy may hold data the other lacks. Every mode
+but `list` also starts by merging folders with one name and deleting identical copies, without asking.
+
+Two **folders** with one name come from parallel copies that each created the parent. Make the parent once
+(`rclone mkdir`) before starting them. To mend it: compare the two by md5, then `rclone dedupe` that parent.
 
 1. Stop both writers and any mirror job.
 2. Copy both versions somewhere safe, by file id if the names collide.
@@ -34,5 +38,5 @@ Don't let `rclone dedupe` choose "newest" or "largest": either copy may hold dat
 
 - rclone sends deletions to Drive's trash by default. List it with
   `rclone lsf --drive-trashed-only gdrive:<path>`; the owner can restore from the web page.
-- An overwritten file may have earlier versions in the web page's version history. Look soon:
-  Drive doesn't keep them forever.
+- An overwritten file may have earlier versions in the web page's version history. Look soon: one may be
+  deleted after 30 days, or once there are 100 newer ones.

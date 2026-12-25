@@ -25,13 +25,17 @@ Every volume organizes by `projects/<repo>/` and carries the **same** `asset.jso
 budget contract. Disk resources are managed with the same discipline as compute—including large
 cloud volumes and remote GPU scratch, so nothing grows unbounded without an owner.
 
+**One home, and caches of it** ([ADR 0006](../../../docs/decisions/0006-drive-is-the-home-everything-else-is-a-budgeted-cache.md)): Google Drive holds the record of everything that is
+not in git or on Hugging Face. The other volumes are caches with a budget, and `keep` is only valid on Drive.
+The archive and tailscale volumes stay in the table for repos that have not moved yet.
+
 | Tier / Volume | Path contract | Holds | Skill |
 | --- | --- | --- | --- |
 | **local volume** | `~/projects/<repo>/.local/<asset>` | hot working state: code deps, machine caches, SQLite working stores, short-leased scratch, and hot datasets only while a job runs locally | `local-upkeep` |
-| **archive volume** | `~/projects/<repo>/.archive/<asset>` | local/USB cold archive: official copies of datasets (moving toward HF), cold storage, raw originals | `archive-upkeep` |
+| **archive volume** | `~/projects/<repo>/.archive/<asset>` | after the switch, a budgeted cache of the repo's Drive folder at the same paths; before it, the USB cold archive, retiring | `archive-upkeep` |
 | **tailscale-volume** | `tailscale-volume/projects/<repo>/<asset>` | network-shared archive over Tailscale (SMB/SFTP), visible to both local and `tailscale-gpu` hosts; same contract as archive | `archive-upkeep` |
 | **tailscale-gpu-volume** | `tailscale-gpu-volume/projects/<repo>/<asset>` | `tailscale-gpu` (SSH+GPU worker) local NVMe scratch, caches, and active runs; never a sole copy, same `asset.json` contract | `local-upkeep` (`sync` / `scratch`) |
-| **google-drive** | `google-drive/projects/<repo>/<asset>` | portable shared workspace reachable from every runner (Colab natively, `tailscale-gpu`/RunPod/Vast.ai via `rclone`); same archive/lease/budget contract | `archive-upkeep` |
+| **google-drive** | `google-drive/projects/<repo>/<asset>` | **the record**, reachable from every runner (Colab natively, `tailscale-gpu`/RunPod/Vast.ai via `rclone`); 1 TiB per repo is a question, checked weekly | `google-drive`, `archive-upkeep` |
 | **GitHub** | repos, TS packages, CI | source code, locks, releases | `publish`, `work-loop` |
 | **Hugging Face** | private repos, revisions | official home of models and label datasets; vector products stay on archive/NAS | `archive-upkeep` |
 
