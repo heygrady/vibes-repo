@@ -31,6 +31,14 @@ hosts that fit.
 Start from the template: `vibes-scheduler new parts|result NAME --tier l4 --recipe R --reads F --writes F`.
 Every field: [spec.md](spec.md).
 
+### One spec per purpose
+
+The model version, the data version and the fold are values (`${VERSION}`, given on the command line or as
+a default), not file names. A repo that copied its spec for every version ended with 198 of them, most
+for models long replaced, and each kept its old data alive. When a new version is promoted, change the
+default. When a job itself is replaced, delete its spec and the scripts only it used in the same pass: git keeps
+them, and the data it alone read can then go too.
+
 ## Tiers
 
 A host fits when its tier is the same or higher.
