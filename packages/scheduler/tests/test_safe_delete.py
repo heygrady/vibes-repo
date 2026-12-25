@@ -98,3 +98,18 @@ def test_colab_has_nothing_to_delete(world) -> None:  # type: ignore[no-untyped-
     (world.repo_root / "hosts.json").write_text(json.dumps(hosts))
     with pytest.raises(SystemExit):
         safe_delete(sess(world, FakeRemote()), world.repo().host("vm"), [Target("/x", "t", 1)])
+
+
+def test_read_only_folders_go_and_what_stays_is_not_counted(world, capsys) -> None:  # type: ignore[no-untyped-def]
+    root = world.host_root
+    host = a_host().reply("rm -rf", 0, f"FAILED {root}/shared/old\n")
+    host.reply("du -sk", 0, f"4\t{root}/shared/old\n4\t{root}/shared/new\n")
+    conf = world.repo().host()
+    done = safe_delete(
+        sess(world, host), conf, [Target(f"{root}/shared/{n}", "t") for n in ("old", "new")]
+    )
+    said = capsys.readouterr().out
+    assert done == (1, 1)
+    assert "1 folder(s) removed" in said and "1 left (see above)" in said
+    script = next(c for c in host.calls if "rm -rf" in c)
+    assert "chmod u+rwx" in script

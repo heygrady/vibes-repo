@@ -186,20 +186,26 @@ def safe_delete(
         return len(go), refused
     log = f"{conf.root.rstrip('/')}/cleanup-{time.strftime('%Y-%m-%d')}.txt"
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    failed = 0
     for i in range(0, len(go), CHUNK):
         lines = []
         for t, size in go[i : i + CHUNK]:
             line = f"{stamp} removed {t.path} ({gib(size)}) by vibes-scheduler {who}: {t.why}"
+            p = shlex.quote(t.path)
+            # a run may leave read-only folders, which `rm -rf` cannot empty until they are writable
             lines.append(
-                f"rm -rf -- {shlex.quote(t.path)} && printf '%s\\n' {shlex.quote(line)} "
-                f">> {shlex.quote(log)} || echo FAILED {shlex.quote(t.path)}"
+                f"{{ rm -rf -- {p} 2>/dev/null || {{ find {p} -type d -exec chmod u+rwx {{}} + ; "
+                f"rm -rf -- {p}; }}; }} && printf '%s\\n' {shlex.quote(line)} "
+                f">> {shlex.quote(log)} || echo FAILED {p}"
             )
         rc, out = sess.run("; ".join(lines), 3600)
         for line in out.splitlines():
             if line.startswith("FAILED"):
+                failed += 1
                 say(f"WARNING: could not remove {line.removeprefix('FAILED ')}")
     real = "" if freed is None else f" ({gib(freed)} freed)"
-    say(f"{len(go)} folder(s) removed{real}, {refused} refused; logged in {log}")
+    left = f", {failed} left (see above)" if failed else ""
+    say(f"{len(go) - failed} folder(s) removed{real}{left}, {refused} refused; logged in {log}")
     after = broken_links(sess, conf.root, conf.uv_cache_dir)
     new = [x for x in after if x not in before]
     if new:
@@ -207,7 +213,7 @@ def safe_delete(
         say(
             f"WARNING: {len(new)} new broken link(s) under {conf.root}: {', '.join(new[:20])}{more}"
         )
-    return len(go), refused
+    return len(go) - failed, refused + failed
 
 
 def host_rm(
