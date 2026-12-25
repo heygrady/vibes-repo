@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.29.2 (2026-12-25)
+
+### Docs
+
+- docs(doc-rework): write for the reader's purpose, review the content first (89d06f0)
+
 ## 0.29.1 (2026-12-25)
 
 ### Docs

@@ -1,9 +1,9 @@
 ---
 title: "Documents as domains: hierarchy, length policy, routing; the doc-rework rig"
-status: open
+status: closed
 track: documents
 created: 2026-11-18
-updated: 2026-12-04
+updated: 2026-12-25
 ---
 
 Owner, 2026-11-18 (from a football-scans block-type session):
@@ -271,3 +271,21 @@ from the script, not the writer; do not install a longer candidate; never rule f
 "contradiction" without reading the original; reader tests optional.
 - 2026-12-04: triage 2, size L if restarted, no boxes left. The `doc-rework` skill exists (`skills/doc-rework/`) and the ten-skill rework above landed; nothing is waiting but a decision. Owner to decide: restart the document-domain work once worker permissions allow, or park it with `Reopen: worker permissions allow a helium writer`? (Asked earlier today, no answer yet.)
 - 2026-12-04: the blocker (a Codex-driven manager session whose sandbox could not write `~/.cache/rig-core` and Codex runtime state, with `approval_policy=never`) is likely cleared: terra workers ran through Claude relays today (stock-vibes probe, commit 6365795). Restarting is a theme of its own, the owner's call.
+
+## Closed 2026-12-25
+
+The owner restarted this work with a wider goal: "review and make changes do our document review
+guides so that they result in truly better documents when we follow them", and "Earlier version of
+the document editing guides are all twisted up about not trying to lose facts. That invariably made
+documents worse or ended up undoing the value of the edits."
+
+- **Hierarchy, promotion and length** moved from `docs/documents.md` to
+  `skills/doc-rework/references/good-documents.md`, with the same thresholds. `docs/documents.md` is
+  gone.
+- **The rig changed.** The fact ledger, the audit for lost facts and the second audit are gone. A
+  checker compares the draft with the source and reports only what is wrong or has no source; what
+  was left out is a cut list that the lead reads once.
+- **New:** a content review step, and a page that says what a good document of each kind is.
+- **How it was tested:** `docs/field-notes.md`, 2026-12-25.
+- **Left:** the survey of the rest of `skills/` and `docs/`, in the documents track. The
+  `toolchain/SKILL.md` rework was never installed and is part of that survey.

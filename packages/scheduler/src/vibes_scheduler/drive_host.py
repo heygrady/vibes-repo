@@ -7,7 +7,9 @@
 The Mac takes no part: everything here runs on the machine that does the work. A part is a folder
 under `outputs_dir` holding the job's marker (`DONE`). Its files go to Drive first and are
 compared there (md5 through rclone, size on a mount), then the marker, so a marker on Drive means
-a whole part. `RECEIPT.json` is written only when the job succeeded and every part is on Drive.
+a whole part. With `DRIVE_PACK`, a part of many small files goes as one archive and its index
+(`drive_pack.py`), and `fill` opens such a folder again. `RECEIPT.json` is written only when the
+job succeeded and every part is on Drive.
 
 The environment is `drive_spec.env_for`'s. Stdlib only, Python 3.10 or later.
 """
@@ -29,9 +31,11 @@ from typing import Any
 try:
     drive: Any = importlib.import_module("vibes_drive")  # staged beside this file
     budget: Any = importlib.import_module("vibes_budget")
+    packs: Any = importlib.import_module("vibes_drive_pack")
 except ImportError:
     drive = importlib.import_module("vibes_store.drive")
     budget = importlib.import_module("vibes_scheduler.budget_host")
+    packs = importlib.import_module("vibes_scheduler.drive_pack")
 
 RECEIPT, STATUS, DONE_LIST, SKIP, STOP = "RECEIPT.json", "status.json", "done.txt", "SKIP", "STOP"
 LOOSE = "_run"  # plain files at the top of outputs_dir, on Drive
@@ -79,6 +83,7 @@ class Job:
         self.cache = Path(env["DRIVE_CACHE"])  # inputs shared by this host's runs
         self.root = drive.from_spec(env["DRIVE_ROOT"])  # the repo's folder on Drive
         self.dest = self.root.child(env["DRIVE_DEST"])  # this run's own folder
+        self.pack = bool(env.get("DRIVE_PACK"))
         self.filed: dict[str, dict[str, int]] = {}  # parts on Drive that this process checked
 
     # -- what is where
@@ -92,10 +97,21 @@ class Job:
         return sorted(e.path[: -len(suffix)] for e in found if e.path.endswith(suffix))
 
     def sizes(self, parts: list[str]) -> dict[str, dict[str, int]]:
-        """Files and bytes of each part as Drive lists them, for the receipt."""
+        """Files and bytes of each part as Drive lists them, for the receipt. A packed part
+        counts what is inside its archive and says `packed`."""
         found = self.dest.ls(recursive=True, files_only=True)
-        held = {p: [e.size for e in found if e.path.startswith(p + "/")] for p in parts}
-        return {p: {"files": len(sizes), "bytes": sum(sizes)} for p, sizes in held.items()}
+        out = {}
+        for p in parts:
+            held = {e.path[len(p) + 1 :]: e.size for e in found if e.path.startswith(p + "/")}
+            packed: dict[str, int] = {}
+            if packs.INDEX in held:
+                index = packs.read_index(self.dest.read_bytes(f"{p}/{packs.INDEX}"))
+                if index and index[0] in held:
+                    del held[packs.INDEX], held[index[0]]
+                    held.update({rel: size for rel, (size, _) in index[1].items()})
+                    packed = {"packed": True}
+            out[p] = {"files": len(held), "bytes": sum(held.values()), **packed}
+        return out
 
     def finished(self) -> list[str]:
         """Local parts with a marker that does not hold a failing exit code. A marker inside
@@ -156,28 +172,69 @@ class Job:
                 say(f"trial: dropped {p.relative_to(self.out)}")
 
     def file_part(self, part: str) -> None:
-        """One part to Drive: its files, the check, then its marker."""
+        """One part to Drive: its files (or their pack), the check, then its marker."""
         local = self.out / part
         self.drop_weights(local)
+        files = {p.relative_to(local).as_posix(): p for p in local.rglob("*") if p.is_file()}
+        files.pop(self.marker, None)
         staged = self.state / "sending"
         shutil.rmtree(staged, ignore_errors=True)
         staged.mkdir(parents=True)
-        for p in local.rglob("*"):  # links, so the marker can stay behind without a copy
-            rel = p.relative_to(local)
-            if p.is_file() and rel.as_posix() != self.marker:
-                (staged / rel).parent.mkdir(parents=True, exist_ok=True)
-                try:
-                    os.link(p, staged / rel)
-                except OSError:
-                    shutil.copyfile(p, staged / rel)
         try:
-            if any(staged.iterdir()):
-                self.dest.copy_in(staged, part)
-            self.filed[part] = self.check(local, part)
+            made = None
+            if self.pack and packs.wanted(files):
+                try:
+                    made = packs.pack(local, files, staged)
+                except (packs.BadPack, OSError) as e:
+                    say(f"{part}: not packed, filing {len(files)} loose files: {e}")
+                    shutil.rmtree(staged, ignore_errors=True)
+                    staged.mkdir(parents=True)
+            elif not self.pack and (text := packs.warning(part, len(files))):
+                say(text)
+            self.clear(part, files, made[0].name if made else None)
+            if made:
+                for path in made:  # the archive, then its index
+                    self.dest.copy_in(path, f"{part}/{path.name}")
+                self.check(staged, part)
+                size = sum(p.stat().st_size for p in [*files.values(), local / self.marker])
+                self.filed[part] = {"files": len(files) + 1, "bytes": size, "packed": True}
+            else:
+                for rel, p in files.items():  # links, so the marker can stay behind
+                    (staged / rel).parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        os.link(p, staged / rel)
+                    except OSError:
+                        shutil.copyfile(p, staged / rel)
+                if files:
+                    self.dest.copy_in(staged, part)
+                self.filed[part] = self.check(local, part)
         finally:
             shutil.rmtree(staged, ignore_errors=True)
         self.dest.copy_in(local / self.marker, f"{part}/{self.marker}")
-        say(f"filed {part} ({self.filed[part]['bytes'] / 1e6:.1f} MB)")
+        form = f"{len(files)} files packed, " if made else ""
+        say(f"filed {part} ({form}{self.filed[part]['bytes'] / 1e6:.1f} MB)")
+
+    def clear(self, part: str, files: dict[str, Path], archive: str | None) -> None:
+        """What an earlier, unfinished try of this part left on Drive (to its trash): never two
+        packs, never a pack beside loose files."""
+        if not self.dest.exists(part):
+            return
+        there = [e.path for e in self.dest.ls(part, recursive=True, files_only=True)]
+        if archive:
+            stale = [n for n in there if n not in (archive, packs.INDEX)]
+        else:
+            stale = [n for n in there if n.startswith("_pack") and n not in files]
+        if not stale:
+            return
+        say(f"{part}: removing {len(stale)} file(s) an earlier try left on Drive")
+        volume: Any = self.dest.child(part)
+        if self.mount or len(stale) < 3:
+            for name in stale:
+                volume.delete(name)
+            return
+        names = self.state / "stale.txt"  # one call, not one per file
+        _write(names, "".join(f"{n}\n" for n in stale))
+        volume._ok(volume._rc("delete", "--files-from-raw", str(names), volume.root), "delete")
 
     def file_finished(self, already: set[str]) -> None:
         for part in self.finished():
@@ -216,7 +273,7 @@ class Job:
 
     def reserve(self, limits: Any, found: dict[str, tuple[str, Path, list[Any]]]) -> None:
         """Every input's size is known and has room before the first is downloaded."""
-        sizes = {held: sum(e.size for e in entries) for _, held, entries in found.values()}
+        sizes = {held: self.unpacked(src, held, entries) for src, held, entries in found.values()}
         links = {held: Path(self.reads[n]["to"]) for n, (_, held, _) in found.items()}
         asked = self.env.get("DRIVE_FETCH_GIB")
         try:
@@ -230,6 +287,20 @@ class Job:
             say(f"made room: removed {entry.parent.name} ({budget.gib(size)}), least recently used")
         if coming:
             say(f"{budget.gib(coming)} of inputs to download, {len(sizes)} input(s) in all")
+
+    def unpacked(self, src: str, held: Path, entries: list[Any]) -> int:
+        """An input's size on disk: a pack counts as the files inside it."""
+        sizes = {e.path: e.size for e in entries}
+        for e in entries if not (held / "files").is_dir() else ():
+            if e.path.rsplit("/", 1)[-1] != packs.INDEX:
+                continue
+            index = packs.read_index(self.root.read_bytes(f"{src}/{e.path}"))
+            base = e.path[: -len(packs.INDEX)]
+            if index and base + index[0] in sizes:
+                del sizes[base + index[0]], sizes[e.path]
+                for rel, (size, _) in index[1].items():
+                    sizes.setdefault(base + rel, size)
+        return sum(sizes.values())
 
     def fill(self, name: str, src: str, held: Path, entries: list[Any]) -> None:
         held.mkdir(parents=True, exist_ok=True)
@@ -246,10 +317,13 @@ class Job:
                     got = partial / e.path
                     if not got.is_file() or got.stat().st_size != e.size:
                         raise Refused(f"input {name}: {e.path} did not arrive whole")
+                packs.expand(partial, {e.path for e in entries})
+                files = [p for p in partial.rglob("*") if p.is_file()]
+                size = sum(p.stat().st_size for p in files)
+                for got in files:
                     got.chmod(got.stat().st_mode & 0o555)  # shared: no run may change it
                 partial.rename(held / "files")
-                size = sum(e.size for e in entries)
-                say(f"fetched {name}: {len(entries)} files, {size / 1e6:.0f} MB, "
+                say(f"fetched {name}: {len(files)} files, {size / 1e6:.0f} MB, "
                     f"{time.time() - t0:.0f} s")  # fmt: skip
             (held / "used").write_text(now() + "\n")
 
@@ -397,7 +471,7 @@ def main(argv: list[str]) -> int:
         if argv[0] == "end":
             return end(job, int(argv[1]))
         return begin(job) if argv[0] == "begin" else watch(job)
-    except (Refused, OSError) as e:
+    except (Refused, packs.BadPack, OSError) as e:
         say(f"FAILED: {e}")
         if argv[0] != "watch":
             job.status("failed", str(e))

@@ -231,9 +231,12 @@ def upload(sess: Session, repo_root: Path, run_dir: str, spec: dict[str, Any]) -
     for f in [] if here else big:
         parts_dir = f"{run_dir}/upload-parts"
         upload_big(sess, root, f, spec["dest"], parts_dir, streams, chunk)
-    for f in [] if here else spec.get("verify", []):  # sha256, local against remote
-        local = sha256_file(root / f)
-        _, out = sess.run(f"sha256sum {shlex.quote(spec['dest'] + '/' + f)}", 600)
-        if out.split()[:1] != [local]:
-            die(f"sha256 mismatch after upload: {f}")
+    verify = [] if here else spec.get("verify", [])
+    if verify:  # sha256, local against remote, over one connection
+        paths = " ".join(shlex.quote(f"{spec['dest']}/{f}") for f in verify)
+        _, out = sess.run(f"sha256sum {paths}", 1800)
+        theirs = {line[66:]: line[:64] for line in out.splitlines()}
+        for f in verify:
+            if theirs.get(f"{spec['dest']}/{f}") != sha256_file(root / f):
+                die(f"sha256 mismatch after upload: {f}")
     sess.run(f"touch {shlex.quote(marker)}", check=True)

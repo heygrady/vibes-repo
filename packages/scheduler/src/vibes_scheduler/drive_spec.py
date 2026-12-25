@@ -25,7 +25,8 @@ from typing import Any
 
 from vibes_store import drive
 
-from . import budget_host, drive_host
+from . import budget_host, drive_host, drive_pack
+from .drive_check import join, mac_spec
 from .log import say
 from .pull import WEIGHTS, pull_dir, pull_files, pull_top_files
 from .repo import Host, Repo
@@ -36,9 +37,10 @@ HELPER = "vibes_drive_job.py"
 JOB_RUN = "drive-run.sh"  # the job's own run step, under the wrapper's run.sh
 STATE = "drive"  # in the run folder: status.json, done.txt, RECEIPT.json
 INPUTS = "in/drive"  # in the run folder; `in/` is outside the setup key
-KNOWN = {"reads", "writes", "run", "as", "mount_wait_s", "fetch_gib", "brings"}
+KNOWN = {"reads", "writes", "run", "as", "mount_wait_s", "fetch_gib", "brings", "pack"}
 TRIAL_DAYS = 1
 BRINGS_MAX = "100M"  # `drive.brings` is for small results; `find -size` rounds up to whole MiB
+BRINGS_FILES, BRINGS_BYTES = 50, 200 * 10**6  # more than this in all: none comes home
 NAME = re.compile(r"[a-z][a-z0-9_]*")
 RUN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -83,6 +85,8 @@ def section_problem(job: dict[str, Any]) -> str | None:
         isinstance(size, bool) or not isinstance(size, int | float) or size <= 0
     ):
         return f"drive.fetch_gib is the download's size in GiB, got {size!r}"
+    if not isinstance(raw.get("pack", False), bool):
+        return "drive.pack is true or false"
     brings = raw.get("brings") or []
     if not isinstance(brings, list) or any(_bad_path(b) for b in brings):
         return "drive.brings lists files under `outputs_dir`, such as `model/metrics.json`"
@@ -165,6 +169,8 @@ def env_for(job: dict[str, Any], repo: Repo, conf: Host, remote: str, mode: str)
         "DRIVE_CODE_VERSION": str(job.get("code_version") or ""),
         **{f"DRIVE_IN_{n.upper()}": r["to"] for n, r in reads.items()},
     }
+    if d.get("pack"):
+        env["DRIVE_PACK"] = "1"
     if job.get("drop_weights"):
         env["DRIVE_DROP"] = " ".join(WEIGHTS)
     if d.get("fetch_gib") is not None:
@@ -210,12 +216,16 @@ def stage(send: Callable[[str, bytes], None], remote: str) -> None:
     send(f"cat > {remote}/{HELPER}", Path(drive_host.__file__).read_bytes())
     send(f"cat > {remote}/vibes_drive.py", Path(drive.__file__).read_bytes())
     send(f"cat > {remote}/vibes_budget.py", Path(budget_host.__file__).read_bytes())
+    send(f"cat > {remote}/vibes_drive_pack.py", Path(drive_pack.__file__).read_bytes())
     send(f"cat > {remote}/run.sh", wrapper().encode())
 
 
-def pull_records(sess: Session, job: dict[str, Any], remote: str, local_root: Path) -> int:
+def pull_records(
+    sess: Session, job: dict[str, Any], remote: str, local_root: Path, repo: Repo
+) -> int:
     """All the Mac takes from a Drive job: telemetry, the plan, `drive/`'s small files and the
-    small results `drive.brings` names. A named file over `BRINGS_MAX` stays on Drive."""
+    small results `drive.brings` names. A named file over `BRINGS_MAX` stays on Drive, and so do
+    all of them when they are more than `BRINGS_FILES` files or `BRINGS_BYTES`."""
     failed = 0
     for name in DRIVER_FOLDERS:
         path = f"{job['outputs_dir']}/{name}"
@@ -224,6 +234,19 @@ def pull_records(sess: Session, job: dict[str, Any], remote: str, local_root: Pa
     pull_top_files(sess, {"outputs_dir": f"{remote}/{STATE}"}, local_root / STATE)
     if brings := job["drive"].get("brings"):
         names = " -o ".join(f"-path {shlex.quote(f'./{b}')}" for b in brings)
+        rc, out = sess.run(
+            f"cd {shlex.quote(job['outputs_dir'])} 2>/dev/null && "
+            f"find . \\( {names} \\) -type f -exec wc -c {{}} +"
+        )
+        rows = [line.split(None, 1) for line in out.splitlines()] if rc == 0 else []
+        sizes = [int(r[0]) for r in rows if len(r) == 2 and r[1].startswith("./")]
+        if len(sizes) > BRINGS_FILES or sum(sizes) > BRINGS_BYTES:
+            say(
+                f"drive.brings matches {len(sizes)} files, {sum(sizes) / 1e6:.0f} MB (over "
+                f"{BRINGS_FILES} files or {BRINGS_BYTES / 1e6:.0f} MB): none came home, they are "
+                f"on Drive. To get them:\n  {fetch_line(sess, job, remote, local_root, repo)}"
+            )
+            return failed
         which = f"\\( {names} \\) -size -{BRINGS_MAX}"
         failed += pull_files(sess, job["outputs_dir"], which, local_root)[1]
         for b in brings:
@@ -232,14 +255,34 @@ def pull_records(sess: Session, job: dict[str, Any], remote: str, local_root: Pa
     return failed
 
 
-def finish(sess: Session, job: dict[str, Any], remote: str, local_root: Path, code: int) -> int:
+def fetch_line(
+    sess: Session, job: dict[str, Any], remote: str, local_root: Path, repo: Repo
+) -> str:
+    """The command that brings this run's named results from Drive to this Mac."""
+    _, out = sess.run(f"sed -n 's/^export DRIVE_DEST=//p' {shlex.quote(remote + '/job.env')}", 30)
+    words = shlex.split(out)
+    dest = words[0] if words else str(job["drive"]["writes"]).strip("/")
+    if job["drive"].get("pack") and (repo.root / "storage/homes.json").is_file():
+        repo_root = shlex.quote(str(repo.root))
+        return f"python -m vibes_store.cache --repo {repo_root} fetch .archive/{shlex.quote(dest)}"
+    brings = job["drive"]["brings"]
+    only = " ".join(f"--include {shlex.quote('/' + b.replace('*', '**'))}" for b in brings)
+    source = shlex.quote(join(mac_spec(repo), dest))
+    return f"rclone copy {source} {shlex.quote(str(local_root))} {only}"
+
+
+def finish(
+    sess: Session, job: dict[str, Any], remote: str, local_root: Path, code: int, repo: Repo
+) -> int:
     """After the job: its records come home; success needs the receipt."""
     (local_root / STATE / drive_host.RECEIPT).unlink(missing_ok=True)  # never an earlier run's
-    failed = pull_records(sess, job, remote, local_root)
+    failed = pull_records(sess, job, remote, local_root, repo)
     receipt = local_root / STATE / drive_host.RECEIPT
     if receipt.is_file():
         parts = json.loads(receipt.read_text())["parts"]
-        say(f"{job['name']}: {len(parts)} part(s) complete on Drive")
+        packed = sum(bool(p.get("packed")) for p in parts.values())
+        note = f", {packed} packed" if packed else ""
+        say(f"{job['name']}: {len(parts)} part(s) complete on Drive{note}")
     elif code == 0 and plan_skipped(local_root / PLAN / PLAN_FILE):
         say(f"{job['name']}: its plan found nothing to run")
     elif code == 0:
