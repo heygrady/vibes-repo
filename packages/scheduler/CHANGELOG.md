@@ -1,5 +1,24 @@
 # vibes-scheduler
 
+## 0.35.0 (2026-12-25)
+
+### Features
+
+- feat(scheduler): storage --gdrive --fix clears expired scratch, and colab finds its gpu driver (957d4b5)
+- feat(scheduler): places shows what the drive cache has not filed yet (22bfa01)
+
+### Fixes
+
+- fix(scheduler): places reads the cache through its public module (7cc24b5)
+
+### Performance
+
+- perf(scheduler): the host clean-up after a job runs at most once an hour (a16848e)
+
+### Notes
+
+- Dependency bumps: store 0.13.0
+
 ## 0.34.0 (2026-12-25)
 
 ### Features
