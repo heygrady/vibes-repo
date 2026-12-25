@@ -22,7 +22,7 @@ import shlex
 from typing import Any
 
 from . import processes
-from .driver import SETUP_KEY, sbatch_args
+from .driver import COLAB_NVML, SETUP_KEY, sbatch_args
 from .log import die, say
 
 # GitHub's published ed25519 host key (docs.github.com, "GitHub's SSH key fingerprints").
@@ -51,7 +51,7 @@ def git_env(known_hosts: str) -> str:
     )
 
 
-def build_script(remote: str, path: list[str]) -> str:
+def build_script(remote: str, path: list[str], colab_gpu: bool = False) -> str:
     """The setup-only batch script: job env, then the git env, then `setup.sh`; `SETUP_OK` on
     success (so the run's driver skips setup) and `BUILD_DONE` holding the exit code."""
     return f"""#!/bin/bash
@@ -59,7 +59,7 @@ cd {remote}
 exec >> build.log 2>&1
 set -a; . ./job.env; set +a
 export PATH={":".join(path)}:$PATH
-. ./build.git.env
+{COLAB_NVML if colab_gpu else ""}. ./build.git.env
 {SETUP_KEY} || exit_key=1
 [ -z "${{exit_key:-}}" ] || {{ echo 1 > BUILD_DONE.tmp; mv BUILD_DONE.tmp BUILD_DONE; exit 1; }}
 echo "[build] setup $(date -u +%FT%TZ), agent ${{SSH_AUTH_SOCK:+forwarded}}, key $setup_key"
@@ -108,7 +108,8 @@ def build_environment(c: Any, req: dict[str, Any], hours: float) -> None:
     sess.remote.send(f"cat > {shlex.quote(known)}", GITHUB_HOST_KEY.encode())
     sess.remote.send(f"cat > {c.remote}/build.git.env", git_env(known).encode())
     sess.remote.send(
-        f"cat > {c.remote}/build.sh", build_script(c.remote, list(c.conf.path)).encode()
+        f"cat > {c.remote}/build.sh",
+        build_script(c.remote, list(c.conf.path), c.conf.is_colab and bool(req["gpus"])).encode(),
     )
     conf = c.job.get("environment") or {}
     minutes = int(conf.get("max_minutes", DEFAULT_BUILD_MINUTES))

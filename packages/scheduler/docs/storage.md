@@ -62,7 +62,7 @@ deletion: `clean` (also of one job), the after-job pass, the budget pass, `stora
 
 ## Storage doctor (`storage`)
 
-`vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]` is the Mac
+`vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--force] [--json]` is the Mac
 doctor's check (`repo-doctor storage`, ADR 0005) for the repo's folder on a host or on Drive
 (tests `test_storage.py`, `test_drive_check.py`). It prints the 25 biggest folders and up to 12
 findings a rule; `--json` has all of them. Exit 1 when there is a red finding.
@@ -81,7 +81,7 @@ host root: every `asset.json`, sizes on disk (hard links once, symlinks not foll
   `asset.json` files. About 20 s for 155 GiB and 45,000 entries (2026-12-25).
 - **Adds:** the account's used, free and trashed space (`rclone about`), the repo's total against
   its budget, and the job outputs past their lease.
-- It only reports: nothing on Drive is changed (`--fix` says so).
+- The report changes nothing on Drive. Only [`--fix`](#fix-on-drive) deletes there.
 
 **What it sees.** The root's own record declares the repo's share (on Drive its `budget_gib` is the
 repo's budget, default 1 TiB). A folder with a record is an asset; folders below are walked only
@@ -104,12 +104,30 @@ no record and a record somewhere below is a container, and each of its other chi
 | `storage-nested-copy` | Drive: `projects/...` inside the repo's own folder |
 | `storage-old-versions` | Drive, warning: more than current and previous of a product. Versions are sibling folders named `vN`, `<name>-rN` (or `-sN`, `-vN`), ids or dates; `jobs/` and `expired/` are not products |
 
-**`--fix`** (hosts only): scratch past its lease (never record `this`) is deleted, and each cache
+**`--fix`** on a host: scratch past its lease (never record `this`) is deleted, and each cache
 over budget loses units oldest first (by the newest mtime inside each) until it fits; a child
 holding over half the cache with several entries (`hub/`) is opened up, at most three levels down.
 An image shard cache (`segments/`) loses single segments. A unit that is, holds or sits in a folder
 with record `this` is never taken. `keep`, `sync`, `archive` and `checkout` are never touched.
 `--dry-run` lists.
+
+### Fix on Drive
+
+`storage --gdrive --fix [--dry-run] [--force]`, from this Mac, deletes expired scratch from the
+repo's own Drive folder (no `SPEC`, not through a Colab mount; tests `test_drive_fix.py`). The
+nightly `daily-expire.sh` runs it for each repo whose `scheduler.json` has a `driveRoot`.
+
+- **What goes:** a folder whose own `asset.json` says `scratch` with `lease.until` 3 days past or
+  more.
+- **What stays, with the reason printed:** a top folder of the repo (one path part); anything with a
+  `keep`, an only copy (`record: this`), an `external:` record, a bad record, or a later or no lease
+  date in any `asset.json` inside; a doubled name in it or above it; a nested copy of the Drive path;
+  a folder still being filed. Old product versions are only reported.
+- **How:** `rclone purge` to Drive's trash, restorable for 30 days. The record is read again just
+  before; if it changed, the folder is skipped.
+- Each delete is a dated line in `<state>/cleanup-<date>.txt` on this Mac.
+- **Cap:** more than 50 folders or 200 GiB in one pass deletes nothing without `--force`.
+- A job that keeps its scratch longer renews `lease.until`.
 
 ## Places (`places`)
 

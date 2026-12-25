@@ -112,6 +112,9 @@ that only a script or Python code reads is not seen.
 | `ssh` | any Linux machine you name | installed if the login is root on Debian | its own rclone login | stays | yours to end | yes |
 | `local` | this Mac | checked; you run `brew` | its own rclone login | `.local/jobs` | nothing | yes, and only when named |
 
+A Colab GPU VM may keep NVML where the linker does not look (`/usr/lib64-nvidia`). The scheduler
+adds that folder before setup and before the run, cached environment or not; a job does nothing.
+
 Details: [scheduler.md](scheduler.md); renting a pod: [runpod.md](runpod.md).
 
 ## Move a job to another host

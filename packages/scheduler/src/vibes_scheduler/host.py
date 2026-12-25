@@ -455,6 +455,7 @@ def stage_files(c: Ctx, req: dict[str, Any], hours: float) -> None:
     text = driver(
         c.remote, c.root, list(c.conf.path), hours, image, bool(req["build"]), assets, watch,
         lines, plan.envs if plan else None, drive_spec.JOB_RUN if on_drive else None,
+        colab_gpu=c.conf.is_colab and bool(req["gpus"]),
     )  # fmt: skip
     send(f"cat > {c.remote}/driver.sh", text.encode())
 

@@ -15,7 +15,8 @@
     vibes-scheduler [--repo DIR] clean --older-than 7d [--host H] [--dry-run] [--keep-unproven]
     vibes-scheduler [--repo DIR] clean --envs [--host H] [--dry-run]
     vibes-scheduler [--repo DIR] status [--host H]
-    vibes-scheduler [--repo DIR] storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]
+    vibes-scheduler [--repo DIR] storage [--host H | --gdrive [SPEC]]
+        [--fix] [--dry-run] [--force] [--json]
     vibes-scheduler [--repo DIR] places [--with REPO ...]
     vibes-scheduler [--repo DIR] host hold RUN... (--until DATE --why TEXT | --release) [--host H]
     vibes-scheduler [--repo DIR] host rm --host H PATH... [--replica-of LOCAL] [--why TEXT]
@@ -193,6 +194,7 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("--fix", action="store_true", help="prune caches over budget, expired scratch")
     st.add_argument("--dry-run", action="store_true", help="with --fix: list what would go")
     st.add_argument("--json", action="store_true", help="rows and findings as JSON")
+    st.add_argument("--force", action="store_true", help="with --gdrive --fix: pass the cap")
     pl = sub.add_parser("places", help="one table: the Mac, the hosts and Drive, used and budget")
     pl.add_argument(
         "--with", dest="others", action="append", type=Path, metavar="REPO",
@@ -247,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
             print(transports.gdrive_pull_command(target, a.local_dst, dry_run=a.dry_run))
         return 0
     if a.command == "storage":
-        return storage.storage(repo, a.host, a.gdrive, a.fix, a.dry_run, a.json)
+        return storage.storage(repo, a.host, a.gdrive, a.fix, a.dry_run, a.json, force=a.force)
     if a.command == "places":
         others = [Repo.load(p.resolve()) for p in a.others or []]
         return places.places(repo, others=others)
