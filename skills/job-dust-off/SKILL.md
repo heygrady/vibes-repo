@@ -17,6 +17,12 @@ extra.
 whenever its data, model or machine changed. A job you tuned an hour ago only needs the watch in
 step 6.
 
+**Is it still wanted?** Ask first. A job whose model, data or build path was replaced is retired, not tuned:
+delete the spec and the scripts only it used (git keeps them), and list the data only it read so that can go
+too. A job that is still wanted is brought on policy before it is tuned: its logic lives in its model or
+label package ([model-package](../model-package/SKILL.md), [label-rig](../label-rig/SKILL.md)), it reads the
+current versions, and it declares its tier so it runs on any host.
+
 **How much time to spend.** Weigh the minutes of review against the hours saved over the runs you
 expect. Doubling the speed is common, and some jobs have gone five or ten times faster, so a job of
 hours is worth a careful look. A five-minute job that already has a profile is usually fine as it is,

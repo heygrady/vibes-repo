@@ -62,7 +62,9 @@ cascade is accounted for (owner, 2026-12-16):
 2. **Retire superseded scratch and replicas in the same pass:** once the winner is verified on its
    record volume, expire or remove the training run's local pulls (`asset.json` `until = today`),
    bound rollbacks (`keep 1` per partition/year), and prune old host replicas (`current + previous`).
-3. **Surface staleness loudly:** downstream products record their input digests and warn/refuse
+3. **Retire the jobs of what it replaced:** one spec per purpose with the version as a value, so a promotion changes a
+   default. Specs, scripts and old data that only the replaced version used go in the same pass.
+4. **Surface staleness loudly:** downstream products record their input digests and warn/refuse
    when built against a superseded upstream.
 
 One package only? There is no per-package flag: everything with changes is versioned together,
