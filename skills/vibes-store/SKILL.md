@@ -74,8 +74,11 @@ A dataset is any table a second step, a second person or a later run reads. Each
 
 - **A different tool needs a measurement**, written beside the code that uses it (football-scans'
   point reads: 2 ms on pyarrow against 28 to 32 ms on DuckDB). Habit is not a reason.
-- **JSONL** stays only for append-only ledgers a human reads and raw responses as received; both
-  are turned into Parquet for readers. **CSV, pickle and joblib** are not dataset formats.
+- **JSONL** stays only for append-only ledgers a human reads, turned into Parquet for readers.
+  **CSV, pickle and joblib** are not dataset formats.
+- **Raw responses as received** (API JSON, vendor files): never a file per fetch. A row per response
+  in Parquet, through a local SQLite inbox
+  ([file-layout.md](references/file-layout.md#raw-responses-an-inbox-then-parquet)).
 - **Short-lived research & round data** still follows the no-small-files rule: pack per-round
   outputs into one Parquet (zstd) or SQLite (WAL), never loose folders of hundreds/thousands of
   tiny `.json`/`.txt` files.
