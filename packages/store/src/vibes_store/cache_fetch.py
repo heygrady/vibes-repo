@@ -24,6 +24,7 @@ from vibes_store.cache_base import (
     Files,
     ancestors,
     at,
+    join,
     within,
 )
 from vibes_store.cache_pack import read_index, unpack
@@ -39,10 +40,6 @@ class Record:
     loose: set[str] = field(default_factory=set)  # those stored as themselves
     packs: dict[str, tuple[str, str, int, Files]] = field(default_factory=dict)  # by folder
     meta: bool = False  # it has an asset.json at its top
-
-
-def _join_rel(folder: str, rel: str) -> str:
-    return f"{folder}/{rel}" if folder and rel else folder or rel
 
 
 def covering(state: dict[str, Any], key: str) -> str | None:
@@ -82,9 +79,23 @@ def _touch(cache: Cache, unit: str) -> None:
             cache.save(state)
 
 
+def pack_over(cache: Cache, key: str) -> str | None:
+    """The outermost folder above `key` whose pack holds `key` or files under it."""
+    for folder in reversed(ancestors(key)):
+        if cache.stat(f"{folder}/{PACK_INDEX}") is None:
+            continue
+        files = read_index(cache.drive.read_bytes(f"{folder}/{PACK_INDEX}"))[3]
+        if any(within(rel, key[len(folder) + 1 :]) for rel in files):
+            return folder
+    return None
+
+
 def read_record(cache: Cache, unit: str) -> tuple[str, Record]:
     """The record holding `unit`: itself, or the packed folder it is inside."""
     found: dict[str, Any] | None = cache.stat(unit)
+    # A folder that exists beside a pack holding some of it has only the later additions.
+    if (found is None or found.get("IsDir")) and (over := pack_over(cache, unit)):
+        unit, found = over, dict[str, Any](IsDir=True)
     if found is None:
         packed = next((a for a in ancestors(unit) if cache.stat(f"{a}/{PACK_INDEX}")), None)
         if packed is None:
@@ -105,7 +116,7 @@ def read_record(cache: Cache, unit: str) -> tuple[str, Record]:
         folder = index.removesuffix(PACK_INDEX).rstrip("/")
         name, md5, size, files = read_index(cache.drive.read_bytes(f"{unit}/{index}"))
         record.packs[folder] = (name, md5, size, files)
-        record.files.update({_join_rel(folder, rel): value for rel, value in files.items()})
+        record.files.update({join(folder, rel): value for rel, value in files.items()})
     for rel, value in listed.items():
         if not rel.rsplit("/", 1)[-1].startswith("_pack") and rel != RECORD_META:
             record.files[rel] = value
@@ -162,7 +173,7 @@ def _download(
     packs = {
         folder: pack
         for folder, pack in record.packs.items()
-        if any(_join_rel(folder, r) in wanted for r in pack[3])
+        if any(join(folder, r) in wanted for r in pack[3])
     }
     bytes_needed = sum(record.files[r][0] for r in need) + sum(p[2] for p in packs.values())
     free = shutil.disk_usage(cache.state_dir).free
@@ -181,13 +192,13 @@ def _download(
             cache.rclone("copy", "--files-from-raw", str(names), cache.spec_of(unit), str(got))
         for folder, (name, md5, _, files) in packs.items():
             archive = tmp / name
-            cache.rclone("copyto", cache.spec_of(f"{unit}/{_join_rel(folder, name)}"), str(archive))
+            cache.rclone("copyto", cache.spec_of(f"{unit}/{join(folder, name)}"), str(archive))
             if _md5(archive) != md5:
                 raise CacheError(f"{name} did not arrive whole: run the fetch again")
-            inside = {r: v for r, v in files.items() if _join_rel(folder, r) in wanted}
+            inside = {r: v for r, v in files.items() if join(folder, r) in wanted}
             unpack(archive, tmp / "open", inside, cache.tar)
             for rel in inside:
-                target = got / _join_rel(folder, rel)
+                target = got / join(folder, rel)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(tmp / "open" / rel, target)
         for rel in need:

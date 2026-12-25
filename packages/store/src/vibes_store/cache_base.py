@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
+import fnmatch
 import json
 import os
 import shutil
@@ -30,6 +31,13 @@ RECORD_META = "asset.json"  # at a filed folder's top: about the folder, never c
 IGNORED = {".DS_Store"}
 NOT_FOUND = {3, 4}  # rclone's exit codes for a missing folder and file
 GIB = 2**30
+# Game ROMs: never filed, whatever a repo lists. A ROM inside an archive is not seen.
+ROMS = tuple(
+    f"*.{ext}"
+    for ext in (
+        "nes unf unif fds sfc smc gb gbc gba nds n64 z64 v64 gen smd sms gg pce a26 a78 rom".split()
+    )
+)
 
 Files = dict[str, tuple[int, str]]  # relative path ("" is the unit itself) -> (size, md5)
 
@@ -46,6 +54,17 @@ def ancestors(key: str) -> list[str]:
     """The folders above `key`, nearest first."""
     parts = key.split("/")
     return ["/".join(parts[:i]) for i in range(len(parts) - 1, 0, -1)]
+
+
+def join(folder: str, rel: str) -> str:
+    return f"{folder}/{rel}" if folder and rel else folder or rel
+
+
+def matches(key: str, patterns: tuple[str, ...]) -> bool:
+    """A pattern hits a file's name, a folder's name or a leading path of `key`, without case."""
+    parts = key.lower().split("/")
+    tried = [*parts, *("/".join(parts[:i]) for i in range(2, len(parts) + 1))]
+    return any(fnmatch.fnmatchcase(t, p.lower()) for p in patterns for t in tried)
 
 
 def at(base: Path, rel: str) -> Path:
@@ -125,6 +144,10 @@ class Cache:
         """Where the fetched copy of `key` is."""
         return self.repo / key if within(key, LOCAL) else self.dir / key
 
+    def excluded(self, key: str) -> bool:
+        """Never for Drive: a ROM, or a path the repo lists (`cache.exclude`)."""
+        return matches(key, ROMS + self.spec.exclude)
+
     def seen(self, key: str) -> Path:
         """The path a reader opens: `.archive/<key>`, or `key` itself."""
         return self.repo / key if within(key, LOCAL) else self.repo / ARCHIVE / key
@@ -162,14 +185,19 @@ class Cache:
                 out[e.path] = (e.size, e.md5)
         return out
 
-    # State: {"entries": {key: entry}, "partial": [keys of folders that are not whole]}
+    # State: {"entries": {key: entry}, "partial": [keys of folders that are not whole],
+    # "differs": {key: [size, mtime_ns] of an unfiled file that Drive holds differently}}
 
     def load(self) -> dict[str, Any]:
         try:
             state = json.loads((self.state_dir / "state.json").read_text())
         except FileNotFoundError:
             state = {}
-        return {"entries": state.get("entries", {}), "partial": state.get("partial", [])}
+        return {
+            "entries": state.get("entries", {}),
+            "partial": state.get("partial", []),
+            "differs": state.get("differs", {}),
+        }
 
     def save(self, state: dict[str, Any]) -> None:
         tmp = self.state_dir / f"state.json.{os.getpid()}"

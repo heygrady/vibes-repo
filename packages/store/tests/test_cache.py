@@ -63,7 +63,9 @@ class FakeDrive:
                 return done(code=3)
             if "--stat" in args:
                 return done(json.dumps(_row(first, first.name)).encode())
-            files = [p for p in first.rglob("*") if p.is_file()]
+            deep = "-R" in args
+            found = first.rglob("*") if deep else first.iterdir()
+            files = [p for p in found if p.is_file() or not deep]
             rows = [_row(p, p.relative_to(first).as_posix()) for p in files]
             return done(json.dumps(rows).encode())
         if verb == "cat":

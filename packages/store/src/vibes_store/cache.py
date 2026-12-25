@@ -15,6 +15,7 @@ from vibes_store.cache_evict import Evicted, Status, evict, status
 from vibes_store.cache_fetch import fetch
 from vibes_store.cache_fetch import missing as _missing
 from vibes_store.cache_file import file
+from vibes_store.cache_unfiled import IDLE_S, Filing, file_unfiled
 from vibes_store.errors import StoreError
 from vibes_store.homes import Homes, HomesError
 
@@ -22,10 +23,12 @@ __all__ = [
     "Cache",
     "CacheError",
     "Evicted",
+    "Filing",
     "Status",
     "evict",
     "fetch",
     "file",
+    "file_unfiled",
     "missing",
     "require",
     "status",
@@ -54,6 +57,13 @@ def _size(n: int) -> str:
     return f"{n / GIB:.2f} GiB" if n >= GIB // 10 else f"{n / 2**20:.1f} MiB"
 
 
+def _seconds(text: str) -> float:
+    units = {"m": 60, "h": 3600, "d": 86400}
+    if text[-1:] not in units or not text[:-1].isdigit():
+        raise argparse.ArgumentTypeError(f"{text!r}: a number with m, h or d, as 12h")
+    return int(text[:-1]) * units[text[-1]]
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m vibes_store.cache")
     parser.add_argument("--repo", type=Path, help="default: the one holding storage/homes.json")
@@ -64,9 +74,12 @@ def _parser() -> argparse.ArgumentParser:
         ("file", "copy finished files or folders to Drive and check them"),
     ):
         command = commands.add_parser(name, help=text)
-        command.add_argument("paths", nargs="+")
+        command.add_argument("paths", nargs="*" if name == "file" else "+")
         if name == "file":
             command.add_argument("--pack", action=argparse.BooleanOptionalAction)
+            command.add_argument("--unfiled", action="store_true", help="all that is only here")
+            command.add_argument("--idle", type=_seconds, help="default 12h: not written since")
+            command.add_argument("--dry-run", action="store_true", help="with --unfiled")
     commands.add_parser("status", help="what is here, its size and last use")
     trim = commands.add_parser("evict", help="trim to the budget")
     trim.add_argument("--dry-run", action="store_true")
@@ -74,7 +87,13 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.command == "file":
+        if args.unfiled == bool(args.paths):
+            parser.error("file takes paths, or --unfiled")
+        if not args.unfiled and (args.dry_run or args.idle is not None):
+            parser.error("--dry-run and --idle go with --unfiled")
     try:
         if args.command == "missing":
             lines = [line for p in args.paths if (line := missing(p, repo=args.repo))]
@@ -88,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
             now = status(cache)
             if now.bytes > now.budget:
                 print(f"the cache is over its budget ({_size(now.bytes)}): run `evict`")
+        elif args.command == "file" and args.unfiled:
+            idle = IDLE_S if args.idle is None else args.idle
+            done = file_unfiled(cache, idle_s=idle, dry_run=args.dry_run)
+            return _print_filing(cache, done, args.dry_run)
         elif args.command == "file":
             for path in args.paths:
                 print(f"filed: {file(cache, path, packed=args.pack)}")
@@ -105,9 +128,32 @@ def _print_status(cache: Cache, now: Status) -> None:
     for item in now.items:
         day = time.strftime("%Y-%m-%d %H:%M", time.localtime(item.used))
         print(f"{_size(item.bytes):>11}  {day}  {cache.shown(item.key)}")
-    if now.only_here:
-        print(f"{now.only_here} file(s), {_size(now.only_here_bytes)}, not fetched or filed")
+    print(f"unfiled: {_size(now.only_here_bytes)} in {now.only_here} file(s)")
+    print(f"changed since it was filed: {_size(now.changed_bytes)} in {now.changed} file(s)")
+    if now.excluded:
+        print(f"never for Drive: {_size(now.excluded_bytes)} in {now.excluded} file(s)")
     print(f"cache: {_size(now.bytes)} of {_size(now.budget)}")
+
+
+def _print_filing(cache: Cache, out: Filing, dry_run: bool) -> int:
+    for key, files, size in out.filed:
+        verb = "would file" if dry_run else "filed"
+        print(f"{verb} {cache.shown(key)} ({files} file(s), {_size(size)})")
+    for title, rows in (
+        ("changed since it was filed, kept local", out.changed),
+        ("left out, never for Drive", out.excluded),
+        ("waiting, written lately or open", out.waiting),
+    ):
+        if rows:
+            names = ", ".join(cache.shown(k) for k, _ in rows[:5])
+            more = f" (+{len(rows) - 5} more)" if len(rows) > 5 else ""
+            total = _size(sum(n for _, n in rows))
+            print(f"{title}: {len(rows)} file(s), {total}: {names}{more}")
+    for key, why in out.failed:
+        print(f"failed {cache.shown(key)}: {' '.join(why.split())}")
+    total = _size(sum(n for _, _, n in out.filed))
+    print(f"unfiled: {'would file' if dry_run else 'filed'} {total}; {len(out.failed)} failure(s)")
+    return 1 if out.failed else 0
 
 
 def _print_evicted(cache: Cache, out: Evicted, dry_run: bool) -> int:

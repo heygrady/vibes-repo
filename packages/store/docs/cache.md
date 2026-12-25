@@ -13,13 +13,18 @@ with a line that names the command (ADR 0006).
     "drive": "gdrive,root_folder_id=root:projects/<repo>",
     "dir": ".local/archive",
     "budget_gib": 25,
-    "keep_free_gib": 15
+    "keep_free_gib": 15,
+    "exclude": ["roms", "*.iso"]
   }
 }
 ```
 
 `drive` is the rclone folder of the record, `dir` the folder under `.local/` the copies go to,
 `budget_gib` what it may hold, `keep_free_gib` (default 15) the free space a fetch leaves.
+`exclude` (optional) lists what is never filed: patterns, matched without case against a file's
+name, any folder's name, or the path under the cache. Game ROMs (`*.nes`, `*.sfc`, `*.gb` and the
+like, `ROMS` in `cache_base.py`) are always on that list; a ROM inside a zip is not seen, so list
+its folder. A vibes-store older than this key refuses the file.
 
 Switching a repo over: bump vibes-store (an older one refuses the `cache` key), add `cache`, file
 what only `.archive` has, then make `.archive` a link to `dir`.
@@ -33,7 +38,8 @@ what only `.archive` has, then make `.archive` a link to `dir`.
 | `fetch <path>...` | a file or folder from the record to the same path, checked by md5 |
 | `missing <path>...` | one line per path that is not here, exit 1; no network |
 | `file <path>... [--pack/--no-pack]` | a finished file or folder to the record, checked there |
-| `status` | what is here: size and last use, and files that nothing fetched or filed |
+| `file --unfiled [--idle 12h] [--dry-run]` | everything in the cache folder that is nowhere else |
+| `status` | what is here: size and last use, then how much is unfiled and changed |
 | `evict [--dry-run]` | back under the budget, least recently used first |
 
 From Python: `missing(path)` returns that line or None, and `require(path)` returns the path or
@@ -50,12 +56,44 @@ helper that also builds paths to write to calls them only where it reads.
   on Drive and not here is downloaded again.
 - **Drive is never replaced.** `file` accepts what is there and the same, and refuses a different
   file: use a new path.
+- **A changed file is kept, not filed.** A file that differs from what Drive has at its path
+  (rewritten after it was filed or fetched, or written over a path Drive already holds) stays
+  local: `file --unfiled` and `status` call it `changed since it was filed` and count its bytes,
+  and `evict` never removes it. To keep that version, move it to a new path. A program that
+  rewrites a file in place writes to `.local`, not `.archive`.
 - **A half-filed folder is refused.** While filing, the Drive folder holds `_filing`; `fetch`
   refuses it until `file` is run again and finishes.
 - **One mkdir before a parallel copy**, since two copies can each make the parent folder.
 - **Eviction removes only what Drive has** with the same md5, keeps what was used in the last
-  12 hours or is open, and keeps changed or unfiled files. `evict` exits 1 when still over.
+  12 hours or is open, and keeps changed or unfiled files. `evict` exits 1 when still over. A
+  folder that loses a filed part is marked not whole, so its reader is told to fetch it.
 - A symlink inside a folder cannot be filed.
+
+## Filing what was written here (`file --unfiled`)
+
+Programs write into `.archive`; this files those writes, so that `evict` can later free them.
+
+- **Which files:** those in the cache folder that nothing fetched or filed, not excluded.
+  `.DS_Store` and `asset.json` outside a new folder are not data.
+- **Units.** The highest folder at depth 2 or more that holds nothing tracked and is not on Drive
+  goes whole, with its `asset.json`, packed by the usual rule. Elsewhere only the new files go,
+  into their folders.
+- **Finished only.** A unit waits until nothing in it was written for `--idle` (12h) and nothing
+  in it is open. When the open files cannot be listed, nothing is filed.
+- **One unit failing does not stop the others.** Each failure is a line, and the exit code is 1.
+  Changed files and left-out files are lines too, not failures.
+- Its filed files count as last used when last written, so `evict` may take them the same night.
+- Each unit takes the lock by itself, so a `fetch` waits for one upload, not for the run.
+
+## Adding to a folder Drive already has
+
+A new file goes beside what is there, never into it. In a packed folder it is a loose file next
+to the pack, and `fetch` brings the pack and the loose files. A new subfolder is filed as any new
+folder (it may be a pack of its own). Many new files directly in a packed folder go one by one,
+at Drive's two a second. A path inside a packed folder that the pack covers brings the whole
+packed folder, loose additions included. A vibes-store older than 0.13 brings only the loose
+files of such a subfolder, so bump every repo that reads the record. The folder's `asset.json`
+is not rewritten, so its file and byte counts are those of the first filing.
 
 ## Many small files
 
