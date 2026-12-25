@@ -17,6 +17,9 @@ from .repo import Repo
 GRACE_DAYS = 3  # past the lease's last day
 CAP_BYTES = 200 * 2**30  # in one pass, else `--force`
 CAP_FOLDERS = 50
+# Where runs leave their output. A run's record travels with its files, so a model's folder can hold
+# a part that still says "scratch" (football-scans, 2026-12-25): elsewhere only a person deletes.
+PLACES = ("expired", "jobs", "scratch", "work")
 
 
 @dataclass(frozen=True)
@@ -42,6 +45,14 @@ def why_kept(found: drive_check.Scan, folder: str, cutoff: str, twins: list[str]
         return "a top folder of the repo is never deleted"
     if folder.split("/")[0] == "projects":
         return "it sits in a nested copy of the Drive path: merge that by hand"
+    if folder.split("/")[0] not in PLACES:
+        places = ", ".join(f"{p}/" for p in PLACES)
+        return f"it is outside {places}: fix its record, or delete it by hand"
+    for above, text in found.records.items():
+        if above and above != folder and inside(folder, above):
+            rec = storage_host.parse_record(text)
+            if isinstance(rec, str) or rec.get("designation") == "keep":
+                return f"it is part of {above}, which says keep or has a bad record"
     if any(inside(t, folder) or inside(folder, t) for t in twins):
         return "a name in or above it is held twice: a path reaches only one of the two"
     for entry in found.entries:

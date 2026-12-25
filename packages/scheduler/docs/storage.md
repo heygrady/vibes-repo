@@ -117,9 +117,11 @@ with record `this` is never taken. `keep`, `sync`, `archive` and `checkout` are 
 repo's own Drive folder (no `SPEC`, not through a Colab mount; tests `test_drive_fix.py`). The
 nightly `daily-expire.sh` runs it for each repo whose `scheduler.json` has a `driveRoot`.
 
-- **What goes:** a folder whose own `asset.json` says `scratch` with `lease.until` 3 days past or
-  more.
-- **What stays, with the reason printed:** a top folder of the repo (one path part); anything with a
+- **What goes:** a folder under `jobs/`, `work/`, `scratch/` or `expired/` whose own `asset.json`
+  says `scratch` with `lease.until` 3 days past or more.
+- **What stays, with the reason printed:** expired scratch anywhere else (a run's record travels with
+  its files, so a model's folder can hold a part that still says `scratch`: fix that record) or under
+  a folder that says `keep`; a top folder of the repo (one path part); anything with a
   `keep`, an only copy (`record: this`), an `external:` record, a bad record, or a later or no lease
   date in any `asset.json` inside; a doubled name in it or above it; a nested copy of the Drive path;
   a folder still being filed. Old product versions are only reported.

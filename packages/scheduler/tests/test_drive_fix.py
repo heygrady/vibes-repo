@@ -62,6 +62,19 @@ def test_something_inside_keeps_the_folder(inner: str) -> None:
     assert go == [] and "work/a/in" in kept["work/a"]
 
 
+def test_expired_scratch_that_is_part_of_something_kept_stays() -> None:
+    records = {
+        "models/m/v34/full-gbm": scratch(),
+        "jobs/kept": json.dumps({"designation": "keep"}),
+        "jobs/kept/outputs/1": scratch(),
+        "jobs/a/outputs/1": scratch(),
+    }
+    go, kept = chosen(scan(records))
+    assert go == ["jobs/a/outputs/1"]
+    assert "outside" in kept["models/m/v34/full-gbm"]
+    assert "part of jobs/kept" in kept["jobs/kept/outputs/1"]
+
+
 def test_what_is_never_deleted() -> None:
     records = {
         "": scratch(),
