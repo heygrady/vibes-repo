@@ -40,7 +40,7 @@ Jobs:
 - [x] G. A job declares a tier (`cpu`, `gpu`, `l4`, `3090`, `5090`, `h100`: the smallest card that will do) and a host
       declares what it is; `where` and `run` match them.
 - [ ] H. RunPod is a host kind: book, run, file on Drive, end. Booking spends money and asks every time.
-- [ ] I. One real job runs from one spec on the 5090, a Colab L4 and this Mac (project 09, phases 2 and 3).
+- [x] I. One real job runs from one spec on the 5090, a Colab L4 and this Mac (project 09, phases 2 and 3).
 - [ ] J. Every live job in football-scans and tecmo declares its needs; finished one-offs are deleted from git's tip.
 
 ## The owner's to decide
@@ -60,3 +60,13 @@ Jobs:
 - 2026-12-25: H (RunPod) is built and tested against a fake; no real pod has been booked.
 - 2026-12-25: `cache file --unfiled` runs each night before `evict`: after `.archive` becomes a cache, what programs write
   there would otherwise stay on the Mac and never reach Drive.
+- 2026-12-25: **I is done.** tecmo's `card-join-scores` ran from one spec, under one trust key, on the 5090 and the Mac
+  (12-22) and the Colab L4 (today, 2.5 min). On the 299 or 300 shared units the winner differs in at most one, and no
+  probability by more than 0.02. football-scans' `block-type-full-gbm` ran unchanged on the Mac too; its 5090 smoke is
+  queued. Two gaps found: the job doctor blamed a job for the Mac's older swap (fixed in vibes-model, host-core, not yet
+  released), and a Colab run is counted green unjudged, because its host entry names no `host_core`.
+- 2026-12-25: the 5090 went from 573 to about 480 GiB and has a ceiling of 500 in both projects (`host_budget_gib`), to
+  be lowered to 400 as the listed folders go (tecmo 261215-disk-keeps-refilling).
+- 2026-12-25: a check of every file on both USB folders against the shipping plan found one hole: football-scans' raw OCR
+  (`ocr/`, only copy). It is queued. Rule for the next move: compare the whole listing with the plan before calling it
+  complete, and list what stays behind.
