@@ -1,5 +1,14 @@
 # vibes-store
 
+## 0.13.0 (2026-12-25)
+
+### Features
+
+- feat(vibes-store): a folder that holds only part of what drive has is never taken for whole (273544a)
+- feat(vibes-store): a cached folder may have its home elsewhere on drive (15972be)
+- feat(vibes-store): the cache module is public, with a report of what it holds (1c37823)
+- feat(vibes-store): file what programs wrote into the cache, and never a rom (e7a528d)
+
 ## 0.12.0 (2026-12-25)
 
 ### Features
