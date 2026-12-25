@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.35.1 (2026-12-25)
+
+### Fixes
+
+- fix(scheduler): drive's clean-up deletes only in the places runs write to (bcd1084)
+
 ## 0.35.0 (2026-12-25)
 
 ### Features
