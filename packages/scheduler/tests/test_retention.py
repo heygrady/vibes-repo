@@ -6,6 +6,7 @@ the job."""
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 from vibes_scheduler import spec
@@ -248,5 +249,11 @@ def test_the_after_job_pass_uses_the_host_retention_and_never_fails(world, capsy
     host = quiet_host(row("gone", **LISTED), world.host_root, "gone")
     clean_after_job(world.repo(), None, host)
     assert any(c.startswith("rm -rf") for c in host.calls)
-    clean_after_job(world.repo(), None, FakeRemote())  # nothing answers: said, not raised
+    silent = FakeRemote()
+    clean_after_job(world.repo(), None, silent)  # a second job in the hour does not wait on it
+    assert not silent.calls
+    assert "less than an hour ago" in capsys.readouterr().out
+    (stamp,) = world.repo().state.glob("after-job-*.stamp")
+    os.utime(stamp, (0, 0))
+    clean_after_job(world.repo(), None, silent)  # nothing answers: said, not raised
     assert "retention pass after the job skipped" in capsys.readouterr().out

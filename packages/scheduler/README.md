@@ -30,10 +30,11 @@ launchers (project 05).
   refuses new full runs ([host budgets](docs/disk-budget.md#host-budgets)).
 - `vibes-scheduler host hold RUN... --until DATE --why TEXT` (or `--release`): keep runs, or a name
   pattern's runs, from every deletion ([holds](docs/storage.md#holds)).
-- `vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]`: the storage
+- `vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--force] [--json]`: the storage
   doctor on a host's repo folder or the repo's Drive folder (records, sizes, budgets, leases; the
   Mac doctor's findings), run after every job too; `--fix` prunes caches over budget and expired
-  scratch ([storage doctor](docs/storage.md#storage-doctor-storage)).
+  scratch ([storage doctor](docs/storage.md#storage-doctor-storage)); with `--gdrive`, `--fix` moves
+  expired Drive scratch to the trash ([fix on Drive](docs/storage.md#fix-on-drive)).
 - `vibes-scheduler host rm --host H PATH... [--replica-of LOCAL] [--dry-run]`: safe delete on a
   host (link guard, replica proof, the host's cleanup log, new broken links)
   ([safe delete](docs/storage.md#safe-delete-host-rm)).

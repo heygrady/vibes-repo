@@ -1,5 +1,18 @@
 # @heygrady/vibes-repo-skills
 
+## 0.29.1 (2026-12-25)
+
+### Docs
+
+- docs(skills): where drive's nightly clean-up may delete (8a149d4)
+
+## 0.29.0 (2026-12-25)
+
+### Features
+
+- feat(skills): the nightly clean-up trashes expired scratch on drive too (b80d733)
+- feat(skills): the night files the drive cache before it evicts (40050f5)
+
 ## 0.28.0 (2026-12-25)
 
 ### Features

@@ -4,7 +4,8 @@
 The rows come from `storage_host` (staged and run on the host, or on Colab over its Drive mount)
 or, for Drive from the Mac, from `drive_check` (one rclone listing);
 the findings carry the Mac doctor's rule names. `--fix` prunes caches over budget, oldest first,
-and deletes scratch past its lease, both through `safe_delete`; never `keep` or `sync`.
+and deletes scratch past its lease, both through `safe_delete`; never `keep` or `sync`. On Drive it
+deletes expired scratch only, to the trash (`drive_fix`).
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from . import drive_check, holds, storage_host
+from . import drive_check, drive_fix, holds, storage_host
 from .log import die, say
 from .repo import Host, Repo
 from .safe_delete import Target, gib, safe_delete
@@ -272,6 +273,7 @@ def storage(
     dry_run: bool = False,
     as_json: bool = False,
     remote: Remote | None = None,
+    force: bool = False,
 ) -> int:
     """Report (and with `fix`, repair) one volume; exit 1 when the report had a red finding."""
     conf = repo.host(host)
@@ -301,16 +303,22 @@ def storage(
         text = report_text(vol, rows, found).split("\n", 1)
         held = held_lines(vol) if gdrive is None else []
         print("\n".join([text[0], *([head] if head else []), *text[1:], *held]))
+    failed = 0
     if fix:
-        if vol.sess is None or gdrive is not None:
-            say("--fix on Drive is not built yet: the report is all (delete by hand with a log)")
+        if gdrive:
+            say("drive fix: --fix works on the repo's own folder only: leave SPEC out")
+        elif seen:
+            failed = drive_fix.fix(repo, seen, dry_run, force)
+        elif gdrive is not None:
+            say("drive fix: run it from this Mac, not through a Colab mount")
         else:
+            assert vol.sess is not None
             targets = fix_targets(vol, conf, rows, today)
             if not targets:
                 say("nothing to fix: no cache over budget, no scratch past its lease")
             else:
                 safe_delete(vol.sess, conf, targets, dry_run, who="storage --fix")
-    return 1 if any(f.severity == "red" for f in found) else 0
+    return 1 if failed or any(f.severity == "red" for f in found) else 0
 
 
 def report_after_job(repo: Repo, host: str | None, remote: Remote | None = None) -> None:

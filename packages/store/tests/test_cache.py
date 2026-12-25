@@ -63,7 +63,9 @@ class FakeDrive:
                 return done(code=3)
             if "--stat" in args:
                 return done(json.dumps(_row(first, first.name)).encode())
-            files = [p for p in first.rglob("*") if p.is_file()]
+            deep = "-R" in args
+            found = first.rglob("*") if deep else first.iterdir()
+            files = [p for p in found if p.is_file() or not deep]
             rows = [_row(p, p.relative_to(first).as_posix()) for p in files]
             return done(json.dumps(rows).encode())
         if verb == "cat":
@@ -264,7 +266,14 @@ def test_missing_is_silent_without_a_declared_cache(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "bad", [{"dir": "data"}, {"drive": "gdrive:"}, {"budget_gib": "1"}, {"extra": 1}]
+    "bad",
+    [
+        {"dir": "data"},
+        {"drive": "gdrive:"},
+        {"budget_gib": "1"},
+        {"extra": 1},
+        {"elsewhere": {"a": "../b"}},
+    ],
 )
 def test_a_malformed_cache_declaration_is_refused(tmp_path: Path, bad: dict[str, Any]) -> None:
     spec = {"drive": "g:p", "dir": ".local/a", "budget_gib": 1, **bad}

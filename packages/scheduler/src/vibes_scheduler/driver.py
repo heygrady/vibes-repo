@@ -158,6 +158,14 @@ def container_setup(
     )
 
 
+# Colab's GPU VMs put NVML outside the linker's path, so programs that load it find no card
+# (2026-12-25). Does nothing anywhere else, and never fails the job.
+COLAB_NVML = """if [ -d /usr/lib64-nvidia ] && ! ldconfig -p | grep -q 'libnvidia-ml.so.1 '; then
+  echo /usr/lib64-nvidia > /etc/ld.so.conf.d/zz-colab-nvidia.conf && ldconfig || true
+fi
+"""
+
+
 def driver(
     remote: str,
     root: str,
@@ -170,6 +178,7 @@ def driver(
     env: str | None = None,
     envs_dir: str | None = None,
     drive_step: str | None = None,
+    colab_gpu: bool = False,
 ) -> str:
     """The batch script: setup (when `SETUP_OK` does not hold the current `SETUP_KEY`; every time
     in a container), then the plan step (`watch.plan`, when given), then run bounded by
@@ -272,7 +281,7 @@ cd {remote}
 exec >> run.log 2>&1
 {lead}set -a; . ./job.env; set +a
 echo "[driver] slurm job ${{SLURM_JOB_ID:-none}}: gpu ${{CUDA_VISIBLE_DEVICES:-none}}, {CPUS} cpu"
-{GPU_GUARDS}
+{COLAB_NVML if colab_gpu else ""}{GPU_GUARDS}
 {sampler}
 {body}
 {timebox_lines(watch)}echo $rc > DONE.tmp; mv DONE.tmp DONE

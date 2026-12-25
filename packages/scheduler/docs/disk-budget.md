@@ -56,7 +56,7 @@ opt-in per `hosts.json` entry, in GiB:
 Suggested for the 5090 (ADR 0006): `"host_root": "/home/<user>/gpu-jobs"`,
 `"host_budget_gib": 400`, and a `budget_gib` per repo.
 
-- **Over budget, evict first.** After every job, and before a full run: practice runs and filed
+- **Over budget, evict first.** After a job (at most once an hour per host), and before a full run: practice runs and filed
   runs ([retention](storage.md#retention-clean---older-than)), then expired scratch and caches over
   their own budget, then the least recently written parts of this repo's caches (a `cache` record
   with a `rebuild`), only as many as needed and only while no job is queued or running there.

@@ -3,11 +3,23 @@ used first. A file is removed only when Drive holds it with the same md5."""
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from vibes_store.cache_base import GIB, LOCAL, RECORD_META, STATE, Cache, ancestors, at, within
+from vibes_store.cache_base import (
+    GIB,
+    IGNORED,
+    LOCAL,
+    RECORD_META,
+    STATE,
+    Cache,
+    ancestors,
+    at,
+    join,
+    within,
+)
 from vibes_store.cache_fetch import read_record
 from vibes_store.drive import _md5
 from vibes_store.errors import StoreError
@@ -26,9 +38,92 @@ class Item:
 class Status:
     items: list[Item]  # least recently used first
     bytes: int  # everything that counts against the budget
-    only_here: int  # files in the cache folder that no fetch or file recorded ...
+    only_here: int  # unfiled: files no fetch or file recorded ...
     only_here_bytes: int  # ... so they may be nowhere else
     budget: int
+    changed: int = 0  # files that differ from what was filed: kept, never filed over it
+    changed_bytes: int = 0
+    excluded: int = 0  # never for Drive
+    excluded_bytes: int = 0
+
+
+@dataclass(frozen=True)
+class Loose:
+    bytes: int
+    mtime_ns: int
+
+    @property
+    def mtime(self) -> float:
+        return self.mtime_ns / 1e9
+
+
+@dataclass
+class Scan:
+    """The files of the cache folder by what Drive knows of them."""
+
+    unfiled: dict[str, Loose] = field(default_factory=dict)
+    changed: dict[str, int] = field(default_factory=dict)  # key -> bytes
+    changed_loose: int = 0  # bytes of the changed ones that no entry counts
+    excluded: dict[str, int] = field(default_factory=dict)
+    tracked: set[str] = field(default_factory=set)  # files an entry or a known difference holds
+
+
+def scan(cache: Cache, state: dict[str, Any]) -> Scan:
+    out = Scan()
+    known = {}
+    for unit, entry in state["entries"].items():
+        for rel, recorded in entry["files"].items():
+            known[join(unit, rel)] = recorded
+    out.tracked.update(known)
+    for folder, dirs, names in os.walk(cache.dir):
+        if Path(folder) == cache.dir:
+            dirs[:] = [d for d in dirs if d != STATE]
+        for name in names:
+            path = Path(folder) / name
+            if name in IGNORED or path.is_symlink():
+                continue
+            key = path.relative_to(cache.dir).as_posix()
+            stat = path.stat()
+            if key in known:
+                size, md5, mtime = known[key]
+                if (size, mtime) != (stat.st_size, stat.st_mtime_ns) and _md5(path) != md5:
+                    out.changed[key] = stat.st_size
+            elif name == RECORD_META:
+                continue
+            elif cache.excluded(key):
+                out.excluded[key] = stat.st_size
+            elif state["differs"].get(key) == [stat.st_size, stat.st_mtime_ns]:
+                out.changed[key] = stat.st_size
+                out.changed_loose += stat.st_size
+                out.tracked.add(key)
+            else:
+                out.unfiled[key] = Loose(stat.st_size, stat.st_mtime_ns)
+    return out
+
+
+def status(cache: Cache) -> Status:
+    state = cache.load()
+    items = []
+    for key, entry in state["entries"].items():
+        paths = [at(cache.local(key), rel) for rel in entry["files"]]
+        size = sum(p.stat().st_size for p in paths if p.is_file())
+        items.append(Item(key, size, entry["used"]))
+    found = scan(cache, state)
+    items.sort(key=lambda i: i.used)
+    loose_bytes = sum(v.bytes for v in found.unfiled.values())
+    left_out = sum(found.excluded.values())
+    total = sum(i.bytes for i in items) + loose_bytes + left_out + found.changed_loose
+    return Status(
+        items,
+        total,
+        len(found.unfiled),
+        loose_bytes,
+        int(cache.spec.budget_gib * GIB),
+        len(found.changed),
+        sum(found.changed.values()),
+        len(found.excluded),
+        left_out,
+    )
 
 
 @dataclass
@@ -37,29 +132,6 @@ class Evicted:
     kept: list[tuple[str, str]] = field(default_factory=list)  # (key, why)
     bytes: int = 0  # what the cache holds afterwards
     budget: int = 0
-
-
-def status(cache: Cache) -> Status:
-    state = cache.load()
-    items, known = [], set()
-    for key, entry in state["entries"].items():
-        paths = [at(cache.local(key), rel) for rel in entry["files"]]
-        known.update(paths)
-        size = sum(p.stat().st_size for p in paths if p.is_file())
-        items.append(Item(key, size, entry["used"]))
-    loose, loose_bytes = 0, 0
-    if cache.dir.is_dir():
-        for path in cache.dir.rglob("*"):
-            if path.relative_to(cache.dir).parts[0] == STATE:
-                continue
-            if path.name in (RECORD_META, ".DS_Store") or path in known:
-                continue
-            if path.is_file() and not path.is_symlink():
-                loose += 1
-                loose_bytes += path.stat().st_size
-    items.sort(key=lambda i: i.used)
-    total = sum(i.bytes for i in items) + loose_bytes
-    return Status(items, total, loose, loose_bytes, int(cache.spec.budget_gib * GIB))
 
 
 def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
@@ -120,6 +192,9 @@ def _remove(cache: Cache, key: str, dry_run: bool) -> tuple[int, int]:
     if not left:
         del state["entries"][key]
         _prune(cache, key)
+    if gone and not within(key, LOCAL):  # a folder that stays has lost a part: not whole
+        kept = [a for a in ancestors(key) if cache.local(a).is_dir()]
+        state["partial"] = sorted({*state["partial"], *kept})
     cache.save(state)
     return freed, left
 

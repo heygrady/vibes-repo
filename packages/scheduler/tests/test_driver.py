@@ -96,3 +96,16 @@ def test_a_container_reads_the_replicas_read_only() -> None:
     text = driver("/r/runs/n", "/r", [], 1, "img:1", assets_home="/r/assets")
     assert "--device nvidia.com/gpu=all" in text
     assert "-v /r:/r -v /r/assets:/r/assets:ro " in text
+
+
+def test_a_colab_gpu_job_finds_nvml_before_setup_and_others_are_untouched() -> None:
+    from vibes_scheduler.environment import build_script
+
+    plain = driver("/r/runs/n", "/r", [], 1, None)
+    assert "nvidia.conf" not in plain + build_script("/r/runs/n", [])
+    for env in (None, "env-step"):  # a cached environment skips setup, not the fix
+        text = driver("/r/runs/n", "/r", [], 1, None, env=env, colab_gpu=True)
+        assert text.index("zz-colab-nvidia.conf") < text.index(env or "bash setup.sh")
+        assert "&& ldconfig || true\nfi" in text
+    built = build_script("/r/runs/n", [], True)
+    assert built.index("zz-colab-nvidia.conf") < built.index("bash setup.sh")
