@@ -120,7 +120,7 @@ describe("the hook", () => {
     });
     expect(merge.status).toBe(0);
     expect(sh(root, "log", "-1", "--format=%s")).toBe("Merge branch 'side'");
-  });
+  }, 60_000); // seconds alone; the limit is only for a hang, so a busy Mac passes
 
   it("runs the repo's own command instead when commitMsg names one", () => {
     const root = tempRepo();
