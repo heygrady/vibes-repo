@@ -62,7 +62,7 @@ def _canonical(job_file: Path) -> bytes:
 # spec's `trust_env` list); modes keep the same projection. Everything else (scripts, paths,
 # prose, ordinary env values, `max_hours`) keeps the key.
 SHAPING = ("name", "host", "assets", "steps", "serve", "ladder", "telemetry")
-SHAPING_PLAN = ("memory_gib", "disk_gib", "tight")
+SHAPING_PLAN = ("memory_gib", "tight")  # not `disk_gib`: what fits on a host proves nothing new
 SHAPING_ENV = re.compile(
     "MODEL|WORKER|BATCH|PARALLEL|CONCURR|THREAD|SHARD|SOURCE|LIMIT|SAMPLE|FRACTION|SIZE|MEM|VRAM"
     "|GPU|CUDA|DTYPE|PRECISION|QUANT|CHUNK|MAX_|NUM_|N_|EPOCH|SEQ|CTX|TOKEN|LEN|NPROC|CPU",
@@ -70,20 +70,23 @@ SHAPING_ENV = re.compile(
 )
 
 
-def shaping(job: dict[str, Any], *, top: bool = True) -> dict[str, Any]:
+def shaping(
+    job: dict[str, Any], *, top: bool = True, plan: tuple[str, ...] = SHAPING_PLAN
+) -> dict[str, Any]:
     """The resource-shaping projection of a raw spec: what the trust key covers."""
     job = _strip(job)
     extra = {str(n) for n in job.get("trust_env") or []}
     out: dict[str, Any] = {k: job[k] for k in SHAPING if k in job and (top or k != "name")}
     if isinstance(job.get("plan"), dict):
-        out["plan"] = {k: v for k, v in job["plan"].items() if k in SHAPING_PLAN}
+        out["plan"] = {k: v for k, v in job["plan"].items() if k in plan}
     if isinstance(job.get("env"), dict):
         out["env"] = {
             k: v for k, v in job["env"].items() if k in extra or SHAPING_ENV.search(str(k))
         }
     if top and isinstance(job.get("modes"), dict):
         out["modes"] = {
-            m: shaping(v, top=False) if isinstance(v, dict) else v for m, v in job["modes"].items()
+            m: shaping(v, top=False, plan=plan) if isinstance(v, dict) else v
+            for m, v in job["modes"].items()
         }
     drive = job.get("drive")
     if top and isinstance(drive, dict) and drive.get("run") and "name" in out:
@@ -106,12 +109,22 @@ def _digest(spec_bytes: bytes, repo_root: Path, job: dict[str, Any]) -> str:
     return h.hexdigest()[:16]
 
 
+def disk_key(job: dict[str, Any]) -> str:
+    """The key of scheduler 0.18-0.37.2, which `plan.disk_gib` entered."""
+    return _shaped(job, ("memory_gib", "disk_gib", "tight"))
+
+
 def trust_key(repo_root: Path, job_file: Path, job: dict[str, Any]) -> str:
     """The digest trust is kept under: the spec's resource-shaping projection (`shaping`, with the
     `--set` values in) plus its
     `code_version` when declared (the manual "I changed resource behaviour" switch). Scripts do
     not enter it."""
-    h = hashlib.sha256(json.dumps(shaping(job), sort_keys=True, separators=(",", ":")).encode())
+    return _shaped(job, SHAPING_PLAN)
+
+
+def _shaped(job: dict[str, Any], plan: tuple[str, ...]) -> str:
+    seen = json.dumps(shaping(job, plan=plan), sort_keys=True, separators=(",", ":"))
+    h = hashlib.sha256(seen.encode())
     version = str(job.get("code_version") or "").strip()
     if version:
         h.update(b"\0code_version\0" + version.encode())
@@ -140,9 +153,14 @@ def key_for(repo_root: Path, job_file: Path, values: dict[str, str]) -> str:
 
 
 def prior_keys(repo_root: Path, job_file: Path, job: dict[str, Any]) -> list[str]:
-    """The same spec's keys under the older digests, newest first: the scheduler 0.14-0.17 key
-    (`behaviour_key`), then the raw-bytes one (`legacy_key`). Their records carry over."""
-    return [behaviour_key(repo_root, job_file, job), legacy_key(repo_root, job_file, job)]
+    """The same spec's keys under the older digests, newest first: the one with the planned disk in
+    it (`disk_key`), the scheduler 0.14-0.17 key (`behaviour_key`), then the raw-bytes one
+    (`legacy_key`). Their records carry over."""
+    return [
+        disk_key(job),
+        behaviour_key(repo_root, job_file, job),
+        legacy_key(repo_root, job_file, job),
+    ]
 
 
 def prior_keys_for(repo_root: Path, job_file: Path, values: dict[str, str]) -> list[str]:

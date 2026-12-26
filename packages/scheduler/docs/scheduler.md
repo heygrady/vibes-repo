@@ -45,7 +45,8 @@ machine itself. Stdlib only; no ML dependency.
 
 `vibes-scheduler run JOB.json` checks the host answers, reattaches when the job is already queued
 or running, pulls only when it has finished (`--resume` continues a checkpointed or self-resuming job over its
-finished parts, `--rerun` sets the outputs aside and starts again), and otherwise:
+finished parts, `--rerun` sets the outputs aside and starts again; a smoke or burn-in that finished
+under other settings runs again by itself, as its use is to prove these), and otherwise:
 
 1. **Preflight** (`host.preflight`): the job [fits the host](spec.md#where-a-job-fits), not held, checkpoint declared, resource plan stated, every
    named asset verified on the host; then the trust gate (`trust.gate`): a full run needs a green

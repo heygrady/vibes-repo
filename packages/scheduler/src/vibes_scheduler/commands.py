@@ -114,10 +114,18 @@ def run_here(
         else:
             rc, done = c.sh(f"cat {c.remote}/DONE 2>/dev/null", 30)
             finished = rc == 0 and bool(done.strip())
+            other = trust.other_settings(c) if finished and not (rerun or do_resume) else None
+            if other and c.mode != "full":  # its use is to prove these settings
+                rerun = True
+                say(
+                    f"{c.name} finished under other settings (trust key {other}, now "
+                    f"{c.trust_key}): it runs again, to prove these"
+                )
             if finished and not (rerun or do_resume):
                 say(
                     f"{c.name} already finished (exit {done.strip()}); pulling outputs only "
                     "(--resume continues a checkpointed job, --rerun runs it again)"
+                    + (f". It ran under other settings (trust key {other})" if other else "")
                 )
                 first = done.split()[0]
                 return pull_all(c, int(first) if first.isdigit() else 1)
