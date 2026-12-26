@@ -32,9 +32,8 @@ class Job:
 
 
 def file_unfiled(cache: Cache, *, idle_s: float = IDLE_S, dry_run: bool = False) -> Filing:
-    with cache.locked():
-        found = scan(cache, cache.load())
-        opened = cache.opened()
+    found = scan(cache, cache.load())
+    opened = cache.opened()
     if not opened:
         raise CacheError("cannot list the open files: nothing filed")
     out = Filing(changed=sorted(found.changed.items()), excluded=sorted(found.excluded.items()))
@@ -43,7 +42,7 @@ def file_unfiled(cache: Cache, *, idle_s: float = IDLE_S, dry_run: bool = False)
         if not ready:
             continue
         try:
-            with cache.locked():
+            with cache.unit(job.folder):
                 if job.names is None:
                     _whole(cache, job.folder, ready, dry_run, out)
                 else:
@@ -172,9 +171,8 @@ def _files(cache: Cache, folder: str, mine: dict[str, Loose], dry_run: bool, out
             if bad := [n for n, (_, md5) in new.items() if after.get(n) != md5]:
                 raise CacheError(f"{', '.join(bad[:5])} do not match after the upload")
         if differs:
-            state = cache.load()
-            state["differs"].update({k: [v.bytes, v.mtime_ns] for k, v in differs.items()})
-            cache.save(state)
+            with cache.state() as state:
+                state["differs"].update({k: [v.bytes, v.mtime_ns] for k, v in differs.items()})
         if done:
             used = max(mine[join(folder, n)].mtime for n in done)
             more = bool(set(there) - {p.name for p in source.iterdir()})
