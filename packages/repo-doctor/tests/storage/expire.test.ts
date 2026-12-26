@@ -376,4 +376,37 @@ describe("game ROMs", () => {
     ]);
     expect(existsSync(dir)).toBe(true);
   });
+
+  it("go to the NAS when the repo names one, unless code reads the folder", () => {
+    const sent: string[] = [];
+    const expire = (readerOf: () => string | undefined) => {
+      const repo = setupRepo();
+      writePull(repo, ".local/work/old", "2026-12-06", "game.nes");
+      return expireStorage(repo, {
+        today: "2026-12-16",
+        roots: [".local"],
+        apply: true,
+        saveTo: "drive:expired",
+        saveRomsTo: "nas:expired",
+        readerOf,
+        lastWrite: () => 0,
+        openPaths: () => "n/elsewhere\n",
+        fetch: null,
+        commands: {
+          listFolder: () => "a\n",
+          pack: () => undefined,
+          listArchive: () => "a\n",
+          upload: (_dir, remote) => void sent.push(remote),
+          verify: () => undefined,
+        },
+      });
+    };
+    expect(expire(() => "src/play.ts").skipped).toMatchObject([
+      { reason: expect.stringContaining("named by src/play.ts, and its 1 game ROM(s)") },
+    ]);
+    expect(expire(() => undefined).removed).toMatchObject([
+      { path: ".local/work/old", deleted: true },
+    ]);
+    expect(sent).toEqual(["nas:expired/2026-12-16/work"]);
+  });
 });

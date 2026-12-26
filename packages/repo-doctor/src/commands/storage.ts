@@ -6,6 +6,7 @@ import { expireStorage } from "../storage/expire.ts";
 import { initWorkAssets } from "../storage/init.ts";
 import { measureFolders, recordSize } from "../storage/size-note.ts";
 import { smallFilesFindings } from "../storage/small-files.ts";
+import { uvCacheFindings } from "../storage/uv-cache.ts";
 import { worktreeLines, worktrees } from "../storage/worktrees.ts";
 
 export default define({
@@ -40,6 +41,11 @@ export default define({
       description:
         "With --expire: save each folder to this rclone path and check it there before deleting",
     },
+    "save-roms-to": {
+      type: "string",
+      description:
+        "With --save-to: the rclone path (a NAS) for a folder with a game ROM; without it, it stays",
+    },
     verbose: { type: "boolean", description: "Say when the backup scope is skipped" },
   },
   run: ({ values }) => {
@@ -50,6 +56,7 @@ export default define({
         apply: values.apply,
         includeWeights: values["include-weights"],
         saveTo: values["save-to"],
+        saveRomsTo: values["save-roms-to"],
       });
       const trees = worktrees(repo, { apply: values.apply });
       if (res.skipped.some((s) => s.failed) || trees.some((t) => t.failed)) process.exitCode = 1;
@@ -98,7 +105,7 @@ export default define({
     const smallFiles = smallFilesFindings(repo, report, { note: (line) => note.push(line) });
     if (!runner.available && values.verbose)
       note.push("backup scope: no tmutil on this machine; nothing to check");
-    const findings = [...report.findings, ...backup, ...smallFiles];
+    const findings = [...report.findings, ...backup, ...smallFiles, ...uvCacheFindings(repo)];
     const trees = worktrees(repo);
     if (values.json) {
       const out = { ...report, assets: undefined, findings, worktrees: trees };

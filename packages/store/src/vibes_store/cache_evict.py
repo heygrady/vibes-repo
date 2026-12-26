@@ -242,12 +242,13 @@ def _remove(
 
 
 def _prune(cache: Cache, key: str) -> None:
-    """Drop the folders an evicted unit leaves empty, its asset.json with them."""
+    """Drop the folders an evicted unit leaves empty, their asset.json files with them."""
     root = cache.local(key)
     if root.is_dir():
-        meta = root / RECORD_META
-        if all(p == meta or p.is_dir() for p in root.rglob("*")):
-            meta.unlink(missing_ok=True)
+        left = [p for p in root.rglob("*") if not p.is_dir()]
+        if all(p.name == RECORD_META for p in left):
+            for meta in left:
+                meta.unlink()
         for folder in sorted((p for p in root.rglob("*") if p.is_dir()), reverse=True):
             _rmdir(folder)
         _rmdir(root)

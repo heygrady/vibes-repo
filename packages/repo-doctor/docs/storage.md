@@ -73,7 +73,8 @@ hard-links one file twice inside itself does not match its archive and stays. Re
 ### A folder that code names
 
 A tracked `.py`, `.ts`, `.sh` or `.json` file that names the folder is its **reader** (tests,
-`docs/`, `.devnotes/` and lock files are not). Its lease still ends:
+`docs/`, `.devnotes/` and lock files are not). A plain word inside a work folder (`<run>/root`,
+`<run>/joined`) counts only in a file that names `<run>` too. Its lease still ends:
 
 - **The repo has a fetch cache** (`storage/homes.json` `cache`, and `.venv`; vibes-store
   `docs/cache.md`): the folder is filed at its own path with `vibes_store.cache file`, then
@@ -85,8 +86,17 @@ the check skips `.archive`.
 
 ### A folder with a game ROM
 
-Stays, with or without `--save-to`: ROMs never go to Drive, and a folder filed there without them
-would lose them (`src/storage/look.ts`, the same file types as vibes-store's `ROMS`).
+ROMs never go to Drive (`src/storage/look.ts`, the same file types as vibes-store's `ROMS`). With
+`--save-roms-to <rclone path>` such a folder goes there instead, saved and checked the same way: a NAS
+the machine reaches over SSH. Without it, it stays, and so does one that code names, since `fetch`
+brings back only what is on Drive. For a Synology the path is
+
+```text
+:sftp,ssh=ssh <host>,shell_type=unix,known_hosts_file=none,path_override=@/volume1:/homes/<user>/projects/<repo>/expired
+```
+
+`path_override` is what lets rclone read checksums there; the clean-up refuses a copy whose checksums it
+cannot compare. `ssh` itself checks the host's key.
 
 ## A project over its size (`src/storage/project-budget.ts`)
 
@@ -153,9 +163,11 @@ the main tree's cache, as an absolute path, overrides it and shares one.
 | `storage-lease-expired` | `until` is past, or the `closes` ticket is in `.devnotes/tickets/closed/`; the message says whether policy lets it be deleted |
 | `storage-lease-too-long` | active scratch dated farther ahead than its applicable limit |
 
-Three more are **warnings** (exit stays 0): `storage-over-budget`, a budgeted path that measures over its
+Four more are **warnings** (exit stays 0): `storage-over-budget`, a budgeted path that measures over its
 budget (`du -sk`): the size of a folder on this machine is no fault of the commit being checked;
-`storage-backup-scope`, see below, and
+`storage-backup-scope`, see below; `storage-second-uv-cache`, a uv cache inside the project
+(`src/storage/uv-cache.ts`), with the file whose setting makes it: an environment shares files only with the
+cache it was built from, so with a private one it is downloaded and stored again, whole; and
 `storage-small-files`: an asset with over 500 files under 1 MiB, of any type, in `.local/` or
 `.archive/` (`src/storage/small-files.ts`). The message names the form to pack into (vibes-store
 skill, "Never a file per item"). A tree gets one line, for its outermost folder. It stops at the 501st file, skips repo checkouts and environments,

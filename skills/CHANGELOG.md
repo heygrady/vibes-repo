@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.32.2 (2026-12-26)
+
+### Docs
+
+- docs(skills): one uv cache, and where a ROM folder goes (7d15f0a)
+
 ## 0.32.1 (2026-12-26)
 
 ### Docs

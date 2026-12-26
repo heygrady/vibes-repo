@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.16.1 (2026-12-26)
+
+### Fixes
+
+- fix(store): a change elsewhere in a pack no longer stops a fetch, and asset.json is never one (a75d9f0)
+
 ## 0.16.0 (2026-12-26)
 
 ### Features

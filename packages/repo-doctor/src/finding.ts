@@ -38,6 +38,7 @@ export const REPO_RULES = [
   "storage-over-budget",
   "storage-backup-scope",
   "storage-small-files",
+  "storage-second-uv-cache",
 ] as const;
 
 export type RepoRule = (typeof REPO_RULES)[number];
