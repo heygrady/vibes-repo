@@ -9,6 +9,8 @@
 # other host that answers over ssh (not Colab or a rented pod), the Drive check once a week, and
 # at the end of the log one `places` table for all the repos; its last line names what is over
 # budget or growing fast. A host that does not answer is one line and never fails the night.
+# Last, every project folder beside the repos (and beside this checkout) over 10 GiB, with its
+# biggest folders and one notification (ADR 0006).
 #
 #   daily-expire.sh install <repo folder>...   schedule it, 04:30 daily (or at the next wake)
 #   daily-expire.sh run <repo folder>...       what launchd calls: every repo, one after another
@@ -136,6 +138,30 @@ places_table() {
     echo "places: the table could not be made"
 }
 
+# The project folders over the budget, biggest first, each with its three biggest folders.
+over_budget_projects() {
+  local limit_gib=10 repo roots root dir kib over=""
+  roots="$({ dirname "$(cd "$(dirname "$self")/../../.." && pwd)"; for repo in "$@"; do dirname "$repo"; done; } | sort -u)"
+  local sizes
+  sizes="$(while read -r root; do
+    for dir in "$root"/*/; do
+      dir="${dir%/}"
+      printf '%s\n' "$roots" | grep -qxF "$dir" && continue # a folder of projects, not a project
+      kib="$(du -xsk "$dir" 2>/dev/null | cut -f1)"
+      [ "${kib:-0}" -gt $((limit_gib * 1048576)) ] && printf '%s\t%s\n' "$kib" "$dir"
+    done
+  done <<<"$roots" | sort -rn)"
+  [ -n "$sizes" ] || { echo "projects: every one is under $limit_gib GiB"; return 0; }
+  while IFS=$'\t' read -r kib dir; do
+    echo "project over $limit_gib GiB: $((kib / 1048576)) GiB $dir"
+    du -xk -d 2 "$dir" 2>/dev/null | sort -rn | awk -v top="$dir" -v lead="$dir/.local" \
+      '$2 != top && $2 != lead && n < 3 {printf "    %.1f GiB %s\n", $1 / 1048576, substr($2, length(top) + 2); n++}'
+    over="$over $(basename "$dir") $((kib / 1048576)) GiB,"
+  done <<<"$sizes"
+  osascript -e "display notification \"${over%,}\" with title \"Projects over $limit_gib GiB\"" >/dev/null 2>&1
+  return 0
+}
+
 run() {
   local failed="" repo
   echo "== $(date '+%Y-%m-%d %H:%M') this machine"
@@ -152,6 +178,7 @@ run() {
   done
   [ -n "$failed" ] && echo "FAILED:$failed"
   places_table "$@"
+  over_budget_projects "$@"
   [ -z "$failed" ] && return 0
   osascript -e "display notification \"Nothing unsaved was deleted. See vibes-storage-expire.log\" with title \"Daily clean-up failed:$failed\""
   return 1
