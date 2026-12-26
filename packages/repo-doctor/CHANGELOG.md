@@ -1,5 +1,17 @@
 # @heygrady/repo-doctor
 
+## 0.35.1 (2026-12-26)
+
+### Fixes
+
+- fix(repo-doctor): the yarn cache check types its git call (db6b320)
+
+## 0.35.0 (2026-12-26)
+
+### Features
+
+- feat(repo-doctor): every project's rebuildable folders stay out of time machine (ba804a6)
+
 ## 0.34.0 (2026-12-26)
 
 ### Features

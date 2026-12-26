@@ -163,11 +163,13 @@ the main tree's cache, as an absolute path, overrides it and shares one.
 | `storage-lease-expired` | `until` is past, or the `closes` ticket is in `.devnotes/tickets/closed/`; the message says whether policy lets it be deleted |
 | `storage-lease-too-long` | active scratch dated farther ahead than its applicable limit |
 
-Four more are **warnings** (exit stays 0): `storage-over-budget`, a budgeted path that measures over its
+Five more are **warnings** (exit stays 0): `storage-over-budget`, a budgeted path that measures over its
 budget (`du -sk`): the size of a folder on this machine is no fault of the commit being checked;
 `storage-backup-scope`, see below; `storage-second-uv-cache`, a uv cache inside the project
 (`src/storage/uv-cache.ts`), with the file whose setting makes it: an environment shares files only with the
-cache it was built from, so with a private one it is downloaded and stored again, whole; and
+cache it was built from, so with a private one it is downloaded and stored again, whole;
+`storage-private-yarn-cache`, the same for `.yarn/cache` when `.yarnrc.yml` says
+`enableGlobalCache: false` and git does not hold the folder (`src/storage/yarn-cache.ts`); and
 `storage-small-files`: an asset with over 500 files under 1 MiB, of any type, in `.local/` or
 `.archive/` (`src/storage/small-files.ts`). The message names the form to pack into (vibes-store
 skill, "Never a file per item"). A tree gets one line, for its outermost folder. It stops at the 501st file, skips repo checkouts and environments,
@@ -176,14 +178,32 @@ get to is said in one line.
 
 ## Backup scope (`src/storage/backup-scope.ts`)
 
-`backupScope` is the one rule for what stays out of Time Machine: `node_modules` and `.venv` at the
-root and in each workspace, and every `.local/` asset designated `cache`, `checkout` or `scratch`
-(table rows included), at the coarsest folder whose every asset qualifies. `keep`, `archive`,
-`sync` and anything undesignated stay backed up and keep their folder out of the coarse exclusion.
-`repo-doctor storage` warns `storage-backup-scope` for each path that is `[Included]`;
-`--apply-backup-scope` runs `tmutil addexclusion` on them; `vibes-hooks install` runs the same
-`applyBackupScope`. The `BackupRunner` is injected (tests never call tmutil); without tmutil
-(Linux, CI) there are no findings and `--verbose` says so.
+`backupScope` is the one rule for what stays out of Time Machine:
+
+- what tools make again (`rebuiltFolders`), at the root and in each workspace: `node_modules`,
+  `.venv`, any folder with a `CACHEDIR.TAG` (cargo, uv, pytest and ruff mark theirs), a
+  `.yarn/cache`, and the fetch cache `storage/homes.json` declares;
+- every `.local/` asset designated `cache`, `checkout` or `scratch` (table rows included), or marked
+  `backup: no`, at the coarsest folder whose every asset qualifies.
+
+`keep`, `archive`, `sync` and anything undesignated stay backed up and keep their folder out of the
+coarse exclusion. **`backup: no`** is for a `keep` that must not leave the machine, such as a signed-in
+browser profile: a `Backup` column in the table with `no`, or `"backup": false` in `asset.json`.
+
+An exclusion is a mark on the folder, so a folder made anew has none. Nobody has to remember that:
+
+| When | What runs |
+| --- | --- |
+| every commit | the post-commit hook, for what tools make again (`excludeRebuilt`, 0.1 s) |
+| every night | `repo-doctor machine --backup-scope --apply`: the shared caches in the home folder and every project under the same top folder, set up or not (`src/machine/backup.ts`) |
+| `vibes-hooks install`, `storage --apply-backup-scope` | one repo's whole scope |
+
+`repo-doctor storage` warns `storage-backup-scope` for a path that is still backed up. The
+`BackupRunner` is injected (tests never call tmutil); without tmutil (Linux, CI) there are no findings
+and `--verbose` says so. tmutil takes a second for each path it marks, so 16 run side by side.
+
+**An exclusion keeps a folder out of the backup, not out of local snapshots**: a snapshot is always
+the whole volume, so what was deleted stays on the disk until the snapshot goes, up to a day.
 
 ## Design goals (the tests check these)
 

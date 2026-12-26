@@ -29,6 +29,8 @@ export interface Asset {
   readonly rebuild?: string;
   readonly budget?: string;
   readonly lease?: Lease;
+  /** `false`: stays on this machine alone, out of Time Machine (a signed-in browser profile). */
+  readonly backup?: boolean;
   /** Override for scratch under a family row. */
   readonly maxLeaseDays?: number;
 }
@@ -79,6 +81,8 @@ export function parseAsset(path: string, text: string): Asset | string {
     lease = { who: str(l.who), why: str(l.why), until: str(l.until), closes: str(l.closes) };
     if (lease.until && !isDate(lease.until)) return "lease.until must be a YYYY-MM-DD date";
   }
+  if (o.backup !== undefined && typeof o.backup !== "boolean")
+    return "backup must be true or false (false: out of Time Machine)";
   return {
     path,
     source: "file",
@@ -89,6 +93,7 @@ export function parseAsset(path: string, text: string): Asset | string {
     rebuild: str(o.rebuild),
     budget: str(o.budget),
     lease,
+    ...(o.backup === false ? { backup: false } : {}),
   };
 }
 

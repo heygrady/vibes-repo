@@ -1,10 +1,12 @@
 import { define } from "gunshi";
 import { formatFindings } from "../finding.ts";
 import { pruneAgy } from "../machine/agy.ts";
+import { backupAll, backupLines, projectsFolder } from "../machine/backup.ts";
 import { checkMachine, gib } from "../machine/check.ts";
 import { pruneClaudeTemp } from "../machine/claude-temp.ts";
 import { CODEX_MAX, pruneCodex } from "../machine/codex.ts";
 import { thisMachine } from "../machine/system.ts";
+import { tmutilRunner } from "../storage/backup-scope.ts";
 
 export default define({
   args: {
@@ -15,7 +17,13 @@ export default define({
     },
     apply: {
       type: "boolean",
-      description: "With --prune: delete it, through agy's and Codex's own commands",
+      description:
+        "With --prune: delete it, through agy's and Codex's own commands. With --backup-scope: exclude",
+    },
+    "backup-scope": {
+      type: "boolean",
+      description:
+        "The rebuildable folders Time Machine still backs up: shared caches, and every project beside this one",
     },
     "claude-temp": {
       type: "boolean",
@@ -29,6 +37,14 @@ export default define({
   },
   run: ({ values }) => {
     const m = thisMachine();
+    if (values["backup-scope"]) {
+      const apply = values.apply ?? false;
+      const top = projectsFolder(m.home, process.cwd());
+      const got = backupAll(m.home, tmutilRunner(), { top, apply });
+      for (const line of backupLines(got, m.home, apply)) console.log(line);
+      if (got.problems.length > 0) process.exitCode = 1;
+      return;
+    }
     if (values.prune) {
       const apply = values.apply ?? false;
       const steps = [

@@ -106,13 +106,12 @@ renew `lease.until` on a work folder still in use.
    On a job host (the 5090), delete folders with `vibes-scheduler host rm PATH...` (link guard,
    `--replica-of` proof, the host's cleanup log), never by hand; `vibes-scheduler storage` is the
    host's and Drive's doctor.
-4. **`df` lags, and that is fine.** Time Machine's hourly local snapshots hold deleted and
-   rewritten blocks for about a day, then macOS reclaims them. This is working as intended and
-   wanted (owner, 2026-11-11: "It's just how it is and it's fine and good"): not a mystery, not a
-   cause, not a thing to investigate, exclude, fix, or report on. Report the logical bytes freed;
-   the `df` change follows by itself. Thinning is the owner's call: give the command, never run
-   it. The one design rule it implies: a job that rewrites a big file needs headroom for the
-   rewrite (no in-place `VACUUM` of a store near the free space).
+4. **`df` lags.** Time Machine's hourly local snapshots hold deleted and rewritten blocks for up to a
+   day, whatever is excluded from the backup, then macOS reclaims them. Report the logical bytes freed;
+   the `df` change follows. Thinning is the owner's call: give the command, never run it. What it asks
+   of our code: don't write large things here that are deleted again
+   ([references/contract.md](references/contract.md), Time Machine), and leave headroom for a rewrite
+   (no in-place `VACUUM` of a store near the free space).
 5. **Record what you learned** in the repo's storage doc, so the next scan starts there.
 6. **Fix the source** when a producer leaks (a tool that never cleans up). A cleanup without the
    fix comes back in days. Ticket the fix on the producer's track.
@@ -151,10 +150,9 @@ Clean these as you finish, and when a warning names them:
   its own). A uv job nearly always holds the lock, and the forced prune is still safe (owner:
   "uv is always blocked. use force. this has been done before").
 - **Time Machine local snapshots:** `tmutil thinlocalsnapshots / <bytes> 4`: suggest, never run.
-  Backups follow the designation: `cache`, `checkout`, `scratch`, `.venv`, `node_modules` are
-  excluded, `keep` is not; `yarn repo-doctor storage --apply-backup-scope` (also
-  `vibes-hooks install`) applies it, since a recreated folder loses the sticky exclusion
-  ([references/asset-record.md](references/asset-record.md)).
+  Backups follow the designation, and the tools apply it at each commit and every night:
+  `cache`, `checkout`, `scratch`, `.venv` and `node_modules` are out, a `keep` is in unless it says
+  `backup: no` ([references/asset-record.md](references/asset-record.md)).
 - **Processes:** pools and servers a job left running hold memory, not disk; see
   [work-loop processes](../work-loop/references/processes.md).
 - **A delete the harness refuses:** if a permission layer (such as Claude Code's auto mode) refuses

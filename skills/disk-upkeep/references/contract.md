@@ -32,12 +32,28 @@ Mac. More than 10 GiB for any one purpose is a decision the owner makes, not som
 | **A smoke or burn-in** | A small slice. Its outputs have a one-day lease on Drive, its weights are deleted where it ran | The receipt |
 | **A public model** | The shared cache (`~/.cache/huggingface`), once for the machine. Never a repo's own copy | One copy, while some repo names it |
 | **A Python environment** | `uv sync` with uv's own defaults: files are shared with its cache, so an environment costs about 0.1 GiB, not the 2 GiB it lists. Never `UV_LINK_MODE=copy`, or a uv cache inside a repo (`cache-dir`, `UV_CACHE_DIR`, a host's `uv_cache_dir`): `repo-doctor storage` names the setting (`storage-second-uv-cache`). Python stays on a version our packages have prebuilt files for: `repo-doctor check` warns (`python-source-build`) | The environment |
-| **`node_modules`** | One per checkout, about 0.8 GiB, not shared | One, in the main tree |
+| **`node_modules`** | One per checkout, about 0.8 GiB, not shared. Yarn's own cache is the machine's (`~/.yarn/berry`): no `enableGlobalCache: false`, which keeps every package a second time in the repo (`storage-private-yarn-cache`) | One, in the main tree |
 | **A second checkout or worktree** | Rarely: the hot branch is shared. If you need one, put it in your scratchpad, push its branch the day you commit to it, and delete it when the task ends. It costs `node_modules` and whatever it builds, and work left in it is invisible to everyone else | Nothing |
 | **Logs** | A job's go with its results. A local tool's go to `~/Library/Logs` or `.local/logs/`, and the tool keeps the last few | A few MB |
 | **Temp files** | The session's scratchpad, or `$TMPDIR` in a `with` block. Tests: `tmp_path` ([agents' temp](agent-temp.md)) | Nothing after you finish |
 | **Game ROMs** | The NAS (`shared:~/projects/<repo>/`). Never Drive, git or a public place. The nightly pass takes a work folder that holds one to the NAS, when the repo's `storage:expire` names it (`--save-roms-to`) | The one or two you are testing with |
 | **Old code nobody runs** | The repo's private `-parked` repo on GitHub, with a row saying what it was and where its data is | Nothing |
+
+## Time Machine
+
+Time Machine keeps what cannot be made again: code not yet pushed, a `keep`, the working stores. What
+can be made again stays out, from the day it is made, and the tools do it: every commit marks new
+`node_modules`, `.venv` and tool caches, and every night all projects and the shared caches are checked
+(`yarn repo-doctor machine --backup-scope` lists what is still backed up; `--apply` marks it).
+
+- **Your part is the designation.** A `.local/` folder with a `cache`, `checkout` or `scratch` row or
+  record is out; anything undesignated is backed up. A `keep` that must not leave this Mac (a signed-in
+  browser profile) says so: `Backup` = `no` in the table, or `"backup": false` in `asset.json`.
+- **It still costs disk to write and delete.** Before each backup macOS takes a snapshot of the whole
+  volume, excluded folders too, and keeps it for up to a day. A 40 GB job output written and deleted
+  within the hour can hold 40 GB until tomorrow. When the disk then runs short, macOS drops the
+  snapshots and the backup that was running fails (2026-12-26). So large things that come and go belong
+  on a job host, not here.
 
 ## Before a step that writes more than 1 GiB here
 
@@ -52,8 +68,7 @@ Mac. More than 10 GiB for any one purpose is a decision the owner makes, not som
 The next session does not need the old one's 100 GB. Fetch what the first command reads and let the errors
 name the rest: opening a missing `.archive/` path prints the command that brings it. A step that reads
 several asks for them together first (`vibes_store.cache.missing_of(paths)`): one stop with one command, not
-one stop per input. Deleting frees disk only a day later on this Mac (its hourly snapshots hold what was
-deleted), so what you never fetch is worth more than what you clean up.
+one stop per input. What you never fetch is worth more than what you clean up (Time Machine, above).
 
 ```sh
 uv run python -m vibes_store.cache missing          # what Drive has and this Mac does not

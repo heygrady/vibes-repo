@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.32.4 (2026-12-26)
+
+### Docs
+
+- docs(skills): the time machine part of the machine contract, applied by the tools (949a3d0)
+
 ## 0.32.3 (2026-12-26)
 
 ### Docs

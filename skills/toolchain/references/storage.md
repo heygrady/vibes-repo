@@ -15,8 +15,7 @@ Every asset needs a record (`asset.json` or a row in `docs/storage.md`: designat
 record, lease; `disk-upkeep`, `local-upkeep`, `archive-upkeep` skills), checked by
 `yarn repo-doctor storage`.
 Rebuildable folders (`cache`, `checkout`, `scratch`, `.venv`, `node_modules`) stay out of Time
-Machine: `yarn repo-doctor storage` warns, `--apply-backup-scope` and `vibes-hooks install` fix
-(`disk-upkeep`, asset-record reference).
+Machine: the post-commit hook and the nightly pass see to it (`disk-upkeep`, asset-record reference).
 Nothing loose at the `.local` root or in the repo tree. Files over 1 MB are not committed
 (lockfiles and `.yarn/releases` aside): history keeps the bytes even after the file is removed.
 `yarn repo-doctor check` (and so `yarn check`, through pkg-doctor) enforces what may be committed

@@ -1,6 +1,7 @@
 #!/bin/bash
 # The daily clean-up of a Mac, through launchd: once for the machine, the agent CLIs' history over
-# 7 days old (`repo-doctor machine --prune --apply`, with the first repo's repo-doctor); then in each
+# 7 days old (`repo-doctor machine --prune --apply`, with the first repo's repo-doctor), and every
+# rebuildable folder of every project out of Time Machine (`--backup-scope --apply`); then in each
 # repo `yarn storage:expire --apply` (which also removes idle git worktrees); where the repo
 # declares a fetch cache, `vibes_store.cache file --unfiled` (what only the cache has goes to Drive)
 # and then `evict`; where `scheduler.json` has a `driveRoot`, `storage --gdrive --fix` (expired
@@ -168,10 +169,18 @@ over_budget_projects() {
   return 0
 }
 
+# Every rebuildable folder out of Time Machine: the shared caches and all projects, not only these.
+# An older repo-doctor has no such step. It deletes nothing, and never fails the night.
+backup_scope() {
+  (cd "$1" && yarn repo-doctor machine --help 2>/dev/null | grep -q -- --backup-scope) || return 0
+  (cd "$1" && yarn repo-doctor machine --backup-scope --apply 2>&1 | tail -40)
+}
+
 run() {
   local failed="" repo
   echo "== $(date '+%Y-%m-%d %H:%M') this machine"
   (cd "$1" && yarn repo-doctor machine --prune --apply) || failed=" machine"
+  backup_scope "$1"
   for repo in "$@"; do
     echo "== $(date '+%Y-%m-%d %H:%M') $repo"
     (cd "$repo" && yarn storage:expire --apply) || failed="$failed $(basename "$repo")"

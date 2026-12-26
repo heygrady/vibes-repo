@@ -5,22 +5,27 @@
  * so the tests never call the real `tmutil`.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "../finding.ts";
 import { findWorkspaceDirs } from "../workspaces.ts";
 import type { Asset } from "./asset.ts";
 import { checkStorage, type StorageOptions, type StorageReport } from "./check.ts";
+import { cacheDir } from "./fetch-cache.ts";
 
 /** Designations that are rebuildable or expiring: out of the backup. `keep`, `archive` and `sync` stay in. */
 const EXCLUDED_DESIGNATIONS: ReadonlySet<string> = new Set(["cache", "checkout", "scratch"]);
 
+/** Out of the backup: rebuildable, or said to stay on this machine alone (`backup: no`). */
+const leaves = (a: Asset): boolean =>
+  a.backup === false || EXCLUDED_DESIGNATIONS.has(a.designation);
+
 /** What `backupScope` reads: the storage report's assets and loose paths, and what is on disk. */
 export interface ScopeInput {
+  /** Folders that are rebuildable by what they are: installs, tool caches, the fetch cache. */
+  readonly rebuilt?: readonly string[];
   readonly assets: readonly Asset[];
   readonly undesignated: readonly string[];
-  /** Repo-relative workspace folders (a `node_modules` or `.venv` in each is excluded). */
-  readonly workspaces: readonly string[];
   readonly exists: (rel: string) => boolean;
 }
 
@@ -33,32 +38,46 @@ function ancestors(path: string): string[] {
 }
 
 /**
- * The repo-relative folders to keep out of Time Machine: `node_modules` and `.venv` at the root and
- * in each workspace, and every asset under `.local/` designated `cache`, `checkout` or `scratch`
- * (the storage doc's cache rows are assets too). Each is taken at the coarsest folder whose every
- * asset qualifies (`.local/work`, not its hundreds of children); a folder holding a `keep`, an
- * `archive` asset or anything undesignated is not excluded, only its qualifying members are.
- * Pure: no disk reads except through `exists`.
+ * What a tool makes again in the repo root and in each workspace: `node_modules`, `.venv`, a
+ * `.yarn/cache` (only repos with a private one have it), and any folder with a `CACHEDIR.TAG`, the
+ * mark cargo, uv, pytest and ruff put on their own caches (bford.info/cachedir). Then the fetch
+ * cache `storage/homes.json` declares.
+ */
+export function rebuiltFolders(repo: string): string[] {
+  const out: string[] = [];
+  for (const dir of [".", ...findWorkspaceDirs(repo).map((w) => w.dir)]) {
+    const entries = readdirSync(join(repo, dir), { withFileTypes: true });
+    for (const e of entries.filter((entry) => entry.isDirectory())) {
+      const rel = dir === "." ? e.name : `${dir}/${e.name}`;
+      if (["node_modules", ".venv"].includes(e.name)) out.push(rel);
+      else if (existsSync(join(repo, rel, "CACHEDIR.TAG"))) out.push(rel);
+    }
+  }
+  for (const rel of [".yarn/cache", cacheDir(repo)])
+    if (rel && existsSync(join(repo, rel))) out.push(rel);
+  return out;
+}
+
+/**
+ * The repo-relative folders to keep out of Time Machine: `rebuilt`, and every asset under `.local/`
+ * designated `cache`, `checkout` or `scratch`, or marked `backup: no` (the storage doc's rows are
+ * assets too). Each is taken at the coarsest folder whose every asset qualifies (`.local/work`, not
+ * its hundreds of children); a folder holding a `keep`, an `archive` asset or anything undesignated
+ * is not excluded, only its qualifying members are. Pure: no disk reads except through `exists`.
  */
 export function backupScope(input: ScopeInput): string[] {
-  const out = new Set<string>();
-  for (const dir of [".", ...input.workspaces])
-    for (const name of ["node_modules", ".venv"]) {
-      const rel = dir === "." ? name : `${dir}/${name}`;
-      if (input.exists(rel)) out.add(rel);
-    }
-
+  const out = new Set<string>(input.rebuilt);
   const local = input.assets.filter(
     (a) => a.path.startsWith(".local/") && a.designation !== "family",
   );
   const blockers = [
     ...input.undesignated.filter((p) => p.startsWith(".local/")),
-    ...local.filter((a) => !EXCLUDED_DESIGNATIONS.has(a.designation)).map((a) => a.path),
+    ...local.filter((a) => !leaves(a)).map((a) => a.path),
   ];
   const under = (folder: string, path: string): boolean =>
     path === folder || path.startsWith(`${folder}/`);
   for (const a of local) {
-    if (!EXCLUDED_DESIGNATIONS.has(a.designation) || !input.exists(a.path)) continue;
+    if (!leaves(a) || !input.exists(a.path)) continue;
     const folder = ancestors(a.path).find((f) => !blockers.some((b) => under(f, b)));
     if (folder) out.add(folder);
   }
@@ -76,23 +95,32 @@ export interface BackupRunner {
   readonly exclude: (paths: readonly string[]) => void;
 }
 
+/** At most 400 paths a command: a whole machine's are too many for one command line. */
+function* batches(paths: readonly string[]): Generator<readonly string[]> {
+  for (let i = 0; i < paths.length; i += 400) yield paths.slice(i, i + 400);
+}
+
 /** `tmutil isexcluded` prints `[Excluded]   <path>` or `[Included]   <path>` per path, many at once. */
 export function tmutilRunner(): BackupRunner {
   const available = process.platform === "darwin" && existsSync("/usr/bin/tmutil");
   return {
     available,
     excluded: (paths) => {
-      if (paths.length === 0) return new Set();
-      const out = execFileSync("/usr/bin/tmutil", ["isexcluded", ...paths], { encoding: "utf8" });
       const set = new Set<string>();
-      for (const line of out.split("\n")) {
-        const m = /^\[Excluded\]\s+(.+)$/.exec(line);
-        if (m) set.add(m[1]!);
+      for (const some of batches(paths)) {
+        const out = execFileSync("/usr/bin/tmutil", ["isexcluded", ...some], { encoding: "utf8" });
+        for (const line of out.split("\n")) {
+          const m = /^\[Excluded\]\s+(.+)$/.exec(line);
+          if (m) set.add(m[1]!);
+        }
       }
       return set;
     },
     exclude: (paths) => {
-      if (paths.length > 0) execFileSync("/usr/bin/tmutil", ["addexclusion", ...paths]);
+      if (paths.length === 0) return;
+      // tmutil waits a second on each path, so 16 side by side; one it refuses stops no other
+      const args = ["-0", "-n1", "-P16", "/usr/bin/tmutil", "addexclusion"];
+      execFileSync("/usr/bin/xargs", args, { input: paths.join("\0"), stdio: "pipe" });
     },
   };
 }
@@ -102,7 +130,7 @@ export function scopeOf(repo: string, report: StorageReport): string[] {
   return backupScope({
     assets: report.assets,
     undesignated: report.undesignated,
-    workspaces: findWorkspaceDirs(repo).map((w) => w.dir),
+    rebuilt: rebuiltFolders(repo),
     exists: (rel) => existsSync(join(repo, rel)),
   });
 }
@@ -144,8 +172,20 @@ export function applyBackupScope(
   options: StorageOptions = {},
 ): string[] {
   if (!runner.available) return [];
-  const report = checkStorage(repo, { sizeOf: () => 0, ...options });
+  const report = checkStorage(repo, { roots: [".local"], sizeOf: () => 0, ...options });
   const todo = missingExclusions(repo, scopeOf(repo, report), runner);
+  runner.exclude(todo.map((p) => join(repo, p)));
+  return todo;
+}
+
+/**
+ * The same for the folders tools make again, and nothing else: no storage report, so it takes about
+ * a tenth of a second. A sticky exclusion goes with the folder, so a `.venv` made anew is backed up
+ * until this runs; the post-commit hook runs it. Returns what it excluded, repo-relative.
+ */
+export function excludeRebuilt(repo: string, runner: BackupRunner = tmutilRunner()): string[] {
+  if (!runner.available) return [];
+  const todo = missingExclusions(repo, rebuiltFolders(repo), runner);
   runner.exclude(todo.map((p) => join(repo, p)));
   return todo;
 }

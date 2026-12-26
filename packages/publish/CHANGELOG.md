@@ -1,5 +1,17 @@
 # @heygrady/publish
 
+## 0.15.24 (2026-12-26)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.35.1
+
+## 0.15.23 (2026-12-26)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.35.0
+
 ## 0.15.22 (2026-12-26)
 
 ### Notes
