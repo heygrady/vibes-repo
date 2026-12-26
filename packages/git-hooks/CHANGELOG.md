@@ -1,5 +1,15 @@
 # @heygrady/git-hooks
 
+## 0.14.0 (2026-12-26)
+
+### Features
+
+- feat(git-hooks): a folder made anew goes out of time machine at the next commit (897a2ff)
+
+### Notes
+
+- Dependency bumps: publish 0.15.23, repo-doctor 0.35.0
+
 ## 0.13.2 (2026-12-26)
 
 ### Notes
