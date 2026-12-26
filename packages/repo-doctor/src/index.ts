@@ -137,3 +137,4 @@ export {
   smallFilesFindings,
   type SmallFilesOptions,
 } from "./storage/small-files.ts";
+export { uvCacheFindings } from "./storage/uv-cache.ts";

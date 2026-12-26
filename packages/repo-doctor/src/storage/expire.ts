@@ -17,6 +17,8 @@ export interface ExpireOptions extends StorageOptions {
   readonly includeWeights?: boolean;
   /** An rclone path: each folder is saved there and checked before it is deleted. */
   readonly saveTo?: string;
+  /** The same, for a folder with a game ROM, which never goes to Drive (a NAS). */
+  readonly saveRomsTo?: string;
   /** The commands a save runs; injectable for tests. */
   readonly commands?: SaveCommands;
   /** The tracked code file that names a folder, if any; injectable for tests. */
@@ -94,7 +96,7 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
   const apply = options.apply ?? false;
   const includeWeights = options.includeWeights ?? false;
   const sizeOf = options.sizeOf ?? duBytes;
-  const { saveTo } = options;
+  const { saveTo, saveRomsTo } = options;
   const commands = options.commands ?? saveCommands;
   const readerOf = options.readerOf ?? trackedReader;
   const lastWrite = options.lastWrite ?? newestWrite;
@@ -154,7 +156,8 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
     if (saveTo && !why.overBudget && Date.now() - lastWrite(real) < IN_USE_MS)
       return skip("written in the last two days");
     const { roms, links } = lookAt(real);
-    if (roms > 0)
+    const to = roms > 0 ? saveRomsTo : saveTo;
+    if (roms > 0 && !to)
       return skip(`holds ${roms} game ROM(s), which never go to Drive`, { bytes: sizeOf(real) });
     if (saveTo) {
       const list = openPaths();
@@ -164,6 +167,8 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
     }
     const reader = saveTo ? readerOf(repo, path) : undefined;
     const bytes = sizeOf(real);
+    if (reader && roms > 0)
+      return skip(`named by ${reader}, and its ${roms} game ROM(s) never go to Drive`, { bytes });
     if (reader && !fetch) {
       const reason = `over its lease, kept: named by ${reader}, and no fetch cache can bring it back`;
       return skip(reason, { bytes, reader });
@@ -176,10 +181,10 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
       return;
     }
     let savedTo: string | undefined;
-    if (apply && saveTo) {
+    if (apply && to) {
       const parent = dirname(path).replace(/^\.local\/?/u, "");
       try {
-        savedTo = saveFolder(real, [saveTo, today, parent].filter(Boolean).join("/"), commands);
+        savedTo = saveFolder(real, [to, today, parent].filter(Boolean).join("/"), commands);
       } catch (error) {
         const said = error instanceof Error ? error.message : String(error);
         return skip(`kept, not saved: ${said}`, { failed: true });

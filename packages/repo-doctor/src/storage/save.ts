@@ -1,11 +1,11 @@
 /**
- * Saving an expired folder to Google Drive before it is deleted. `saveFolder` holds the order that
+ * Saving an expired folder to Google Drive (or the NAS) before it is deleted. `saveFolder` holds the order that
  * makes a delete safe: pack, compare the archive with the folder file by file, upload, compare the
  * upload, then list the folder again so a change made meanwhile keeps it. It throws on any doubt,
  * and the caller deletes only when it returns. The commands go through `SaveCommands`, so the
  * tests never run `tar` or `rclone`.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -37,6 +37,15 @@ function run(command: string, args: readonly string[]): string {
   });
 }
 
+/** `rclone check` passes, with a remark, files whose checksum the remote cannot give: refuse those. */
+function checkThere(dir: string, remote: string): void {
+  const out = spawnSync("rclone", ["check", dir, remote, "--one-way"], { encoding: "utf8" });
+  if (out.error) throw out.error;
+  if (out.status !== 0) throw new Error(`rclone check: ${out.stderr.trim()}`);
+  if (/could not be checked|no common hash/iu.test(out.stderr))
+    throw new Error(`${remote} gives no checksums, so the copy is not proven`);
+}
+
 /** The real commands: bsdtar (macOS's `tar`), whose mtree output carries the checksums, and rclone. */
 export const saveCommands: SaveCommands = {
   pack: (folder, archive) =>
@@ -46,7 +55,7 @@ export const saveCommands: SaveCommands = {
   listArchive: (archive) => run("tar", ["-cf", "-", ...MTREE, `@${archive}`]),
   upload: (dir, remote) =>
     void run("rclone", ["copy", dir, remote, "--immutable", "--drive-chunk-size", "64M"]),
-  verify: (dir, remote) => void run("rclone", ["check", dir, remote, "--one-way"]),
+  verify: checkThere,
 };
 
 const sorted = (list: string): string => list.trim().split("\n").toSorted().join("\n");
