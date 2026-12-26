@@ -25,6 +25,7 @@ from vibes_store.cache_base import (
 )
 from vibes_store.cache_fetch import read_record
 from vibes_store.cache_listed import Listed
+from vibes_store.cache_pack import drop_kept
 from vibes_store.drive import _md5
 from vibes_store.errors import StoreError
 
@@ -160,6 +161,8 @@ def hold(cache: Cache, path: str | Path, until: str) -> None:
 
 
 def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
+    if not dry_run:
+        drop_kept(cache)
     now = status(cache)
     out = Evicted(bytes=now.bytes, budget=now.budget)
     opened: str | None = None

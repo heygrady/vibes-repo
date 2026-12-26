@@ -5,14 +5,20 @@ with `--zstd` (macOS's bsdtar and GNU tar both have it)."""
 from __future__ import annotations
 
 import json
+import os
+import re
+from collections.abc import Sequence
 from pathlib import Path
 
-from vibes_store.cache_base import CacheError, Files
+from vibes_store.cache_base import Cache, CacheError, Files
 from vibes_store.cache_tar import Tar
 from vibes_store.drive import _md5
 
 PACK_FILES = 200  # pack a folder with at least this many files ...
 PACK_MEAN = 4 * 2**20  # ... that are on average smaller than this
+ARGS_MAX = 100_000  # characters of names given to tar
+KEEP_S = 2 * 3600  # a pack only part of which was fetched stays this long after its last use ...
+KEEP_BYTES = 2**30  # ... unless it is larger than this
 
 
 def should_pack(files: Files) -> bool:
@@ -33,10 +39,14 @@ def pack(folder: Path, files: Files, work: Path, tar: Tar) -> tuple[Path, str]:
     return named, md5
 
 
-def unpack(archive: Path, into: Path, files: Files, tar: Tar) -> None:
-    """Extract `archive` into `into` and check every file in `files`."""
+def unpack(archive: Path, into: Path, files: Files, tar: Tar, *, only: Sequence[str] = ()) -> None:
+    """Extract `archive`, or `only` these paths in it, into `into` and check every file in
+    `files`."""
     into.mkdir(parents=True, exist_ok=True)
-    tar("-xf", str(archive), "-C", str(into))
+    # bsdtar reads a name as a pattern: one with a pattern's characters is got by taking all.
+    plain = not any(re.search(r"[*?\[\]\\]|^-", name) for name in only)
+    some = only if plain and sum(map(len, only)) < ARGS_MAX else ()
+    tar("-xf", str(archive), "-C", str(into), *some)
     for rel, (_, md5) in files.items():
         if not (into / rel).is_file() or _md5(into / rel) != md5:
             raise CacheError(f"{archive.name}: {rel} is not what the pack's index says")
@@ -58,3 +68,35 @@ def read_index(data: bytes) -> tuple[str, str, int, Files]:
     if any(rel.startswith("/") or ".." in rel.split("/") for rel in files):
         raise CacheError("the pack's index names a path outside its folder")
     return raw["pack"], raw["md5"], int(raw["size"]), files
+
+
+def _kept_at(cache: Cache, md5: str) -> Path:
+    return cache.state_dir / "packs" / f"{md5}.tar.zst"
+
+
+def kept(cache: Cache, md5: str) -> Path | None:
+    """The pack with this md5 when an earlier fetch left it here, now used again."""
+    path = _kept_at(cache, md5)
+    try:
+        os.utime(path, (cache.now(), cache.now()))
+    except FileNotFoundError:
+        return None
+    return path
+
+
+def keep(cache: Cache, archive: Path, md5: str) -> Path:
+    """Leave a downloaded, checked pack for the next fetch from it; where it is now."""
+    if archive.stat().st_size > KEEP_BYTES:
+        return archive
+    path = _kept_at(cache, md5)
+    path.parent.mkdir(exist_ok=True)
+    os.utime(archive, (cache.now(), cache.now()))
+    os.replace(archive, path)
+    return path
+
+
+def drop_kept(cache: Cache) -> None:
+    """Remove the packs left for a next fetch that did not come."""
+    for path in (cache.state_dir / "packs").glob("*.tar.zst"):
+        if cache.now() - path.stat().st_mtime > KEEP_S:
+            path.unlink(missing_ok=True)

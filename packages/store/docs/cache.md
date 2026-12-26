@@ -109,9 +109,9 @@ Programs write into `.archive`; this files those writes, so that `evict` can lat
 A new file goes beside what is there, never into it. In a packed folder it is a loose file next
 to the pack, and `fetch` brings the pack and the loose files. A new subfolder is filed as any new
 folder (it may be a pack of its own). Many new files directly in a packed folder go one by one,
-at Drive's two a second. A path inside a packed folder that the pack covers brings the whole
-packed folder, loose additions included. A vibes-store older than 0.13 brings only the loose
-files of such a subfolder, so bump every repo that reads the record. The folder's `asset.json`
+at Drive's two a second. A path inside a packed folder comes from the pack and from
+the loose additions under it. A vibes-store older than 0.13 brings only the loose files of such a
+subfolder, so bump every repo that reads the record. The folder's `asset.json`
 is not rewritten, so its file and byte counts are those of the first filing.
 
 ## Many small files
@@ -119,8 +119,15 @@ is not rewritten, so its file and byte counts are those of the first filing.
 Drive creates about two files a second. A new folder of 200 files or more, averaging under 4 MiB,
 is filed as `_pack-<md5>.tar.zst` and `_pack.json` (each file's size and md5). The pack is
 unpacked and compared before it is uploaded, and the index goes up last. `fetch` unpacks it, so a
-reader sees the same files; asking for a path inside brings the whole packed folder. Needs a
-`tar` with `--zstd`. `--pack` and `--no-pack` override the rule for a new folder.
+reader sees the same files. Needs a `tar` with `--zstd`. `--pack` and `--no-pack` override the
+rule for a new folder.
+
+**Ask for the paths you read.** `fetch <folder>/a <folder>/b` leaves only those two here, and
+`missing` still says that `<folder>` is not whole. The pack itself is downloaded once: up to
+1 GiB, it waits two hours in `.vibes-cache/packs` for the next path from it. So a reader that
+needs 95 of 220 label rounds names the 95, and 0.65 GB lands here in place of 6.2. In code,
+`missing_of(paths)` is `missing` for many: one line, with the one command for all that is not here. Under
+`.local/` a path inside a pack still brings the whole folder.
 
 A filed folder gets an `asset.json` (`keep`, its owner, purpose, rebuild, date, file and byte
 counts). A fetched `.local/` folder gets one that says `cache`, so the nightly expiry leaves it

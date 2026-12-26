@@ -34,12 +34,9 @@ def packed_with_a_changed_round(rig: Rig) -> Path:
 
 def test_a_change_elsewhere_in_the_pack_stays_and_does_not_stop_a_fetch(rig: Rig) -> None:
     rounds = packed_with_a_changed_round(rig)
-    said: list[str] = []
-    rig.cache.say = said.append
     vc.fetch(rig.cache, ".archive/rounds/r2")
     assert (rounds / "r2/25").read_text() == "answer 25"
     assert (rounds / "r1/10").read_text() == "my answer"
-    assert any("1 local file(s) differ from Drive and stay" in line for line in said)
     with pytest.raises(vc.CacheError, match="differ from Drive"):
         vc.fetch(rig.cache, ".archive/rounds/r1")
     rig.clock += 24 * 3600

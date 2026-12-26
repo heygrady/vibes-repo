@@ -6,14 +6,16 @@ brings it into a budgeted folder on request. No download happens unless somethin
 from __future__ import annotations
 
 import argparse
+import shlex
 import sys
 import time
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from vibes_store.cache_base import GIB, Cache, CacheError
 from vibes_store.cache_evict import Evicted, Status, evict, hold, status
-from vibes_store.cache_fetch import fetch
+from vibes_store.cache_fetch import fetch, together
 from vibes_store.cache_fetch import missing as _missing
 from vibes_store.cache_file import file
 from vibes_store.cache_index import refresh
@@ -32,6 +34,7 @@ __all__ = [
     "file",
     "file_unfiled",
     "missing",
+    "missing_of",
     "held",
     "hold",
     "refresh",
@@ -60,6 +63,19 @@ def held(repo: Path) -> Status | None:
         return None if Homes.load(repo).cache is None else status(Cache(repo))
     except (StoreError, HomesError, OSError):
         return None
+
+
+def missing_of(paths: Iterable[str | Path], *, repo: Path | None = None) -> str | None:
+    """None when all of `paths` are here; else one line with the one command that brings those
+    that are not: a reader of many parts of a folder asks for them together, never one by one."""
+    lines = [line for p in paths if (line := missing(p, repo=repo))]
+    if len(lines) < 2:
+        return lines[0] if lines else None
+    names = [line.split(" is not on this machine", 1)[0] for line in lines]
+    return (
+        f"{len(names)} paths are not on this machine (their record is on Google Drive): run "
+        f"`uv run python -m vibes_store.cache fetch {shlex.join(names)}`"
+    )
 
 
 def require(path: str | Path, *, repo: Path | None = None) -> Path:
@@ -121,8 +137,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if lines else 0
         cache = Cache(args.repo)
         if args.command == "fetch":
+            asked = together(cache, args.paths)
             for path in args.paths:
-                print(f"here: {fetch(cache, path)}")
+                print(f"here: {fetch(cache, path, asked=asked)}")
                 if args.until:
                     hold(cache, path, args.until)
             now = status(cache)
