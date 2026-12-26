@@ -124,10 +124,14 @@ question, not a wall ([ADR 0006](../../docs/decisions/0006-drive-is-the-home-eve
 
 ## Moving something off the Mac or the USB drive
 
-1. Pack loose small files first ([vibes-store](../vibes-store/SKILL.md)).
-2. `rclone copy <local> gdrive:<path>`, then `rclone check <local> gdrive:<path> --one-way`.
-3. Write `asset.json`, and point `storage/homes.json` at Drive.
-4. Repoint and run the readers. A Mac reader copies what it needs into a leased cache under
+1. Find every reader first, by content: code joins paths from pieces, so a search for the written-out path misses
+   some ([archiving](../disk-upkeep/references/archiving.md), step 1). What code or a registry's current version
+   still opens moves, whatever its age. "Already on Drive" needs a matching md5: two models of one design have the
+   same names and sizes.
+2. Pack loose small files ([vibes-store](../vibes-store/SKILL.md)).
+3. `rclone copy <local> gdrive:<path>`, then `rclone check <local> gdrive:<path> --one-way`.
+4. Write `asset.json`, and point `storage/homes.json` at Drive.
+5. Repoint and run the readers. A Mac reader copies what it needs into a leased cache under
    `.local/cache/`.
-5. Then the old copy can go, by the rules of its tier: `local-upkeep`, or `archive-upkeep` for
+6. Then the old copy can go, by the rules of its tier: `local-upkeep`, or `archive-upkeep` for
    the USB drive (a sole copy is never deleted).
