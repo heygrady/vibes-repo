@@ -77,3 +77,4 @@ Jobs:
   releases copied and checked. Report: `261226-football-scans-archive-upkeep-usb-to-drive.md`.
 - 2026-12-26: on `docs/drive-cache-in-use`, for the next release: `fetch --until`, several folders filed at a time, and
   `host rm` no longer blocked by links between the folders it is deleting.
+- 2026-12-26 08:30 (claude): the first nightly pass with the new steps ended at 08:25, almost four hours after it began; the trim was most of it (fixed: PR #314, store 0.15.1). Still to do here: the pass says `FAILED: <repo>-cache`, with a notification, when a cache is over its budget only because everything in it was used in the last 12 hours or is held. That is expected after a busy evening: say it on the cache's line, and keep `FAILED` for a trim that could not check Drive.
