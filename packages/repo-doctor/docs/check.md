@@ -71,6 +71,11 @@ until `fix --rule age-gate`.
 untracked file never counts and a folder outside git has no findings. CI catches what a skipped
 commit hook missed.
 
+- **`python-source-build`** (warning, `src/deps/wheels.ts`): a locked package that has prebuilt wheels
+  for other Pythons on a platform (this kind of Mac, or Linux x86-64) and none for `.python-version`, so
+  every fresh install compiles it. Read from `uv.lock` alone. Quiet for a package that never has wheels for
+  that platform (pure Python, Windows only), for one with no source archive, and where a `py3-none` or
+  `abi3` wheel fits. DuckDB on a new Python once took 22 minutes of every CI run, and nothing said so.
 - **`commit-size`** (error): a tracked file over the limit, 1 MB (MiB) by default, that no
   exemption covers. Lockfiles (`yarn.lock`, `uv.lock`, `package-lock.json`, `pnpm-lock.yaml`,
   `bun.lock`, `Cargo.lock`, `poetry.lock`, anywhere) and `.yarn/releases/` are always exempt.

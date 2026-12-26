@@ -39,6 +39,10 @@ def spec(over: dict[str, object] | None = None, **drive: object) -> dict[str, ob
         (spec(writes="gdrive:scores"), BOX, "drive.writes must be a folder"),
         (spec(writes="../other"), BOX, "drive.writes must be a folder"),
         (spec(reads={"model": "/abs"}), BOX, "drive.reads.model must be"),
+        (spec(reads={"m": {"from": "a/b", "only": ["core/**"], "later": True}}), BOX, None),
+        (spec(reads={"m": {"from": "/abs"}}), BOX, "drive.reads.m must be"),
+        (spec(reads={"m": {"from": "a", "only": "core"}}), BOX, "`only` lists the files"),
+        (spec(reads={"m": {"from": "a", "lazy": True}}), BOX, "unknown field(s) lazy"),
         (spec(run="a/b"), BOX, "not a folder name"),
         (spec(color="red"), BOX, "unknown field(s) color"),
         (spec(brings=["m/metrics.json", "m/*.jsonl"]), BOX, None),
@@ -242,7 +246,8 @@ def test_staging_puts_the_wrapper_over_the_jobs_step_and_names_its_inputs(world)
     assert "mkdir -p" in sent[drive_spec.JOB_RUN]
     assert "export DRIVE_ROOT=rclone:gdrive:projects/fixture\n" in sent["job.env"]
     assert f"export DRIVE_IN_MODEL={c.remote}/in/drive/model\n" in sent["job.env"]
-    assert {drive_spec.HELPER, "vibes_drive.py", "vibes_drive_pack.py"} <= set(sent)
+    staged = {"vibes_drive.py", "vibes_drive_pack.py", "vibes_drive_inputs.py", "vibes_budget.py"}
+    assert {drive_spec.HELPER, *staged} <= set(sent)
 
 
 def test_runs_share_one_copy_of_an_input_and_a_changed_input_is_a_new_one(tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
@@ -298,7 +303,8 @@ def test_in_a_container_only_the_jobs_step_runs_inside() -> None:
 
 def test_the_wrapper_files_what_is_finished_after_a_stop_and_never_mid_part() -> None:
     text = drive_spec.wrapper()
-    order = ['" begin || exit $?', "TERM", '" watch &', "$DRIVE_STEP", "rc=$?", "touch",
+    order = ['" begin || exit $?', '" later &', "TERM", '" watch &', "$DRIVE_STEP", "rc=$?",
+             'kill "$later"', "touch",
              'wait "$watcher"', '" end "$rc"']  # fmt: skip
     at = [text.index(x) for x in order]
     assert at == sorted(at)

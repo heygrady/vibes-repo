@@ -13,6 +13,7 @@ export const REPO_RULES = [
   "node-internal-dep",
   "dependency-level",
   "lock-stale",
+  "python-source-build",
   "hooks",
   "changesets",
   "ci-workflow",

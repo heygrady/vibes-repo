@@ -1,12 +1,12 @@
 ---
 title: "vibes-scheduler: first-class Google Colab backend via colab-cli"
-status: open
+status: closed
 track: standards
 owner: main
 from: owner
 labels: [scheduler, colab, gpu]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-26
 ---
 
 ## Why
@@ -43,3 +43,4 @@ and trust-ladder rules.
 ## Log
 
 - 2026-12-14 13:31: implemented `packages/scheduler/src/vibes_scheduler/colab.py`, wired `"kind": "colab"` into `repo.py`, `host.py`, `commands.py`, `environment.py`, `__init__.py`, and `docs/scheduler.md`. Added 8 unit tests in `tests/test_colab.py`. `yarn check` (including 61 shell selftests) and `yarn test:py` (230 passed) green. Real E2E proof on Colab L4 succeeded in 1m23s with sha256-verified pull and automatic `colab stop`.
+- 2026-12-26: closed, completed. All three boxes ticked, the real L4 run among them; released in scheduler 0.12.0.

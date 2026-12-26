@@ -58,6 +58,7 @@ here, and the findings merge into one list and one baseline.
 | `kind`               | package | warning  | yes     | the manifest records no package kind (`package.json` `"vibes": { "kind": ... }`, pyproject `[tool.vibes] kind`), records one the repo does not know (neither a base kind nor a declared brand's; the warning names the declared brands), or records it in the other language's manifest; fixable when the evidence names exactly one kind (see Kinds below) |
 | `dependency-level`   | repo    | warning  | no      | a root dependency or source (not a member) that one member uses, or none ([docs/dependencies.md](docs/dependencies.md)) |
 | `lock-stale`         | repo    | warning  | no      | `uv.lock` or `yarn.lock` out of date with the manifests (checked offline, under a second) |
+| `python-source-build` | repo | warning | no | a locked package with prebuilt wheels for other Pythons and none for the repo's: every install compiles it |
 | `dependency-unused`  | package | warning  | no      | declared, but nothing in the workspace imports it, runs its bin or names it in a config |
 | `dependency-undeclared` | package | warning | no     | imported, but not declared (tests and configs may lean on the root's dev tooling) |
 | `publish`            | package | warning  | no      | only when `vibes.json` `publish.strategy` is `registry`: a TS workspace outside `apps/` with `"private": true`, no `publishConfig` or no `build` script, or an app without `"private": true` (publish skill, `references/contract.md`; Python members are released by tag) |

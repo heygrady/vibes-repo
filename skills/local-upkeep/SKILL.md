@@ -29,6 +29,9 @@ losing `.local/` should cost time, never data. Three things follow:
 - **Trial runs and weights do not come here.** A job files its results on Drive itself
   ([jobs](../google-drive/references/jobs.md)).
 
+**Before you make a folder here**, look its kind up in the
+[machine contract](../disk-upkeep/references/contract.md): most kinds do not belong on the Mac at all.
+
 ## The ceremony
 
 1. **Check out** (a hot dataset for a job): copy it from its record (HF, the archive, or a sync

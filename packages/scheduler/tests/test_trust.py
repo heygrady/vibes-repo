@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from vibes_scheduler import cli, spec, spec_doctor, status, trust
+from vibes_scheduler import advice, cli, spec, spec_doctor, status, trust
 from vibes_scheduler.watch import doctor_command, status_snippet
 
 from .conftest import FakeRemote
@@ -333,6 +333,23 @@ def test_doctor_gives_design_advice_and_never_fails_on_it(world, capsys) -> None
     )  # fmt: skip
     spec_doctor.doctor(repo, [good])
     assert "advice" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("smoke", "full", "longest", "script", "told"),
+    [
+        ({"max_hours": 0.25}, 2.5, None, "", True),
+        ({"max_hours": "${SMOKE_HOURS:-0.25}"}, 2.5, None, "", True),
+        ({"max_hours": 0.25}, 2.5, 0.1, "", False),  # its full runs fit in the smoke's time
+        ({"max_hours": 0.25}, 0.5, None, "", False),
+        ({"max_hours": 0.25, "env": {"LIMIT": "50"}}, 24, None, "", False),
+        ({"max_hours": 0.25}, 24, None, 'case "$JOB_MODE" in', False),
+    ],
+)
+def test_a_smoke_that_is_the_whole_job_is_named(smoke, full, longest, script, told) -> None:  # type: ignore[no-untyped-def]
+    spec = {"modes": {"smoke": smoke}, "max_hours": full, "self_resumes": True}
+    said = advice.design_advice(spec, {"run.sh": script}, longest)
+    assert any("the smoke is the whole job" in line for line in said) is told
 
 
 def test_doctor_reads_the_longest_full_run_for_a_tight_max_hours(world, capsys) -> None:  # type: ignore[no-untyped-def]

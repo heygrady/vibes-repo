@@ -25,7 +25,7 @@ from typing import Any
 
 from vibes_store import drive
 
-from . import budget_host, drive_host, drive_pack
+from . import budget_host, drive_host, drive_inputs, drive_pack
 from .drive_check import join, mac_spec
 from .log import say
 from .pull import WEIGHTS, pull_dir, pull_files, pull_top_files
@@ -41,6 +41,7 @@ KNOWN = {"reads", "writes", "run", "as", "mount_wait_s", "fetch_gib", "brings", 
 TRIAL_DAYS = 1
 BRINGS_MAX = "100M"  # `drive.brings` is for small results; `find -size` rounds up to whole MiB
 BRINGS_FILES, BRINGS_BYTES = 50, 200 * 10**6  # more than this in all: none comes home
+READ_KEYS = {"from", "only", "later"}
 NAME = re.compile(r"[a-z][a-z0-9_]*")
 RUN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -70,8 +71,11 @@ def section_problem(job: dict[str, Any]) -> str | None:
     reads = raw.get("reads") or {}
     if not isinstance(reads, dict) or any(not NAME.fullmatch(str(n)) for n in reads):
         return "drive.reads maps lower-case names to folders on Drive"
+    for name, read in reads.items():
+        if isinstance(read, dict) and (wrong := _read_problem(read)):
+            return f"drive.reads.{name}: {wrong}"
     for label, path in [
-        *((f"reads.{n}", p) for n, p in reads.items()),
+        *((f"reads.{n}", r.get("from") if isinstance(r, dict) else r) for n, r in reads.items()),
         ("writes", raw.get("writes")),
     ]:
         if _bad_path(path):
@@ -95,6 +99,18 @@ def section_problem(job: dict[str, Any]) -> str | None:
     for key in ("queue", "serve"):
         if job.get(key):
             return f"a job cannot have both `drive` and `{key}`"
+    return None
+
+
+def _read_problem(read: dict[str, Any]) -> str | None:
+    unknown = sorted(set(read) - READ_KEYS)
+    if unknown:
+        return f"unknown field(s) {', '.join(unknown)} (it takes from, only, later)"
+    only = read.get("only", ["*"])
+    if not isinstance(only, list) or not only or any(_bad_path(p) for p in only):
+        return "`only` lists the files to fetch as globs under the folder, such as `core/**`"
+    if not isinstance(read.get("later", False), bool):
+        return "`later` is true or false"
     return None
 
 
@@ -149,8 +165,12 @@ def env_for(job: dict[str, Any], repo: Repo, conf: Host, remote: str, mode: str)
     local folder) and `$DRIVE_DONE` (the parts this run already filed, one per line)."""
     d = job["drive"]
     reads = {
-        name: {"from": str(path).strip("/"), "to": f"{remote}/{INPUTS}/{name}"}
-        for name, path in (d.get("reads") or {}).items()
+        name: {
+            **(read if isinstance(read, dict) else {}),
+            "from": str(read["from"] if isinstance(read, dict) else read).strip("/"),
+            "to": f"{remote}/{INPUTS}/{name}",
+        }
+        for name, read in (d.get("reads") or {}).items()
     }
     env = {
         "DRIVE_JOB_NAME": str(job["name"]),
@@ -200,12 +220,15 @@ here=$(cd "$(dirname "$0")" && pwd)
 helper="$here/{HELPER}"
 python3 "$helper" begin || exit $?
 if [ -f "$DRIVE_STATE/{drive_host.SKIP}" ]; then exit 0; fi
+python3 "$helper" later &
+later=$!
 trap 'echo "[drive] stopping: filing what is finished"' TERM
 python3 "$helper" watch &
 watcher=$!
 if [ -n "${{DRIVE_STEP:-}}" ]; then bash -c "$DRIVE_STEP"  # the container, from driver.sh
 else bash "$here/{JOB_RUN}"; fi
 rc=$?
+kill "$later" 2>/dev/null  # an input the job never asked for
 touch "$DRIVE_STATE/{drive_host.STOP}"  # it ends between two parts, never inside one
 while kill -0 "$watcher" 2>/dev/null; do wait "$watcher"; done
 python3 "$helper" end "$rc"
@@ -214,6 +237,7 @@ python3 "$helper" end "$rc"
 
 def stage(send: Callable[[str, bytes], None], remote: str) -> None:
     send(f"cat > {remote}/{HELPER}", Path(drive_host.__file__).read_bytes())
+    send(f"cat > {remote}/vibes_drive_inputs.py", Path(drive_inputs.__file__).read_bytes())
     send(f"cat > {remote}/vibes_drive.py", Path(drive.__file__).read_bytes())
     send(f"cat > {remote}/vibes_budget.py", Path(budget_host.__file__).read_bytes())
     send(f"cat > {remote}/vibes_drive_pack.py", Path(drive_pack.__file__).read_bytes())

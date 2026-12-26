@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.16.0 (2026-12-26)
+
+### Features
+
+- feat(store): a mounted Drive copies many files at a time, and only the ones named (9e7e1f0)
+
 ## 0.15.1 (2026-12-26)
 
 ### Fixes

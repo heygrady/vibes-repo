@@ -74,7 +74,8 @@ One contract, written once, in each tool's words:
 ## The lint
 
 `pkg-doctor` warns, never fails, on what this page rules out: `dependency-level` (wrong
-level), `lock-stale`, and the orphans `dependency-unused` and `dependency-undeclared`
+level), `lock-stale`, `python-source-build` (a package with prebuilt files for other Pythons and none
+for the repo's, which every fresh install would compile), and the orphans `dependency-unused` and `dependency-undeclared`
 (depcheck-style, for TS and for Python: imports against each member's declared dependencies,
 import names mapped to distributions through the installed metadata). Orphan checks have
 false positives (a CLI-only tool, a type-only package, a plugin a config loads, code run in

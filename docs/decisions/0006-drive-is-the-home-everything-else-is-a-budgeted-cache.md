@@ -1,6 +1,7 @@
 # 0006: Drive is the home; every other disk is a cache with a budget
 
-- Status: proposed 2026-12-25 on the owner's direction; the owner reviews the numbers
+- Status: accepted 2026-12-26. The owner: "The google drive is the heart of it; durable and secure", "The
+  local mac is the orcestrator, not the repository", and 10 GB per project (2026-12-25)
 - Date: 2026-12-25
 - Ticket: [261225-standards-drive-home-budgets-portable-jobs](../../.devnotes/tickets/open/261225-standards-drive-home-budgets-portable-jobs.md)
 - Changes [0005](0005-storage-lifecycle-and-friendly-tools.md): five volumes become one home and two caches
@@ -58,6 +59,12 @@ its cache, so it cannot be bounded.
 9. **The NAS is not a job disk.** It is too slow and nearly full. It keeps doing backups.
 10. **Not adopted:** Drive for desktop (its cache cannot be bounded), Cloud Storage buckets (a cost per
     download, for room we already have), a second record elsewhere.
+
+11. **Each kind of local data has a default** (2026-12-26): the
+    [machine contract](../../skills/disk-upkeep/references/contract.md) says, for every broad kind, what to
+    do and what may stay on the Mac. More than 10 GiB for one purpose is the owner's decision.
+12. **Old code leaves too** (2026-12-26): what no longer serves a repo goes to its private `<repo>-parked`
+    repo with a note, not a folder in the tree.
 
 ## Consequences
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import shlex
 
-from .drive_host import CACHE_DAYS
+from .drive_inputs import CACHE_DAYS
 from .links import linked_into
 from .log import say
 from .repo import Repo

@@ -1,9 +1,9 @@
 ---
 title: "Archive drive policy: every top-level folder owned, and backup scope from designations"
-status: open
+status: closed
 track: standards
 created: 2026-11-11
-updated: 2026-12-04
+updated: 2026-12-26
 ---
 
 From football-scans' archive survey (2026-11-11; football-scans
@@ -57,3 +57,7 @@ Proposed rule: the backup follows the asset record.
 Related, parked: the Backup volume quota, [261111-standards-time-machine-backup-quota](../parked/261111-standards-time-machine-backup-quota.md) (owner's call, written for a cold reader).
 - 2026-12-04: triage 2, size M, still real. The drive is mounted (`/Volumes/Archive`: `claude-archive`, `codex-archive`, `project-archive`, `projects`) and has no `AGENTS.md`; `archive-upkeep` does not say a survey starts there; the `layer-store` backup note lives in vibes-model, not checked. Next step: write `/Volumes/Archive/AGENTS.md` (owner, designation, retention per folder, with the owner's say on `codex-archive` and `claude-archive` retention), then the one line in `archive-upkeep`. Part 2 (backup scope) is done.
 - 2026-12-04: parts of section 1 done: `/Volumes/Archive/AGENTS.md` written (every top-level folder with owner, designation, retention; codex-archive and claude-archive expiring, lease until 2026-12-11, owner said they can expire); `archive-upkeep` says a survey starts there. Left open: the `layer-store` backup note in vibes-model (another repo: `skills/layer-store` mentions backups only as snapshots, nothing on Time Machine scope). Also open on the drive: `projects` (17 GB) is unassessed (owner to assess) and the old `project-archive/tecmo-super-bowl` is now an empty stub, a delete candidate.
+
+## Log
+
+- 2026-12-26: closed, superseded: ADR 0006 retires the USB archive drive; the work is in 261225-standards-drive-home-budgets-portable-jobs.

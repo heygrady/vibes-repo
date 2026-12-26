@@ -1,6 +1,6 @@
 ---
 name: disk-upkeep
-description: Keep the owner's disks usable in vibes-style repos - the free-space floor, what to do on a disk warning (measure unique bytes, one burndown ticket with a row per item, the tools' own prunes and old untouched folders first), a designation, retention and rebuild cost for every large folder or asset (keep, archive, cache, scratch), archiving with every reader repointed, model and package caches that are never burn-down items, agent-CLI state (Codex, agy, Claude), why df lags (Time Machine local snapshots, APFS clones), the accounting check, Chrome code-sign clones and $TMPDIR test leaks in /private/var/folders, the session's own leftovers, and what is never touched without the owner, plus the asset record (asset.json), leases, the storage doctor and the tagging procedure (references/asset-record.md). Use on a disk warning or "disk is full", when a scan finds a big undesignated folder, before archiving a folder, when creating a work folder or cache that will grow, or at the end of a job that made scratch.
+description: Keep the owner's disks usable in vibes-style repos - what each kind of data gets on the Mac by default (references/contract.md - read it before a step that writes more than about 1 GiB, or starts a new store, cache, image set, label file or work folder), the free-space floor, what to do on a disk warning (measure unique bytes, one burndown ticket with a row per item, the tools' own prunes and old untouched folders first), a designation, retention and rebuild cost for every large folder or asset (keep, archive, cache, scratch), archiving with every reader repointed, model and package caches that are never burn-down items, agent-CLI state (Codex, agy, Claude), why df lags (Time Machine local snapshots, APFS clones), the accounting check, Chrome code-sign clones and $TMPDIR test leaks in /private/var/folders, the session's own leftovers, and what is never touched without the owner, plus the asset record (asset.json), leases, the storage doctor and the tagging procedure (references/asset-record.md). Use on a disk warning or "disk is full", when a scan finds a big undesignated folder, before archiving a folder, when creating a work folder or cache that will grow, or at the end of a job that made scratch.
 ---
 
 # Disk upkeep
@@ -11,6 +11,9 @@ turn into tracked burndowns rather than ad-hoc scans, and so every large folder 
 designation instead of an accidental delete. It teaches how to check the floor, run a disk-warning
 burndown, classify and archive assets, and clean up session leftovers.
 
+- **About to make data of any kind** (a dataset, a cache, pictures, labels, job inputs or outputs, an
+  environment, a second checkout): read [references/contract.md](references/contract.md) first. One table
+  says what to do and what may stay on the Mac; the rest of this skill is for when it went wrong.
 - **Where files go and how copies are verified:** read
   [toolchain storage](../toolchain/references/storage.md) when you need to know where files belong
   or how a copy is verified.

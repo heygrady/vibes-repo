@@ -3,6 +3,9 @@ to prove and cheap to run on the 5090, said before launch. Advice only, never a 
 `advice <job>: ...` lines and changes no exit code (the doctor's refusals are `FAIL`).
 
 - **No smoke mode** (`modes.smoke`, or a `serve` probe): the first run is then the full one.
+- **A smoke that is the whole job**: `modes.smoke` changes nothing but the time, and the time is
+  shorter than the job's own full runs (with no history: under a quarter of `max_hours`), so it can
+  only be cut off. A script that reads `$JOB_MODE` takes its own sample and is left alone.
 - **No resume** (`self_resumes`, `page_marker`, or a script that mentions resuming): a killed run
   starts over.
 - **A memory plan without a measured driver**: `plan.memory_gib` with no `memory_driver`, or one
@@ -44,6 +47,10 @@ def design_advice(
             "proved before a full run"
         )
     scripts = "\n".join(texts.values())
+    if whole := _whole_job_smoke(
+        modes.get("smoke"), scripts, job.get("max_hours"), longest_full_hours
+    ):
+        advice.append(whole)
     if not (job.get("self_resumes") or job.get("page_marker") or RESUMES.search(scripts)) and (
         not serves
     ):
@@ -80,6 +87,28 @@ def design_advice(
                 f"{GENEROUS * longest_full_hours:.0f}"
             )
     return advice
+
+
+def _whole_job_smoke(smoke: Any, scripts: str, full: Any, longest: float | None) -> str | None:
+    if not isinstance(smoke, dict) or not smoke or set(smoke) - {"max_hours", "max_minutes"}:
+        return None
+    hours, full = _hours(smoke.get("max_hours")), _hours(full) or 0
+    if hours is None or "JOB_MODE" in scripts:
+        return None
+    needs = longest or full / 4
+    if hours >= needs:
+        return None
+    said = f"a full run took {longest:.1f} h" if longest else f"`max_hours` is {full:g}"
+    return (
+        f"the smoke is the whole job with {hours:g} h to do it in ({said}): give it a small sample "
+        "(`modes.smoke.env`, `only` on its inputs, or `$JOB_MODE` in the script)"
+    )
+
+
+def _hours(value: Any) -> float | None:
+    """A number, or the default inside `${SMOKE_HOURS:-0.25}`."""
+    held = re.fullmatch(r"(?:\$\{\w+:-)?([\d.]+)\}?", str(value).strip())
+    return float(held[1]) if held else None
 
 
 def _kind_ok(step: Any) -> bool:

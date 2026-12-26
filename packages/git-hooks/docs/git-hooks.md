@@ -5,6 +5,9 @@ gets formatted and checked, nobody waits minutes, and nobody reads a wall of tes
 
 ## pre-commit (`src/hooks.ts`, `preCommit`)
 
+0. **Say what the disk needs** (`src/disk.ts`): at most one line that this project was over its size at the
+   last nightly measurement, with what grew, once a day; and one when the machine is under its 15 GiB
+   floor. Facts read in a millisecond, never a block, quiet in CI (repo-doctor `docs/storage.md`).
 1. **Format the staged files** (`src/format.ts`) with the formatters for their type: `vp fmt`
    for JS/TS/JSON/CSS when there is a `vite.config.ts`, `ruff format` for Python when the root
    `pyproject.toml` uses ruff. Only in the working tree, and only files whose working copy matches

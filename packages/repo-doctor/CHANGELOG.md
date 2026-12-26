@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.33.0 (2026-12-26)
+
+### Features
+
+- feat(repo-doctor): warn of a package every install would compile, and keep the project's size (67a543f)
+
 ## 0.32.0 (2026-12-26)
 
 ### Features

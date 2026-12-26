@@ -304,6 +304,7 @@ def job_env(job: dict[str, Any], conf: Host, remote: str, req: dict[str, Any]) -
         "JOB_DIR": remote,
         "SCRATCH": f"{remote}/{SCRATCH}",
         "JOB_LIB": f"{remote}/{job_lib.FILE}",
+        "JOB_MODE": str(job.get("run_mode") or "full"),  # smoke, burnin or full
     }
     if job.get("outputs_dir"):
         env["JOB_OUT_DIR"] = str(job["outputs_dir"])

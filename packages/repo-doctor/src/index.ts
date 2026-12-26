@@ -119,6 +119,14 @@ export {
 } from "./storage/expire.ts";
 export { initWorkAssets, type InitWorkOptions } from "./storage/init.ts";
 export {
+  floorNote,
+  readSize,
+  recordSize,
+  SIZE_FILE,
+  sizeNote,
+  type SizeRecord,
+} from "./storage/size-note.ts";
+export {
   worktreeLines,
   worktrees,
   type Worktree,

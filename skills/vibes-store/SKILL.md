@@ -16,6 +16,10 @@ vibes-repo `.devnotes/projects/07-store-policy/proposal.md`.
 scale. A rule that makes noise, does not scale, or asks a consumer to do something pointless is a
 bad rule: say so and change it, do not comply around it (owner, 2026-12-04).
 
+**Starting something new?** What each kind of data gets by default on the Mac, on Drive and on a job host is
+one table: disk-upkeep's [contract](../disk-upkeep/references/contract.md). Labels and review notes are a
+label rig, never a store of your own (vibes-model's `label-rig`).
+
 ## Stores and sources
 
 A **store** is the repository pattern for data (`<domain>-store`: football-scans' block-store,

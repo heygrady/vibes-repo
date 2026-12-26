@@ -12,6 +12,9 @@ nearly always there.
 
 | Job | What was wrong | Fix | Before, after |
 | --- | -------------- | --- | ------------- |
+| fs document splitter on the L4 | Its smoke was the whole job in 15 minutes, and it spent them copying 2,430 loose files, about one a second | Inputs packed; the smoke given the time the whole job needs | The last 3 GB in 96 s |
+| The same job, preparing pages | Each half used one of 12 cores | Its sources shared over the cores | About 40 minutes expected, then 4; all 342 files identical |
+| The same job, training | Every pass read the same files from disk again; the GPU about 25% busy | Files stay in memory after the first read | Gain not measured yet |
 | tecmo identity fill, scoring | One process over 303 independent sources: one core at 99%, GPU about 50% | Six workers, one source each | 288 to 1,630 documents a minute; GPU about 90% |
 | fs crop vectors, November | Pictures prepared in the main process, GPU at about 60% | Six threads preparing ahead of the GPU | About 2.3x |
 | fs picture crops | A slow image filter, cutting crops one at a time | The same pixels by a faster route | 13.0 s to 1.2 s for 1,078 crops |

@@ -187,7 +187,7 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
   anything else replaced; `name` and `modes` cannot be set. A smoke or burn-in is its own run:
   `<name>-smoke` / `<name>-burnin`, and `download_to` gets the same suffix unless the mode sets
   its own. A smoke run needs `modes.smoke` (how it runs a 5-10% sample: env or args), else it is
-  refused (a server job's smoke is its health check and probe: [server jobs](#server-jobs-on-the-ladder)). A burn-in with no `max_hours` of its own is time-boxed at 10 minutes, and its bound
+  refused (`$JOB_MODE` tells the script which it is; `doctor` names a smoke that only changes the time) (a server job's smoke is its health check and probe: [server jobs](#server-jobs-on-the-ladder)). A burn-in with no `max_hours` of its own is time-boxed at 10 minutes, and its bound
   ending the run (`timeout`'s 124, or 137 after `--kill-after`) is a clean finish (`DONE` 0); its
   result is its telemetry, so the "no folder held a done marker" check skips it. The mode is
   staged as the run folder's `MODE` and shown by `status` (`name: slurm N (burnin); ...`).

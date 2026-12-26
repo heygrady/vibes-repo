@@ -58,6 +58,12 @@ per batch, once per fold, or once? Which processor does it use, and what waits w
 [references/bottlenecks.md](references/bottlenecks.md) lists what we usually find and the usual fix.
 Write down your guess at the slowest stage before measuring; the difference teaches you something.
 
+**Start with what happens before the first step.** Read the job's inputs and ask of each: does the first
+step read it, all of it? What the first step does not read arrives `later`, what no step reads is left out
+with `only`, and thousands of loose files are packed where they are written
+(vibes-repo `packages/scheduler/docs/drive-jobs.md`, Start fast). **Then the smoke:** it takes a small
+sample. A smoke that runs the whole job with a shorter clock proves nothing and gets cut off.
+
 ### 2. Measure the smoke
 
 **Start from the profile.** A job that uses `host_core.Progress` times itself: `progress.feed(...)`

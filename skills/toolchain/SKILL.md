@@ -92,8 +92,8 @@ compiler API (ts-morph) instead. Format after either (`yarn fmt`).
   existing repos move up from 3.12 (security fixes only), to 3.15 where tests pass, 3.14 if a
   dependency lags. A dependency lags when it has no prebuilt wheel for the new Python: uv then
   compiles it from source, silently (DuckDB took 22 minutes of every CI run in stock-vibes on
-  3.15, 2026-12-05), and tests still pass. Before moving up, run `uv sync` and check its output
-  for `Building <name>==` on anything outside the workspace. `.python-version` is the one pin.
+  3.15, 2026-12-05), and tests still pass. `yarn check` warns from the lock file
+  (`python-source-build`): take that warning before the move, not after. `.python-version` is the one pin.
   A package other repos use declares
   `requires-python = ">=3.13"` (SPEC 0: three years of releases), never an upper cap
   (pkg-doctor `python-requires` warns); the root's value is what scaffolds copy, so it is the

@@ -309,6 +309,7 @@ def apply_mode(job: dict[str, Any], mode: str) -> dict[str, Any]:
         both = isinstance(base, dict) and isinstance(value, dict)
         out[key] = {**base, **value} if both else value
     if mode != "full":
+        out["run_mode"] = mode  # the script reads it as $JOB_MODE
         out["name"] = f"{job['name']}-{mode}"
         if "download_to" not in over and out.get("download_to"):
             out["download_to"] = f"{str(out['download_to']).rstrip('/')}-{mode}"

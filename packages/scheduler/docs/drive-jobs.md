@@ -13,7 +13,7 @@ on the machine that does the work. Once it is submitted the Mac can be off.
 
 | Field | Meaning |
 | --- | --- |
-| `reads` | name to folder. The script finds each at `$DRIVE_IN_<NAME>`, on local disk and read-only. A missing or empty one stops the job |
+| `reads` | name to folder. The script finds each at `$DRIVE_IN_<NAME>`, on local disk and read-only. A missing or empty one stops the job. In place of the folder, `{"from", "only", "later"}` fetches less, or later ([start fast](#start-fast)) |
 | `writes` | the product. Results go to `<writes>/parts/<run>/` |
 | `run` | the run's folder name (default: the job's name). One run, one folder, one writer |
 | `as` | `part` (default), or `version`: `writes` is itself the whole new folder, such as a model |
@@ -31,6 +31,33 @@ On a host that reaches Drive, a job without `drive` (and not a `queue` or `serve
 run: its results take the detour through the Mac. Add the section, or say why not in `drive_reason`.
 A repo whose live jobs are converted sets `requireDrive` in `scheduler.json`, and the warning becomes
 a refusal.
+
+## Start fast
+
+A machine that fetches 12 GB before a step that reads 1 GB is paid, or held, for nothing. Fetch what the
+first step needs, and let the rest arrive while it works:
+
+```json
+"reads": {
+  "pages":   "assets/pages/v3",
+  "vectors": {"from": "assets/vectors/r7", "only": ["core/**", "index.json"]},
+  "scans":   {"from": "assets/scans/v2", "later": true}
+}
+```
+
+- **`only`** names the files to bring, as rclone globs under the folder: `*.json` is a name at any depth,
+  `core/**` is everything under `core`. The script sees the same files whether the folder is packed or
+  loose; a pack is downloaded whole and only the named files are kept. No match stops the job.
+- **`later`** is fetched beside the script, in the order written, after it starts. Where a step needs one,
+  `dir=$(drive_in scans)` (from `$JOB_LIB`) waits for it and prints its folder. Room for it is checked
+  before the first step, like any input. If it does not come, `drive_in` says why and fails; a job that
+  never asks is not harmed.
+- **A smoke takes a slice**, not the whole input: `"modes": {"smoke": {"drive": {"reads": {...}}}}` with an
+  `only` that names one shard. `reads` is replaced whole, so name every input.
+- **The log says what the wait was**: `inputs ready after 96 s: the job's own work starts now`. Over 3
+  minutes with several inputs, it says how to shorten it. An input of over 500 small files is named too.
+- Files on Colab's mount are copied 32 at a time, since each costs about a second whatever its size.
+  Few, large files are still much faster.
 
 ## Many small files
 
@@ -68,8 +95,8 @@ does nothing.
 
 - Write each finished result as a folder under `outputs_dir`, with the marker (`page_marker`, else
   `done_marker`, else `DONE`) last. A marker holding a nonzero exit code is not a finished part.
-- Or let `$JOB_LIB` do it, on bash 3.2 and later: `. "$JOB_LIB"`, then `part_done NAME` (already filed or
-  finished?), `dir=$(part_open NAME)` for an empty folder, and `part_close NAME`, which writes the marker.
+- Or let `$JOB_LIB` do it, on bash 3.2 and later: `. "$JOB_LIB"`, then `drive_in NAME` (an input's folder, waiting for a
+  `later` one), `part_done NAME` (already filed or finished?), `dir=$(part_open NAME)` for an empty folder, and `part_close NAME`, which writes the marker.
 - To resume, skip the parts listed in `$DRIVE_DONE` (one path per line): this run already filed them.
 - Nothing else. No copy commands, no paths on Drive.
 

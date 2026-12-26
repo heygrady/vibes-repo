@@ -117,6 +117,14 @@ Only what a `leaves` row names can go, so list no folder that code expects to fi
 folder saved, by a lease or by this, is a line in `.local/saved-to-drive.tsv`: day, path, bytes, where.
 A repo without the table is never trimmed; a table that cannot be read trims nothing and exits 1.
 
+### What a commit says about it (`src/storage/size-note.ts`)
+
+After `storage --expire --apply`, a project with a budget has its size and its `.local/` folders (two deep)
+written to `.local/size.json`, with the last measurement of an earlier day beside it. The commit hook
+(git-hooks `src/disk.ts`) reads that file and says one line, once a day, while the project is over: how big
+it was, on which day, and what grew. A measurement over three days old says nothing. The other line is the
+machine's free space, read at that moment, when it is under 15 GiB. Neither blocks, and CI is quiet.
+
 ## Git worktrees (`src/storage/worktrees.ts`)
 
 `storage` lists every linked worktree (`git worktree list`): size, last commit, commits on no

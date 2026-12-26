@@ -6,6 +6,7 @@ world is stubbed: hooks for the ladder and the host, a fake Drive volume for the
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -106,9 +107,9 @@ class FakeVolume(drive.MountVolume):
         super().__init__(root)
         self.copies = 0
 
-    def copy_out(self, rel: str, local: Path) -> None:
+    def copy_out(self, rel: str, local: Path, files: Sequence[str] | None = None) -> None:
         self.copies += 1
-        super().copy_out(rel, local)
+        super().copy_out(rel, local, files)
 
 
 def test_the_mirror_copies_only_when_out_of_step_and_never_deletes(tmp_path: Path) -> None:
