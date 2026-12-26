@@ -25,7 +25,7 @@ Drive is really the one we should use." So `.archive` means one of two things, a
 
 - **Switched** (`.archive` leads to `.local/archive`): the record is `My Drive/projects/<repo>/<path>` and the
   folder is a cache of it with a budget. Code keeps reading `.archive/<path>`; fetch what is missing with
-  `python -m vibes_store.cache fetch <path>`, and archive a new folder with `... cache file <path>`, which
+  `python -m vibes_store.cache fetch <path>` (`--until <day>` keeps it here that long), and archive a new folder with `... cache file <path>`, which
   uploads, checks md5 and never overwrites (vibes-store `docs/cache.md`). What a program writes into it is filed
   by the nightly run (`... cache file --unfiled`) and is a sole copy until then. A file rewritten after filing
   stays local and is never filed over the old one: a program that rewrites in place writes to `.local`.
