@@ -1,5 +1,16 @@
 # vibes-scheduler
 
+## 0.37.3 (2026-12-26)
+
+### Fixes
+
+- fix(scheduler): planned disk leaves the trust key; a smoke under other settings runs again (3929fc1)
+- fix(scheduler): the disk check on this machine takes off what is here, and jobs share uv's own cache (28e18fb)
+
+### Notes
+
+- Dependency bumps: store 0.17.0
+
 ## 0.37.2 (2026-12-26)
 
 ### Notes
