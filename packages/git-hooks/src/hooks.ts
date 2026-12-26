@@ -2,6 +2,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { HookConfig } from "./config.ts";
 import { formatStaged } from "./format.ts";
 import { type GateResult, runGate } from "./gates.ts";
+import { diskLines } from "./disk.ts";
 import { changedSinceHead, commitOnly, git, gitPath, stagedFiles, treeKey } from "./git.ts";
 import { groupByScope } from "./scope.ts";
 import { summarize } from "./summary.ts";
@@ -24,7 +25,7 @@ interface Cached {
  */
 export async function preCommit(root: string, config: HookConfig): Promise<HookOutcome> {
   const staged = stagedFiles(root);
-  const out: string[] = [];
+  const out: string[] = diskLines(root);
   const formatted = formatStaged(root, config.format, staged);
   if (formatted.length > 0) {
     writeFileSync(gitPath(root, "vibes-hooks/formatted"), formatted.join("\n"));

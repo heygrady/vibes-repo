@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { loadConfig } from "../src/config.ts";
 import { postCommit, preCommit, recordGates } from "../src/index.ts";
 import { runGate } from "../src/gates.ts";
@@ -8,6 +8,9 @@ import { config, sh, stage, tempRepo } from "./fixtures.ts";
 import { tempDir } from "./temp.ts";
 
 describe("pre-commit and post-commit", () => {
+  beforeEach(() => vi.stubEnv("CI", "true")); // the disk note depends on the machine: disk.test.ts
+  afterEach(() => vi.unstubAllEnvs());
+
   it("commits the formatting after the commit, as style(<scope>): format", async () => {
     const root = tempRepo();
     stage(root, "a.txt", "x  y\n");
