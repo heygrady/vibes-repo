@@ -54,7 +54,7 @@ name the rest: opening a missing `.archive/` path prints the command that brings
 
 ```sh
 uv run python -m vibes_store.cache missing          # what Drive has and this Mac does not
-uv run python -m vibes_store.cache fetch .archive/<path>
+uv run python -m vibes_store.cache fetch .archive/<path> ...   # the parts you read, not the folder above
 ```
 
 A job needs nothing here at all: its spec names its inputs on Drive. The `job-dust-off` skill is the rest.
