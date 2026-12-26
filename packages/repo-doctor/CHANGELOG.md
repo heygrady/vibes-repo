@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.31.1 (2026-12-25)
+
+### Fixes
+
+- fix(repo-doctor): the storage check passes over a link to a record that is not here (68d2402)
+
 ## 0.31.0 (2026-12-25)
 
 ### Features
