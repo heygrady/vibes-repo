@@ -31,12 +31,12 @@ Mac. More than 10 GiB for any one purpose is a decision the owner makes, not som
 | **Job results, checkpoints, weights** | The job files them on Drive. `brings` names the few small files to look at | The receipt, the log and `brings` |
 | **A smoke or burn-in** | A small slice. Its outputs have a one-day lease on Drive, its weights are deleted where it ran | The receipt |
 | **A public model** | The shared cache (`~/.cache/huggingface`), once for the machine. Never a repo's own copy | One copy, while some repo names it |
-| **A Python environment** | `uv sync` with uv's own defaults: files are shared with its cache, so an environment costs about 0.1 GiB, not the 2 GiB it lists. Never `UV_LINK_MODE=copy` or a `cache-dir` inside a repo. Python stays on a version our packages have prebuilt files for: `repo-doctor check` warns (`python-source-build`) | The environment |
+| **A Python environment** | `uv sync` with uv's own defaults: files are shared with its cache, so an environment costs about 0.1 GiB, not the 2 GiB it lists. Never `UV_LINK_MODE=copy`, or a uv cache inside a repo (`cache-dir`, `UV_CACHE_DIR`, a host's `uv_cache_dir`): `repo-doctor storage` names the setting (`storage-second-uv-cache`). Python stays on a version our packages have prebuilt files for: `repo-doctor check` warns (`python-source-build`) | The environment |
 | **`node_modules`** | One per checkout, about 0.8 GiB, not shared | One, in the main tree |
 | **A second checkout or worktree** | Rarely: the hot branch is shared. If you need one, put it in your scratchpad, push its branch the day you commit to it, and delete it when the task ends. It costs `node_modules` and whatever it builds, and work left in it is invisible to everyone else | Nothing |
 | **Logs** | A job's go with its results. A local tool's go to `~/Library/Logs` or `.local/logs/`, and the tool keeps the last few | A few MB |
 | **Temp files** | The session's scratchpad, or `$TMPDIR` in a `with` block. Tests: `tmp_path` ([agents' temp](agent-temp.md)) | Nothing after you finish |
-| **Game ROMs** | The NAS (`shared:~/projects/<repo>/`). Never Drive, git or a public place. Nothing clears a folder that holds one, so keep them out of work folders | The one or two you are testing with |
+| **Game ROMs** | The NAS (`shared:~/projects/<repo>/`). Never Drive, git or a public place. The nightly pass takes a work folder that holds one to the NAS, when the repo's `storage:expire` names it (`--save-roms-to`) | The one or two you are testing with |
 | **Old code nobody runs** | The repo's private `-parked` repo on GitHub, with a row saying what it was and where its data is | Nothing |
 
 ## Before a step that writes more than 1 GiB here
