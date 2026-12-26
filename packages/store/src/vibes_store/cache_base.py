@@ -187,6 +187,9 @@ class Cache:
     def md5_on_drive(self, key: str) -> str | None:
         return ((self.stat(key) or {}).get("Hashes") or {}).get("md5")
 
+    def read(self, key: str) -> bytes:
+        return self.drive.read_bytes(self.on_drive(key))
+
     def listing(self, key: str) -> Files:
         """The files under the folder `key` on Drive; two with one name is an error."""
         out: Files = {}

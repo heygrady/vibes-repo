@@ -24,6 +24,7 @@ from vibes_store.cache_base import (
     within,
 )
 from vibes_store.cache_fetch import read_record
+from vibes_store.cache_listed import Listed
 from vibes_store.drive import _md5
 from vibes_store.errors import StoreError
 
@@ -162,6 +163,7 @@ def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
     now = status(cache)
     out = Evicted(bytes=now.bytes, budget=now.budget)
     opened: str | None = None
+    listed: Listed | None = None
     for item in now.items:
         if out.bytes <= out.budget:
             break
@@ -180,12 +182,17 @@ def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
             out.kept.append((item.key, "a file in it is open"))
             continue
         try:
+            listed = Listed(cache) if listed is None or listed.old() else listed
+        except (StoreError, OSError) as error:  # nothing can be proven: remove no more
+            out.kept.append((item.key, f"cannot list Drive: {error}"))
+            break
+        try:
             with cache.unit(item.key, wait=False):
                 entry = cache.load()["entries"].get(item.key)
                 if entry is None or entry["used"] != item.used:
                     out.kept.append((item.key, "used just now"))
                     continue
-                freed, left = _remove(cache, item.key, entry, dry_run)
+                freed, left = _remove(cache, listed, item.key, entry, dry_run)
         except CacheBusy as busy:
             out.kept.append((item.key, str(busy)))
             continue
@@ -200,17 +207,18 @@ def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
     return out
 
 
-def _remove(cache: Cache, key: str, entry: dict[str, Any], dry_run: bool) -> tuple[int, int]:
+def _remove(
+    cache: Cache, listed: Listed, key: str, entry: dict[str, Any], dry_run: bool
+) -> tuple[int, int]:
     """Remove `key`'s files that Drive has, its lock held: (bytes freed, files left)."""
-    unit, record = read_record(cache, key)
-    if unit != key:
-        return 0, len(entry["files"])
+    unit, record = read_record(listed, key)
+    inside = key[len(unit) + 1 :]  # not "" when Drive holds `key` in the pack of a folder above
     gone, freed = [], 0
     for rel, (_, md5, _) in entry["files"].items():
         path = at(cache.local(key), rel)
         if not path.is_file():
             gone.append(rel)
-        elif record.files.get(rel, (0, ""))[1] == md5 and _md5(path) == md5:
+        elif record.files.get(join(inside, rel), (0, ""))[1] == md5 and _md5(path) == md5:
             freed += path.stat().st_size
             gone.append(rel)
     left = len(entry["files"]) - len(gone)
@@ -225,6 +233,8 @@ def _remove(cache: Cache, key: str, entry: dict[str, Any], dry_run: bool) -> tup
         if not left:
             del state["entries"][key]
             _prune(cache, key)
+            if not cache.local(key).exists():  # `partial` is for folders that stay
+                state["partial"].remove(key)
         if gone and not within(key, LOCAL):  # a folder that stays has lost a part: not whole
             kept = [a for a in ancestors(key) if cache.local(a).is_dir()]
             state["partial"] = sorted({*state["partial"], *kept})

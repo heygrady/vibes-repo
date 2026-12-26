@@ -245,6 +245,55 @@ def test_evict_trims_the_least_recently_used_and_only_what_drive_has(tmp_path: P
     assert (rig.repo / ".archive/mine/1").read_text() == "local work"
 
 
+def test_evict_lists_drive_once_however_many_units_it_checks(tmp_path: Path) -> None:
+    rig = Rig(tmp_path.resolve(), budget_gib=0)
+    write(rig.drive.root, {f"set/{n}": "x" for n in range(30)} | {"twice/1": "y"})
+    for n in range(30):
+        vc.fetch(rig.cache, f".archive/set/{n}")
+    vc.fetch(rig.cache, ".archive/twice")
+    (rig.drive.root / "twice/1").write_text("another version")
+    rig.clock += 24 * 3600
+    rig.drive.verbs.clear()
+    out = vc.evict(rig.cache)
+    assert rig.drive.verbs == ["lsjson"]
+    assert len(out.removed) == 30
+    assert out.kept == [("twice", "1 file(s) differ from Drive or are not there")]
+
+
+def test_evict_checks_a_file_against_the_pack_of_a_folder_above(tmp_path: Path) -> None:
+    rig = Rig(tmp_path.resolve(), budget_gib=0)
+    write(rig.repo / ".archive", {f"layer/parts/{n}": f"part {n}" for n in range(300)})
+    vc.file(rig.cache, ".archive/layer")
+    assert (rig.drive.root / "layer/_pack.json").exists()
+    with rig.cache.state() as state:  # as `file --unfiled` records files it found there already
+        files = state["entries"].pop("layer")["files"]
+        for rel in ("parts/1", "parts/2"):
+            entry = {"files": {"": files[rel]}, "packs": {}, "used": rig.clock}
+            state["entries"][f"layer/{rel}"] = entry
+    (rig.repo / ".archive/layer/parts/2").write_text("local work")
+    rig.clock += 24 * 3600
+    out = vc.evict(rig.cache)
+    assert [i.key for i in out.removed] == ["layer/parts/1"]
+    assert [k for k, _ in out.kept] == ["layer/parts/2"]
+    assert not (rig.repo / ".archive/layer/parts/1").exists()
+    assert (rig.repo / ".archive/layer/parts/2").read_text() == "local work"
+    assert missing(rig.cache, ".archive/layer/parts/1") is not None
+
+
+def test_evict_removes_nothing_when_drive_cannot_be_listed(tmp_path: Path) -> None:
+    rig = Rig(tmp_path.resolve(), budget_gib=0)
+    write(rig.drive.root, {"a/1": "x", "b/1": "y"})
+    for name in ("a", "b"):
+        vc.fetch(rig.cache, f".archive/{name}")
+    rig.clock += 24 * 3600
+    rig.drive.fail = "lsjson"
+    rig.drive.verbs.clear()
+    out = vc.evict(rig.cache)
+    assert (out.removed, len(out.kept), rig.drive.verbs) == ([], 1, ["lsjson"])
+    assert "cannot list Drive" in out.kept[0][1]
+    assert (rig.repo / ".archive/a/1").exists()
+
+
 def test_evict_keeps_what_was_just_used_or_is_open(tmp_path: Path) -> None:
     rig = Rig(tmp_path.resolve(), budget_gib=0)
     write(rig.drive.root, {"a/1": "x"})
