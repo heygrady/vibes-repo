@@ -125,6 +125,11 @@ Details: [scheduler.md](scheduler.md); renting a pod: [runpod.md](runpod.md).
 3. `run JOB.json --host H`. A parts job takes a new `RUN` to file a new part; with the same `RUN` it
    skips what is already on Drive.
 
+**The numbers agree, not to the last digit.** Cards round half precision differently. tecmo's
+`card-join-scores` ran from one spec on a 5090, a Colab L4 and this Mac (2026-12-25): of 300 units at most one
+changed its winner, and no probability moved more than 0.02. Compare hosts by winner and by a tolerance, never
+by checksum, and keep one product's parts on one kind of card when a cut-off sits on the score itself.
+
 **An old job** usually needs `tier`, `drive` in place of data uploads and pulls, and a recipe with `system`
 in place of the container. football-scans' `region-lean-train` already had the recipe, so its `host` goes
 

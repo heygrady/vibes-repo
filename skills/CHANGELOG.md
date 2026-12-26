@@ -1,5 +1,13 @@
 # @heygrady/vibes-repo-skills
 
+## 0.29.3 (2026-12-25)
+
+### Docs
+
+- docs(skills): a move to drive starts by finding every reader (8ee25b6)
+- docs(skills): never a file per item, said once and near the top (2d459b3)
+- docs(skills): raw responses go in parquet through a local inbox, never a file per fetch (e06a2da)
+
 ## 0.29.2 (2026-12-25)
 
 ### Docs

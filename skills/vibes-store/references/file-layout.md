@@ -80,6 +80,26 @@ current year or quarter) and leaves the closed ones frozen.
 - **Compaction is a write like any other**: new file, verified, catalog updated, old file retired;
   the logical units' digests do not change (below).
 
+## Raw responses: an inbox, then Parquet
+
+One compressed file per fetch looks harmless and is how a store dies: stock-vibes' raw archive reached
+1.56 million files for 5 GB, most under 1 KB. Listing it took 20 minutes, no share or cloud drive could take
+it, and copying it off a spinning disk ran at about 200 files a second (2026-12-25). Instead:
+
+- **A row per response**, in one Parquet file per source, dataset and year: the keys it is looked up by,
+  the fetch time, its sha256, and the **body uncompressed in a binary column**. Parquet's zstd then
+  compresses across responses, which a 1 KB file compressed alone cannot, and DuckDB can read the body.
+- **Fetches write to a local SQLite inbox** (WAL), never to the archive. A fetch does not wait for a
+  share, and one that is not mounted loses nothing. The inbox holds the only copy, so it is data, not cache.
+- **A pack step** moves the inbox into a new part: temp name, read back, every body hashed, renamed, and only
+  then are the inbox rows deleted. Past a handful of parts a year is merged into one, the same way.
+- **The name stays logical** (`raw/<source>/<dataset>/<key>/<version>-<time>.json`): logs keep it, and a
+  reader finds the row in the inbox or in the year's parts by row-group statistics.
+- **Not tar shards.** WebDataset is for pictures and audio streamed to training; small records looked up by
+  key belong in Parquet.
+
+The worked example: stock-vibes `packages/market-store/docs/raw.md` and its ADR 0036.
+
 ## Empty units
 
 A unit with no rows (the vendor had nothing that week) is a **catalog row with zero rows and no

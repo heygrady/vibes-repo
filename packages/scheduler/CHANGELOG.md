@@ -1,5 +1,12 @@
 # vibes-scheduler
 
+## 0.36.1 (2026-12-25)
+
+### Fixes
+
+- fix(scheduler): one rm per folder, after its read-only folders are made writable (3dd734b)
+- fix(scheduler): a delete empties read-only folders, and counts what it could not remove (88e5a75)
+
 ## 0.36.0 (2026-12-25)
 
 ### Features

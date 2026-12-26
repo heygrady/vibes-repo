@@ -34,7 +34,7 @@ def test_dry_run_deletes_nothing(world, capsys) -> None:  # type: ignore[no-unty
     assert not any("rm -rf" in c for c in host.calls)
     assert "would remove" in capsys.readouterr().out
     clean_old(world.repo(), "7d", remote=host)
-    assert any(c.startswith(f"rm -rf -- {world.host_root}/runs/proven") for c in host.calls)
+    assert any(f"rm -rf -- {world.host_root}/runs/proven" in c for c in host.calls)
 
 
 def quiet_host(listing: str, root: object = None, names: str = "") -> FakeRemote:
@@ -248,7 +248,7 @@ def test_the_after_job_pass_uses_the_host_retention_and_never_fails(world, capsy
     assert world.repo().host(None).retention == "7d"
     host = quiet_host(row("gone", **LISTED), world.host_root, "gone")
     clean_after_job(world.repo(), None, host)
-    assert any(c.startswith("rm -rf") for c in host.calls)
+    assert any("rm -rf -- " in c for c in host.calls)
     silent = FakeRemote()
     clean_after_job(world.repo(), None, silent)  # a second job in the hour does not wait on it
     assert not silent.calls

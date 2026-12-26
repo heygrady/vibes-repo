@@ -22,11 +22,24 @@ export interface References {
   readonly problems: readonly ReferenceProblem[];
 }
 
-/** The real path, following symlinks as far as the path exists. */
-function realOf(abs: string): string {
-  if (existsSync(abs)) return realpathSync(abs);
-  const parent = dirname(abs);
-  return parent === abs ? abs : join(realOf(parent), basename(abs));
+/**
+ * The real path, following symlinks as far as the path exists. It remembers what it saw: nothing is
+ * looked up under a folder that is not there. Registries name another machine's folders by the
+ * thousand, and on a Mac a look under `/home` (an automount) takes about 20 ms.
+ */
+function realPaths(): (abs: string) => string {
+  const seen = new Map<string, { real: string; there: boolean }>();
+  const look = (abs: string): { real: string; there: boolean } => {
+    const known = seen.get(abs);
+    if (known) return known;
+    const parent = dirname(abs);
+    const above = parent === abs ? { real: abs, there: true } : look(parent);
+    const there = above.there && existsSync(abs);
+    const found = { real: there ? realpathSync(abs) : join(above.real, basename(abs)), there };
+    seen.set(abs, found);
+    return found;
+  };
+  return (abs) => look(abs).real;
 }
 
 const within = (path: string, dir: string): boolean =>
@@ -56,6 +69,7 @@ function pathsIn(value: unknown, out: Set<string>): Set<string> {
  * folder and the archive root.
  */
 export function readReferences(repo: string): References {
+  const realOf = realPaths();
   const repoReal = realpathSync(repo);
   const archive = join(repo, ".archive");
   const roots = new Set(

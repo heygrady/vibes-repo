@@ -110,7 +110,12 @@ the main tree's cache, as an absolute path, overrides it and shares one.
 | `storage-lease-too-long` | active scratch dated farther ahead than its applicable limit |
 | `storage-over-budget` | a budgeted path measures over its budget (`du -sk`) |
 
-One more is a **warning** (exit stays 0): `storage-backup-scope`, see below.
+Two more are **warnings** (exit stays 0): `storage-backup-scope`, see below, and
+`storage-small-files`: an asset with over 500 files under 1 MiB, of any type, in `.local/` or
+`.archive/` (`src/storage/small-files.ts`). The message names the form to pack into (vibes-store
+skill, "Never a file per item"). It stops at the 501st file, skips repo checkouts and environments,
+and gives the archive 20 seconds in all, since that may be a slow drive or a share; what it did not
+get to is said in one line.
 
 ## Backup scope (`src/storage/backup-scope.ts`)
 

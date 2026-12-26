@@ -3,7 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkStorage } from "../../src/storage/check.ts";
 import { initWorkAssets } from "../../src/storage/init.ts";
-import { smallFilesFindings } from "../../src/storage/small-files.ts";
+import {
+  SMALL_FILE_BYTES,
+  smallFilesFindings,
+  type SmallFilesOptions,
+} from "../../src/storage/small-files.ts";
 import { tempDir } from "../temp.ts";
 
 describe("initWorkAssets and smallFilesFindings", () => {
@@ -29,7 +33,7 @@ describe("initWorkAssets and smallFilesFindings", () => {
     expect(existsSync(join(ext, "asset.json"))).toBe(false);
   });
 
-  it("warns on loose small-file trees for both image and text/JSON assets", () => {
+  it("warns on trees of small files, pictures and others, each with its fix", () => {
     const repo = tempDir("repo-doctor-small-");
     mkdirSync(join(repo, "docs"), { recursive: true });
     writeFileSync(
@@ -54,5 +58,32 @@ describe("initWorkAssets and smallFilesFindings", () => {
     expect(findings.find((f) => f.path === ".local/work/round-logs")?.message).toContain(
       "rig_core.compact.compact_round",
     );
+  });
+
+  it("sees any file type in the archive, however deep, and leaves source and big files alone", () => {
+    const repo = tempDir("repo-doctor-archive-small-");
+    const put = (path: string, bytes = 1) => {
+      mkdirSync(join(repo, path, ".."), { recursive: true });
+      writeFileSync(join(repo, path), Buffer.alloc(bytes));
+    };
+    for (let i = 0; i < 6; i += 1) {
+      put(`.archive/raw/vendor/bars/T${i}/2025/w1/r.json.zst`);
+      put(`.archive/big/part-${i}.parquet`, SMALL_FILE_BYTES);
+      put(`.archive/clone/src/f${i}.ts`);
+    }
+    put(".archive/clone/.git/HEAD");
+    for (const name of ["raw", "big", "clone"])
+      writeFileSync(
+        join(repo, ".archive", name, "asset.json"),
+        JSON.stringify({ designation: "keep" }),
+      );
+    const report = checkStorage(repo, { today: "2026-12-25", roots: [".archive"] });
+    const paths = (options: SmallFilesOptions) =>
+      smallFilesFindings(repo, report, { threshold: 5, ...options }).map((f) => f.path);
+    expect(paths({})).toEqual([".archive/raw"]);
+
+    const notes: string[] = [];
+    expect(paths({ archiveMs: 0, note: (line) => notes.push(line) })).toEqual([]);
+    expect(notes.join()).toMatch(/3 folder\(s\) not looked at/);
   });
 });

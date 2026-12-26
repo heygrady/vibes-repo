@@ -41,6 +41,27 @@ it to that contract. Its shape is the source's own ([datasets.md](references/dat
 - A repo without one makes it from the template (`pkg-doctor new py-store`),
   and the library's **conformance suite** runs in the store's tests.
 
+## Never a file per item
+
+**A step that writes one file per response, reply, page, crop, key or document is a design error**,
+even in a trial and even in scratch. It looks harmless at 50 items and cannot be copied, listed,
+shared or backed up at scale. stock-vibes' raw archive was 1.56 million files for 5 GB: at Drive's
+three new files a second, a six-day upload. As Parquet it is 163 files and 2.7 GB, and it can be
+queried (2026-12-25). Before a producer's first full run, **count the files it will write; past
+about 1,000, change the form first**:
+
+| What | Form |
+| --- | --- |
+| Rows, scores, labels, extracted text, per-page or per-document output | one Parquet file per step or coarse part, a row per item |
+| Raw responses as received (API JSON, vendor files) | a local SQLite inbox, packed into Parquet, a row per response ([file-layout.md](references/file-layout.md#raw-responses-an-inbox-then-parquet)) |
+| Model replies and logs of a round | loose only while the round runs; then one Parquet (`rig_core.compact.compact_round`) |
+| Pictures: scans, crops, thumbnails | WebDataset `.tar` shards of 100 to 500 MB with a Parquet index (`vibes_store.image_shards`: `write_image_shards`, `ImageShardReader`); small thumbnails may be a Parquet binary column |
+| A cache that grows by key | SQLite, or `ImageShardCache` for pictures: a segment per run, kept under its `asset.json` budget (`record_budget`) with `trim`; `compact` only when small |
+| An old tree nobody will rewrite | packed as it is: `python -m vibes_store.cache file --pack` |
+
+`repo-doctor storage` warns (`storage-small-files`) for a folder of over 500 files under 1 MiB, in
+`.local/` and in the archive.
+
 ## What every dataset gets
 
 A dataset is any table a second step, a second person or a later run reads. Each one has:
@@ -74,19 +95,8 @@ A dataset is any table a second step, a second person or a later run reads. Each
 
 - **A different tool needs a measurement**, written beside the code that uses it (football-scans'
   point reads: 2 ms on pyarrow against 28 to 32 ms on DuckDB). Habit is not a reason.
-- **JSONL** stays only for append-only ledgers a human reads and raw responses as received; both
-  are turned into Parquet for readers. **CSV, pickle and joblib** are not dataset formats.
-- **Short-lived research & round data** still follows the no-small-files rule: pack per-round
-  outputs into one Parquet (zstd) or SQLite (WAL), never loose folders of hundreds/thousands of
-  tiny `.json`/`.txt` files.
-- **Image corpora, scans & crops:** use **WebDataset (`.tar` shards, 100–500 MB) + a Parquet
-  index** (or a Parquet binary column for small thumbnails/headshots), never tens of thousands of
-  loose `.png`/`.jpg` files. Write a finished set with `vibes_store.image_shards.write_image_shards`
-  and read it with `ImageShardReader`. A cache that grows run by run (crops keyed by input hash) is
-  an `ImageShardCache`: each run appends a segment and reads look across segments. Keep it under
-  its `asset.json` budget (`record_budget`) with `trim`, which drops whole segments, least recently
-  used first (`dry_run` lists them); `compact` drops keys a key change orphaned, in memory, so only
-  on a small cache.
+- **JSONL** stays only for append-only ledgers a human reads, turned into Parquet for readers.
+  **CSV, pickle and joblib** are not dataset formats.
 - **A `.duckdb` file** is scratch or a hand-off to a worker (opened read-only), never a record and
   never published; Parquet is the default hand-off. DuckDB as a working store is out: one writing
   process, where SQLite lets others read during a write.

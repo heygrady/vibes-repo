@@ -1,5 +1,15 @@
 # @heygrady/repo-doctor
 
+## 0.31.0 (2026-12-25)
+
+### Features
+
+- feat(repo-doctor): the small-files warning sees every file type, and the archive (1a4dce5)
+
+### Performance
+
+- perf(repo-doctor): the storage doctor looks up nothing under a folder that is not there (3ba38b7)
+
 ## 0.30.0 (2026-12-25)
 
 ### Features
