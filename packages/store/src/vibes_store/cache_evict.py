@@ -15,6 +15,7 @@ from vibes_store.cache_base import (
     RECORD_META,
     STATE,
     Cache,
+    CacheBusy,
     ancestors,
     at,
     join,
@@ -135,41 +136,46 @@ class Evicted:
 
 
 def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
-    with cache.locked():
-        now = status(cache)
-        out = Evicted(bytes=now.bytes, budget=now.budget)
-        opened: str | None = None
-        for item in now.items:
-            if out.bytes <= out.budget:
-                break
-            if cache.now() - item.used < IN_USE_S:
-                out.kept.append((item.key, "used in the last 12 hours"))
-                continue
-            opened = cache.opened() if opened is None else opened
-            if not opened:
-                out.kept.append((item.key, "cannot list open files"))
-                continue
-            path = cache.local(item.key).resolve()
-            if f"{path}/" in opened or f"{path}\n" in opened:
-                out.kept.append((item.key, "a file in it is open"))
-                continue
-            try:
-                freed, left = _remove(cache, item.key, dry_run)
-            except (StoreError, OSError) as error:
-                out.kept.append((item.key, f"cannot check it against Drive: {error}"))
-                continue
-            if left:
-                out.kept.append((item.key, f"{left} file(s) differ from Drive or are not there"))
-            if freed or not left:
-                out.removed.append(Item(item.key, freed, item.used))
-                out.bytes -= freed
-        return out
+    now = status(cache)
+    out = Evicted(bytes=now.bytes, budget=now.budget)
+    opened: str | None = None
+    for item in now.items:
+        if out.bytes <= out.budget:
+            break
+        if cache.now() - item.used < IN_USE_S:
+            out.kept.append((item.key, "used in the last 12 hours"))
+            continue
+        opened = cache.opened() if opened is None else opened
+        if not opened:
+            out.kept.append((item.key, "cannot list open files"))
+            continue
+        path = cache.local(item.key).resolve()
+        if f"{path}/" in opened or f"{path}\n" in opened:
+            out.kept.append((item.key, "a file in it is open"))
+            continue
+        try:
+            with cache.unit(item.key, wait=False):
+                entry = cache.load()["entries"].get(item.key)
+                if entry is None or entry["used"] != item.used:
+                    out.kept.append((item.key, "used just now"))
+                    continue
+                freed, left = _remove(cache, item.key, entry, dry_run)
+        except CacheBusy as busy:
+            out.kept.append((item.key, str(busy)))
+            continue
+        except (StoreError, OSError) as error:
+            out.kept.append((item.key, f"cannot check it against Drive: {error}"))
+            continue
+        if left:
+            out.kept.append((item.key, f"{left} file(s) differ from Drive or are not there"))
+        if freed or not left:
+            out.removed.append(Item(item.key, freed, item.used))
+            out.bytes -= freed
+    return out
 
 
-def _remove(cache: Cache, key: str, dry_run: bool) -> tuple[int, int]:
-    """Remove `key`'s files that Drive has: (bytes freed, files left)."""
-    state = cache.load()
-    entry: dict[str, Any] = state["entries"][key]
+def _remove(cache: Cache, key: str, entry: dict[str, Any], dry_run: bool) -> tuple[int, int]:
+    """Remove `key`'s files that Drive has, its lock held: (bytes freed, files left)."""
     unit, record = read_record(cache, key)
     if unit != key:
         return 0, len(entry["files"])
@@ -184,18 +190,18 @@ def _remove(cache: Cache, key: str, dry_run: bool) -> tuple[int, int]:
     left = len(entry["files"]) - len(gone)
     if dry_run:
         return freed, left
-    state["partial"] = sorted({*state["partial"], key})  # not whole from the first delete on
-    cache.save(state)
-    for rel in gone:
-        at(cache.local(key), rel).unlink(missing_ok=True)
-        del entry["files"][rel]
-    if not left:
-        del state["entries"][key]
-        _prune(cache, key)
-    if gone and not within(key, LOCAL):  # a folder that stays has lost a part: not whole
-        kept = [a for a in ancestors(key) if cache.local(a).is_dir()]
-        state["partial"] = sorted({*state["partial"], *kept})
-    cache.save(state)
+    with cache.state() as state:  # held over the deletes: a fetch beside this makes folders
+        state["partial"] = sorted({*state["partial"], key})  # not whole from the first delete on
+        cache.save(state)
+        for rel in gone:
+            at(cache.local(key), rel).unlink(missing_ok=True)
+            del state["entries"][key]["files"][rel]
+        if not left:
+            del state["entries"][key]
+            _prune(cache, key)
+        if gone and not within(key, LOCAL):  # a folder that stays has lost a part: not whole
+            kept = [a for a in ancestors(key) if cache.local(a).is_dir()]
+            state["partial"] = sorted({*state["partial"], *kept})
     return freed, left
 
 

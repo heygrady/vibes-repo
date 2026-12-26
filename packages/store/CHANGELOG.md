@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.14.0 (2026-12-25)
+
+### Features
+
+- feat(store): cache commands on different folders run side by side (c48ef01)
+
 ## 0.13.0 (2026-12-25)
 
 ### Features

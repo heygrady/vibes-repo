@@ -35,7 +35,7 @@ def file(cache: Cache, path: str | Path, *, packed: bool | None = None) -> str:
         source = cache.local(key)
     if not source.exists():
         raise CacheError(f"{cache.shown(key)} does not exist")
-    with cache.locked():
+    with cache.unit(key):
         file_unit(cache, key, source, packed)
     return cache.spec_of(key)
 
@@ -43,7 +43,7 @@ def file(cache: Cache, path: str | Path, *, packed: bool | None = None) -> str:
 def file_unit(
     cache: Cache, key: str, source: Path, packed: bool | None = None, used: float | None = None
 ) -> Files:
-    """`file` for one file or folder, the lock held; the files that are now on Drive."""
+    """`file` for one file or folder, its lock held; the files that are now on Drive."""
     if source.is_dir():
         files = files_of(cache, key, source)
         if not files:
@@ -80,17 +80,17 @@ def record_filed(
     """Filed from the cache folder, so it may be evicted now. `whole`: `key` is one entry; else
     each file is its own. `mark` (default: not `whole`): Drive holds more under `key` than is
     here, so the folder is not whole."""
-    state = cache.load()
     used = cache.now() if used is None else used
     stats = {r: [s, m, at(source, r).stat().st_mtime_ns] for r, (s, m) in files.items()}
-    for rel in stats:
-        state["differs"].pop(join(key, rel), None)
-    if whole and covering(state, key) in (None, key):
-        if key in state["entries"]:
-            stats = {**state["entries"][key]["files"], **stats}
-        enter(cache, state, key, stats, packs or {})
-        state["entries"][key]["used"] = used
-    else:
+    with cache.state() as state:
+        for rel in stats:
+            state["differs"].pop(join(key, rel), None)
+        if whole and covering(state, key) in (None, key):
+            if key in state["entries"]:
+                stats = {**state["entries"][key]["files"], **stats}
+            enter(cache, state, key, stats, packs or {})
+            state["entries"][key]["used"] = used
+            return
         for rel, stat in stats.items():
             one = join(key, rel)
             unit = covering(state, one)
@@ -101,7 +101,6 @@ def record_filed(
         mark = not whole if mark is None else mark
         if mark and key and source.is_dir() and covering(state, key) is None:
             state["partial"] = sorted({*state["partial"], key})
-    cache.save(state)
 
 
 def files_of(cache: Cache, key: str, source: Path, *, quiet: bool = False) -> Files:
@@ -121,7 +120,7 @@ def upload(cache: Cache, key: str, source: Path, names: list[str]) -> None:
     """Add these files of the folder `source` to the Drive folder `key`, and check them there."""
     spec = cache.spec_of(key)
     # One mkdir before the parallel copy: parallel copies make two folders of one name.
-    cache.rclone("mkdir", spec)
+    cache.mkdir(key)
     with cache.scratch() as tmp:
         listed = tmp / "names"
         listed.write_text("".join(f"{r}\n" for r in names))
@@ -159,7 +158,7 @@ def _file_one(cache: Cache, key: str, source: Path, md5: str) -> dict[str, Any]:
     there = cache.stat(key)
     if there is None:
         if "/" in key:
-            cache.rclone("mkdir", cache.spec_of(key.rsplit("/", 1)[0]))
+            cache.mkdir(key.rsplit("/", 1)[0])
         cache.rclone("copyto", "--immutable", str(source), cache.spec_of(key))
         there = cache.stat(key)
         if there is None:
@@ -188,7 +187,7 @@ def _file_folder(
         return {}, more
     # A folder partly there as loose files is finished the same way.
     pack_it = (should_pack(files) if packed is None else packed) and len(absent) == len(files)
-    cache.rclone("mkdir", spec)
+    cache.mkdir(key)
     if FILING not in listed:
         cache.drive.write_bytes(cache.on_drive(f"{key}/{FILING}"), b"filing\n")
     packs: dict[str, Any] = {}

@@ -32,7 +32,8 @@ data has one home. The longest matching path wins. Listing or fetching a folder 
 include it.
 
 Switching a repo over: bump vibes-store (an older one refuses the `cache` key), add `cache`, file
-what only `.archive` has, then make `.archive` a link to `dir`.
+what only `.archive` has, then make `.archive` a link to `dir`, `refresh`, and `fetch` what is read every
+day (current models, pointers, small datasets), here and in the repos that read this one.
 
 ## Commands
 
@@ -54,7 +55,9 @@ helper that also builds paths to write to calls them only where it reads.
 
 ## Guarantees
 
-- **One command at a time** changes a cache (a lock file).
+- **Commands beside each other.** Commands on different folders run at the same time; one on the
+  same folder, or on a folder above or below it, waits and says so. `evict` passes over a folder
+  another command has. Downloads that run together leave the free space together.
 - **No half folder looks whole.** A new folder arrives by one rename. A merge into a folder that
   exists, and a parent folder made only to hold a fetched one, are marked not whole, and `missing`
   says so. A folder a program made by writing into it is checked against the last list of what
@@ -71,7 +74,8 @@ helper that also builds paths to write to calls them only where it reads.
   rewrites a file in place writes to `.local`, not `.archive`.
 - **A half-filed folder is refused.** While filing, the Drive folder holds `_filing`; `fetch`
   refuses it until `file` is run again and finishes.
-- **One mkdir before a parallel copy**, since two copies can each make the parent folder.
+- **One mkdir before a parallel copy**, and one command at a time makes folders on Drive, since
+  two copies can each make the parent folder.
 - **Eviction removes only what Drive has** with the same md5, keeps what was used in the last
   12 hours or is open, and keeps changed or unfiled files. `evict` exits 1 when still over. A
   folder that loses a filed part is marked not whole, so its reader is told to fetch it.
@@ -91,7 +95,7 @@ Programs write into `.archive`; this files those writes, so that `evict` can lat
 - **One unit failing does not stop the others.** Each failure is a line, and the exit code is 1.
   Changed files and left-out files are lines too, not failures.
 - Its filed files count as last used when last written, so `evict` may take them the same night.
-- Each unit takes the lock by itself, so a `fetch` waits for one upload, not for the run.
+- Each unit is locked by itself, so a `fetch` waits only for an upload of the same folder.
 
 ## Adding to a folder Drive already has
 

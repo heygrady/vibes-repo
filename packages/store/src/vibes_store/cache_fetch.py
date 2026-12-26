@@ -72,7 +72,7 @@ def missing(cache: Cache, path: str | Path) -> str | None:
 
 
 def _touch(cache: Cache, unit: str) -> None:
-    """Record a use; skipped while another command holds the lock."""
+    """Record a use; skipped at a moment when another command changes the state."""
     with (cache.state_dir / "lock").open("a") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -135,19 +135,30 @@ def fetch(cache: Cache, path: str | Path) -> Path:
     """Bring `path` (a file or folder) from Drive; the path a reader opens. Checked by md5, safe
     to interrupt and to run twice. A local file that was changed is never overwritten."""
     key = cache.key(path)
-    with cache.locked():
-        state = cache.load()
-        unit, record = read_record(cache, covering(state, key) or key)
-        known = state["entries"].get(unit, {}).get("files", {})
-        need = _needed(cache, unit, record, known)
-        if need:
-            _download(cache, state, unit, record, need)
-        _record_entry(cache, state, unit, record)
-        if unit != key and not cache.local(key).exists():
-            raise CacheError(f"{cache.spec_of(unit)} holds no {key[len(unit) + 1 :]}")
+    while (unit := _fetch_unit(cache, key)) is None:
+        pass
+    if unit != key and not cache.local(key).exists():
+        raise CacheError(f"{cache.spec_of(unit)} holds no {key[len(unit) + 1 :]}")
     if not within(key, LOCAL) and (cache.repo / ARCHIVE).resolve() != cache.dir.resolve():
         cache.say(f"note: .archive does not point at {cache.spec.dir} yet, so readers miss this")
     return cache.seen(key)
+
+
+def _fetch_unit(cache: Cache, key: str) -> str | None:
+    """Fetch the unit that holds `key`; None when it became another one while this waited."""
+    before = covering(cache.load(), key)
+    unit, record = read_record(cache, before or key)
+    with cache.unit(unit) as waited:
+        state = cache.load()
+        if waited or covering(state, key) != before:  # another command changed what is here
+            again, record = read_record(cache, covering(state, key) or key)
+            if again != unit:
+                return None
+        known = state["entries"].get(unit, {}).get("files", {})
+        if need := _needed(cache, unit, record, known):
+            _download(cache, unit, record, need)
+        _record_entry(cache, unit, record)
+    return unit
 
 
 def _needed(cache: Cache, unit: str, record: Record, known: dict[str, Any]) -> list[str]:
@@ -172,9 +183,7 @@ def _needed(cache: Cache, unit: str, record: Record, known: dict[str, Any]) -> l
     return need
 
 
-def _download(
-    cache: Cache, state: dict[str, Any], unit: str, record: Record, need: list[str]
-) -> None:
+def _download(cache: Cache, unit: str, record: Record, need: list[str]) -> None:
     wanted = set(need)
     loose = sorted(wanted & record.loose)
     packs = {
@@ -183,13 +192,13 @@ def _download(
         if any(join(folder, r) in wanted for r in pack[3])
     }
     bytes_needed = sum(record.files[r][0] for r in need) + sum(p[2] for p in packs.values())
-    free = shutil.disk_usage(cache.state_dir).free
-    if free - bytes_needed < cache.spec.keep_free_gib * GIB:
-        raise CacheError(
-            f"{cache.shown(unit)} needs {bytes_needed / GIB:.1f} GiB and {free / GIB:.1f} GiB is "
-            f"free; {cache.spec.keep_free_gib:g} GiB stays free. Run `evict` or free space"
-        )
     with cache.scratch() as tmp:
+        free = shutil.disk_usage(tmp).free - cache.reserve(tmp, bytes_needed)
+        if free - bytes_needed < cache.spec.keep_free_gib * GIB:
+            raise CacheError(
+                f"{cache.shown(unit)} needs {bytes_needed / GIB:.1f} GiB and {free / GIB:.1f} GiB "
+                f"is free; {cache.spec.keep_free_gib:g} GiB stays free. Run `evict` or free space"
+            )
         got = tmp / "unit"
         if loose and not record.is_dir:
             cache.rclone("copyto", cache.spec_of(unit), str(got))
@@ -211,27 +220,29 @@ def _download(
         for rel in need:
             if not at(got, rel).is_file() or _md5(at(got, rel)) != record.files[rel][1]:
                 raise CacheError(f"{rel or unit} did not arrive whole: run the fetch again")
-        _commit(cache, state, unit, got, need)
+        _commit(cache, unit, got, need)
 
 
-def _commit(cache: Cache, state: dict[str, Any], unit: str, got: Path, need: list[str]) -> None:
+def _commit(cache: Cache, unit: str, got: Path, need: list[str]) -> None:
     """Put the checked files in place. A new folder appears whole, by one rename; a merge into
     one that exists is marked not whole until it ends."""
     dest = cache.local(unit)
-    stubs = [a for a in ancestors(unit) if not within(unit, LOCAL) and not cache.local(a).exists()]
-    merge = dest.is_dir()
-    state["partial"] = sorted({*state["partial"], *stubs, *([unit] if merge else [])})
-    cache.save(state)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if merge:
-        for rel in need:
-            at(dest, rel).parent.mkdir(parents=True, exist_ok=True)
-            os.replace(at(got, rel), at(dest, rel))
-    else:
-        os.replace(got, dest)
+    above = [] if within(unit, LOCAL) else ancestors(unit)
+    with cache.state() as state:  # held over the moves: `evict` drops empty folders
+        stubs = [a for a in above if not cache.local(a).exists()]
+        merge = dest.is_dir()
+        state["partial"] = sorted({*state["partial"], *stubs, *([unit] if merge else [])})
+        cache.save(state)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if merge:
+            for rel in need:
+                at(dest, rel).parent.mkdir(parents=True, exist_ok=True)
+                os.replace(at(got, rel), at(dest, rel))
+        else:
+            os.replace(got, dest)
 
 
-def _record_entry(cache: Cache, state: dict[str, Any], unit: str, record: Record) -> None:
+def _record_entry(cache: Cache, unit: str, record: Record) -> None:
     files = {}
     for rel, (_, md5) in record.files.items():
         stat = at(cache.local(unit), rel).stat()
@@ -247,7 +258,8 @@ def _record_entry(cache: Cache, state: dict[str, Any], unit: str, record: Record
             meta.write_text(json.dumps(body, indent=2) + "\n")
         elif record.meta:
             cache.rclone("copyto", cache.spec_of(f"{unit}/{RECORD_META}"), str(meta))
-    enter(cache, state, unit, files, {f: [p[0], p[1]] for f, p in record.packs.items()})
+    with cache.state() as state:
+        enter(cache, state, unit, files, {f: [p[0], p[1]] for f, p in record.packs.items()})
 
 
 def enter(
@@ -257,4 +269,3 @@ def enter(
     state["entries"] = {k: v for k, v in state["entries"].items() if not within(k, unit)}
     state["entries"][unit] = {"files": files, "packs": packs, "used": cache.now()}
     state["partial"] = [k for k in state["partial"] if not within(k, unit)]
-    cache.save(state)

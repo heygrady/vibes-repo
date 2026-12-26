@@ -1,11 +1,12 @@
 """What the fetch cache's commands share (docs/cache.md): the repo's declaration, how a repo path
-maps to a Drive path and a local one, the Drive calls, the state file and the one lock."""
+maps to a Drive path and a local one, the Drive calls, the state file and the locks."""
 
 from __future__ import annotations
 
 import contextlib
 import fcntl
 import fnmatch
+import hashlib
 import json
 import os
 import shutil
@@ -24,7 +25,7 @@ from vibes_store.homes import FILE, Homes
 
 ARCHIVE = ".archive"
 LOCAL = ".local"
-STATE = ".vibes-cache"  # in the cache folder: state.json, lock, tmp/
+STATE = ".vibes-cache"  # in the cache folder: state.json, the locks, work/
 PACK_INDEX = "_pack.json"
 FILING = "_filing"  # on Drive while a folder is being filed: a fetch refuses it
 RECORD_META = "asset.json"  # at a filed folder's top: about the folder, never compared
@@ -44,6 +45,10 @@ Files = dict[str, tuple[int, str]]  # relative path ("" is the unit itself) -> (
 
 class CacheError(StoreError):
     """A fetch, file or evict that must not go on; the message says why and what to do."""
+
+
+class CacheBusy(CacheError):
+    """Another command is working on this folder, or on one above or below it."""
 
 
 def within(key: str, folder: str) -> bool:
@@ -225,23 +230,87 @@ class Cache:
             meta.write_text(json.dumps(record, indent=2) + "\n")
 
     @contextlib.contextmanager
-    def locked(self) -> Generator[None]:
-        """One command changes the cache or files a folder at a time."""
+    def state(self) -> Generator[dict[str, Any]]:
+        """The state, to change: read, yielded and saved with no other command between. Only for
+        moments: never a call to Drive in here."""
         self.prepare()
         with (self.state_dir / "lock").open("a") as handle:
-            try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                self.say("waiting for another cache command in this repo")
-                fcntl.flock(handle, fcntl.LOCK_EX)
-            shutil.rmtree(self.state_dir / "tmp", ignore_errors=True)  # an interrupted run's
-            yield
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            state = self.load()
+            yield state
+            self.save(state)
+
+    @contextlib.contextmanager
+    def unit(self, key: str, *, wait: bool = True) -> Generator[bool]:
+        """Hold the folder or file `key` while it is fetched, filed or evicted. Work on anything
+        above or below it waits; work beside it does not. Yields whether this had to wait;
+        `wait=False` raises `CacheBusy` instead."""
+        self.prepare()
+        (self.state_dir / "locks").mkdir(exist_ok=True)
+        # A shared lock on each folder above, an exclusive one on `key`. The locks are a fixed set
+        # of files, taken in one order, so two commands never hold what the other waits for.
+        slots = dict.fromkeys((_slot(a) for a in ancestors(key)), fcntl.LOCK_SH)
+        slots[_slot(key)] = fcntl.LOCK_EX
+        waited = False
+        with contextlib.ExitStack() as held:
+            for slot in sorted(slots):
+                handle = held.enter_context((self.state_dir / "locks" / slot).open("a"))
+                try:
+                    fcntl.flock(handle, slots[slot] | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    if not wait:
+                        raise CacheBusy(f"{self.shown(key)}: another command has it") from None
+                    if not waited:
+                        self.say(f"{self.shown(key)}: waiting for another cache command on it")
+                    waited = True
+                    fcntl.flock(handle, slots[slot])
+            yield waited
+
+    def mkdir(self, key: str) -> None:
+        """Make a Drive folder, one command at a time: two at once make two of one name."""
+        self.prepare()
+        with (self.state_dir / "mkdir").open("a") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            self.rclone("mkdir", self.spec_of(key))
 
     @contextlib.contextmanager
     def scratch(self) -> Generator[Path]:
-        tmp = self.state_dir / "tmp" / uuid.uuid4().hex
+        """A folder of this command's own. Those of commands that were killed are removed."""
+        work = self.state_dir / "work"
+        for old in work.glob("*-*"):
+            if not _alive(int(old.name.split("-")[0])):
+                shutil.rmtree(old, ignore_errors=True)
+        tmp = work / f"{os.getpid()}-{uuid.uuid4().hex}"
         tmp.mkdir(parents=True)
         try:
             yield tmp
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def reserve(self, tmp: Path, size: int) -> int:
+        """Say in scratch folder `tmp` that `size` bytes are coming; the bytes the other commands
+        now running said, so that together they leave the disk its free space."""
+        (tmp / "bytes").write_text(str(size))
+        others = [p for p in (self.state_dir / "work").glob("*/bytes") if p.parent != tmp]
+        return sum(_number(p) for p in others)
+
+
+def _slot(key: str) -> str:
+    return hashlib.md5(key.encode(), usedforsecurity=False).hexdigest()[:2]
+
+
+def _number(path: Path) -> int:
+    try:
+        return int(path.read_text() or 0)
+    except FileNotFoundError:  # that command ended just now
+        return 0
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
