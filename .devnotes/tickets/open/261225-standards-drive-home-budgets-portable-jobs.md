@@ -5,7 +5,7 @@ track: standards
 from: owner (2026-12-25)
 labels: [storage, google-drive, disk, scheduler, portability]
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 links:
   - ../../../docs/decisions/0006-drive-is-the-home-everything-else-is-a-budgeted-cache.md
   - ../../projects/09-portable-jobs/README.md
@@ -70,3 +70,10 @@ Jobs:
 - 2026-12-25: a check of every file on both USB folders against the shipping plan found one hole: football-scans' raw OCR
   (`ocr/`, only copy). It is queued. Rule for the next move: compare the whole listing with the plan before calling it
   complete, and list what stays behind.
+- 2026-12-26: owner: "10gb per project (per project/*/)". In ADR 0006; the nightly pass names each project folder over it,
+  with its biggest folders. tecmo is at 41.7 GiB (from 94) and football-scans at 39.9; each has a ticket with what is left
+  (`261226-ten-gib-on-this-mac.md` in both).
+- 2026-12-26: E, second gap: folders whose names are joined at run time. 243 football-scans units and three tecmo corpus
+  releases copied and checked. Report: `261226-football-scans-archive-upkeep-usb-to-drive.md`.
+- 2026-12-26: on `docs/drive-cache-in-use`, for the next release: `fetch --until`, several folders filed at a time, and
+  `host rm` no longer blocked by links between the folders it is deleting.

@@ -35,7 +35,7 @@ its cache, so it cannot be bounded.
 
    | Place | Holds | Budget (first numbers, revisit with use) |
    | --- | --- | --- |
-   | Mac `.local/` | leased working copies, working databases | tecmo 40 GiB, football-scans 25 GiB |
+   | Mac, each project folder | the whole checkout: code, `.venv`, `node_modules`, `.local/`, worktrees | 10 GiB (owner, 2026-12-25: "10gb per project") |
    | 5090 `~/gpu-jobs` | runs, environments, model caches, inputs | 400 GiB in all, and 150 GiB free |
    | Colab, rented pods | one job's files | gone with the machine |
    | Drive `projects/<repo>/` | the record | 1 TiB per repo is a question, not a wall |

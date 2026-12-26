@@ -174,10 +174,18 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
   const removed: ExpiredItem[] = [];
   const skipped: SkippedExpiredItem[] = [];
   let bytesFreed = 0;
+  const remove = (item: Omit<ExpiredItem, "deleted">, real: string): void => {
+    if (apply) rmSync(real, { recursive: true, force: true });
+    removed.push({ ...item, deleted: apply });
+    bytesFreed += item.bytes;
+  };
+  /** Filed together at the end: one folder takes half a minute, nearly all of it waiting. */
+  const toFile: { item: Omit<ExpiredItem, "deleted">; real: string }[] = [];
 
   for (const asset of report.assets) {
     if (!expiredPaths.has(asset.path)) continue;
     if (cache && (asset.path === cache || asset.path.startsWith(`${cache}/`))) continue;
+    if (toFile.some(({ item }) => asset.path.startsWith(`${item.path}/`))) continue;
     if (asset.designation !== "scratch" || asset.record === "this") {
       skipped.push({
         path: asset.path,
@@ -245,25 +253,39 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
       skipped.push({ path: asset.path, reason, bytes, reader });
       continue;
     }
-    let savedTo: string | undefined;
-    if (apply) {
-      if (saveTo) {
-        const parent = dirname(asset.path).replace(/^\.local\/?/u, "");
-        try {
-          savedTo =
-            reader && fetch
-              ? fetch.file(asset.path)
-              : saveFolder(real, [saveTo, today, parent].filter(Boolean).join("/"), commands);
-        } catch (error) {
-          const why = error instanceof Error ? error.message : String(error);
-          skipped.push({ path: asset.path, reason: `kept, not saved: ${why}`, failed: true });
-          continue;
-        }
-      }
-      rmSync(real, { recursive: true, force: true });
+    const item = { path: asset.path, bytes, until: asset.lease?.until };
+    if (apply && reader) {
+      toFile.push({ item, real });
+      continue;
     }
-    removed.push({ path: asset.path, bytes, until: asset.lease?.until, deleted: apply, savedTo });
-    bytesFreed += bytes;
+    let savedTo: string | undefined;
+    if (apply && saveTo) {
+      const parent = dirname(asset.path).replace(/^\.local\/?/u, "");
+      try {
+        savedTo = saveFolder(real, [saveTo, today, parent].filter(Boolean).join("/"), commands);
+      } catch (error) {
+        const why = error instanceof Error ? error.message : String(error);
+        skipped.push({ path: asset.path, reason: `kept, not saved: ${why}`, failed: true });
+        continue;
+      }
+    }
+    remove({ ...item, savedTo }, real);
+  }
+
+  if (fetch && toFile.length > 0) {
+    const started = Date.now();
+    const filed = fetch.file(toFile.map(({ item }) => item.path));
+    for (const { item, real } of toFile) {
+      const done = filed.get(item.path) ?? { failed: "not filed" };
+      if ("failed" in done) {
+        const reason = `kept, not saved: ${done.failed}`;
+        skipped.push({ path: item.path, reason, failed: true });
+      } else if (lastWrite(real) >= started) {
+        skipped.push({ path: item.path, reason: "written while it was being saved" });
+      } else {
+        remove({ ...item, savedTo: done.at }, real);
+      }
+    }
   }
 
   return { applied: apply, removed, skipped, bytesFreed };

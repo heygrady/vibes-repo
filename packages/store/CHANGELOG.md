@@ -1,5 +1,12 @@
 # vibes-store
 
+## 0.15.0 (2026-12-26)
+
+### Features
+
+- feat(store): one file command takes several folders, four at a time (4064c05)
+- feat(store): a fetched folder can be held until a day (32d82c1)
+
 ## 0.14.0 (2026-12-25)
 
 ### Features

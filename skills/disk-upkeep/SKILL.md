@@ -58,7 +58,7 @@ measurements). What holds is:
 | Folders with no end date, or skipped because code names them | a lease on everything outside Drive; the nightly pass files and removes them |
 | Practice runs kept beside the real one | a smoke or burn-in folder goes a day after it ends |
 | Results relayed through the Mac | the job reads and writes Drive itself; a repo turns on `requireDrive` in `scheduler.json` |
-| No limit, so nobody notices | a budget per place: over it, caches are evicted, then new full runs are refused |
+| No limit, so nobody notices | **10 GiB per project folder on the Mac**, everything in it counted (owner, 2026-12-25); the nightly pass names each one over it. Every other place has a budget too: over it, caches are evicted, then new full runs are refused |
 | Idle agent worktrees | the nightly pass removes clean, unused ones and keeps their branches |
 
 Drive's expired scratch under `jobs/`, `work/`, `scratch/` and `expired/` is deleted nightly, to its

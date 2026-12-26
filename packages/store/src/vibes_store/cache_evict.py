@@ -4,6 +4,7 @@ used first. A file is removed only when Drive holds it with the same md5."""
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from vibes_store.cache_base import (
     STATE,
     Cache,
     CacheBusy,
+    CacheError,
     ancestors,
     at,
     join,
@@ -26,6 +28,7 @@ from vibes_store.drive import _md5
 from vibes_store.errors import StoreError
 
 IN_USE_S = 12 * 60 * 60  # a unit used this recently may belong to a running job
+HOLD_DAYS = 31  # a longer need is not a cache's: raise the budget, or fetch it again
 
 
 @dataclass
@@ -33,6 +36,7 @@ class Item:
     key: str
     bytes: int
     used: float
+    until: str = ""  # held until the end of this day (`fetch --until`)
 
 
 @dataclass
@@ -108,7 +112,7 @@ def status(cache: Cache) -> Status:
     for key, entry in state["entries"].items():
         paths = [at(cache.local(key), rel) for rel in entry["files"]]
         size = sum(p.stat().st_size for p in paths if p.is_file())
-        items.append(Item(key, size, entry["used"]))
+        items.append(Item(key, size, entry["used"], entry.get("until", "")))
     found = scan(cache, state)
     items.sort(key=lambda i: i.used)
     loose_bytes = sum(v.bytes for v in found.unfiled.values())
@@ -135,6 +139,25 @@ class Evicted:
     budget: int = 0
 
 
+def _day(at: float) -> str:
+    return time.strftime("%Y-%m-%d", time.localtime(at))
+
+
+def hold(cache: Cache, path: str | Path, until: str) -> None:
+    """Keep the fetched or filed `path` from `evict` until the end of the day `until`."""
+    latest = _day(cache.now() + HOLD_DAYS * 86400)
+    if not _day(cache.now()) <= until <= latest:
+        raise CacheError(f"--until {until}: a day from today to {latest}, as YYYY-MM-DD")
+    key = cache.key(path)
+    with cache.state() as state:
+        units = [u for u in state["entries"] if within(u, key) or within(key, u)]
+        if not units:
+            raise CacheError(f"{cache.shown(key)} is not on Drive yet: `file` it first")
+        for unit in units:
+            state["entries"][unit]["until"] = until
+        cache.save(state)
+
+
 def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
     now = status(cache)
     out = Evicted(bytes=now.bytes, budget=now.budget)
@@ -142,6 +165,9 @@ def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
     for item in now.items:
         if out.bytes <= out.budget:
             break
+        if item.until >= _day(cache.now()):
+            out.kept.append((item.key, f"held until {item.until}"))
+            continue
         if cache.now() - item.used < IN_USE_S:
             out.kept.append((item.key, "used in the last 12 hours"))
             continue

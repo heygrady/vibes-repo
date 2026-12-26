@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.31.2 (2026-12-26)
+
+### Performance
+
+- perf(repo-doctor): expired folders are filed together, then removed (e685594)
+
 ## 0.31.1 (2026-12-25)
 
 ### Fixes

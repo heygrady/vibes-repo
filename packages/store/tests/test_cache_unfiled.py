@@ -177,6 +177,19 @@ def test_the_command_takes_paths_or_unfiled(tmp_path: Path) -> None:
             vc.main(["--repo", str(tmp_path / "repo"), *argv])
 
 
+def test_filing_several_goes_on_past_one_that_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rig = rig_at(tmp_path)
+    put(rig, {"runs/a/out": "a", "runs/c/out": "c"})
+    monkeypatch.setattr(vc, "Cache", lambda _repo: rig.cache)
+    assert vc.main(["file", ".archive/runs/a", ".archive/runs/b", ".archive/runs/c"]) == 1
+    said = capsys.readouterr()
+    assert [line.rsplit("/", 1)[-1] for line in said.out.splitlines()] == ["a", "c"]
+    assert said.err.startswith("failed: .archive/runs/b: ")
+    assert {"runs/a/out", "runs/c/out"} <= set(on_drive(rig))
+
+
 def test_a_folder_with_another_home_on_drive_is_read_and_filed_there(tmp_path: Path) -> None:
     rig = rig_at(tmp_path, elsewhere={"inputs": "assets/inputs", "inputs/old": "retired"})
     write(rig.drive.root, {"assets/inputs/v1/a": "a", "retired/b": "b"})

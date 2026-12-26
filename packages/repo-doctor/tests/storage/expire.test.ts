@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkStorage } from "../../src/storage/check.ts";
 import { expireStorage, type ExpireOptions } from "../../src/storage/expire.ts";
+import { readFiled, type Filed } from "../../src/storage/fetch-cache.ts";
 import { tempDir } from "../temp.ts";
 
 function setupRepo(): string {
@@ -163,7 +164,13 @@ describe("an expired folder that code names, and the fetch cache", () => {
       fetch: null,
       ...over,
     });
-  const cache = (file: (path: string) => string) => ({ dir: ".local/archive", file });
+  const cache = (one: (path: string) => Filed, calls: string[][] = []) => ({
+    dir: ".local/archive",
+    file: (paths: readonly string[]) => {
+      calls.push([...paths]);
+      return new Map(paths.map((p) => [p, one(p)] as const));
+    },
+  });
 
   it("stays, with its size and reader, in a repo with no fetch cache", () => {
     const repo = setupRepo();
@@ -173,22 +180,45 @@ describe("an expired folder that code names, and the fetch cache", () => {
     expect(existsSync(dir)).toBe(true);
   });
 
-  it("is filed at its own path and removed where the repo can fetch it", () => {
+  it("is filed at its own path, all of them in one call, and removed where they are there", () => {
+    const repo = setupRepo();
+    const bad = `${rel}-bad`;
+    const dirs = [rel, bad].map((p) => writePull(repo, p, "2026-12-06"));
+    const calls: string[][] = [];
+    const one = (p: string): Filed => (p === bad ? { failed: "no" } : { at: `drive:repo/${p}` });
+    const res = run(repo, { fetch: cache(one, calls) });
+    expect(calls).toEqual([[rel, bad]]);
+    expect(res.removed).toMatchObject([{ path: rel, savedTo: `drive:repo/${rel}` }]);
+    expect(res.skipped).toEqual([{ path: bad, reason: "kept, not saved: no", failed: true }]);
+    expect(dirs.map((d) => existsSync(d))).toEqual([false, true]);
+  });
+
+  it("stays when something wrote to it while it was being filed", () => {
     const repo = setupRepo();
     const dir = writePull(repo, rel, "2026-12-06");
-    const filed: string[] = [];
-    const res = run(repo, { fetch: cache((p) => (filed.push(p), `drive:repo/${p}`)) });
-    expect(filed).toEqual([rel]);
-    expect(res.removed).toMatchObject([{ path: rel, savedTo: `drive:repo/${rel}` }]);
-    expect(existsSync(dir)).toBe(false);
+    let wrote = 0;
+    const file = cache((p) => ((wrote = Date.now() + 1000), { at: `drive:repo/${p}` }));
+    const res = run(repo, { fetch: file, lastWrite: () => wrote });
+    expect(res.skipped).toMatchObject([{ reason: "written while it was being saved" }]);
+    expect(existsSync(dir)).toBe(true);
+  });
+
+  it("reads what the filing command said of each folder", () => {
+    const said = readFiled(
+      ["a/x", "a/y", "a/z"],
+      "filed: drive:repo/a/x\n",
+      "left out, never for Drive: 1 file(s)\nfailed: a/y: is a symlink\n",
+    );
+    expect(said.get("a/x")).toEqual({ at: "drive:repo/a/x" });
+    expect(said.get("a/y")).toEqual({ failed: "is a symlink" });
+    expect(said.get("a/z")).toHaveProperty("failed");
+    expect(readFiled(["a/x"], "", "").get("a/x")).toHaveProperty("failed");
   });
 
   it("stays when filing fails or a file in it is open", () => {
     const repo = setupRepo();
     const dir = writePull(repo, rel, "2026-12-06");
-    const broken = cache(() => {
-      throw new Error("does not match");
-    });
+    const broken = cache(() => ({ failed: "does not match" }));
     expect(run(repo, { fetch: broken }).skipped).toMatchObject([{ failed: true }]);
     const open = run(repo, { openPaths: () => `n${realpathSync(dir)}/metrics.json\n` });
     expect(open.skipped).toMatchObject([{ reason: "a file in it is open" }]);
@@ -199,7 +229,7 @@ describe("an expired folder that code names, and the fetch cache", () => {
   it("leaves the fetch cache's folder to its own eviction", () => {
     const repo = setupRepo();
     const dir = writePull(repo, ".local/work/cache", "2026-12-06");
-    const res = run(repo, { fetch: { dir: ".local/work/cache", file: () => "" } });
+    const res = run(repo, { fetch: { dir: ".local/work/cache", file: () => new Map() } });
     expect([res.removed, res.skipped]).toEqual([[], []]);
     expect(existsSync(dir)).toBe(true);
   });

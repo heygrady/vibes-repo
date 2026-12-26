@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.27.7 (2026-12-26)
+
+### Notes
+
+- Dependency bumps: git-hooks 0.12.17, publish 0.15.18, repo-doctor 0.31.2
+
 ## 0.27.6 (2026-12-25)
 
 ### Notes

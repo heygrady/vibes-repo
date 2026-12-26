@@ -8,10 +8,11 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from vibes_store.cache_base import GIB, Cache, CacheError
-from vibes_store.cache_evict import Evicted, Status, evict, status
+from vibes_store.cache_evict import Evicted, Status, evict, hold, status
 from vibes_store.cache_fetch import fetch
 from vibes_store.cache_fetch import missing as _missing
 from vibes_store.cache_file import file
@@ -32,10 +33,14 @@ __all__ = [
     "file_unfiled",
     "missing",
     "held",
+    "hold",
     "refresh",
     "require",
     "status",
 ]
+
+
+FILE_AT_ONCE = 4  # folders filed side by side; Drive takes only a few new files a second
 
 
 def missing(path: str | Path, *, repo: Path | None = None) -> str | None:
@@ -86,6 +91,8 @@ def _parser() -> argparse.ArgumentParser:
     ):
         command = commands.add_parser(name, help=text)
         command.add_argument("paths", nargs="*" if name == "file" else "+")
+        if name == "fetch":
+            command.add_argument("--until", metavar="YYYY-MM-DD", help="evict keeps it till then")
         if name == "file":
             command.add_argument("--pack", action=argparse.BooleanOptionalAction)
             command.add_argument("--unfiled", action="store_true", help="all that is only here")
@@ -116,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "fetch":
             for path in args.paths:
                 print(f"here: {fetch(cache, path)}")
+                if args.until:
+                    hold(cache, path, args.until)
             now = status(cache)
             if now.bytes > now.budget:
                 print(f"the cache is over its budget ({_size(now.bytes)}): run `evict`")
@@ -126,8 +135,7 @@ def main(argv: list[str] | None = None) -> int:
                 refresh(cache)
             return _print_filing(cache, done, args.dry_run)
         elif args.command == "file":
-            for path in args.paths:
-                print(f"filed: {file(cache, path, packed=args.pack)}")
+            return _file_all(cache, args.paths, args.pack)
         elif args.command == "refresh":
             print(f"Drive holds {refresh(cache)} file(s) and packs: `missing` knows them now")
         elif args.command == "status":
@@ -140,10 +148,32 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _file_all(cache: Cache, paths: list[str], packed: bool | None) -> int:
+    """File each path, a few at once: most of the time goes to waiting for Drive. One that fails
+    is a line on stderr and does not stop the others."""
+
+    def one(path: str) -> str | Exception:
+        try:
+            return file(cache, path, packed=packed)
+        except (StoreError, OSError) as error:
+            return error
+
+    failed = False
+    with ThreadPoolExecutor(FILE_AT_ONCE) as pool:
+        for path, done in zip(paths, pool.map(one, paths), strict=True):
+            if isinstance(done, Exception):
+                failed = True
+                print(f"failed: {path}: {done}", file=sys.stderr)
+            else:
+                print(f"filed: {done}")
+    return 1 if failed else 0
+
+
 def _print_status(cache: Cache, now: Status) -> None:
     for item in now.items:
         day = time.strftime("%Y-%m-%d %H:%M", time.localtime(item.used))
-        print(f"{_size(item.bytes):>11}  {day}  {cache.shown(item.key)}")
+        held = f"  (held until {item.until})" if item.until else ""
+        print(f"{_size(item.bytes):>11}  {day}  {cache.shown(item.key)}{held}")
     print(f"unfiled: {_size(now.only_here_bytes)} in {now.only_here} file(s)")
     print(f"changed since it was filed: {_size(now.changed_bytes)} in {now.changed} file(s)")
     if now.excluded:

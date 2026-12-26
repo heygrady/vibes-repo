@@ -3,16 +3,18 @@
  * vibes-store's `vibes_store.cache` (docs/cache.md there). Filing an expired folder goes through
  * that command, so what is filed here is what `fetch` brings back.
  */
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
 
 export interface FetchCache {
   /** The cache folder, from the repo root (`.local/archive`). */
   readonly dir: string;
-  /** File a repo-relative path on Drive, checked; where it is there. Throws on any doubt. */
-  readonly file: (path: string) => string;
+  /** File repo-relative paths on Drive, checked: for each, where it is there or why it is not. */
+  readonly file: (paths: readonly string[]) => ReadonlyMap<string, Filed>;
 }
+
+export type Filed = { readonly at: string } | { readonly failed: string };
 
 /** The declared cache folder, or undefined when the repo declares no cache. */
 export function cacheDir(repo: string): string | undefined {
@@ -48,16 +50,34 @@ export function fetchCache(repo: string): FetchCache | undefined {
   if (!dir || !existsSync(python)) return undefined;
   return {
     dir,
-    file: (path) => {
-      const out = execFileSync(python, ["-m", "vibes_store.cache", "--repo", repo, "file", path], {
+    file: (paths) => {
+      const args = ["-m", "vibes_store.cache", "--repo", repo, "file", ...paths];
+      const run = spawnSync(python, args, {
         cwd: repo,
         encoding: "utf8",
         maxBuffer: 2 ** 26,
         stdio: ["ignore", "pipe", "pipe"],
       });
-      const filed = /^filed: (.+)$/mu.exec(out)?.[1];
-      if (!filed) throw new Error("vibes_store.cache did not say it filed the folder");
-      return filed;
+      return readFiled(paths, run.stdout ?? "", run.error?.message ?? run.stderr ?? "");
     },
   };
+}
+
+/** What `vibes_store.cache file` said of each path. One it does not name was not filed. */
+export function readFiled(
+  paths: readonly string[],
+  stdout: string,
+  stderr: string,
+): ReadonlyMap<string, Filed> {
+  const filed = [...stdout.matchAll(/^filed: (.+)$/gmu)].map((m) => m[1]!);
+  return new Map(
+    paths.map((path): readonly [string, Filed] => {
+      const at = filed.find((f) => f.endsWith(`/${path}`));
+      if (at) return [path, { at }];
+      const start = `failed: ${path}: `;
+      const line = stderr.split("\n").find((l) => l.startsWith(start));
+      const why = line?.slice(start.length) ?? stderr.trim();
+      return [path, { failed: why || "vibes_store.cache did not say it filed the folder" }];
+    }),
+  );
 }

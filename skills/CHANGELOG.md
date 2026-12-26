@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.30.0 (2026-12-26)
+
+### Features
+
+- feat(skills): the nightly clean-up names every project over ten gib (61f0125)
+
+### Docs
+
+- docs(skills): a fetched folder can be kept until a day (7f86702)
+
 ## 0.29.4 (2026-12-25)
 
 ### Docs

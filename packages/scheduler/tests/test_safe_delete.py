@@ -8,7 +8,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from vibes_scheduler.safe_delete import Target, host_rm, inbound, refusal, safe_delete
+from vibes_scheduler.links import blocked, inbound
+from vibes_scheduler.safe_delete import Target, host_rm, refusal, safe_delete
 from vibes_scheduler.ssh import Session
 
 from .conftest import FakeRemote
@@ -51,6 +52,16 @@ def test_inbound_links_count_from_outside_only() -> None:
     links = [("/r/runs/a/out", "/r/shared/x/f"), ("/r/shared/x/self", "/r/shared/x/g"),
              ("/r/other", "/r/shared/xy")]  # fmt: skip
     assert inbound(links, "/r/shared/x") == ["/r/runs/a/out"]
+
+
+def test_folders_deleted_together_do_not_hold_each_other() -> None:
+    old, new, base = "/r/build-1", "/r/build-2", "/r/base"
+    links = [(f"{new}/route", f"{old}/route"), (f"{old}/table", f"{base}/table")]
+    assert blocked(links, [old]) == {old: [f"{new}/route"]}
+    assert blocked(links, [new, old, base]) == {}
+    # one that stays keeps what it links to
+    links.append(("/r/live/product", f"{new}/product"))
+    assert set(blocked(links, [new, old, base])) == {new, old, base}
 
 
 def test_a_linked_folder_is_refused_and_a_free_one_logged(world, capsys) -> None:  # type: ignore[no-untyped-def]
