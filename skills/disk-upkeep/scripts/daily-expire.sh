@@ -44,10 +44,16 @@ file_unfiled() {
   printf '%s\n' "$out" | tail -30
 }
 
-# Trim the fetch cache to its budget, where storage/homes.json declares one.
+# Trim the fetch cache to its budget, where storage/homes.json declares one. Still over because the
+# rest is in use or held is a line, not a failure: the next night takes it.
 evict_cache() {
   grep -q '"cache"' storage/homes.json 2>/dev/null || return 0
-  .venv/bin/python -m vibes_store.cache evict
+  local out
+  out="$(.venv/bin/python -m vibes_store.cache evict 2>&1)" && { printf '%s\n' "$out"; return 0; }
+  printf '%s\n' "$out"
+  printf '%s\n' "$out" | grep -qE '^cache: [0-9.]+ GiB of' || return 1 # it did not get to the end
+  ! printf '%s\n' "$out" | grep -qE 'cannot (check|list)' || return 1
+  echo "cache: still over its budget: the rest is in use or held"
 }
 
 # Expired scratch on Drive goes to Drive's trash. An older scheduler says "not built yet".

@@ -61,6 +61,13 @@ measurements). What holds is:
 | No limit, so nobody notices | **10 GiB per project folder on the Mac**, everything in it counted (owner, 2026-12-25); the nightly pass names each one over it. Every other place has a budget too: over it, caches are evicted, then new full runs are refused |
 | Idle agent worktrees | the nightly pass removes clean, unused ones and keeps their branches |
 
+**A date alone does not hold the 10 GiB:** a busy project writes more in a week than a week's leases
+let go. So each project's `docs/storage.md` has a table of what leaves first when the project is over
+(repo-doctor `docs/storage.md`, "A project over its size"): the nightly pass saves the longest unused
+folders to Drive, checks them, and removes them until the project fits. Used in the last day stays. A
+folder that must stay gets a `stays until` row, not a longer lease. `.local/saved-to-drive.tsv` says
+where each one went. New work goes in a folder that a `leaves` row covers.
+
 Drive's expired scratch under `jobs/`, `work/`, `scratch/` and `expired/` is deleted nightly, to its
 trash (`storage --gdrive --fix`, 3 days past the lease):
 renew `lease.until` on a work folder still in use.
