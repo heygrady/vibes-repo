@@ -1,5 +1,11 @@
 # @heygrady/flow
 
+## 0.27.12 (2026-12-26)
+
+### Performance
+
+- perf(store): a pack's index is read once, and a test no longer reads this Mac's free space (5a408cd)
+
 ## 0.27.11 (2026-12-26)
 
 ### Notes
