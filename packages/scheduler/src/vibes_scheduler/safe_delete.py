@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import holds, local_host, processes
-from .links import inbound, links_under
+from .links import blocked, links_under
 from .log import die, say
 from .repo import Host
 from .retention import SAFE_PATH, broken_links
@@ -147,7 +147,6 @@ def safe_delete(
     go: list[tuple[Target, int]] = []
     for t in ok:
         size = t.bytes if t.bytes is not None else sizes.get(t.path)
-        into = inbound(links, t.path)
         proof = ""
         hold = None if force else next((h for h in held if h.covers(t.path)), None)
         if hold:
@@ -156,10 +155,6 @@ def safe_delete(
             continue
         if size is None:
             say(f"refused: {t.path}: not found on {conf.name}")
-        elif into:
-            shown = ", ".join(into[:5]) + (f" (+{len(into) - 5} more)" if len(into) > 5 else "")
-            say(f"refused: {t.path}: a product lives here: move it to its record or an asset, "
-                f"then repoint: {shown}")  # fmt: skip
         elif t.replica_of is not None:
             missing = only_on_host(conf, t.path, t.replica_of)
             if missing is None:
@@ -170,10 +165,17 @@ def safe_delete(
                     f"{t.replica_of}: {', '.join(missing[:5])}{more}")  # fmt: skip
             else:
                 proof = f"; replica of {t.replica_of} (rsync --ignore-existing: nothing only here)"
-        if size is None or into or (t.replica_of is not None and not proof):
+        if size is None or (t.replica_of is not None and not proof):
             refused += 1
             continue
         go.append((Target(t.path, t.why + proof, size), size))
+    stay = blocked(links, [t.path for t, _ in go])  # last: a folder refused above keeps its links
+    for path, into in stay.items():
+        shown = ", ".join(into[:5]) + (f" (+{len(into) - 5} more)" if len(into) > 5 else "")
+        say(f"refused: {path}: a product lives here: move it to its record or an asset, "
+            f"then repoint: {shown}")  # fmt: skip
+    refused += len(stay)
+    go = [(t, size) for t, size in go if t.path not in stay]
     freed = freed_bytes(sess, [t.path for t, _ in go]) if go else None
     if go:  # the real figure first: a folder's own size counts the links it shares
         verb = "dry run: would delete" if dry_run else "deleting"

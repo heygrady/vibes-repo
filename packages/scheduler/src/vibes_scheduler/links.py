@@ -61,6 +61,24 @@ def inbound(links: Sequence[tuple[str, str]], path: str) -> list[str]:
     return list(dict.fromkeys(hits))
 
 
+def blocked(links: Sequence[tuple[str, str]], paths: Sequence[str]) -> dict[str, list[str]]:
+    """Of folders to delete together, the ones that must stay, each with the links that hold it.
+    A link from another folder that goes too does not count; one that stays keeps what it links
+    to."""
+    held: dict[str, list[str]] = {}
+    while True:
+        going = [p for p in paths if p not in held]
+        inside = tuple(p.rstrip("/") + "/" for p in going)
+        found = {
+            p: hits
+            for p in going
+            if (hits := [link for link in inbound(links, p) if not link.startswith(inside)])
+        }
+        if not found:
+            return held
+        held |= found
+
+
 def linked_into(sess: Session, root: str, folder: str) -> list[str] | None:
     """The links under `root` that reach into `folder`; None when the host could not answer:
     then the folder is kept."""

@@ -155,8 +155,9 @@ Agents delete host folders with it, never with `rm` by hand.
 - **Link guard.** One `find` lists every link under `host_root` with its target, as written (a
   relative one taken from the link's folder) and as resolved (through other links); a path that a
   link outside it points into either way is refused: "a product lives here: move it to its record
-  or an asset, then repoint". A host that cannot list them keeps everything (`links.py`,
-  `test_links.py`).
+  or an asset, then repoint". Links between folders named in one command do not count, so a chain of
+  old builds goes in one command; one that stays keeps what it links to. A host that cannot list
+  them keeps everything (`links.py`, `test_links.py`).
 - A [held](#holds) run is refused; `--force` removes it anyway.
 - **Replica proof.** With `--replica-of`, `rsync -rn --ignore-existing --out-format=%n
   host:PATH/ LOCAL/` must list no file (nothing exists only on the host); with several paths,
