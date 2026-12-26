@@ -9,6 +9,7 @@ import json
 import os
 import re
 from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
 from typing import IO
 
@@ -92,6 +93,7 @@ def index_bytes(name: str, md5: str, size: int, files: Files) -> bytes:
     return (json.dumps(body) + "\n").encode()
 
 
+@lru_cache(maxsize=4)  # one index can name 20,000 files, and every unit in the pack asks for it
 def read_index(data: bytes) -> tuple[str, str, int, Files]:
     raw = json.loads(data)
     files = {rel: (int(s), str(m)) for rel, (s, m) in raw["files"].items()}

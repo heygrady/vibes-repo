@@ -35,7 +35,7 @@ describe("the plan's gates and pre-commit (one gate run per commit pass)", () =>
     expect(envs).toEqual(["fmt:-", "check:ci", "test:ci"]);
     sh(root, "add", "packages/a/x.ts");
     const hook = await preCommit(root, loadConfig(root));
-    expect(hook.lines[0]).toBe("(same tree as the last check)");
+    expect(hook.lines).toContain("(same tree as the last check)"); // a low disk adds a line
   });
 
   it("says what runs, and a gate stopped at its limit is red and not recorded", () => {
