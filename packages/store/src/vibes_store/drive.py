@@ -19,16 +19,20 @@ import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 Run = Callable[..., "subprocess.CompletedProcess[Any]"]
 COLAB_MOUNT = "/content/drive/MyDrive"
+# A mount answers each file in about a second whatever its size, so many are asked for at once.
+MOUNT_WORKERS = 32
 
 
 class DriveError(OSError):
@@ -81,6 +85,11 @@ def _glob_match(pattern: str, path: str) -> bool:
     rx = re.escape(pattern.lstrip("/")).replace(r"\*\*", "\x00").replace(r"\*", "[^/]*")
     rx = rx.replace("\x00", ".*").replace(r"\?", "[^/]")
     return re.fullmatch(rx, path) is not None
+
+
+def matches(patterns: Sequence[str], path: str) -> bool:
+    """`path` fits one of these globs (rclone's: `core/**` is everything under `core`)."""
+    return any(_glob_match(p, path) for p in patterns)
 
 
 def _md5(path: Path) -> str:
@@ -138,8 +147,9 @@ class DriveVolume:
         """A local file to `rel`, or a local folder's contents into `rel`."""
         raise NotImplementedError
 
-    def copy_out(self, rel: str, local: Path) -> None:
-        """The file `rel` to `local`, or the folder `rel`'s contents into `local`."""
+    def copy_out(self, rel: str, local: Path, files: Sequence[str] | None = None) -> None:
+        """The file `rel` to `local`, or the folder `rel`'s contents into `local`: all of them, or
+        only `files` (paths inside the folder)."""
         raise NotImplementedError
 
     def move_in(self, local: Path, rel: str = "") -> None:
@@ -204,15 +214,17 @@ class MountVolume(DriveVolume):
         if not base.is_dir():
             return []
         out = []
-        for p in sorted(base.rglob("*") if recursive else base.iterdir()):
-            is_dir = p.is_dir()
+        paths = sorted(base.rglob("*") if recursive else base.iterdir())
+        with ThreadPoolExecutor(MOUNT_WORKERS) as pool:
+            stats = list(pool.map(Path.stat, paths))
+        for p, st in zip(paths, stats, strict=True):
+            is_dir = stat.S_ISDIR(st.st_mode)
             name = p.relative_to(base).as_posix()
             if (is_dir and files_only) or (include and not _glob_match(include, name)):
                 continue
-            st = p.stat() if sizes else None
-            size = 0 if is_dir or st is None else st.st_size
+            size = 0 if is_dir or not sizes else st.st_size
             md5 = _md5(p) if hashes and not is_dir else None
-            out.append(Entry(name, size, is_dir, st.st_mtime if st else 0, md5))
+            out.append(Entry(name, size, is_dir, st.st_mtime if sizes else 0, md5))
         return out
 
     def read_bytes(self, rel: str) -> bytes:
@@ -238,10 +250,16 @@ class MountVolume(DriveVolume):
             return
         self._commit(rel or local.name, lambda tmp: shutil.copyfile(local, tmp))
 
-    def copy_out(self, rel: str, local: Path) -> None:
+    def copy_out(self, rel: str, local: Path, files: Sequence[str] | None = None) -> None:
         src = self._path(rel)
         if src.is_dir():
-            shutil.copytree(src, local, dirs_exist_ok=True)
+            names = list(_local_files(src)) if files is None else files
+            local.mkdir(parents=True, exist_ok=True)
+            for folder in {(local / n).parent for n in names}:
+                folder.mkdir(parents=True, exist_ok=True)
+            with ThreadPoolExecutor(MOUNT_WORKERS) as pool:
+                for _ in pool.map(lambda n: shutil.copy2(src / n, local / n), names):
+                    pass  # raises the first failure
             return
         local.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, local)
@@ -353,8 +371,13 @@ class RcloneVolume(DriveVolume):
         spec = _join(self.root, rel or local.name)
         self._ok(self._rc("copyto", str(local), spec), f"copyto {spec}")
 
-    def copy_out(self, rel: str, local: Path) -> None:
+    def copy_out(self, rel: str, local: Path, files: Sequence[str] | None = None) -> None:
         spec = _join(self.root, rel)
+        if files is not None:
+            names = "".join(f"{f}\n" for f in files).encode()
+            done = self._rc("copy", "--files-from-raw", "-", spec, str(local), data=names)
+            self._ok(done, f"copy {spec}")
+            return
         stat = json.loads(self._ok(self._rc("lsjson", "--stat", spec), f"lsjson --stat {spec}"))
         verb = "copy" if stat.get("IsDir") else "copyto"
         self._ok(self._rc(verb, spec, str(local)), f"{verb} {spec}")

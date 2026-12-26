@@ -32,6 +32,8 @@ def stub_rclone(root: Path) -> tuple[drive.Run, list[list[str]]]:
         verb, *args = argv[1:]
         flags = {a for a in args if a.startswith("-")}
         skip = {args[i + 1] for i, a in enumerate(args) if a in ("--include", "--hash-type")}
+        named = kw["input"].decode().split("\n") if "--files-from-raw" in args else None
+        args = [a for a in args if a not in ("--files-from-raw", "-")]
         pos = [a for a in args if not a.startswith("-") and a not in skip]
         out, code = b"", 0
         if verb == "lsjson":
@@ -70,7 +72,11 @@ def stub_rclone(root: Path) -> tuple[drive.Run, list[list[str]]]:
             where(pos[0]).write_bytes(kw["input"])
         elif verb in ("copy", "copyto", "move", "moveto"):
             src, dst = (where(x) if x.startswith("fake:") else Path(x) for x in pos)
-            if src.is_dir():
+            if named is not None:
+                for name in filter(None, named):
+                    (dst / name).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src / name, dst / name)
+            elif src.is_dir():
                 shutil.copytree(src, dst, dirs_exist_ok=True)
             else:
                 dst.parent.mkdir(parents=True, exist_ok=True)
@@ -123,6 +129,8 @@ def test_files_and_folders_go_in_and_out(vol: drive.DriveVolume, tmp_path: Path)
     assert (tmp_path / "back" / "sub" / "two.bin").read_bytes() == b"22"
     assert (tmp_path / "x" / "solo.bin").read_bytes() == b"1"
     assert vol.child("runs").read_bytes("r1/one.bin") == b"1"
+    vol.copy_out("runs/r1", tmp_path / "some", ["sub/two.bin"])
+    assert [p.name for p in (tmp_path / "some").rglob("*") if p.is_file()] == ["two.bin"]
 
 
 def test_ls_filters_by_glob_and_fills_md5(vol: drive.DriveVolume) -> None:
