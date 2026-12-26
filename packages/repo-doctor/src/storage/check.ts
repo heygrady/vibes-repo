@@ -3,6 +3,7 @@ import { join, posix } from "node:path";
 import type { Finding, RepoRule } from "../finding.ts";
 import {
   DEFAULT_SCRATCH_LEASE_DAYS,
+  IGNORED,
   isoToday,
   parseAsset,
   parseSize,
@@ -41,9 +42,6 @@ export interface StorageReport {
   /** What the model registries point at. */
   readonly references: References;
 }
-
-/** `.vibes-cache` is the fetch cache's own state. */
-const IGNORED = new Set([".DS_Store", "asset.json", "AGENTS.md", "CLAUDE.md", ".vibes-cache"]);
 
 /** Read-only: list the assets under the roots and report those off policy. Deletes nothing. */
 export function checkStorage(repo: string, options: StorageOptions = {}): StorageReport {

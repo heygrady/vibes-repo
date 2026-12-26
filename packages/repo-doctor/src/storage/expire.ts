@@ -1,25 +1,14 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { basename, dirname, extname, join } from "node:path";
-import { parseAsset } from "./asset.ts";
-import { checkStorage, duBytes, holdsRecords, isoToday, type StorageOptions } from "./check.ts";
+import { appendFileSync, lstatSync, realpathSync, rmSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { SAVED_LIST } from "./asset.ts";
+import { checkStorage, duBytes, isoToday, type StorageOptions } from "./check.ts";
 import { cacheDir, fetchCache, type FetchCache } from "./fetch-cache.ts";
+import { containsWeights, heldInside, keptBy, trackedReader } from "./guards.ts";
+import { lookAt } from "./look.ts";
 import { newestWrite } from "./measure.ts";
 import { openPathsOf } from "./open-files.ts";
+import { readProjectBudget, unitsThatLeave } from "./project-budget.ts";
 import { saveCommands, saveFolder, type SaveCommands } from "./save.ts";
-
-const WEIGHT_EXTENSIONS = new Set([
-  ".safetensors",
-  ".pt",
-  ".ckpt",
-  ".bin",
-  ".gguf",
-  ".onnx",
-  ".npz",
-  ".parquet",
-  ".joblib",
-  ".pkl",
-]);
 
 export interface ExpireOptions extends StorageOptions {
   /** Actually delete expired scratch folders; false (default) is a dry run. */
@@ -38,12 +27,16 @@ export interface ExpireOptions extends StorageOptions {
   readonly openPaths?: () => string;
   /** When anything in a folder was last written, in ms; injectable for tests. */
   readonly lastWrite?: (abs: string) => number;
+  /** The time a folder's last use is held against, in ms; injectable for tests. */
+  readonly now?: () => number;
 }
 
 export interface ExpiredItem {
   readonly path: string;
   readonly bytes: number;
   readonly until?: string;
+  /** It left because the project was over its budget, not because a lease ended. */
+  readonly overBudget?: boolean;
   readonly deleted: boolean;
   /** Where its archive is, when it was saved first. */
   readonly savedTo?: string;
@@ -60,86 +53,31 @@ export interface SkippedExpiredItem {
   readonly failed?: boolean;
 }
 
+/** The whole project folder against its budget, after this pass. */
+export interface ProjectSize {
+  readonly bytes: number;
+  readonly budget: number;
+}
+
 export interface ExpireReport {
   readonly applied: boolean;
+  /** Only in a repo whose tracked doc declares a project budget, with `saveTo`. */
+  readonly project?: ProjectSize;
   readonly removed: ExpiredItem[];
   readonly skipped: SkippedExpiredItem[];
   readonly bytesFreed: number;
 }
 
-function containsWeights(dir: string): boolean {
-  const walk = (cur: string): boolean => {
-    for (const entry of readdirSync(cur, { withFileTypes: true })) {
-      const full = join(cur, entry.name);
-      if (entry.isSymbolicLink()) continue;
-      if (entry.isDirectory()) {
-        if (walk(full)) return true;
-      } else if (WEIGHT_EXTENSIONS.has(extname(entry.name).toLowerCase())) {
-        return true;
-      }
-    }
-    return false;
-  };
-  return walk(dir);
-}
-
-/** Why a folder's own ended lease does not decide for what is inside it, if it does not. */
-function heldInside(dir: string, today: string): string | undefined {
-  if (holdsRecords(dir)) return "a container: the folders in it expire by their own leases";
-  const walk = (cur: string): string | undefined => {
-    for (const entry of readdirSync(cur, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      const full = join(cur, entry.name);
-      const file = join(full, "asset.json");
-      if (existsSync(file)) {
-        const asset = parseAsset(full, readFileSync(file, "utf8"));
-        const until = typeof asset === "string" ? undefined : asset.lease?.until;
-        const ended = typeof asset !== "string" && asset.designation === "scratch";
-        if (!ended || !until || until >= today)
-          return `holds ${entry.name}, whose lease has not ended`;
-      }
-      const inside = walk(full);
-      if (inside) return inside;
-    }
-    return undefined;
-  };
-  return walk(dir);
-}
-
 /** With `saveTo`, a folder written this recently is in use, whatever its lease says. */
 const IN_USE_MS = 2 * 24 * 60 * 60 * 1000;
 
-export { newestWrite };
+/** A folder read or written this recently is in use, whatever the project's size. */
+const USED_MS = 24 * 60 * 60 * 1000;
 
-/** Tests and prose name folders without reading them. */
-const NOT_READERS = [
-  "**/*.lock.json",
-  ".devnotes/**",
-  "docs/**",
-  "**/docs/**",
-  "storage/**",
-  "**/tests/**",
-  "**/test/**",
-  "**/test_*.py",
-  "**/conftest.py",
-  "**/*_test.py",
-  "**/*.test.ts",
-].map((glob) => `:(exclude,glob)${glob}`);
+/** A smaller folder stays when the project is over: saving one takes half a minute and frees nothing. */
+const WORTH_BYTES = 16 * 2 ** 20;
 
-/** The first tracked code or job file that names the folder: something may still read it here. */
-export function trackedReader(repo: string, name: string): string | undefined {
-  try {
-    const out = execFileSync(
-      "git",
-      ["grep", "-lFw", "-e", name, "--", "*.py", "*.ts", "*.sh", "*.json", ...NOT_READERS],
-      { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-    );
-    return out.split("\n")[0] || undefined;
-  } catch (error) {
-    if ((error as { status?: number }).status === 1) return undefined; // git grep: no match
-    throw error;
-  }
-}
+export { newestWrite, trackedReader };
 
 /** Remove expired `scratch` assets (dry run by default), skipping symlinks, sole copies,
  * folders a model registry references (all, while a registry cannot be read), and weights unless
@@ -147,7 +85,11 @@ export function trackedReader(repo: string, name: string): string | undefined {
  * (`saveFolder`): weights go too; a folder written in the last two days or with a file open stays,
  * and one that could not be saved is kept and reported as failed. A folder that tracked code names
  * is filed at its own path instead, where the repo's fetch cache brings it back from; without one
- * it stays, with its size and the reader. The fetch cache's own folder is left to `evict`. */
+ * it stays, with its size and the reader. The fetch cache's own folder is left to `evict`.
+ *
+ * With `saveTo` and a project budget in the tracked doc (`project-budget.ts`), a project still over
+ * it then lets go of the folders its table says may leave, the longest unused first, whatever their
+ * leases: nothing read or written in the last day, and each saved and checked the same way. */
 export function expireStorage(repo: string, options: ExpireOptions = {}): ExpireReport {
   const apply = options.apply ?? false;
   const includeWeights = options.includeWeights ?? false;
@@ -158,6 +100,7 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
   const lastWrite = options.lastWrite ?? newestWrite;
   const fetch = options.fetch === undefined ? fetchCache(repo) : (options.fetch ?? undefined);
   const cache = fetch?.dir ?? cacheDir(repo);
+  const now = options.now ?? Date.now;
   let opened: string | undefined;
   const openPaths = (): string => (opened ??= (options.openPaths ?? openPathsOf)());
   const today = options.today ?? isoToday();
@@ -172,107 +115,81 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
   const { references } = report;
   const unread = references.problems.map((p) => p.path).join(", ");
   const removed: ExpiredItem[] = [];
-  const skipped: SkippedExpiredItem[] = [];
+  let skipped: SkippedExpiredItem[] = [];
   let bytesFreed = 0;
   const remove = (item: Omit<ExpiredItem, "deleted">, real: string): void => {
     if (apply) rmSync(real, { recursive: true, force: true });
+    if (apply && item.savedTo) {
+      const line = [today, item.path, item.bytes, item.savedTo].join("\t");
+      appendFileSync(join(repo, ".local", SAVED_LIST), `${line}\n`);
+    }
     removed.push({ ...item, deleted: apply });
     bytesFreed += item.bytes;
   };
   /** Filed together at the end: one folder takes half a minute, nearly all of it waiting. */
-  const toFile: { item: Omit<ExpiredItem, "deleted">; real: string }[] = [];
+  let toFile: { item: Omit<ExpiredItem, "deleted">; real: string }[] = [];
 
-  for (const asset of report.assets) {
-    if (!expiredPaths.has(asset.path)) continue;
-    if (cache && (asset.path === cache || asset.path.startsWith(`${cache}/`))) continue;
-    if (toFile.some(({ item }) => asset.path.startsWith(`${item.path}/`))) continue;
-    if (asset.designation !== "scratch" || asset.record === "this") {
-      skipped.push({
-        path: asset.path,
-        reason: `not deletable scratch (${asset.designation}${asset.record === "this" ? ", record=this" : ""})`,
-      });
-      continue;
-    }
-    const abs = join(repo, asset.path);
+  /** Every guard but the lease: the folder leaves, or a line says why it stays. */
+  const leave = (path: string, why: { until?: string; overBudget?: boolean }): void => {
+    const skip = (reason: string, more: Partial<SkippedExpiredItem> = {}): void =>
+      void skipped.push({ path, reason, ...more });
+    const abs = join(repo, path);
     let st;
     try {
       st = lstatSync(abs);
     } catch {
-      continue;
+      return;
     }
-    if (st.isSymbolicLink()) {
-      skipped.push({ path: asset.path, reason: "refused: symlink" });
-      continue;
-    }
+    if (st.isSymbolicLink()) return skip("refused: symlink");
     const by = references.by(abs);
-    if (by) {
-      skipped.push({ path: asset.path, reason: `refused: referenced by ${by} (model registry)` });
-      continue;
-    }
-    if (unread) {
-      skipped.push({ path: asset.path, reason: `refused: cannot read the registry ${unread}` });
-      continue;
-    }
+    if (by) return skip(`refused: referenced by ${by} (model registry)`);
+    if (unread) return skip(`refused: cannot read the registry ${unread}`);
     const real = realpathSync(abs);
-    if (!real.startsWith(`${repoReal}/`)) {
-      skipped.push({ path: asset.path, reason: "refused: resolves outside repo" });
-      continue;
-    }
-    const held = st.isDirectory() ? heldInside(real, today) : undefined;
-    if (held) {
-      skipped.push({ path: asset.path, reason: held });
-      continue;
-    }
-    if (!includeWeights && !saveTo && st.isDirectory() && containsWeights(real)) {
-      skipped.push({
-        path: asset.path,
-        reason: "holds model weights (pass --include-weights to remove)",
-      });
-      continue;
-    }
-    if (saveTo && Date.now() - lastWrite(real) < IN_USE_MS) {
-      skipped.push({ path: asset.path, reason: "written in the last two days" });
-      continue;
-    }
+    if (!real.startsWith(`${repoReal}/`)) return skip("refused: resolves outside repo");
+    const guard = why.overBudget ? keptBy : (dir: string) => heldInside(dir, today);
+    const held = st.isDirectory() ? guard(real) : undefined;
+    if (held) return skip(held);
+    if (!includeWeights && !saveTo && st.isDirectory() && containsWeights(real))
+      return skip("holds model weights (pass --include-weights to remove)");
+    if (saveTo && !why.overBudget && Date.now() - lastWrite(real) < IN_USE_MS)
+      return skip("written in the last two days");
+    const { roms, links } = lookAt(real);
+    if (roms > 0)
+      return skip(`holds ${roms} game ROM(s), which never go to Drive`, { bytes: sizeOf(real) });
     if (saveTo) {
       const list = openPaths();
-      const open = !list
-        ? "cannot list open files"
-        : list.includes(`${real}/`) || list.includes(`${real}\n`)
-          ? "a file in it is open"
-          : undefined;
-      if (open) {
-        skipped.push({ path: asset.path, reason: open });
-        continue;
-      }
+      if (!list) return skip("cannot list open files");
+      if (list.includes(`${real}/`) || list.includes(`${real}\n`))
+        return skip("a file in it is open");
     }
-    const reader = saveTo ? readerOf(repo, basename(asset.path)) : undefined;
+    const reader = saveTo ? readerOf(repo, basename(path)) : undefined;
     const bytes = sizeOf(real);
     if (reader && !fetch) {
       const reason = `over its lease, kept: named by ${reader}, and no fetch cache can bring it back`;
-      skipped.push({ path: asset.path, reason, bytes, reader });
-      continue;
+      return skip(reason, { bytes, reader });
     }
-    const item = { path: asset.path, bytes, until: asset.lease?.until };
+    if (reader && links > 0)
+      return skip(`named by ${reader}, and its ${links} file link(s) cannot be filed`, { bytes });
+    const item = { path, bytes, ...why };
     if (apply && reader) {
       toFile.push({ item, real });
-      continue;
+      return;
     }
     let savedTo: string | undefined;
     if (apply && saveTo) {
-      const parent = dirname(asset.path).replace(/^\.local\/?/u, "");
+      const parent = dirname(path).replace(/^\.local\/?/u, "");
       try {
         savedTo = saveFolder(real, [saveTo, today, parent].filter(Boolean).join("/"), commands);
       } catch (error) {
-        const why = error instanceof Error ? error.message : String(error);
-        skipped.push({ path: asset.path, reason: `kept, not saved: ${why}`, failed: true });
-        continue;
+        const said = error instanceof Error ? error.message : String(error);
+        return skip(`kept, not saved: ${said}`, { failed: true });
       }
     }
     remove({ ...item, savedTo }, real);
-  }
+  };
 
-  if (fetch && toFile.length > 0) {
+  const fileThem = (): void => {
+    if (!fetch || toFile.length === 0) return;
     const started = Date.now();
     const filed = fetch.file(toFile.map(({ item }) => item.path));
     for (const { item, real } of toFile) {
@@ -286,7 +203,49 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
         remove({ ...item, savedTo: done.at }, real);
       }
     }
-  }
+    toFile = [];
+  };
 
-  return { applied: apply, removed, skipped, bytesFreed };
+  const inCache = (path: string): boolean =>
+    cache !== undefined && (path === cache || path.startsWith(`${cache}/`));
+  for (const asset of report.assets) {
+    if (!expiredPaths.has(asset.path) || inCache(asset.path)) continue;
+    if (toFile.some(({ item }) => asset.path.startsWith(`${item.path}/`))) continue;
+    if (asset.designation !== "scratch" || asset.record === "this") {
+      const record = asset.record === "this" ? ", record=this" : "";
+      const reason = `not deletable scratch (${asset.designation}${record})`;
+      skipped.push({ path: asset.path, reason });
+      continue;
+    }
+    leave(asset.path, { until: asset.lease?.until });
+  }
+  fileThem();
+
+  const doc = options.doc ?? "docs/storage.md";
+  const budget = saveTo ? readProjectBudget(join(repo, doc)) : undefined;
+  for (const reason of budget?.problems ?? []) skipped.push({ path: doc, reason, failed: true });
+  if (!budget || budget.problems.length > 0)
+    return { applied: apply, removed, skipped, bytesFreed };
+
+  // What a dry run would have deleted is still on the disk.
+  const before = sizeOf(repo) - (apply ? 0 : bytesFreed);
+  const freed = bytesFreed;
+  const over = (): boolean =>
+    before - (bytesFreed - freed) - toFile.reduce((n, f) => n + f.item.bytes, 0) > budget.bytes;
+  if (over()) {
+    const done = new Set([...removed, ...skipped.filter((s) => s.failed)].map((i) => i.path));
+    for (const unit of unitsThatLeave(repo, budget, today)) {
+      if (!over() || now() - unit.used < USED_MS) break; // the rest was used later still
+      if (done.has(unit.path) || inCache(unit.path)) continue;
+      if (sizeOf(join(repo, unit.path)) < WORTH_BYTES) continue;
+      skipped = skipped.filter((s) => s.path !== unit.path); // one line for each folder
+      const row = report.assets.find((a) => a.path === unit.path && a.source === "table");
+      if (row && row.designation !== "scratch" && row.designation !== "cache")
+        skipped.push({ path: unit.path, reason: `its row in ${doc} says ${row.designation}` });
+      else leave(unit.path, { overBudget: true });
+    }
+    fileThem();
+  }
+  const project = { bytes: before - (bytesFreed - freed), budget: budget.bytes };
+  return { applied: apply, removed, skipped, bytesFreed, project };
 }

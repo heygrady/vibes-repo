@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.31.0 (2026-12-26)
+
+### Features
+
+- feat(skills): the size table for a project, and a cache still in use is not a failure (e8fd883)
+
 ## 0.30.0 (2026-12-26)
 
 ### Features

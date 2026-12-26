@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { checkStorage } from "../../src/storage/check.ts";
@@ -249,5 +258,122 @@ describe("`.archive` as a link into the fetch cache", () => {
     const report = checkStorage(repo, { today: "2026-12-16" });
     expect(report.assets.map((a) => a.path)).toEqual([".local/work/cache"]);
     expect(report.skipped).toEqual([expect.stringContaining("the fetch cache")]);
+  });
+});
+
+describe("a project over its budget", () => {
+  const DAY = 86_400_000;
+  /** A repo whose folders weigh 4 GiB each, last used that many days ago, with a 10 GiB budget. */
+  const setup = (days: Record<string, number>, rows: string[] = []) => {
+    const repo = setupRepo();
+    const table = ["", "| Path | Over budget |", "| --- | --- |", "| `.` | 10 GiB |"];
+    appendFileSync(
+      join(repo, "docs/storage.md"),
+      [...table, "| `.local/fill/*` | leaves |", ...rows, ""].join("\n"),
+    );
+    const now = Date.now();
+    for (const [name, ago] of Object.entries(days)) {
+      const dir = join(repo, ".local/fill", name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "data"), "x");
+      utimesSync(join(dir, "data"), new Date(now - ago * DAY), new Date(now - ago * DAY));
+    }
+    const there = () => Object.keys(days).filter((n) => existsSync(join(repo, ".local/fill", n)));
+    const run = (over: ExpireOptions = {}) =>
+      expireStorage(repo, {
+        roots: [".local"],
+        apply: true,
+        saveTo: "drive:expired",
+        sizeOf: (abs) => (abs === repo ? there().length : 1) * 4 * 2 ** 30,
+        readerOf: () => "src/read.py",
+        openPaths: () => "n/elsewhere\n",
+        fetch: {
+          dir: ".local/archive",
+          file: (paths) => new Map(paths.map((p) => [p, { at: `drive:repo/${p}` }])),
+        },
+        ...over,
+      });
+    return { repo, there, run };
+  };
+
+  it("lets the longest unused leave until it fits, and notes where they went", () => {
+    const { repo, there, run } = setup({ a: 3, b: 9, c: 5, d: 2 });
+    const res = run();
+    expect(there()).toEqual(["a", "d"]);
+    expect(res.removed.map((r) => r.path)).toEqual([".local/fill/b", ".local/fill/c"]);
+    expect(res.project).toEqual({ bytes: 8 * 2 ** 30, budget: 10 * 2 ** 30 });
+    const list = readFileSync(join(repo, ".local/saved-to-drive.tsv"), "utf8").trim().split("\n");
+    expect(list.map((l) => l.split("\t")[3])).toEqual([
+      "drive:repo/.local/fill/b",
+      "drive:repo/.local/fill/c",
+    ]);
+  });
+
+  it("only lists them in a dry run", () => {
+    const { there, run } = setup({ a: 3, b: 9, c: 5, d: 2 });
+    const res = run({ apply: false });
+    expect(res.removed).toHaveLength(2);
+    expect(res.project?.bytes).toBe(8 * 2 ** 30);
+    expect(there()).toHaveLength(4);
+  });
+
+  it("keeps what was used in the last day, however far over it is", () => {
+    const { there, run } = setup({ a: 0.5, b: 0.2, c: 0.9, d: 2 });
+    const res = run();
+    expect(there()).toEqual(["a", "b", "c"]);
+    expect(res.project!.bytes).toBeGreaterThan(res.project!.budget);
+  });
+
+  it("passes over folders too small to matter", () => {
+    const { there, run } = setup({ a: 3, b: 9, c: 5, d: 2 });
+    run({ sizeOf: (abs) => (abs.includes("/fill/b") ? 2 ** 20 : there().length * 4 * 2 ** 30) });
+    expect(there()).toContain("b");
+  });
+
+  it("keeps what the table says stays, until its day", () => {
+    const rows = ["| `.local/fill/b` | stays |", "| `.local/fill/c` | stays until 2026-01-01 |"];
+    const { there, run } = setup({ a: 3, b: 9, c: 5, d: 4 }, rows);
+    run({ today: "2026-01-01" });
+    expect(there()).toEqual(["b", "c"]);
+    expect(setup({ b: 9, c: 5, d: 4 }, rows).run({ today: "2026-01-02" }).removed).toMatchObject([
+      { path: ".local/fill/c" },
+    ]);
+  });
+
+  it("keeps a folder whose record says keep, and one with a game ROM or a file link", () => {
+    const { repo, there, run } = setup({ keep: 9, rom: 8, link: 7, plain: 6 });
+    const at = (rel: string) => join(repo, ".local/fill", rel);
+    writeFileSync(at("keep/asset.json"), JSON.stringify({ designation: "keep" }));
+    writeFileSync(at("rom/GAME.NES"), "x");
+    utimesSync(at("rom/GAME.NES"), 1, 1);
+    symlinkSync(at("plain/data"), at("link/data2"));
+    const res = run();
+    expect(there()).toEqual(["keep", "rom", "link"]);
+    expect(res.skipped.map((s) => s.reason)).toEqual([
+      "its record says keep",
+      "holds 1 game ROM(s), which never go to Drive",
+      expect.stringContaining("1 file link(s) cannot be filed"),
+    ]);
+    expect(res.skipped.some((s) => s.failed)).toBe(false);
+  });
+
+  it("does nothing within the budget, without a budget, or with a table it cannot read", () => {
+    const small = setup({ a: 9, b: 9 });
+    expect(small.run().removed).toEqual([]);
+    const bad = setup({ a: 9, b: 9, c: 9 }, ["| `.local/fill/a` | maybe |"]);
+    expect(bad.run()).toMatchObject({ removed: [], skipped: [{ failed: true }] });
+    expect(bad.there()).toHaveLength(3);
+  });
+});
+
+describe("game ROMs", () => {
+  it("keep an expired folder here, since they never go to Drive", () => {
+    const repo = setupRepo();
+    const dir = writePull(repo, ".local/work/old", "2026-12-06", "game.nes");
+    const res = expireStorage(repo, { today: "2026-12-16", roots: [".local"], apply: true });
+    expect(res.skipped).toMatchObject([
+      { path: ".local/work/old", reason: expect.stringContaining("ROM") },
+    ]);
+    expect(existsSync(dir)).toBe(true);
   });
 });

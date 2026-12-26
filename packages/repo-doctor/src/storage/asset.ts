@@ -106,3 +106,16 @@ export function parseSize(text: string): number | undefined {
   const m = /^(\d+(?:\.\d+)?)\s*(mb|gb|tb|mib|gib|tib)$/i.exec(text.trim());
   return m ? Number(m[1]) * UNITS[m[2]!.toLowerCase()]! : undefined;
 }
+
+/** In `.local/`: what expiry saved to Drive, when and where, one line each. */
+export const SAVED_LIST = "saved-to-drive.tsv";
+
+/** `.vibes-cache` is the fetch cache's own state. */
+export const IGNORED = new Set([
+  ".DS_Store",
+  "asset.json",
+  "AGENTS.md",
+  "CLAUDE.md",
+  ".vibes-cache",
+  SAVED_LIST,
+]);
