@@ -31,6 +31,7 @@ def test_the_template_passes_every_rule_and_names_no_host(
     assert "/workspace" not in script and '. "$JOB_LIB"' in script
     capsys.readouterr()
     assert spec_doctor.doctor(world.repo(), [path]) == 0
+    assert spec_doctor.doctor(world.repo(), [path.parent]) == 0  # a folder of job files
     assert "ok page-sizes.json" in capsys.readouterr().out
 
 

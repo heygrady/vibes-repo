@@ -137,7 +137,7 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--tier", choices=tiers.LADDER, default="cpu", help="the smallest card it needs")
     n.add_argument("--dir", type=Path, help="where to write (default: jobs/ beside the hosts file)")
     d = sub.add_parser("doctor", help="what is wrong with a job file, read without a host")
-    d.add_argument("jobs", nargs="+", help="job files (read raw: ${VAR} paths are skipped)")
+    d.add_argument("jobs", nargs="+", help="job files or folders (read raw: ${VAR} paths are skipped)")
     so = sub.add_parser("stop", parents=[job], help="end the job; a rented machine is kept")
     so.add_argument("--release", action="store_true", help="also end its Colab session or its pod")
     pd = sub.add_parser("pod", parents=[common], help="the pod rented for a runpod host")
