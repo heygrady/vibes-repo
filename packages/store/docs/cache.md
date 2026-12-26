@@ -63,8 +63,10 @@ helper that also builds paths to write to calls them only where it reads.
   says so. A folder a program made by writing into it is checked against the last list of what
   Drive holds (`refresh`): when Drive has more in it, `missing` says so. Without a list, or for a
   file added to Drive since, it cannot know: run `refresh` when switching a repo over.
-- **A changed local file is never overwritten**: `fetch` stops and names it. A file that changed
-  on Drive and not here is downloaded again.
+- **A changed local file is never overwritten**: `fetch` stops and names it when it is in the path
+  you asked for. Elsewhere in the same pack it stays, with a note, and does not stop you. A file
+  that changed on Drive and not here is downloaded again. An `asset.json` is about its folder and
+  is never a change: filing writes Drive's copy with the date and counts, and yours stays as it is.
 - **Drive is never replaced.** `file` accepts what is there and the same, and refuses a different
   file: use a new path.
 - **A changed file is kept, not filed.** A file that differs from what Drive has at its path

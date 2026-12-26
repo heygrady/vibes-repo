@@ -155,14 +155,20 @@ def _fetch_unit(cache: Cache, key: str) -> str | None:
             if again != unit:
                 return None
         known = state["entries"].get(unit, {}).get("files", {})
-        if need := _needed(cache, unit, record, known):
+        need, own = _needed(cache, unit, record, known, asked=key[len(unit) + 1 :])
+        if need:
             _download(cache, unit, record, need)
-        _record_entry(cache, unit, record)
+        _record_entry(cache, unit, record, own)
     return unit
 
 
-def _needed(cache: Cache, unit: str, record: Record, known: dict[str, Any]) -> list[str]:
-    need, changed = [], []
+def _needed(
+    cache: Cache, unit: str, record: Record, known: dict[str, Any], asked: str
+) -> tuple[list[str], set[str]]:
+    """The files to download, and those that differ here and stay as they are. A changed file
+    stops the fetch only when it is in `asked` (the path in the unit that was asked for; "" is
+    the unit itself). An asset.json is about its folder: filing writes Drive's own."""
+    need, changed, own = [], [], set[str]()
     for rel, (_, md5) in record.files.items():
         path = at(cache.local(unit), rel)
         if not path.exists():
@@ -173,14 +179,22 @@ def _needed(cache: Cache, unit: str, record: Record, known: dict[str, Any]) -> l
         untouched = (size, mtime) == (stat.st_size, stat.st_mtime_ns)
         if (untouched and was == md5) or _md5(path) == md5:
             continue
-        (need if untouched else changed).append(rel)  # untouched: Drive has a newer one
-    if changed:
-        names = ", ".join(str(at(cache.local(unit), r)) for r in changed[:5])
+        if untouched:  # Drive has a newer one
+            need.append(rel)
+        elif rel.rsplit("/", 1)[-1] == RECORD_META:
+            own.add(rel)
+        else:
+            changed.append(rel)
+    stop = [r for r in changed if not asked or within(r, asked)]
+    names = ", ".join(str(at(cache.local(unit), r)) for r in (stop or changed)[:5])
+    if stop:
         raise CacheError(
-            f"{len(changed)} local file(s) differ from Drive and are left alone: {names}. "
+            f"{len(stop)} local file(s) differ from Drive and are left alone: {names}. "
             "Move them away, or file them at a new path"
         )
-    return need
+    if changed:
+        cache.say(f"note: {len(changed)} local file(s) differ from Drive and stay: {names}")
+    return need, own | set(changed)
 
 
 def _download(cache: Cache, unit: str, record: Record, need: list[str]) -> None:
@@ -242,9 +256,12 @@ def _commit(cache: Cache, unit: str, got: Path, need: list[str]) -> None:
             os.replace(got, dest)
 
 
-def _record_entry(cache: Cache, unit: str, record: Record) -> None:
+def _record_entry(cache: Cache, unit: str, record: Record, own: set[str]) -> None:
+    """Enter the unit's files, except its `own`: those are not what Drive has."""
     files = {}
     for rel, (_, md5) in record.files.items():
+        if rel in own:
+            continue
         stat = at(cache.local(unit), rel).stat()
         files[rel] = [stat.st_size, md5, stat.st_mtime_ns]
     meta = cache.local(unit) / RECORD_META
