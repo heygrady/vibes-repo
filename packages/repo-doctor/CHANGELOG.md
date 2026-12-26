@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.32.0 (2026-12-26)
+
+### Features
+
+- feat(repo-doctor): a project over its size lets its longest unused folders go to Drive (39a75f5)
+
 ## 0.31.2 (2026-12-26)
 
 ### Performance
