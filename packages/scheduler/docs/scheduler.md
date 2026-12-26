@@ -245,6 +245,7 @@ For small runs beside the work: a smoke, a small fill, a CPU job. It is used onl
   make, the repo or home folder, and a job whose name, uploads or `outputs_dir` lead outside.
 - **A job must fit what is free.** `plan.memory_gib` is required. The run is refused when it would leave
   under 4 GiB of memory (`reserve_gib`) or 15 GiB of disk, or when more than 8 GB of swap is in use.
+  What an earlier run left here (the environment, the job's Drive inputs) is taken off `plan.disk_gib`.
   A `gpu: any` job's `host.gpu_gib` counts too: the GPU shares the memory. This is checked at launch
   only; nothing limits a job once it runs.
 - **One job at a time**, started detached, with `max_hours` as its bound.
@@ -400,7 +401,8 @@ A job names a **recipe** instead of building its environment in its run folder (
   sets its own: a plain `uv sync --frozen` in setup builds into the store),
   `UV_PYTHON_INSTALL_DIR=$ENV_DIR/python` (a uv-managed interpreter lives inside the environment,
   so a restored copy has it), `UV_CACHE_DIR=<host root>/cache/uv` (one uv cache per host for
-  every recipe, unless the host's `uv_cache_dir` or the job sets one; existing caches are not
+  every recipe, unless the host's `uv_cache_dir` or the job sets one; on a `local` host uv's own
+  `~/.cache/uv`, so an environment is clones and takes almost no disk; existing caches are not
   moved), and in the run `UV_NO_SYNC=1` (`uv run` uses the environment as built, never syncs it).
 - **Refused:** a recipe with `private_git` (use `packages`, [below](#private-packages)); `inputs` without a recipe; a missing input
   file; a recipe name that is not a plain lower-case name.

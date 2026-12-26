@@ -49,6 +49,11 @@ def test_home_paths_in_the_entry_are_spelled_out(world: World) -> None:
     assert host.host_env["HF_HOME"] == str(Path.home() / "hf")
 
 
+def test_jobs_here_share_the_machines_uv_cache_unless_the_entry_names_one(world: World) -> None:
+    add_mac(world)
+    assert world.repo().host("mac").host_env["UV_CACHE_DIR"] == str(Path.home() / ".cache/uv")
+
+
 def test_commands_run_in_a_bash_here_with_a_small_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -136,6 +141,29 @@ def test_a_job_must_fit_what_is_free_now(
 ) -> None:
     said = local_host.launch_problems({"plan": plan, "host": host}, free, {"min_free_gib": 1})
     assert (not said) if why is None else (len(said) == 1 and why in said[0])
+
+
+def test_what_an_earlier_run_left_here_is_not_planned_again(tmp_path: Path) -> None:
+    def put(name: str, kib: int) -> None:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b"x" * kib * 1024)
+
+    for name, kib in (("envs/score-abc/READY", 4), ("envs/score-abc/venv/torch", 400),
+                      ("envs/scorer-abc/READY", 4), ("envs/score-def/venv/torch", 400),
+                      ("cache/models__s11/k1/used", 4), ("cache/models__s11/k1/data/w", 200),
+                      ("cache/models__s12/k1/used", 4)):  # fmt: skip
+        put(name, kib)
+    job = {
+        "environment": {"recipe": "score"},
+        "drive": {"reads": {"model": "models/s11", "cards": {"from": "cards", "only": ["a"]}}},
+        "plan": {"memory_gib": 1, "disk_gib": 5},
+    }
+    here = local_host.already_here(job, tmp_path, tmp_path / "cache")
+    assert here * 2**20 == pytest.approx(4 + 400 + 4 + 200, abs=20)
+    assert local_host.already_here({}, tmp_path, tmp_path / "cache") == 0
+    said = local_host.launch_problems(job, Free(20, 0, 18), {}, 1.5)
+    assert len(said) == 1 and "plans 5 (1.5 of it is here already)" in said[0]
+    assert not local_host.launch_problems(job, Free(20, 0, 18), {}, 2.0)
 
 
 # --- started and ended whole --------------------------------------------------------------------

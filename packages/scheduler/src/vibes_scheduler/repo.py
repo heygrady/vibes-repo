@@ -194,8 +194,10 @@ class Host:
 
     @property
     def uv_cache_dir(self) -> str | None:
-        """Optional single shared `UV_CACHE_DIR` on the host, injected into every job's env."""
-        return str(self.raw.get("uv_cache_dir") or "").strip() or None
+        """The one shared `UV_CACHE_DIR` on the host, injected into every job's env. On this
+        machine it is uv's own: a job that kept another would download every package again."""
+        default = str(Path.home() / ".cache/uv") if self.is_local else ""
+        return str(self.raw.get("uv_cache_dir") or default).strip() or None
 
     @property
     def min_free_gib(self) -> float | None:
