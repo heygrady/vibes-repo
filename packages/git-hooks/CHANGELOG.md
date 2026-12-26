@@ -1,5 +1,15 @@
 # @heygrady/git-hooks
 
+## 0.13.0 (2026-12-26)
+
+### Features
+
+- feat(git-hooks): a commit says once a day that the project is over its size, and what grew (1d83edd)
+
+### Notes
+
+- Dependency bumps: publish 0.15.20, repo-doctor 0.33.0
+
 ## 0.12.18 (2026-12-26)
 
 ### Notes
