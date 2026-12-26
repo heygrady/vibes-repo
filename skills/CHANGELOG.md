@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.32.0 (2026-12-26)
+
+### Features
+
+- feat(skills): one contract for what each kind of data gets on this Mac (4072acb)
+
 ## 0.31.0 (2026-12-26)
 
 ### Features
