@@ -21,11 +21,12 @@ import {
 const pushes = (calls: readonly string[]) =>
   calls.filter((c) => /^push\b/.test(c) && !c.includes("--delete"));
 
+// Real git, many times: seconds alone, and the limit is only for a hang, so a busy Mac passes.
 beforeAll(() => {
   branchWork.warm();
   withPending.warm();
   released.warm();
-});
+}, 60_000);
 
 describe("the version step", () => {
   it("skips with version: false (--skip-version) and says which packages are pending", () => {
