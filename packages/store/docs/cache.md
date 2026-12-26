@@ -43,7 +43,7 @@ day (current models, pointers, small datasets), here and in the repos that read 
 | --- | --- |
 | `fetch <path>... [--until 2026-12-31]` | a file or folder from the record to the same path, checked by md5; `--until` keeps it from `evict` through that day (31 days at most) |
 | `missing <path>...` | one line per path that is not here, exit 1; no network |
-| `file <path>... [--pack/--no-pack]` | a finished file or folder to the record, checked there |
+| `file <path>... [--pack/--no-pack]` | finished files or folders to the record, checked there; four at a time, and one that fails is a `failed:` line and stops none of the others |
 | `file --unfiled [--idle 12h] [--dry-run]` | everything in the cache folder that is nowhere else |
 | `refresh` | list what Drive holds, for `missing`; `file --unfiled` does it each night |
 | `status` | what is here: size and last use, then how much is unfiled and changed |

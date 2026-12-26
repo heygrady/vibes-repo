@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from vibes_store.cache_base import GIB, Cache, CacheError
@@ -37,6 +38,9 @@ __all__ = [
     "require",
     "status",
 ]
+
+
+FILE_AT_ONCE = 4  # folders filed side by side; Drive takes only a few new files a second
 
 
 def missing(path: str | Path, *, repo: Path | None = None) -> str | None:
@@ -131,8 +135,7 @@ def main(argv: list[str] | None = None) -> int:
                 refresh(cache)
             return _print_filing(cache, done, args.dry_run)
         elif args.command == "file":
-            for path in args.paths:
-                print(f"filed: {file(cache, path, packed=args.pack)}")
+            return _file_all(cache, args.paths, args.pack)
         elif args.command == "refresh":
             print(f"Drive holds {refresh(cache)} file(s) and packs: `missing` knows them now")
         elif args.command == "status":
@@ -143,6 +146,27 @@ def main(argv: list[str] | None = None) -> int:
         print(error, file=sys.stderr)
         return 1
     return 0
+
+
+def _file_all(cache: Cache, paths: list[str], packed: bool | None) -> int:
+    """File each path, a few at once: most of the time goes to waiting for Drive. One that fails
+    is a line on stderr and does not stop the others."""
+
+    def one(path: str) -> str | Exception:
+        try:
+            return file(cache, path, packed=packed)
+        except (StoreError, OSError) as error:
+            return error
+
+    failed = False
+    with ThreadPoolExecutor(FILE_AT_ONCE) as pool:
+        for path, done in zip(paths, pool.map(one, paths), strict=True):
+            if isinstance(done, Exception):
+                failed = True
+                print(f"failed: {path}: {done}", file=sys.stderr)
+            else:
+                print(f"filed: {done}")
+    return 1 if failed else 0
 
 
 def _print_status(cache: Cache, now: Status) -> None:
