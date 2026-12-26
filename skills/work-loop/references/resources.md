@@ -88,6 +88,10 @@ on the Mac. A job without a plan runs nowhere.
 
 ## Disk: be respectful
 
+- **Look up what you are about to make** in the machine contract
+  ([disk-upkeep `references/contract.md`](../../disk-upkeep/references/contract.md)): one row per kind of
+  data says where it goes and what may stay here. Hosts run jobs, Drive stores assets, the Mac edits and
+  orchestrates.
 - **No shadow copies of inputs:** read products where they are. A disk cache is a declared asset
   (record, measured size, lease) with a reason.
 - **Measure before a big write, and check the floor.** Scratch gets an expiry and is deleted at

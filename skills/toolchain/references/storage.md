@@ -1,6 +1,7 @@
 # Local storage
 
-Where data lives in a repo, and the rules that keep what cannot be rebuilt safe.
+Where data lives in a repo, and the rules that keep what cannot be rebuilt safe. What each kind of data
+gets on this Mac by default: disk-upkeep's [contract](../../disk-upkeep/references/contract.md).
 
 | Where                                   | What                                      | Rule                                        |
 | --------------------------------------- | ----------------------------------------- | ------------------------------------------- |

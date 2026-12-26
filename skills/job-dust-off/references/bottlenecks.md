@@ -3,6 +3,15 @@
 Most common first. The signs are what you see in the telemetry and timers; the code tells you
 which one it is.
 
+## Nothing has started yet
+
+| Sign | Usual cause | Usual fix |
+| ---- | ----------- | --------- |
+| Minutes of `fetched ...` lines before the first step | Every input is fetched whole, whoever reads it first | `later` for what the first step does not read, `only` for the part that is read |
+| Files copy at about one a second | Thousands of loose small files; each costs a round trip | Pack them where they are written: Parquet, tar shards, or `"pack": true` |
+| The smoke is cut off before its real work | The smoke is the whole job with a shorter clock | A sample: `modes.smoke.env`, one shard through `only`, or `$JOB_MODE` |
+| A whole corpus unpacked to read a few sources | The job copies a folder because it can | Read the shard, row group or source it needs |
+
 ## The GPU waits
 
 | Sign | Usual cause | Usual fix |
