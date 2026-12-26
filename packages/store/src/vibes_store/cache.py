@@ -6,14 +6,17 @@ brings it into a budgeted folder on request. No download happens unless somethin
 from __future__ import annotations
 
 import argparse
+import shlex
 import sys
 import time
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from vibes_store.cache_base import GIB, Cache, CacheError
+from vibes_store.cache_drop import drop
 from vibes_store.cache_evict import Evicted, Status, evict, hold, status
-from vibes_store.cache_fetch import fetch
+from vibes_store.cache_fetch import fetch, together
 from vibes_store.cache_fetch import missing as _missing
 from vibes_store.cache_file import file
 from vibes_store.cache_index import refresh
@@ -24,6 +27,7 @@ from vibes_store.homes import Homes, HomesError
 __all__ = [
     "Cache",
     "CacheError",
+    "drop",
     "Evicted",
     "Filing",
     "Status",
@@ -32,6 +36,7 @@ __all__ = [
     "file",
     "file_unfiled",
     "missing",
+    "missing_of",
     "held",
     "hold",
     "refresh",
@@ -62,6 +67,19 @@ def held(repo: Path) -> Status | None:
         return None
 
 
+def missing_of(paths: Iterable[str | Path], *, repo: Path | None = None) -> str | None:
+    """None when all of `paths` are here; else one line with the one command that brings those
+    that are not: a reader of many parts of a folder asks for them together, never one by one."""
+    lines = [line for p in paths if (line := missing(p, repo=repo))]
+    if len(lines) < 2:
+        return lines[0] if lines else None
+    names = [line.split(" is not on this machine", 1)[0] for line in lines]
+    return (
+        f"{len(names)} paths are not on this machine (their record is on Google Drive): run "
+        f"`uv run python -m vibes_store.cache fetch {shlex.join(names)}`"
+    )
+
+
 def require(path: str | Path, *, repo: Path | None = None) -> Path:
     """`path`, or `FileNotFoundError` with the `missing` line: for a reader about to open it."""
     if line := missing(path, repo=repo):
@@ -90,7 +108,9 @@ def _parser() -> argparse.ArgumentParser:
         ("file", "copy finished files or folders to Drive and check them"),
     ):
         command = commands.add_parser(name, help=text)
-        command.add_argument("paths", nargs="*" if name == "file" else "+")
+        command.add_argument("paths", nargs="*")
+        if name != "file":
+            command.add_argument("--list", metavar="FILE", help="more paths, one a line")
         if name == "fetch":
             command.add_argument("--until", metavar="YYYY-MM-DD", help="evict keeps it till then")
         if name == "file":
@@ -100,7 +120,10 @@ def _parser() -> argparse.ArgumentParser:
             command.add_argument("--dry-run", action="store_true", help="with --unfiled")
     commands.add_parser("refresh", help="list what Drive holds, for `missing`")
     commands.add_parser("status", help="what is here, its size and last use")
-    trim = commands.add_parser("evict", help="trim to the budget")
+    trim = commands.add_parser("evict", help="trim to the budget, or remove what you are done with")
+    trim.add_argument("paths", nargs="*", help="remove these now, also when used lately")
+    trim.add_argument("--list", metavar="FILE", help="more paths, one a line")
+    trim.add_argument("--held", action="store_true", help="also those held by `fetch --until`")
     trim.add_argument("--dry-run", action="store_true")
     return parser
 
@@ -113,6 +136,11 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("file takes paths, or --unfiled")
         if not args.unfiled and (args.dry_run or args.idle is not None):
             parser.error("--dry-run and --idle go with --unfiled")
+    if getattr(args, "list", None):
+        lines = Path(args.list).read_text().splitlines()
+        args.paths += [line.strip() for line in lines if line.strip()]
+    if args.command in ("fetch", "missing") and not args.paths:
+        parser.error(f"{args.command} takes paths")
     try:
         if args.command == "missing":
             lines = [line for p in args.paths if (line := missing(p, repo=args.repo))]
@@ -121,8 +149,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if lines else 0
         cache = Cache(args.repo)
         if args.command == "fetch":
+            asked = together(cache, args.paths)
             for path in args.paths:
-                print(f"here: {fetch(cache, path)}")
+                print(f"here: {fetch(cache, path, asked=asked)}")
                 if args.until:
                     hold(cache, path, args.until)
             now = status(cache)
@@ -140,6 +169,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Drive holds {refresh(cache)} file(s) and packs: `missing` knows them now")
         elif args.command == "status":
             _print_status(cache, status(cache))
+        elif args.paths:
+            done = drop(cache, args.paths, held=args.held, dry_run=args.dry_run)
+            return _print_dropped(cache, done, args.dry_run)
         else:
             return _print_evicted(cache, evict(cache, dry_run=args.dry_run), args.dry_run)
     except (StoreError, HomesError, OSError) as error:
@@ -202,12 +234,23 @@ def _print_filing(cache: Cache, out: Filing, dry_run: bool) -> int:
     return 1 if out.failed else 0
 
 
-def _print_evicted(cache: Cache, out: Evicted, dry_run: bool) -> int:
+def _print_dropped(cache: Cache, out: Evicted, dry_run: bool) -> int:
+    _print_moves(cache, out, dry_run)
+    total = _size(sum(i.bytes for i in out.removed))
+    print(f"{'would free' if dry_run else 'freed'}: {total}, {len(out.kept)} path(s) kept")
+    return 1 if out.kept else 0
+
+
+def _print_moves(cache: Cache, out: Evicted, dry_run: bool) -> None:
     verb = "would remove" if dry_run else "removed"
     for item in out.removed:
         print(f"{verb} {cache.shown(item.key)} ({_size(item.bytes)})")
     for key, why in out.kept:
         print(f"kept {cache.shown(key)}: {why}")
+
+
+def _print_evicted(cache: Cache, out: Evicted, dry_run: bool) -> int:
+    _print_moves(cache, out, dry_run)
     print(f"cache: {_size(out.bytes)} of {_size(out.budget)}")
     return 1 if out.bytes > out.budget else 0
 

@@ -268,7 +268,9 @@ def check_free(c: Ctx) -> None:
     """A `local` host is also somebody's desk: the job must fit what is free right now."""
     if not c.conf.is_local:
         return
-    problems = local_host.launch_problems(c.job, local_host.read_free(Path(c.root)), c.conf.raw)
+    root = Path(c.root)
+    here = local_host.already_here(c.job, root, Path(c.conf.drive_cache))
+    problems = local_host.launch_problems(c.job, local_host.read_free(root), c.conf.raw, here)
     if problems:
         die(f"{c.name} does not start on {c.host} now: {'; '.join(problems)}")
 

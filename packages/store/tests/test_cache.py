@@ -7,6 +7,7 @@ Drive is `FakeDrive`, a stand-in that answers rclone's argv over a tmp folder (n
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import shutil
 import subprocess
@@ -18,6 +19,7 @@ from typing import Any
 import pytest
 from vibes_store import cache as vc
 from vibes_store import cache_pack
+from vibes_store.cache_base import within
 from vibes_store.cache_fetch import missing
 from vibes_store.homes import Homes, HomesError
 
@@ -93,12 +95,21 @@ class FakeDrive:
         return done()
 
 
-def fake_tar(*args: str) -> None:
-    """`-cf <archive> -C <folder> -T <names>` and `-xf <archive> -C <into>`, uncompressed."""
+def fake_tar(*args: str, read: Any = None) -> None:
+    """`-cf <archive> -C <folder> -T <names>` and `-xf <archive> -C <into> [<path>...]`,
+    uncompressed."""
+    if args[0] == "-xOf":
+        with tarfile.open(args[1]) as tar:
+            held = [out.read() for m in tar if (out := tar.extractfile(m))]
+        read(io.BytesIO(b"".join(held)))
+        return
     mode, archive, _, folder = args[:4]
     if mode == "-xf":
         with tarfile.open(archive) as tar:
-            tar.extractall(folder, filter="data")
+            for path in args[4:]:
+                assert any(within(m.name, path) for m in tar), f"{path}: not in the archive"
+            some = [m for m in tar if not args[4:] or any(within(m.name, p) for p in args[4:])]
+            tar.extractall(folder, members=some, filter="data")
         return
     with tarfile.open(archive, "w") as tar:
         for name in Path(args[5]).read_text().splitlines():
@@ -221,7 +232,7 @@ def test_many_small_files_are_packed_and_read_back_the_same(
     assert there[0].startswith("_pack-") and there[1:] == ["_pack.json", "asset.json"]
     vc.file(rig.cache, run)
     shutil.rmtree(run)
-    vc.fetch(rig.cache, ".local/work/pages/d")  # inside a pack: the pack is the unit
+    vc.fetch(rig.cache, ".local/work/pages/d")  # under .local/ the pack is the unit
     assert {p: (run / p).read_text() for p in files} == files
     meta = json.loads((run / "asset.json").read_text())
     assert meta["designation"] == "cache" and "fetch .local/work/pages" in meta["rebuild"]

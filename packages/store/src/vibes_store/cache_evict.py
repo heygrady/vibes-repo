@@ -25,10 +25,12 @@ from vibes_store.cache_base import (
 )
 from vibes_store.cache_fetch import read_record
 from vibes_store.cache_listed import Listed
+from vibes_store.cache_pack import drop_kept
 from vibes_store.drive import _md5
 from vibes_store.errors import StoreError
 
 IN_USE_S = 12 * 60 * 60  # a unit used this recently may belong to a running job
+SMALL = 8 * 2**20
 HOLD_DAYS = 31  # a longer need is not a cache's: raise the budget, or fetch it again
 
 
@@ -140,14 +142,14 @@ class Evicted:
     budget: int = 0
 
 
-def _day(at: float) -> str:
+def day(at: float) -> str:
     return time.strftime("%Y-%m-%d", time.localtime(at))
 
 
 def hold(cache: Cache, path: str | Path, until: str) -> None:
     """Keep the fetched or filed `path` from `evict` until the end of the day `until`."""
-    latest = _day(cache.now() + HOLD_DAYS * 86400)
-    if not _day(cache.now()) <= until <= latest:
+    latest = day(cache.now() + HOLD_DAYS * 86400)
+    if not day(cache.now()) <= until <= latest:
         raise CacheError(f"--until {until}: a day from today to {latest}, as YYYY-MM-DD")
     key = cache.key(path)
     with cache.state() as state:
@@ -160,14 +162,17 @@ def hold(cache: Cache, path: str | Path, until: str) -> None:
 
 
 def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
+    if not dry_run:
+        drop_kept(cache)
     now = status(cache)
     out = Evicted(bytes=now.bytes, budget=now.budget)
     opened: str | None = None
     listed: Listed | None = None
-    for item in now.items:
+    # Small ones last: they free next to nothing, and each is a stop for the reader it is gone for.
+    for item in sorted(now.items, key=lambda i: (i.bytes < SMALL, i.used)):
         if out.bytes <= out.budget:
             break
-        if item.until >= _day(cache.now()):
+        if item.until >= day(cache.now()):
             out.kept.append((item.key, f"held until {item.until}"))
             continue
         if cache.now() - item.used < IN_USE_S:
@@ -192,7 +197,7 @@ def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
                 if entry is None or entry["used"] != item.used:
                     out.kept.append((item.key, "used just now"))
                     continue
-                freed, left = _remove(cache, listed, item.key, entry, dry_run)
+                freed, left = remove(cache, listed, item.key, entry, dry_run)
         except CacheBusy as busy:
             out.kept.append((item.key, str(busy)))
             continue
@@ -207,8 +212,8 @@ def evict(cache: Cache, *, dry_run: bool = False) -> Evicted:
     return out
 
 
-def _remove(
-    cache: Cache, listed: Listed, key: str, entry: dict[str, Any], dry_run: bool
+def remove(
+    cache: Cache, listed: Listed | Cache, key: str, entry: dict[str, Any], dry_run: bool
 ) -> tuple[int, int]:
     """Remove `key`'s files that Drive has, its lock held: (bytes freed, files left)."""
     unit, record = read_record(listed, key)

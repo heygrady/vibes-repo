@@ -1,5 +1,12 @@
 # @heygrady/vibes-repo-skills
 
+## 0.32.3 (2026-12-26)
+
+### Docs
+
+- docs(skills): letting go of a fetched path, and asking for a step's inputs together (6777cdf)
+- docs(skills): fetch the parts you read, not the folder above (1392671)
+
 ## 0.32.2 (2026-12-26)
 
 ### Docs

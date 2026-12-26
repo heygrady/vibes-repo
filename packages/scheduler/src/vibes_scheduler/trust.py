@@ -389,6 +389,13 @@ def _keep_envelope(c: Ctx) -> str | None:
     return rel
 
 
+def other_settings(c: Ctx) -> str | None:
+    """The trust key a finished run went under, when that is not a key of the spec as it is now."""
+    probe = {"run": c.name, "slurm_job": c.sess.get("slurm_job")}
+    key = _submitted_key(load(c.repo.state)["keys"], probe)
+    return key if key and key not in (c.trust_key, *c.prior_keys) else None
+
+
 def _submitted_key(keys: dict[str, Any], probe: dict[str, Any]) -> str | None:
     """The trust key whose runs hold this run's submit entry, if any. A host with no Slurm gives
     no job number, so a `--rerun` after a spec change matches its earlier entry too, under the old

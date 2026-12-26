@@ -202,7 +202,7 @@ green smoke and a green burn-in; `vibes-scheduler trust JOB.json` prints where i
   gitignored like them. Kept under the **trust key**: a digest of what shapes the job's resources
   (tecmo owner, 2026-12-17: "a check that crudely checks for file modification is not ideal"):
   `name`, `host`, `assets`, `steps`, `serve`, `ladder`, `telemetry`, the numbers of `plan`
-  (`memory_gib`, `disk_gib`, `tight`), the `env` entries whose names say model, workers, batch,
+  (`memory_gib`, `tight`; not `disk_gib`), the `env` entries whose names say model, workers, batch,
   size, sources, memory or GPU (and any name the spec lists in `trust_env`), the same projection
   of each mode, and `code_version` when declared. **Scripts, paths, prose, ordinary env values
   and `max_hours` keep the key and its baselines.** `code_version` (a date) is the manual

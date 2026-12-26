@@ -132,9 +132,33 @@ def read_free(root: Path) -> Free | None:
     return parse_free(out.stdout or "", disk.f_bavail * disk.f_frsize)
 
 
-def launch_problems(job: dict[str, Any], free: Free | None, raw: dict[str, Any]) -> list[str]:
+def disk_bytes(folder: Path) -> int:
+    """What FOLDER takes on the disk, its links not followed."""
+    return sum(
+        os.lstat(os.path.join(at, name)).st_blocks * 512
+        for at, _, names in os.walk(folder)
+        for name in names
+    )
+
+
+def already_here(job: dict[str, Any], root: Path, cache: Path) -> float:
+    """GiB of this job's environment and Drive inputs that an earlier run left here: its
+    `plan.disk_gib` counts them, and they take no more disk now."""
+    recipe = str((job.get("environment") or {}).get("recipe") or "")
+    built = [p.parent for p in root.glob(f"envs/{recipe}-*/READY")] if recipe else []
+    reads = ((job.get("drive") or {}).get("reads") or {}).values()
+    names = [str(r.get("from") if isinstance(r, dict) else r).strip("/") for r in reads]
+    inputs = [p.parent for n in names for p in cache.glob(f"{n.replace('/', '__')}/*/used")]
+    newest = sorted(built, key=lambda p: p.stat().st_mtime)[-1:]
+    return sum(disk_bytes(p) for p in {*newest, *inputs}) / 2**30
+
+
+def launch_problems(
+    job: dict[str, Any], free: Free | None, raw: dict[str, Any], here_gib: float = 0
+) -> list[str]:
     """Every reason not to start this job here now. RAW is the host entry: `reserve_gib` changes
-    the memory left alone, `min_free_gib` can only raise the disk floor."""
+    the memory left alone, `min_free_gib` can only raise the disk floor. HERE_GIB of the planned
+    disk is taken already (`already_here`)."""
     if free is None:
         return ["cannot read this machine's free memory (a `local` host is a Mac)"]
     plan, want = job.get("plan") or {}, job.get("host") or {}
@@ -155,9 +179,10 @@ def launch_problems(job: dict[str, Any], free: Free | None, raw: dict[str, Any])
     if free.swap_used_gib > SWAP_GIB:
         out.append(f"{free.swap_used_gib:.1f} GiB of swap is in use (over {SWAP_GIB:g})")
     floor = max(DISK_GIB, float(raw.get("min_free_gib") or 0))
-    if free.disk_gib - disk < floor:
+    if free.disk_gib - max(disk - here_gib, 0) < floor:
+        here = f" ({here_gib:.1f} of it is here already)" if here_gib >= 0.05 else ""
         out.append(
-            f"{free.disk_gib:.0f} GiB of disk is free and the job plans {disk:g}; "
+            f"{free.disk_gib:.0f} GiB of disk is free and the job plans {disk:g}{here}; "
             f"{floor:g} must stay free"
         )
     return out

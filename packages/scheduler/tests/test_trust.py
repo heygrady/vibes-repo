@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from vibes_scheduler import advice, cli, spec, spec_doctor, status, trust
+from vibes_scheduler import advice, cli, spec, spec_doctor, status, trust, trustkey
 from vibes_scheduler.watch import doctor_command, status_snippet
 
 from .conftest import FakeRemote
@@ -302,7 +302,7 @@ def test_a_descriptive_edit_keeps_the_key_and_a_running_edit_does_not(world) -> 
 def test_a_key_under_the_old_digest_carries_its_record_over(world, capsys) -> None:  # type: ignore[no-untyped-def]
     job = world.job(code_version="v1")
     c = world.ctx(job, remote=FakeRemote())
-    behaviour, raw = c.prior_keys
+    _, behaviour, raw = c.prior_keys
     assert len({behaviour, raw, c.trust_key}) == 3
     for prior in (raw, behaviour):  # the newer prior wins when both hold a record
         with trust.editing(c.repo.state) as data:
@@ -314,6 +314,31 @@ def test_a_key_under_the_old_digest_carries_its_record_over(world, capsys) -> No
     assert trust.level_of(rec).level != "untrusted"
     assert "carries" in capsys.readouterr().out
     assert not trust.carry_priors(c.repo.state, c.trust_key, c.prior_keys)  # once
+
+
+def test_the_planned_disk_is_not_in_the_key_and_its_old_key_carries_over(world) -> None:  # type: ignore[no-untyped-def]
+    plan = {"memory_gib": 4, "memory_driver": "one batch"}
+    modes = {"smoke": {"plan": {"disk_gib": 5}}}
+    c = world.ctx(world.job(plan={**plan, "disk_gib": 5}, modes=modes), remote=FakeRemote())
+    old = trustkey.disk_key(json.loads(c.job_file.read_text()))
+    assert old == c.prior_keys[0] != c.trust_key
+    with trust.editing(c.repo.state) as data:
+        data["keys"][old] = {"runs": PROVEN}
+    trust.gate(c, None)
+    less = {"smoke": {"plan": {"disk_gib": 1}}}
+    again = world.ctx(world.job(plan={**plan, "disk_gib": 1}, modes=less), remote=FakeRemote())
+    assert again.trust_key == c.trust_key
+    assert trust.level_of(trust.load(c.repo.state)["keys"][c.trust_key]).level != "untrusted"
+
+
+def test_a_run_that_finished_under_other_settings_is_known(world) -> None:  # type: ignore[no-untyped-def]
+    modes = {"smoke": {"env": {"LIMIT": "1"}}}
+    c = world.ctx(world.job(modes=modes), remote=FakeRemote(), mode="smoke")
+    assert trust.other_settings(c) is None  # never submitted
+    trust.submitted(c, None)
+    assert trust.other_settings(c) is None
+    more = world.job(modes=modes, plan={"memory_gib": 9, "memory_driver": "two batches"})
+    assert trust.other_settings(world.ctx(more, remote=FakeRemote(), mode="smoke")) == c.trust_key
 
 
 def test_doctor_gives_design_advice_and_never_fails_on_it(world, capsys) -> None:  # type: ignore[no-untyped-def]

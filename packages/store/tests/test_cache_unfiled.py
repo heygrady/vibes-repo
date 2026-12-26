@@ -137,8 +137,13 @@ def test_a_new_file_beside_a_pack_comes_back_with_fetch(
     assert not out.failed and on_drive(rig) == sorted([*packed, f"y/2025/{name}"])
     shutil.rmtree(rig.repo / ".archive/y")
     (rig.cache.state_dir / "state.json").unlink()
-    vc.fetch(rig.cache, ".archive/y/2025/d")  # inside the pack: all of it, additions too
     got = rig.repo / ".archive/y/2025"
+    vc.fetch(rig.cache, ".archive/y/2025/d")  # in the pack: that folder, an addition too
+    assert {p.name for p in got.rglob("*") if p.is_file()} == {
+        "w3",
+        *(["more"] if "/" in name else []),
+    }
+    vc.fetch(rig.cache, ".archive/y/2025")
     assert {p: (got / p).read_text() for p in ("w1", "d/w3", name)} == {
         "w1": "a", "d/w3": "ccc", name: "new",
     }  # fmt: skip

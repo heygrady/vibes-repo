@@ -1,5 +1,16 @@
 # vibes-store
 
+## 0.17.0 (2026-12-26)
+
+### Features
+
+- feat(store): evict a path you are done with, small files last, packs checked without unpacking (6df0e70)
+- feat(store): a fetch inside a packed folder brings only the paths asked for (ddbceb2)
+
+### Performance
+
+- perf(store): a pack's index is read once, and a test no longer reads this Mac's free space (5a408cd)
+
 ## 0.16.1 (2026-12-26)
 
 ### Fixes

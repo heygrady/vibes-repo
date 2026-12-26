@@ -50,11 +50,15 @@ Mac. More than 10 GiB for any one purpose is a decision the owner makes, not som
 ## Picking up old work
 
 The next session does not need the old one's 100 GB. Fetch what the first command reads and let the errors
-name the rest: opening a missing `.archive/` path prints the command that brings it.
+name the rest: opening a missing `.archive/` path prints the command that brings it. A step that reads
+several asks for them together first (`vibes_store.cache.missing_of(paths)`): one stop with one command, not
+one stop per input. Deleting frees disk only a day later on this Mac (its hourly snapshots hold what was
+deleted), so what you never fetch is worth more than what you clean up.
 
 ```sh
 uv run python -m vibes_store.cache missing          # what Drive has and this Mac does not
-uv run python -m vibes_store.cache fetch .archive/<path>
+uv run python -m vibes_store.cache fetch .archive/<path> ...   # the parts you read, not the folder above
+uv run python -m vibes_store.cache evict .archive/<path> ...   # done with it: Drive keeps it
 ```
 
 A job needs nothing here at all: its spec names its inputs on Drive. The `job-dust-off` skill is the rest.
