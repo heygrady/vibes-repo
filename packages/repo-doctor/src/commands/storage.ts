@@ -86,7 +86,7 @@ export default define({
     }
     const report = checkStorage(repo, { doc: values.doc });
     const backup = backupScopeFindings(repo, report, runner);
-    const smallFiles = smallFilesFindings(repo, report);
+    const smallFiles = smallFilesFindings(repo, report, { note: (line) => note.push(line) });
     if (!runner.available && values.verbose)
       note.push("backup scope: no tmutil on this machine; nothing to check");
     const findings = [...report.findings, ...backup, ...smallFiles];
