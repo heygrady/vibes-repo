@@ -162,21 +162,21 @@ change. The storage doctor excludes by the record (`packages/repo-doctor/src/sto
 
 | What | Time Machine |
 | --- | --- |
-| `node_modules`, `.venv` (repo root and every workspace) | excluded |
+| `node_modules`, `.venv`, `.yarn/cache`, any folder with a `CACHEDIR.TAG` (repo root and every workspace) | excluded |
+| the fetch cache of Drive (`storage/homes.json`) | excluded: Drive has it |
 | `.local/` asset designated `cache`, `checkout` or `scratch` (a `.local/cache` row included) | excluded |
-| `keep` (record `this`, or any record), `archive`, `sync`, a working database (`.local/store`) | backed up |
+| `keep` marked `Backup` = `no` in the table, or `"backup": false` in `asset.json` (a signed-in browser profile) | excluded: it stays on this machine alone |
+| any other `keep`, `archive`, `sync`, a working database (`.local/store`) | backed up |
 | anything undesignated | backed up, and its folder is not excluded as a whole |
+| the shared caches (`~/.cache`, `~/.yarn/berry`, `~/.npm/_cacache` and the like) | excluded |
 
 The coarsest folder whose every asset qualifies is excluded (`.local/work`, not its hundreds of
-children); one `keep` inside makes it the qualifying children instead. Home-level caches
-(`~/.cache/huggingface`, `~/.cache/uv`) are machine-wide, not any repo's: exclude them once by
-hand (`tmutil addexclusion`). `tmutil addexclusion <path>` is sticky (an xattr on the folder, no
-sudo; `tmutil removeexclusion` undoes it; `tmutil isexcluded <path>` prints `[Excluded]` or
-`[Included]`), but **deleting and recreating the folder loses it** (`rm -rf .venv && uv sync`, a
-fresh clone), so it is re-applied, not set once: `yarn repo-doctor storage` warns
-`storage-backup-scope` for each folder that should be excluded and is not,
-`--apply-backup-scope` excludes them, and `vibes-hooks install` does the same. Without `tmutil`
-(Linux, CI) it is a no-op.
+children); one `keep` inside makes it the qualifying children instead. An exclusion is a mark on the
+folder (`tmutil addexclusion`, no sudo), so **a folder deleted and made again has lost it**. The tools
+put it back, and you do nothing: the post-commit hook for `node_modules`, `.venv` and tool caches, and
+the nightly pass for every project on the machine and the shared caches (`yarn repo-doctor machine
+--backup-scope --apply`). `yarn repo-doctor storage` warns `storage-backup-scope` in between. Undo one
+with `tmutil removeexclusion <path>`. Without `tmutil` (Linux, CI) all of it is a no-op.
 
 ## Tagging procedure (a low-low agent, one asset at a time)
 
