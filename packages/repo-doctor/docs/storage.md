@@ -73,7 +73,8 @@ hard-links one file twice inside itself does not match its archive and stays. Re
 ### A folder that code names
 
 A tracked `.py`, `.ts`, `.sh` or `.json` file that names the folder is its **reader** (tests,
-`docs/`, `.devnotes/` and lock files are not). Its lease still ends:
+`docs/`, `.devnotes/` and lock files are not). A plain word inside a work folder (`<run>/root`,
+`<run>/joined`) counts only in a file that names `<run>` too. Its lease still ends:
 
 - **The repo has a fetch cache** (`storage/homes.json` `cache`, and `.venv`; vibes-store
   `docs/cache.md`): the folder is filed at its own path with `vibes_store.cache file`, then

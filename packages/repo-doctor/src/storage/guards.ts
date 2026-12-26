@@ -90,12 +90,16 @@ const NOT_READERS = [
   "**/*.test.ts",
 ].map((glob) => `:(exclude,glob)${glob}`);
 
-/** The first tracked code or job file that names the folder: something may still read it here. */
-export function trackedReader(repo: string, name: string): string | undefined {
+/** The first tracked code or job file that names the folder: something may still read it here. A
+ * plain word (`root`, `joined`) is in many files, so there the file must name its parent too. */
+export function trackedReader(repo: string, path: string): string | undefined {
+  const [name = path, parent = "", ...above] = path.split("/").reverse();
+  const both = /^[a-z]+$/u.test(name) && above.length >= 2; // `.local/work` is no name to ask for
+  const names = both ? ["--all-match", "-e", name, "-e", parent] : ["-e", name];
   try {
     const out = execFileSync(
       "git",
-      ["grep", "-lFw", "-e", name, "--", "*.py", "*.ts", "*.sh", "*.json", ...NOT_READERS],
+      ["grep", "-lFw", ...names, "--", "*.py", "*.ts", "*.sh", "*.json", ...NOT_READERS],
       { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
     return out.split("\n")[0] || undefined;

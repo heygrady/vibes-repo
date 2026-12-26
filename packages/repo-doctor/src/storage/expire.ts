@@ -1,5 +1,5 @@
 import { appendFileSync, lstatSync, realpathSync, rmSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { SAVED_LIST } from "./asset.ts";
 import { checkStorage, duBytes, isoToday, type StorageOptions } from "./check.ts";
 import { cacheDir, fetchCache, type FetchCache } from "./fetch-cache.ts";
@@ -20,7 +20,7 @@ export interface ExpireOptions extends StorageOptions {
   /** The commands a save runs; injectable for tests. */
   readonly commands?: SaveCommands;
   /** The tracked code file that names a folder, if any; injectable for tests. */
-  readonly readerOf?: (repo: string, name: string) => string | undefined;
+  readonly readerOf?: (repo: string, path: string) => string | undefined;
   /** The repo's fetch cache, `null` for none; by default what `storage/homes.json` declares. */
   readonly fetch?: FetchCache | null;
   /** The open paths, `lsof -Fn` text, empty when they cannot be listed; injectable for tests. */
@@ -162,7 +162,7 @@ export function expireStorage(repo: string, options: ExpireOptions = {}): Expire
       if (list.includes(`${real}/`) || list.includes(`${real}\n`))
         return skip("a file in it is open");
     }
-    const reader = saveTo ? readerOf(repo, basename(path)) : undefined;
+    const reader = saveTo ? readerOf(repo, path) : undefined;
     const bytes = sizeOf(real);
     if (reader && !fetch) {
       const reason = `over its lease, kept: named by ${reader}, and no fetch cache can bring it back`;
