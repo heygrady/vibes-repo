@@ -32,7 +32,8 @@ data has one home. The longest matching path wins. Listing or fetching a folder 
 include it.
 
 Switching a repo over: bump vibes-store (an older one refuses the `cache` key), add `cache`, file
-what only `.archive` has, then make `.archive` a link to `dir`.
+what only `.archive` has, then make `.archive` a link to `dir`, `refresh`, and `fetch` what is read every
+day (current models, pointers, small datasets), here and in the repos that read this one.
 
 ## Commands
 
