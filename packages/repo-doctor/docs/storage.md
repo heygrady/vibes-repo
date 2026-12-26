@@ -83,6 +83,40 @@ A tracked `.py`, `.ts`, `.sh` or `.json` file that names the folder is its **rea
 The cache folder itself is never expired: `evict` keeps its budget. When `.archive` links into it,
 the check skips `.archive`.
 
+### A folder with a game ROM
+
+Stays, with or without `--save-to`: ROMs never go to Drive, and a folder filed there without them
+would lose them (`src/storage/look.ts`, the same file types as vibes-store's `ROMS`).
+
+## A project over its size (`src/storage/project-budget.ts`)
+
+A lease does not keep a disk free: a busy project writes more in a week than a week's leases let go.
+So the tracked doc may give the whole project folder a size, in a table of its own:
+
+```text
+| Path | Over budget |
+| --- | --- |
+| `.` | 10 GiB |
+| `.local/work/*` | leaves |
+| `.local/work/ledger` | stays |
+| `.local/work/run-7` | stays until 2026-12-31 |
+```
+
+With `--expire --save-to`, after the expired folders, a project still over that size lets go of the
+folders in its `leaves` rows, the longest unused first, until it fits. The save, the checks and the
+own-path filing are those above. The differences:
+
+- **Use is reading or writing**, and a folder used in the last day stays, however far over it is.
+- **A lease does not hold a folder** here; a `stays` row does. So does a record or a row that says
+  `keep`, `archive` or `checkout`, on the folder or on one inside it.
+- Folders under 16 MiB are passed over. In a container, each folder with its own record is a unit.
+- The last lines say the project's size against its budget. Still over is not a failure: what is left
+  is in use, or not in the table.
+
+Only what a `leaves` row names can go, so list no folder that code expects to find by itself. Every
+folder saved, by a lease or by this, is a line in `.local/saved-to-drive.tsv`: day, path, bytes, where.
+A repo without the table is never trimmed; a table that cannot be read trims nothing and exits 1.
+
 ## Git worktrees (`src/storage/worktrees.ts`)
 
 `storage` lists every linked worktree (`git worktree list`): size, last commit, commits on no

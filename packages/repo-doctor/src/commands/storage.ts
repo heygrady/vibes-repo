@@ -60,7 +60,7 @@ export default define({
       for (const item of res.removed) {
         const gib = (item.bytes / 2 ** 30).toFixed(2);
         console.log(
-          `${verb} ${item.path} (${gib} GiB${item.until ? `, lease ended ${item.until}` : ""})${item.savedTo ? `, saved as ${item.savedTo}` : ""}`,
+          `${verb} ${item.path} (${gib} GiB${item.until ? `, lease ended ${item.until}` : ""}${item.overBudget ? ", project over its budget" : ""})${item.savedTo ? `, saved as ${item.savedTo}` : ""}`,
         );
       }
       for (const item of res.skipped) {
@@ -68,6 +68,13 @@ export default define({
         console.log(`skipped ${item.path}${size}: ${item.reason}`);
       }
       for (const line of worktreeLines(trees, res.applied)) console.log(line);
+      if (res.project) {
+        const [size, budget] = [res.project.bytes, res.project.budget].map((b) =>
+          (b / 2 ** 30).toFixed(1),
+        );
+        const rest = res.project.bytes > res.project.budget ? "still over" : "within budget";
+        console.log(`project: ${size} GiB of ${budget} GiB, ${rest}`);
+      }
       const totalGib = (res.bytesFreed / 2 ** 30).toFixed(2);
       console.log(
         `expire (${res.applied ? "applied" : "dry-run"}): ${res.removed.length} folder(s), ${totalGib} GiB, ${res.skipped.length} skipped`,
