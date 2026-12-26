@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.29.4 (2026-12-25)
+
+### Docs
+
+- docs(skills): a move to drive reads the lists that name data too (c46c170)
+
 ## 0.29.3 (2026-12-25)
 
 ### Docs
