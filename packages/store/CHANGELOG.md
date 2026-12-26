@@ -1,5 +1,11 @@
 # vibes-store
 
+## 0.15.1 (2026-12-26)
+
+### Fixes
+
+- fix(store): evict proves files from one listing of Drive, and looks inside packs (68d2728)
+
 ## 0.15.0 (2026-12-26)
 
 ### Features
