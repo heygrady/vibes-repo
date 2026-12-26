@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { type BackupRunner, excludeRebuilt } from "@heygrady/repo-doctor";
 import type { HookConfig } from "./config.ts";
 import { formatStaged } from "./format.ts";
 import { type GateResult, runGate } from "./gates.ts";
@@ -107,11 +108,23 @@ function exit(config: HookConfig, ok: boolean): number {
  * Commit what pre-commit formatted, one `style(<scope>): format` commit per scope. Nothing else:
  * versions come from git history (ADR 0003), so no changeset is kept per commit.
  */
-export async function postCommit(root: string): Promise<HookOutcome> {
+export async function postCommit(root: string, runner?: BackupRunner): Promise<HookOutcome> {
   if (process.env.VIBES_HOOKS_FORMAT_COMMIT || process.env.VIBES_PUBLISH_COMMIT)
     return { lines: [], exitCode: 0 };
   const made = git(root, ["rev-parse", "HEAD"]);
-  return { lines: formatCommits(root, made.slice(0, 7)), exitCode: 0 };
+  const lines = formatCommits(root, made.slice(0, 7));
+  return { lines: [...lines, ...keepOutOfBackup(root, runner)], exitCode: 0 };
+}
+
+/** A `node_modules` or `.venv` made since the last commit goes out of Time Machine: a tenth of a
+ * second, a line only when there was one, never in the way of a commit. */
+function keepOutOfBackup(root: string, runner?: BackupRunner): string[] {
+  if (process.env.CI || !runner) return [];
+  try {
+    return excludeRebuilt(root, runner).map((p) => `out of Time Machine (rebuildable): ${p}`);
+  } catch {
+    return [];
+  }
 }
 
 function formatCommits(root: string, after: string): string[] {
