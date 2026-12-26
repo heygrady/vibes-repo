@@ -14,9 +14,10 @@ from .workspace import problems as uploads_problems
 def doctor(repo: Repo, job_files: list[Path]) -> int:
     """Check each job's uploads (read raw) and its GPU rule (spec: no `expandable_segments`): a
     hand list that misses closure members of the packages its scripts sync is a failure (exit 1);
-    an extra absent from the checkout is a warning."""
+    an extra absent from the checkout is a warning. A folder means the job files in it."""
     bad = 0
-    for path in job_files:
+    files = [f for p in job_files for f in (sorted(p.glob("*.json")) if p.is_dir() else [p])]
+    for path in files:
         job = json.loads(path.read_text())
         found, warned = uploads_problems(repo.root, job, repo.workspace_data_file)
         texts = {

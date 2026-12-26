@@ -10,7 +10,7 @@ import { linkedPyDir, linkPy, pinPy, sourceManifests } from "./py.ts";
 import { findPyHost } from "./python-compat.ts";
 import { disagreement, pyCheckouts } from "./py-agree.ts";
 import { moveOverrides, splitSources } from "./py-overrides.ts";
-import { pinSet, type PinRequest } from "./py-set.ts";
+import { commitOf, pinSet, pyCheckout, type PinRequest } from "./py-set.ts";
 import { linkedTsDir, linkTs, pinTs } from "./ts.ts";
 import { tsSiblings } from "./ts-set.ts";
 
@@ -248,8 +248,13 @@ export function pinLatest(
       const member = set.length > 1;
       // Siblings ride one tag (host-core, match-core and rig-core all ride `rig-core@X`): a package
       // whose own newest tag is older than its set's takes the set's.
-      if (seen && seen !== tag && member === fromSet.has(r.name))
+      if (seen && seen !== tag && member === fromSet.has(r.name)) {
+        // One release tags every package on one commit, so two tags can name the same source.
+        const host = pyCheckout(root, r.name, projects)?.repo;
+        const commit = host && commitOf(host, seen);
+        if (commit && commit === commitOf(host, tag)) continue;
         return `${r.name} would be pinned at both ${seen} and ${tag}: pin its set by name (pin ${l.name}). Nothing was pinned.`;
+      }
       if (seen && !member && fromSet.has(r.name)) continue;
       if (member) fromSet.add(r.name);
       requests.set(r.name, { name: r.name, tag });

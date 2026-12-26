@@ -94,6 +94,8 @@ export function smallFilesFindings(
     if (seen.has(asset.path)) continue;
     if (asset.path.includes("/cache/uv") || asset.path.includes("/cache/huggingface")) continue;
     seen.add(asset.path);
+    // One line for a tree: the folder already named holds these files too.
+    if (findings.some((f) => asset.path.startsWith(`${f.path}/`))) continue;
     const archived = asset.path.startsWith(".archive/");
     if (archived && archiveLeft <= 0) {
       unseen += 1;

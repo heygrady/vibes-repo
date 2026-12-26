@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.32.1 (2026-12-26)
+
+### Docs
+
+- docs(skills): a folder you only read looks unused to the nightly pass (5f5b3d9)
+
 ## 0.32.0 (2026-12-26)
 
 ### Features

@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.37.1 (2026-12-26)
+
+### Fixes
+
+- fix(scheduler): doctor takes a folder of job files (8c7b9d3)
+
 ## 0.37.0 (2026-12-26)
 
 ### Features
