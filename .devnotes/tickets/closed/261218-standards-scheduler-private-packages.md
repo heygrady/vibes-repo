@@ -1,13 +1,13 @@
 ---
 title: "scheduler: one way to get private packages onto a host (locked wheels built on the Mac, uploaded with the job)"
-status: open
+status: closed
 track: standards
 from: owner (2026-12-18, football-scans storage overhaul domain review)
 labels: [scheduler, packaging, environments]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-26
 links:
-  - 261218-scheduler-env-cache.md
+  - ../open/261218-scheduler-env-cache.md
 ---
 
 ## Why
@@ -37,3 +37,4 @@ football-scans drops `ship_libs`.
   a clean venv from the shipped folder. `private_git` deprecated in the docs (still works). Also
   `fix(store)`: `python -m vibes_store.homes` no longer warns. Next: football-scans drops
   `ship_libs` (its ticket 261217-drive-home-for-products).
+- 2026-12-26: closed, completed. Released (`4a88fa2`, `9de3989` in the scheduler CHANGELOG); football-scans dropped `ship_libs` 2026-12-18.

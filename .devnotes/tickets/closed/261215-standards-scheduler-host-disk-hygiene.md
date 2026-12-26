@@ -1,11 +1,11 @@
 ---
 title: "scheduler: host disk hygiene"
-status: open
+status: closed
 track: standards
 from: owner
 labels: [scheduler, disk, gpu]
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 ## Why
@@ -70,3 +70,4 @@ Cleanup done by hand 2026-12-15 (owner-approved): 79 -> 309 GB free, including 4
 - 2026-12-18: implemented the age rule (`--keep-unproven` for the old one; unfinished runs go unless Slurm/PID holds them), the linked-into guard with a broken-link warning, and the after-job pass (host `retention`, default 7d) in `retention.py`; focused tests in `test_retention.py`.
 - 2026-12-18: domain review (football-scans): **safe delete** is its own feature. Agents still delete host folders by hand (`find`/`rm` and a cleanup .txt), the way the documents release was broken. Add `vibes-scheduler host rm <path>...`: refuses with inbound links, can require proof the folder is a replica (`--replica-of <local path>`: rsync --ignore-existing finds nothing missing), writes a dated log on the host, reports new broken links after. AGENTS.md and the disk-upkeep skill tell agents to use it.
 - 2026-12-18 (`feat/remote-storage-doctor`): built **safe delete**: `vibes-scheduler host rm --host H PATH... [--replica-of LOCAL] [--why] [--dry-run]` (`safe_delete.py`): refuses paths outside the host root/assets home, inbound links (one `find -type l` listing, relative targets resolved, a step past retention's absolute-only `-lname`), and with `--replica-of` any file rsync `--ignore-existing` lists; appends a dated line to `<root>/cleanup-<date>.txt`; warns on new broken links. The same core serves `storage --fix`. disk-upkeep skill line added; repo AGENTS.md files not edited (each repo's own pass). Tests: `test_safe_delete.py`, `selftest/shell_storage.py`.
+- 2026-12-26: closed, completed. Every box but one ticked and released; the open one (shared caches in `disk_gib`) moved to 261218-scheduler-env-cache.

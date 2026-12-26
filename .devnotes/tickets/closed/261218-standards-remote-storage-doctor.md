@@ -1,15 +1,15 @@
 ---
 title: "storage doctor for every volume: host (5090) and google-drive records, budgets enforced, keep rows sized"
-status: open
+status: closed
 track: standards
 from: owner (2026-12-18, football-scans storage overhaul domain review)
 labels: [repo-doctor, scheduler, disk, google-drive, storage]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-26
 links:
   - 261215-standards-scheduler-host-disk-hygiene.md
   - 261216-standards-scheduler-gdrive-volume.md
-  - 261218-scheduler-env-cache.md
+  - ../open/261218-scheduler-env-cache.md
 ---
 
 ## Why
@@ -46,4 +46,4 @@ A 94 GB crop cache had no record at all, and 73 GB of it was unreachable after a
 
 - 2026-12-18: filed from the football-scans domain review (domain 2).
 - 2026-12-18 (`feat/remote-storage-doctor`): built in vibes-scheduler (it owns host access): `vibes-scheduler storage [--host H | --gdrive [SPEC]] [--fix] [--dry-run] [--json]` (`storage.py`, host helper `storage_host.py` staged like env_host; Drive by Colab mount or rclone `lsjson`/`cat` from the Mac). Mac rule names plus `storage-keep-unbounded` (warning) and `storage-keep-grown` (red, >2x `size_gib`); `budget_gib` or the Mac's `budget` text. `--fix` (hosts only) deletes expired scratch and prunes caches over budget oldest first through `host rm`'s safe delete; never keep/sync. The report (no fix) runs after every job beside retention and env eviction; Colab skipped. Real reads: 5090 football-scans share 154 GiB in 70 rows, 35 red (34 expired leases under `shared/overleaf`, `shared/rerank-net-shards`, `shared/serve-*/served`; 1 loose file), 4 keep-unbounded warnings, walk ~1 s; Drive (`gdrive-ro:`) 49 GiB, 4 keep-unbounded (`media-guides` 46.9 GiB). Open: Drive `--fix`; `rclone_remote` hosts whose remote root is already the repo folder need `--gdrive gdrive:`.
-
+- 2026-12-26: closed, completed. Both boxes ticked; released in vibes-scheduler (`354cdec`), budgets, holds and a Drive check added after (`7b9e42d`, `957d4b5`).

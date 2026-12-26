@@ -1,11 +1,11 @@
 ---
 title: "scheduler: pulled outputs on the Mac are removed when their lease expires"
-status: open
+status: closed
 track: standards
 from: owner (tecmo-super-bowl 2026-12-15 disk warning)
 labels: [scheduler, disk, storage-doctor]
 created: 2026-12-16
-updated: 2026-12-25
+updated: 2026-12-26
 links:
   - tecmo-super-bowl .devnotes/tickets/open/261215-disk-keeps-refilling.md
   - 261215-standards-scheduler-host-disk-hygiene.md
@@ -40,3 +40,4 @@ three days. This is the Mac-side twin of `261215-standards-scheduler-host-disk-h
 - 2026-12-16 (`feat/scheduler-disk-hygiene`): fixed nested `asset.json` discovery under `/*` scratch containers (`packages/repo-doctor/src/storage/check.ts`), added `repo-doctor storage --expire` (dry-run by default; `--apply`, `--include-weights`; skips symlinks, sole copies, and `registry.lock.json` weights) in `expire.ts` + `commands/storage.ts`, documented in `skills/disk-upkeep/references/asset-record.md`, and added `tests/storage/expire.test.ts` (22/22 storage tests pass).
 - 2026-12-25: leases alone were not enough: 12 GB of trial weights reached tecmo's pulls in three days, all inside their leases. The scheduler drops a trial's weights on the host before the pull (`keep_trial_weights` opts out; only inside the run's own folder), and `drive.brings` lets a training job file on Drive while its metrics still come home. Waits for a release; then tecmo bumps its pin and moves its training jobs to `drive`.
 - 2026-12-25: released as scheduler 0.33.0 (PR #307). Consumers bump, then convert their live jobs: `261225-jobs-straight-to-drive` in tecmo-super-bowl and football-scans.
+- 2026-12-26: closed, superseded by 261225-standards-drive-home-budgets-portable-jobs (nightly expiry, budgets); its open box is carried there.

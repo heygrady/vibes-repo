@@ -108,3 +108,4 @@ whether a *run folder* needs setup again. The environment never outlives or leav
   `envs.for_host` drop rule removed; Colab unchanged. football-scans' `media_guides_qwen_setup.sh`
   links the image's llama-server into `$ENV_DIR/bin` (uncommitted there, for its session).
 - 2026-12-18 17:26 (football-scans): container recipes proved on the 5090 (build, then 'setup skipped' reuse). Yellow: the platform tag's host part reads the host's Python (py3.14) while the container's venv is 3.12.16; key stays unique via the image ref, but the tag should describe the container's interpreter when a container is used.
+- 2026-12-26: carried from 261215-standards-scheduler-host-disk-hygiene (closed): shared caches (uv cache, shared venvs) count somewhere in disk planning (`disk_gib`).

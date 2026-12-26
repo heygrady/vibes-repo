@@ -10,8 +10,8 @@ links:
   - ../../../docs/decisions/0006-drive-is-the-home-everything-else-is-a-budgeted-cache.md
   - ../../projects/09-portable-jobs/README.md
   - 261221-scheduler-portable-jobs.md
-  - 261218-standards-remote-storage-doctor.md
-  - 261111-standards-archive-drive-policy.md
+  - ../closed/261218-standards-remote-storage-doctor.md
+  - ../closed/261111-standards-archive-drive-policy.md
 ---
 
 ## Why
@@ -78,3 +78,7 @@ Jobs:
 - 2026-12-26: on `docs/drive-cache-in-use`, for the next release: `fetch --until`, several folders filed at a time, and
   `host rm` no longer blocked by links between the folders it is deleting.
 - 2026-12-26 08:30 (claude): the first nightly pass with the new steps ended at 08:25, almost four hours after it began; the trim was most of it (fixed: PR #314, store 0.15.1). Still to do here: the pass says `FAILED: <repo>-cache`, with a notification, when a cache is over its budget only because everything in it was used in the last 12 hours or is held. That is expected after a busy evening: say it on the cache's line, and keep `FAILED` for a trim that could not check Drive.
+- 2026-12-26: closed into this ticket, with what was still open:
+  - 261216-local-pull-retention: tecmo's `.local/work/gpu-host` stays within its leases with no hand deletes for two weeks.
+  - 261216-gdrive-volume: one job spec reads and writes `projects/<repo>/` on Drive unchanged on Colab or a GPU host (G, I); every Drive folder there carries `asset.json` and a dry run reports expired scratch and total GiB; tests cover rclone against Colab mount paths and the tagging.
+  - 261111-archive-drive-policy: the `layer-store` skill (vibes-model) says nothing on Time Machine backup scope for immutable packages.
