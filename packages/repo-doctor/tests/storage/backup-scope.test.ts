@@ -6,6 +6,8 @@ import {
   backupScope,
   backupScopeFindings,
   type BackupRunner,
+  excludeRebuilt,
+  rebuiltFolders,
   scopeOf,
 } from "../../src/storage/backup-scope.ts";
 import { checkStorage } from "../../src/storage/check.ts";
@@ -57,7 +59,7 @@ const files = {
   ".local/layers/a/f": "x",
   ".local/work/a/asset.json": scratch,
   ".local/work/b/asset.json": scratch,
-  node_modules: "",
+  "node_modules/x": "x",
   "packages/p/.venv/f": "x",
   "packages/p/package.json": "{}",
   ".venv/f": "x",
@@ -93,10 +95,41 @@ describe("backup scope", () => {
     const scope = backupScope({
       assets: [{ path: ".local/cache/a", source: "table", designation: "cache" }],
       undesignated: [".local/cache/loose.txt"],
-      workspaces: [],
       exists: (p) => p.startsWith(".local/"),
     });
     expect(scope).toEqual([".local/cache/a"]);
+  });
+
+  it("a kept folder marked `backup: no` stays out, and does not hold its neighbours in", () => {
+    const profile = JSON.stringify({ designation: "keep", record: "this", backup: false });
+    const dir = repo({ ...files, ".local/work/profile/asset.json": profile });
+    const report = checkStorage(dir, { roots: [".local"], sizeOf: () => 0 });
+    expect(scopeOf(dir, report)).toContain(".local/work");
+  });
+
+  it("knows a tool's cache by its CACHEDIR.TAG, the declared fetch cache and a private yarn cache", () => {
+    const dir = repo({
+      "target/CACHEDIR.TAG": "",
+      "src/main.rs": "",
+      "packages/p/package.json": "{}",
+      "packages/p/.ruff_cache/CACHEDIR.TAG": "",
+      ".yarn/cache/a.zip": "",
+      ".local/archive/f": "x",
+      "storage/homes.json": JSON.stringify({ cache: { dir: ".local/archive" } }),
+    });
+    expect(rebuiltFolders(dir).toSorted()).toEqual([
+      ".local/archive",
+      ".yarn/cache",
+      "packages/p/.ruff_cache",
+      "target",
+    ]);
+  });
+
+  it("covers a folder made anew, and says nothing when nothing was", () => {
+    const dir = repo(files);
+    const runner = fake([join(dir, "packages/p/.venv"), join(dir, "node_modules")]);
+    expect(excludeRebuilt(dir, runner)).toEqual([".venv"]);
+    expect(excludeRebuilt(dir, runner)).toEqual([]);
   });
 
   it("reports only what is not yet excluded, as warnings", () => {

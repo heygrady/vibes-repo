@@ -8,6 +8,7 @@ import { measureFolders, recordSize } from "../storage/size-note.ts";
 import { smallFilesFindings } from "../storage/small-files.ts";
 import { uvCacheFindings } from "../storage/uv-cache.ts";
 import { worktreeLines, worktrees } from "../storage/worktrees.ts";
+import { yarnCacheFindings } from "../storage/yarn-cache.ts";
 
 export default define({
   args: {
@@ -105,7 +106,8 @@ export default define({
     const smallFiles = smallFilesFindings(repo, report, { note: (line) => note.push(line) });
     if (!runner.available && values.verbose)
       note.push("backup scope: no tmutil on this machine; nothing to check");
-    const findings = [...report.findings, ...backup, ...smallFiles, ...uvCacheFindings(repo)];
+    const caches = [...uvCacheFindings(repo), ...yarnCacheFindings(repo)];
+    const findings = [...report.findings, ...backup, ...smallFiles, ...caches];
     const trees = worktrees(repo);
     if (values.json) {
       const out = { ...report, assets: undefined, findings, worktrees: trees };

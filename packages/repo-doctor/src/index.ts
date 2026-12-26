@@ -108,6 +108,7 @@ export {
   backupScope,
   backupScopeFindings,
   type BackupRunner,
+  excludeRebuilt,
   tmutilRunner,
 } from "./storage/backup-scope.ts";
 export {

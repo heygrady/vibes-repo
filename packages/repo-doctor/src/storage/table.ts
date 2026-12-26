@@ -8,7 +8,8 @@ const blank = (s: string): string | undefined =>
 /**
  * The tracked table (`docs/storage.md`): the markdown table whose header has `Path` and
  * `Designation` columns. A path ending in `/*` names a folder whose children are the assets.
- * Other columns, by header name: Record, Verified, Owner, Rebuild, Budget, Lease, Max lease.
+ * Other columns, by header name: Record, Verified, Owner, Rebuild, Budget, Lease, Max lease, and
+ * Backup (`no`: out of Time Machine whatever the designation; blank: the designation decides).
  */
 export function readTable(file: string): { rows: Asset[]; problems: string[] } {
   const rows: Asset[] = [];
@@ -62,6 +63,9 @@ export function readTable(file: string): { rows: Asset[]; problems: string[] } {
       else
         problems.push(`${path}: Max lease must be a positive whole number of days on a family row`);
     }
+    const backup = get("backup")?.toLowerCase();
+    if (backup !== undefined && backup !== "no")
+      problems.push(`${path}: Backup is "no" or blank (blank: the designation decides)`);
     rows.push({
       path,
       source: "table",
@@ -73,6 +77,7 @@ export function readTable(file: string): { rows: Asset[]; problems: string[] } {
       budget: get("budget"),
       lease: l,
       maxLeaseDays,
+      ...(backup === "no" ? { backup: false } : {}),
     });
   }
   return { rows, problems };
