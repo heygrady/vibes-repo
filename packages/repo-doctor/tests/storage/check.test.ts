@@ -54,6 +54,15 @@ describe("storage doctor", () => {
     ]);
   });
 
+  it("passes over a link to a record this machine does not hold", () => {
+    const table = TABLE + "\n| `.local/work/jobs` | family | | | | | |";
+    const dir = repo({ ".local/work/jobs/a/f": "x" }, table);
+    symlinkSync(join(dir, ".archive/labels/asset.json"), join(dir, ".local/work/jobs/asset.json"));
+    expect(rules(checkStorage(dir, { ...at, roots: [".local"] }))).toEqual([
+      "storage-undesignated .local/work/jobs/a",
+    ]);
+  });
+
   it("checks nested families even when the container itself has an asset record", () => {
     const table = TABLE + "\n| `.local/work/jobs` | family | | | | | |";
     const dir = repo(

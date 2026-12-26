@@ -109,7 +109,8 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
         : undefined;
     if (!asset && st.isDirectory()) {
       const file = join(abs, "asset.json");
-      if (listed ? listed.some((e) => e.name === "asset.json") : existsSync(file)) {
+      // Listed but not there: a link to a record this machine's cache does not hold.
+      if ((!listed || listed.some((e) => e.name === "asset.json")) && existsSync(file)) {
         const parsed = parseAsset(rel, readFileSync(file, "utf8"));
         if (typeof parsed === "string") {
           add("storage-bad-record", rel, parsed);
