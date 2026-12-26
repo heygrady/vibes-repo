@@ -9,3 +9,4 @@ export { isDevContext, type SourceFile, sourceFiles } from "./files.ts";
 export { pyLevel, tsLevel } from "./level.ts";
 export { changedLinks, checkLocks, type RunResult, type Runner, runOffline } from "./locks.ts";
 export { packageOf, type TsImports, tsImports } from "./ts-imports.ts";
+export { checkWheels } from "./wheels.ts";

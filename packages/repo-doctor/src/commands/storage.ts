@@ -4,6 +4,7 @@ import { applyBackupScope, backupScopeFindings, tmutilRunner } from "../storage/
 import { checkStorage } from "../storage/check.ts";
 import { expireStorage } from "../storage/expire.ts";
 import { initWorkAssets } from "../storage/init.ts";
+import { measureFolders, recordSize } from "../storage/size-note.ts";
 import { smallFilesFindings } from "../storage/small-files.ts";
 import { worktreeLines, worktrees } from "../storage/worktrees.ts";
 
@@ -74,6 +75,7 @@ export default define({
         );
         const rest = res.project.bytes > res.project.budget ? "still over" : "within budget";
         console.log(`project: ${size} GiB of ${budget} GiB, ${rest}`);
+        if (res.applied) recordSize(repo, res.project, measureFolders(repo));
       }
       const totalGib = (res.bytesFreed / 2 ** 30).toFixed(2);
       console.log(

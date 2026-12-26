@@ -7,6 +7,7 @@ import {
   type Runner,
   runOffline,
   tsLevel,
+  checkWheels,
 } from "./deps/index.ts";
 import { fixRepoGate } from "./age-gate/index.ts";
 import { checkBrands } from "./brands/index.ts";
@@ -69,6 +70,7 @@ export function checkRepo(root: string, options: RepoCheckOptions = {}): Finding
     ...problems,
     ...pyLevel(root, dirs, exceptions),
     ...tsLevel(root, dirs, exceptions),
+    ...checkWheels(root),
     ...(options.locks === false ? [] : checkLocks(root, options.run ?? runOffline)),
   ];
 }
