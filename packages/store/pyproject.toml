@@ -1,6 +1,6 @@
 [project]
 name = "vibes-store"
-version = "0.16.0"
+version = "0.16.1"
 description = "The data store policy in code: dataset manifests (write, read, verify) for every vibes repo's store package"
 readme = "README.md"
 requires-python = ">=3.13"
