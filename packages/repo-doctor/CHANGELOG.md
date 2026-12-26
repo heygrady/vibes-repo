@@ -1,5 +1,15 @@
 # @heygrady/repo-doctor
 
+## 0.34.0 (2026-12-26)
+
+### Features
+
+- feat(repo-doctor): folders with game ROMs can leave for a NAS, and a second uv cache is named (12d4dd1)
+
+### Fixes
+
+- fix(repo-doctor): a plain-word folder name counts as read only beside its parent's (7950991)
+
 ## 0.33.1 (2026-12-26)
 
 ### Fixes
