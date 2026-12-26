@@ -73,4 +73,6 @@ bug to report, not to work around.
 | Every night, 04:30 | Ended leases and the longest-unused folders of a project over its size go to Drive, checked first. The log: `~/Library/Logs/vibes-storage-expire.log` |
 
 A project declares its size and what may leave in `docs/storage.md`
-(repo-doctor `docs/storage.md`, "A project over its size").
+(repo-doctor `docs/storage.md`, "A project over its size"). **A folder you only read** looks unused to the
+nightly pass, because macOS notes only the first read after a write: give it a `stays until` row while you
+need it. Nothing is lost either way, it is on Drive.
