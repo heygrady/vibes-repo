@@ -12,8 +12,12 @@ const SETTING = /^enableGlobalCache:\s*false\b/mu;
 
 function tracked(repo: string): boolean {
   try {
-    const options = { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] } as const;
-    return execFileSync("git", ["ls-files", "--", PLACE], options).trim() !== "";
+    const files = execFileSync("git", ["ls-files", "--", PLACE], {
+      cwd: repo,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return files.trim() !== "";
   } catch {
     return true; // cannot tell, so say nothing
   }
