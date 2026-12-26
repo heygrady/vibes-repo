@@ -79,6 +79,8 @@ helper that also builds paths to write to calls them only where it reads.
 - **Eviction removes only what Drive has** with the same md5, keeps what was used in the last
   12 hours or is open, and keeps changed or unfiled files. `evict` exits 1 when still over. A
   folder that loses a filed part is marked not whole, so its reader is told to fetch it.
+  It asks from one listing of the repo's Drive folder, made again after 10 minutes, so thousands
+  of small units take minutes. A file that changed on Drive since then is kept.
 - **A held folder stays.** Something a job or a person needs for days: `fetch <path> --until
   <day>`, also when it is already here (a folder made here is filed first). `status` shows it, and
   `evict` names it when the cache is still over its budget.

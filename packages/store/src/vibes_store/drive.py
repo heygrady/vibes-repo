@@ -312,12 +312,15 @@ class RcloneVolume(DriveVolume):
         files_only: bool = False,
         include: str | None = None,
         hashes: bool = False,
+        fast: bool = False,
     ) -> list[Entry]:
         args = ["lsjson"] + (["-R"] if recursive else []) + (["--files-only"] if files_only else [])
         if not sizes:
             args += ["--no-modtime", "--no-mimetype"]
         if hashes:
             args += ["--hash", "--hash-type", "md5"]
+        if fast:  # many folders per request: for a listing of a whole tree
+            args += ["--fast-list"]
         if include:
             args += ["--include", include]
         spec = _join(self.root, rel)

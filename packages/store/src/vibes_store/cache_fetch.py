@@ -28,6 +28,7 @@ from vibes_store.cache_base import (
     within,
 )
 from vibes_store.cache_index import lacks
+from vibes_store.cache_listed import Listed
 from vibes_store.cache_pack import read_index, unpack
 from vibes_store.drive import _md5
 
@@ -84,19 +85,20 @@ def _touch(cache: Cache, unit: str) -> None:
             cache.save(state)
 
 
-def pack_over(cache: Cache, key: str) -> str | None:
+def pack_over(cache: Cache | Listed, key: str) -> str | None:
     """The outermost folder above `key` whose pack holds `key` or files under it."""
     for folder in reversed(ancestors(key)):
         if cache.stat(f"{folder}/{PACK_INDEX}") is None:
             continue
-        files = read_index(cache.drive.read_bytes(cache.on_drive(f"{folder}/{PACK_INDEX}")))[3]
+        files = read_index(cache.read(f"{folder}/{PACK_INDEX}"))[3]
         if any(within(rel, key[len(folder) + 1 :]) for rel in files):
             return folder
     return None
 
 
-def read_record(cache: Cache, unit: str) -> tuple[str, Record]:
-    """The record holding `unit`: itself, or the packed folder it is inside."""
+def read_record(cache: Cache | Listed, unit: str) -> tuple[str, Record]:
+    """The record holding `unit`: itself, or the packed folder it is inside. Asked of Drive, or of
+    one listing of it."""
     found: dict[str, Any] | None = cache.stat(unit)
     # A folder that exists beside a pack holding some of it has only the later additions.
     if (found is None or found.get("IsDir")) and (over := pack_over(cache, unit)):
@@ -119,9 +121,7 @@ def read_record(cache: Cache, unit: str) -> tuple[str, Record]:
     record = Record(True, meta=RECORD_META in listed)
     for index in [r for r in listed if r.rsplit("/", 1)[-1] == PACK_INDEX]:
         folder = index.removesuffix(PACK_INDEX).rstrip("/")
-        name, md5, size, files = read_index(
-            cache.drive.read_bytes(cache.on_drive(f"{unit}/{index}"))
-        )
+        name, md5, size, files = read_index(cache.read(f"{unit}/{index}"))
         record.packs[folder] = (name, md5, size, files)
         record.files.update({join(folder, rel): value for rel, value in files.items()})
     for rel, value in listed.items():
