@@ -41,7 +41,7 @@ day (current models, pointers, small datasets), here and in the repos that read 
 
 | Command | What it does |
 | --- | --- |
-| `fetch <path>...` | a file or folder from the record to the same path, checked by md5 |
+| `fetch <path>... [--until 2026-12-31]` | a file or folder from the record to the same path, checked by md5; `--until` keeps it from `evict` through that day (31 days at most) |
 | `missing <path>...` | one line per path that is not here, exit 1; no network |
 | `file <path>... [--pack/--no-pack]` | a finished file or folder to the record, checked there |
 | `file --unfiled [--idle 12h] [--dry-run]` | everything in the cache folder that is nowhere else |
@@ -79,6 +79,9 @@ helper that also builds paths to write to calls them only where it reads.
 - **Eviction removes only what Drive has** with the same md5, keeps what was used in the last
   12 hours or is open, and keeps changed or unfiled files. `evict` exits 1 when still over. A
   folder that loses a filed part is marked not whole, so its reader is told to fetch it.
+- **A held folder stays.** Something a job or a person needs for days: `fetch <path> --until
+  <day>`, also when it is already here (a folder made here is filed first). `status` shows it, and
+  `evict` names it when the cache is still over its budget.
 - A symlink inside a folder cannot be filed.
 
 ## Filing what was written here (`file --unfiled`)

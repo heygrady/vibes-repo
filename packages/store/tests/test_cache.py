@@ -11,6 +11,7 @@ import json
 import shutil
 import subprocess
 import tarfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -252,6 +253,30 @@ def test_evict_keeps_what_was_just_used_or_is_open(tmp_path: Path) -> None:
     rig.clock += 24 * 3600
     rig.opened = f"n{rig.cache.dir}/a/1\n"
     assert vc.evict(rig.cache).kept == [("a", "a file in it is open")]
+
+
+def test_evict_keeps_what_is_held_until_the_day_is_over(tmp_path: Path) -> None:
+    rig = Rig(tmp_path.resolve(), budget_gib=0)
+    write(rig.drive.root, {"rounds/a/1": "x", "rounds/b/1": "y"})
+    for name in ("a", "b"):
+        vc.fetch(rig.cache, f".archive/rounds/{name}")
+    day = time.strftime("%Y-%m-%d", time.localtime(rig.clock + 3 * 86400))
+    vc.hold(rig.cache, ".archive/rounds/a", day)
+    rig.clock += 2 * 86400
+    out = vc.evict(rig.cache)
+    assert out.kept == [("rounds/a", f"held until {day}")]
+    assert [i.key for i in out.removed] == ["rounds/b"]
+    rig.clock += 2 * 86400
+    assert [i.key for i in vc.evict(rig.cache).removed] == ["rounds/a"]
+
+
+def test_a_hold_is_for_a_filed_folder_and_ends(rig: Rig) -> None:
+    write(rig.repo / ".archive", {"mine/1": "x"})
+    today = time.strftime("%Y-%m-%d", time.localtime(rig.clock))
+    with pytest.raises(vc.CacheError, match="`file` it first"):
+        vc.hold(rig.cache, ".archive/mine", today)
+    with pytest.raises(vc.CacheError, match="a day from today"):
+        vc.hold(rig.cache, ".archive/mine", "2999-01-01")
 
 
 def test_status_counts_files_that_are_only_here(rig: Rig) -> None:

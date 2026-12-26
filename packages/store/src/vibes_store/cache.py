@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 from vibes_store.cache_base import GIB, Cache, CacheError
-from vibes_store.cache_evict import Evicted, Status, evict, status
+from vibes_store.cache_evict import Evicted, Status, evict, hold, status
 from vibes_store.cache_fetch import fetch
 from vibes_store.cache_fetch import missing as _missing
 from vibes_store.cache_file import file
@@ -32,6 +32,7 @@ __all__ = [
     "file_unfiled",
     "missing",
     "held",
+    "hold",
     "refresh",
     "require",
     "status",
@@ -86,6 +87,8 @@ def _parser() -> argparse.ArgumentParser:
     ):
         command = commands.add_parser(name, help=text)
         command.add_argument("paths", nargs="*" if name == "file" else "+")
+        if name == "fetch":
+            command.add_argument("--until", metavar="YYYY-MM-DD", help="evict keeps it till then")
         if name == "file":
             command.add_argument("--pack", action=argparse.BooleanOptionalAction)
             command.add_argument("--unfiled", action="store_true", help="all that is only here")
@@ -116,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "fetch":
             for path in args.paths:
                 print(f"here: {fetch(cache, path)}")
+                if args.until:
+                    hold(cache, path, args.until)
             now = status(cache)
             if now.bytes > now.budget:
                 print(f"the cache is over its budget ({_size(now.bytes)}): run `evict`")
@@ -143,7 +148,8 @@ def main(argv: list[str] | None = None) -> int:
 def _print_status(cache: Cache, now: Status) -> None:
     for item in now.items:
         day = time.strftime("%Y-%m-%d %H:%M", time.localtime(item.used))
-        print(f"{_size(item.bytes):>11}  {day}  {cache.shown(item.key)}")
+        held = f"  (held until {item.until})" if item.until else ""
+        print(f"{_size(item.bytes):>11}  {day}  {cache.shown(item.key)}{held}")
     print(f"unfiled: {_size(now.only_here_bytes)} in {now.only_here} file(s)")
     print(f"changed since it was filed: {_size(now.changed_bytes)} in {now.changed} file(s)")
     if now.excluded:
