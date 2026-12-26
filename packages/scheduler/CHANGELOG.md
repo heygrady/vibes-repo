@@ -1,5 +1,15 @@
 # vibes-scheduler
 
+## 0.36.3 (2026-12-26)
+
+### Fixes
+
+- fix(scheduler): host folders deleted in one command do not hold each other (5005791)
+
+### Notes
+
+- Dependency bumps: store 0.15.0
+
 ## 0.36.2 (2026-12-25)
 
 ### Notes
