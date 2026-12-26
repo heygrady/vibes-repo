@@ -1,5 +1,15 @@
 # vibes-scheduler
 
+## 0.37.0 (2026-12-26)
+
+### Features
+
+- feat(scheduler): a job starts on the inputs its first step reads, and the rest arrive while it works (7aabe26)
+
+### Notes
+
+- Dependency bumps: store 0.16.0
+
 ## 0.36.4 (2026-12-26)
 
 ### Notes
