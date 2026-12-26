@@ -100,9 +100,16 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
           : undefined;
     let asset = row?.designation === "family" ? undefined : row;
     let badRecord = false;
+    const container = st.isDirectory() && (family !== undefined || containers.has(rel));
+    // Where the walk goes on anyway, the listing says whether there is a record: asking the disk
+    // for a file that is not there is by far the slowest call here, tens of thousands of times.
+    const listed =
+      container || (st.isDirectory() && familyLimit !== undefined)
+        ? readdirSync(abs, { withFileTypes: true })
+        : undefined;
     if (!asset && st.isDirectory()) {
       const file = join(abs, "asset.json");
-      if (existsSync(file)) {
+      if (listed ? listed.some((e) => e.name === "asset.json") : existsSync(file)) {
         const parsed = parseAsset(rel, readFileSync(file, "utf8"));
         if (typeof parsed === "string") {
           add("storage-bad-record", rel, parsed);
@@ -120,7 +127,6 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       counts[asset.designation] = (counts[asset.designation] ?? 0) + 1;
       checkAsset(asset, familyLimit ?? DEFAULT_SCRATCH_LEASE_DAYS);
     }
-    const container = st.isDirectory() && (family !== undefined || containers.has(rel));
     if (!asset && !badRecord && !container && !covered) {
       undesignated.push(rel);
       add("storage-undesignated", rel, "no asset.json, no row in the tracked table");
@@ -138,11 +144,11 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
       (asset?.source === "table" || (asset?.designation === "scratch" && holdsRecords(abs)));
     // The fetch cache is one asset: what is in it came from Drive, and `evict` keeps its budget.
     if (rel === cache) return;
-    if (st.isDirectory() && (container || familyLimit !== undefined || descendScratchContainer)) {
+    if (listed || descendScratchContainer) {
       const limit = family?.maxLeaseDays ?? familyLimit ?? (family && DEFAULT_SCRATCH_LEASE_DAYS);
       const childCovered = descendScratchContainer || (!family && (covered || asset !== undefined));
       const childStar = descendScratchContainer ? undefined : children;
-      const entries = readdirSync(abs, { withFileTypes: true });
+      const entries = listed ?? readdirSync(abs, { withFileTypes: true });
       for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
         const child = `${rel}/${entry.name}`;
         if (IGNORED.has(entry.name)) continue;
