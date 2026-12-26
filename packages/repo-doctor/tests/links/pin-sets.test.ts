@@ -108,4 +108,16 @@ describe("pin --latest moves a sibling set at one tag", () => {
     );
     expect(read(root, "pyproject.toml")).toContain(override("host-core", "rig-core@0.2.0"));
   });
+
+  it("takes either tag when one release tagged both packages on one commit", () => {
+    const dir = projects();
+    const host = join(dir, "vibes-model");
+    git(host, "commit", "-q", "--allow-empty", "-m", "release");
+    for (const tag of ["host-core@0.3.0", "rig-core@0.3.0"]) git(host, "tag", "-a", tag, "-m", "x");
+    const root = consumer();
+    expect(typeof pinLatest(root, dir, tempDir("no-standard-"))).not.toBe("string");
+    const a = read(root, "packages/a/pyproject.toml");
+    expect(a).not.toMatch(/@0\.[12]\.0/);
+    expect(new Set(a.match(/[a-z]+-core@0\.3\.0/g)).size).toBe(1); // one tag for the set
+  });
 });

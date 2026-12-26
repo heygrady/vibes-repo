@@ -287,11 +287,13 @@ export function checkStorage(repo: string, options: StorageOptions = {}): Storag
     if (!existsSync(abs)) continue;
     const size = sizeOf(abs);
     if (size > limit)
-      add(
-        "storage-over-budget",
-        b.path,
-        `${(size / 2 ** 30).toFixed(1)} GiB used, over its budget of ${b.budget} by ${((size - limit) / 2 ** 30).toFixed(1)} GiB`,
-      );
+      findings.push({
+        rule: "storage-over-budget",
+        severity: "warning", // a folder's size here is no fault of the commit being checked
+        path: b.path,
+        message: `${(size / 2 ** 30).toFixed(1)} GiB used, over its budget of ${b.budget} by ${((size - limit) / 2 ** 30).toFixed(1)} GiB`,
+        fixable: false,
+      });
   }
 
   return { findings, counts, soleCopies, skipped, assets, undesignated, references };

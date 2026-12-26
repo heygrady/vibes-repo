@@ -106,7 +106,9 @@ With `--expire --save-to`, after the expired folders, a project still over that 
 folders in its `leaves` rows, the longest unused first, until it fits. The save, the checks and the
 own-path filing are those above. The differences:
 
-- **Use is reading or writing**, and a folder used in the last day stays, however far over it is.
+- **A folder used in the last day stays**, however far over it is. Use is a write, or the first read
+  after one: macOS notes no later read (tried 2026-12-26), so a folder that is only read, day after day,
+  looks unused. Hold one like that with a `stays until` row. A file open at that moment holds it too.
 - **A lease does not hold a folder** here; a `stays` row does. So does a record or a row that says
   `keep`, `archive` or `checkout`, on the folder or on one inside it.
 - Folders under 16 MiB are passed over. In a container, each folder with its own record is a unit.
@@ -150,12 +152,13 @@ the main tree's cache, as an absolute path, overrides it and shares one.
 | `storage-no-lease` | scratch with no `until`, or a checkout lease missing its end condition, who, or why |
 | `storage-lease-expired` | `until` is past, or the `closes` ticket is in `.devnotes/tickets/closed/`; the message says whether policy lets it be deleted |
 | `storage-lease-too-long` | active scratch dated farther ahead than its applicable limit |
-| `storage-over-budget` | a budgeted path measures over its budget (`du -sk`) |
 
-Two more are **warnings** (exit stays 0): `storage-backup-scope`, see below, and
+Three more are **warnings** (exit stays 0): `storage-over-budget`, a budgeted path that measures over its
+budget (`du -sk`): the size of a folder on this machine is no fault of the commit being checked;
+`storage-backup-scope`, see below, and
 `storage-small-files`: an asset with over 500 files under 1 MiB, of any type, in `.local/` or
 `.archive/` (`src/storage/small-files.ts`). The message names the form to pack into (vibes-store
-skill, "Never a file per item"). It stops at the 501st file, skips repo checkouts and environments,
+skill, "Never a file per item"). A tree gets one line, for its outermost folder. It stops at the 501st file, skips repo checkouts and environments,
 and gives the archive 20 seconds in all, since that may be a slow drive or a share; what it did not
 get to is said in one line.
 

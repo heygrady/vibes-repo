@@ -60,6 +60,26 @@ describe("initWorkAssets and smallFilesFindings", () => {
     );
   });
 
+  it("says a tree once, for its outermost folder", () => {
+    const repo = tempDir("repo-doctor-small-tree-");
+    mkdirSync(join(repo, "docs"), { recursive: true });
+    writeFileSync(
+      join(repo, "docs/storage.md"),
+      "| Path | Designation |\n| --- | --- |\n| `.local/work/*` | family |\n",
+    );
+    const record = JSON.stringify({ designation: "scratch", lease: { until: "2026-12-22" } });
+    for (const dir of [".local/work/run", ".local/work/run/packets"]) {
+      mkdirSync(join(repo, dir), { recursive: true });
+      writeFileSync(join(repo, dir, "asset.json"), record);
+    }
+    for (let i = 0; i < 6; i += 1)
+      writeFileSync(join(repo, `.local/work/run/packets/${i}.json`), "x");
+    const report = checkStorage(repo, { today: "2026-12-16", roots: [".local"] });
+    expect(smallFilesFindings(repo, report, { threshold: 5 }).map((f) => f.path)).toEqual([
+      ".local/work/run",
+    ]);
+  });
+
   it("sees any file type in the archive, however deep, and leaves source and big files alone", () => {
     const repo = tempDir("repo-doctor-archive-small-");
     const put = (path: string, bytes = 1) => {
