@@ -80,7 +80,8 @@ On every host: bash, Python 3, its recipe's Python at `$JOB_PYTHON`, and these.
 - `$DRIVE_IN_<NAME>` for each input, `$ASSET_<NAME>` for each asset.
 - `$JOB_DEVICE` (`cuda`, `mps`, `cpu`), `$JOB_GPU_GIB`, `$JOB_CPUS`, `$JOB_MEM_GB`: size batches and
   workers from these, never from the name of a machine.
-- `$JOB_LIB`: `part_done`, `part_open`, `part_close`. A job killed anywhere goes on elsewhere, because
+- `$JOB_MODE`: `smoke`, `burnin` or `full`, for a script that takes its own sample.
+- `$JOB_LIB`: `drive_in`, `part_done`, `part_open`, `part_close`. A job killed anywhere goes on elsewhere, because
   the finished parts are on Drive.
 
 It may not assume a container, Slurm, a mounted Drive, another run's files, or a path such as

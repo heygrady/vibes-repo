@@ -59,6 +59,18 @@ def warning(part: str, count: int) -> str | None:
     )
 
 
+def loose_note(name: str, sizes: list[int]) -> str | None:
+    """Said before an input of many small files is fetched: each costs a round trip to Drive."""
+    if len(sizes) <= WARN_FILES or sum(sizes) / len(sizes) >= MAX_MEAN:
+        return None
+    mean = sum(sizes) / len(sizes) / 1e3
+    return (
+        f"input {name} is {len(sizes)} loose files averaging {mean:.0f} KB: "
+        "slow to list and to copy. Pack it where it is written: Parquet or tar shards, or "
+        '`"drive": {"pack": true}` in the job that files it'
+    )
+
+
 def _python_zstd() -> bool:
     """Use Python's zstd: no `zstd` program for tar to call, and a Python that has its own."""
     return shutil.which("zstd") is None and sys.version_info >= (3, 14)

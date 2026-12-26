@@ -185,7 +185,7 @@ def test_the_job_is_told_where_it_runs(world: World) -> None:
 def test_a_value_nobody_knows_is_left_out_and_a_cpu_job_gets_cpu() -> None:
     req = {"cpus": 24, "mem_gb": 80}
     bare = job_env(job({"gpus": 1, "endpoint": "q"}), host(kind="ssh"), "/r/runs/j", req)
-    assert set(bare) == {"JOB_DIR", "SCRATCH", "JOB_LIB", "JOB_CPUS", "JOB_MEM_GB"}
+    assert set(bare) == {"JOB_DIR", "SCRATCH", "JOB_LIB", "JOB_MODE", "JOB_CPUS", "JOB_MEM_GB"}
     small = job_env(job({"gpus": 0}), host(cpus=12, ram_gib=52), "/r/runs/j", req)
     assert (small["JOB_CPUS"], small["JOB_MEM_GB"]) == ("12", "52")  # never more than there is
     assert small["JOB_DEVICE"] == "cpu" and "JOB_GPU_GIB" not in small

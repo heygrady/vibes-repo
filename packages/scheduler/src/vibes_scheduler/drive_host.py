@@ -1,6 +1,7 @@
 """A Drive job's host side, staged as `vibes_drive_job.py` in the run folder (docs/drive-jobs.md).
 
     python3 vibes_drive_job.py begin    wait for a mount, list what this run filed, fetch inputs
+    python3 vibes_drive_job.py later    beside the job: fetch the inputs marked `later`
     python3 vibes_drive_job.py watch    until the STOP file: file finished parts, write status.json
     python3 vibes_drive_job.py end RC   file what is left, check it, write RECEIPT.json last
 
@@ -16,61 +17,32 @@ The environment is `drive_spec.env_for`'s. Stdlib only, Python 3.10 or later.
 
 from __future__ import annotations
 
-import fcntl
 import fnmatch
-import hashlib
 import importlib
 import json
 import os
 import shutil
+import signal
 import sys
 import time
 from pathlib import Path
 from typing import Any
 
 try:
-    drive: Any = importlib.import_module("vibes_drive")  # staged beside this file
-    budget: Any = importlib.import_module("vibes_budget")
-    packs: Any = importlib.import_module("vibes_drive_pack")
+    inputs: Any = importlib.import_module("vibes_drive_inputs")  # staged beside this file
 except ImportError:
-    drive = importlib.import_module("vibes_store.drive")
-    budget = importlib.import_module("vibes_scheduler.budget_host")
-    packs = importlib.import_module("vibes_scheduler.drive_pack")
+    inputs = importlib.import_module("vibes_scheduler.drive_inputs")
+drive, packs = inputs.drive, inputs.packs
+Refused, say, now, _write = inputs.Refused, inputs.say, inputs.now, inputs.write
 
 RECEIPT, STATUS, DONE_LIST, SKIP, STOP = "RECEIPT.json", "status.json", "done.txt", "SKIP", "STOP"
 LOOSE = "_run"  # plain files at the top of outputs_dir, on Drive
 NOT_CONNECTED, NOT_FILED = 3, 4  # exit codes
 STATUS_S, SHIP_S = 300, 60
-CACHE_DAYS = 7  # a cached input no run has used for this long is removed
-CACHE_RECORD = {
-    "designation": "cache",
-    "owner": "vibes-scheduler",
-    "purpose": "job inputs from Drive, shared by this host's runs",
-    "rebuild": "the next run that needs one fetches it again",
-}
 NOTHING_TO_RUN = "[plan] nothing to run"  # watch.PLAN_SENTINEL
 
 
-class Refused(RuntimeError):
-    """A Drive job that cannot go on; the message is the whole story."""
-
-
-def say(text: str) -> None:
-    print(f"[drive] {text}", flush=True)
-
-
-def now() -> str:
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-
-
-def _write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    tmp.write_text(text)
-    os.replace(tmp, path)
-
-
-class Job:
+class Job(inputs.Inputs):  # type: ignore[misc]
     def __init__(self, env: dict[str, str]) -> None:
         self.env = env
         self.name = env["DRIVE_JOB_NAME"]
@@ -78,7 +50,7 @@ class Job:
         self.out = Path(env["DRIVE_OUTPUTS"])
         self.marker = env["DRIVE_MARKER"]
         self.skip_dirs = set(env.get("DRIVE_NOT_OUTPUTS", "").split())
-        self.reads: dict[str, dict[str, str]] = json.loads(env["DRIVE_READS"])
+        self.reads: dict[str, dict[str, Any]] = json.loads(env["DRIVE_READS"])
         self.mount = env.get("DRIVE_MOUNT")
         self.cache = Path(env["DRIVE_CACHE"])  # inputs shared by this host's runs
         self.root = drive.from_spec(env["DRIVE_ROOT"])  # the repo's folder on Drive
@@ -241,101 +213,6 @@ class Job:
             if part not in already and part not in self.filed:
                 self.file_part(part)
 
-    def fetch(self) -> None:
-        """Each input at `$DRIVE_IN_<NAME>`: a link into the host's shared cache, where a folder
-        is named by what Drive lists in it, so runs share one copy and a changed input is new."""
-        if not self.reads:
-            return
-        limits = budget.Limits.of(self.env)
-        record = {
-            **CACHE_RECORD,
-            **({"budget_gib": limits.budget / 2**30} if limits.budget else {}),
-        }
-        _write(self.cache / "asset.json", json.dumps(record, indent=2) + "\n")
-        found = {}
-        for name, read in self.reads.items():
-            src = read["from"]
-            entries = self.root.ls(src, recursive=True, files_only=True, hashes=not self.mount)
-            if not entries:
-                raise Refused(f"input {name}: nothing at {src} on Drive")
-            listed = sorted([e.path, e.size, e.md5 or e.mtime] for e in entries)
-            key = hashlib.sha256(json.dumps(listed).encode()).hexdigest()[:16]
-            found[name] = (src, self.cache / src.replace("/", "__") / key, entries)
-        self.evict()
-        self.reserve(limits, found)
-        for name, (src, held, entries) in found.items():
-            local = Path(self.reads[name]["to"])
-            self.fill(name, src, held, entries)
-            local.parent.mkdir(parents=True, exist_ok=True)
-            if local.is_symlink():
-                local.unlink()
-            local.symlink_to(held / "files")
-
-    def reserve(self, limits: Any, found: dict[str, tuple[str, Path, list[Any]]]) -> None:
-        """Every input's size is known and has room before the first is downloaded."""
-        sizes = {held: self.unpacked(src, held, entries) for src, held, entries in found.values()}
-        links = {held: Path(self.reads[n]["to"]) for n, (_, held, _) in found.items()}
-        asked = self.env.get("DRIVE_FETCH_GIB")
-        try:
-            coming, dropped = budget.make_room(
-                self.cache, sizes, limits, int(float(asked) * 2**30) if asked else None,
-                (self.state, links),
-            )  # fmt: skip
-        except budget.TooBig as e:
-            raise Refused(str(e)) from e
-        for entry, size in dropped:
-            say(f"made room: removed {entry.parent.name} ({budget.gib(size)}), least recently used")
-        if coming:
-            say(f"{budget.gib(coming)} of inputs to download, {len(sizes)} input(s) in all")
-
-    def unpacked(self, src: str, held: Path, entries: list[Any]) -> int:
-        """An input's size on disk: a pack counts as the files inside it."""
-        sizes = {e.path: e.size for e in entries}
-        for e in entries if not (held / "files").is_dir() else ():
-            if e.path.rsplit("/", 1)[-1] != packs.INDEX:
-                continue
-            index = packs.read_index(self.root.read_bytes(f"{src}/{e.path}"))
-            base = e.path[: -len(packs.INDEX)]
-            if index and base + index[0] in sizes:
-                del sizes[base + index[0]], sizes[e.path]
-                for rel, (size, _) in index[1].items():
-                    sizes.setdefault(base + rel, size)
-        return sum(sizes.values())
-
-    def fill(self, name: str, src: str, held: Path, entries: list[Any]) -> None:
-        held.mkdir(parents=True, exist_ok=True)
-        with (held / "lock").open("w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)  # two runs that need it: one downloads, one waits
-            if (held / "files").is_dir():
-                say(f"input {name}: already on this host")
-            else:
-                t0 = time.time()
-                partial = held / "partial"
-                partial.mkdir(exist_ok=True)
-                self.root.copy_out(src, partial)  # rclone checks md5 as it copies
-                for e in entries:
-                    got = partial / e.path
-                    if not got.is_file() or got.stat().st_size != e.size:
-                        raise Refused(f"input {name}: {e.path} did not arrive whole")
-                packs.expand(partial, {e.path for e in entries})
-                files = [p for p in partial.rglob("*") if p.is_file()]
-                size = sum(p.stat().st_size for p in files)
-                for got in files:
-                    got.chmod(got.stat().st_mode & 0o555)  # shared: no run may change it
-                partial.rename(held / "files")
-                say(f"fetched {name}: {len(files)} files, {size / 1e6:.0f} MB, "
-                    f"{time.time() - t0:.0f} s")  # fmt: skip
-            (held / "used").write_text(now() + "\n")
-
-    def evict(self) -> None:
-        """Cached inputs no run has used for CACHE_DAYS go, never one a live run reads."""
-        for used in self.cache.glob("*/*/used"):
-            if time.time() - used.stat().st_mtime <= CACHE_DAYS * 86400:
-                continue
-            if not budget.in_use(used.parent, time.time()):
-                budget.drop(used.parent)
-                say(f"removed an unused input: {used.parent.parent.name}")
-
     def expire_trials(self) -> None:
         """Earlier trials of this job on Drive whose lease has ended (they go to Drive's trash).
         Only folders this scheduler leased as scratch. Never fatal."""
@@ -408,6 +285,19 @@ def begin(job: Job) -> int:
     return 0
 
 
+def later(job: Job) -> int:
+    """The inputs marked `later`, one after another, while the job's first step works. A failure is
+    told to the step that asks for the input, so a job that never does is not harmed."""
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # ends a copy under way with it
+    for name in [n for n, r in job.reads.items() if r.get("later")]:
+        try:
+            job.bring(name, *job.locate(name))
+        except Exception as e:
+            say(f"input {name} did not come: {type(e).__name__}: {e}")
+            _write(job.late(name), f"{e}\n")
+    return 0
+
+
 def watch(job: Job) -> int:
     already, last_ship, last_status = set(job.on_drive()), 0.0, time.time()
     while not (job.state / STOP).exists():
@@ -461,7 +351,7 @@ def end(job: Job, rc: int) -> int:
 
 
 def main(argv: list[str]) -> int:
-    if argv not in (["begin"], ["watch"]) and not (len(argv) == 2 and argv[0] == "end"):
+    if argv not in (["begin"], ["later"], ["watch"]) and not (len(argv) == 2 and argv[0] == "end"):
         print(__doc__, file=sys.stderr)
         return 2
     os.environ.setdefault("RCLONE_TRANSFERS", "4")
@@ -470,7 +360,7 @@ def main(argv: list[str]) -> int:
     try:
         if argv[0] == "end":
             return end(job, int(argv[1]))
-        return begin(job) if argv[0] == "begin" else watch(job)
+        return {"begin": begin, "later": later, "watch": watch}[argv[0]](job)
     except (Refused, packs.BadPack, OSError) as e:
         say(f"FAILED: {e}")
         if argv[0] != "watch":

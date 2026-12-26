@@ -9,7 +9,8 @@ from __future__ import annotations
 FILE = "job-lib.sh"
 
 # bash 3.2 (macOS) and later; safe under `set -euo pipefail`.
-SCRIPT = r"""# part_done NAME   true when NAME is finished: filed by this run, or whole here
+SCRIPT = r"""# drive_in NAME    prints an input's folder, waiting for one marked `later`
+# part_done NAME   true when NAME is finished: filed by this run, or whole here
 # part_open NAME   prints a new empty folder to write NAME in
 # part_close NAME  NAME is whole: it moves to the job's outputs with its marker
 part_marker=${DRIVE_MARKER:-DONE}
@@ -18,6 +19,21 @@ part_name() {
   case "/$1/" in
     *//* | */./* | */../*) echo "[part] not a part name: '$1'" >&2; return 2 ;;
   esac
+}
+
+drive_in() {
+  local name path said=
+  name=$(printf %s "$1" | tr '[:lower:]' '[:upper:]')
+  eval "path=\${DRIVE_IN_$name:-}"
+  if [ -z "$path" ]; then echo "[drive] no input is named '$1'" >&2; return 2; fi
+  until [ -e "$path" ]; do
+    if [ -f "$DRIVE_STATE/late-$1.failed" ]; then
+      echo "[drive] input $1 did not come: $(cat "$DRIVE_STATE/late-$1.failed")" >&2; return 1
+    fi
+    if [ -z "$said" ]; then echo "[drive] waiting for input $1" >&2; said=1; fi
+    sleep 2
+  done
+  echo "$path"
 }
 
 part_done() {

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import tarfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +13,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from vibes_scheduler import Ctx, Remote, Repo, processes
+from vibes_scheduler import Ctx, Remote, Repo, drive_pack, processes
 
 
 class FakeRemote(Remote):
@@ -192,3 +193,21 @@ def world(tmp_path: Path) -> World:
         )
     )
     return World(repo_root, host_root, bin_dir)
+
+
+@pytest.fixture
+def plain_tar(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fast test starts no process: the archive is a plain tar made here."""
+
+    def tar(*args: str) -> None:
+        if "-cf" in args:
+            archive, folder = args[args.index("-cf") + 1], Path(args[args.index("-C") + 1])
+            with tarfile.open(archive, "w") as tf:
+                for name in Path(args[args.index("-T") + 1]).read_text().splitlines():
+                    tf.add(folder / name, arcname=name)
+        else:
+            with tarfile.open(args[args.index("-xf") + 1]) as tf:
+                tf.extractall(args[args.index("-C") + 1], filter="data")
+
+    monkeypatch.setattr(drive_pack, "_tar", tar)
+    monkeypatch.setattr(drive_pack, "_python_zstd", lambda: False)

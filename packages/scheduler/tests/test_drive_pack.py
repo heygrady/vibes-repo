@@ -8,7 +8,6 @@ import json
 import shutil
 import subprocess
 import sys
-import tarfile
 from pathlib import Path
 
 import pytest
@@ -21,21 +20,8 @@ NAMES = {"a.json": "one", "sub/b.json": "two", "sub/c.json": "three"}
 
 
 @pytest.fixture
-def plain_tar(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A fast test starts no process: the archive is a plain tar made here."""
-
-    def tar(*args: str) -> None:
-        if "-cf" in args:
-            archive, folder = args[args.index("-cf") + 1], Path(args[args.index("-C") + 1])
-            with tarfile.open(archive, "w") as tf:
-                for name in Path(args[args.index("-T") + 1]).read_text().splitlines():
-                    tf.add(folder / name, arcname=name)
-        else:
-            with tarfile.open(args[args.index("-xf") + 1]) as tf:
-                tf.extractall(args[args.index("-C") + 1], filter="data")
-
-    monkeypatch.setattr(drive_pack, "_tar", tar)
-    monkeypatch.setattr(drive_pack, "_python_zstd", lambda: False)
+def small_packs(plain_tar: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Three files are enough to pack."""
     monkeypatch.setattr(drive_pack, "MIN_FILES", 3)
 
 
@@ -92,7 +78,9 @@ def fake_rclone(root: Path):  # type: ignore[no-untyped-def]
     return run
 
 
-def test_a_packed_part_is_read_by_the_cache_and_opened_by_the_next_job(tmp_path, plain_tar) -> None:  # type: ignore[no-untyped-def]
+def test_a_packed_part_is_read_by_the_cache_and_opened_by_the_next_job(
+    tmp_path, small_packs
+) -> None:  # type: ignore[no-untyped-def]
     job = make(tmp_path, DRIVE_PACK="1")
     drive_host.begin(job)
     part(job)
@@ -131,7 +119,7 @@ def test_a_packed_part_is_read_by_the_cache_and_opened_by_the_next_job(tmp_path,
     }
 
 
-def test_a_retry_leaves_one_pack_and_no_loose_file(tmp_path, plain_tar) -> None:  # type: ignore[no-untyped-def]
+def test_a_retry_leaves_one_pack_and_no_loose_file(tmp_path, small_packs) -> None:  # type: ignore[no-untyped-def]
     job = make(tmp_path, DRIVE_PACK="1")
     drive_host.begin(job)
     old = dest(tmp_path) / "p"
@@ -149,7 +137,7 @@ def test_a_retry_leaves_one_pack_and_no_loose_file(tmp_path, plain_tar) -> None:
 
 
 def test_a_tar_without_zstd_files_loose_and_says_so(
-    tmp_path, plain_tar, monkeypatch, capsys
+    tmp_path, small_packs, monkeypatch, capsys
 ) -> None:  # type: ignore[no-untyped-def]
     def refuse(*args: str) -> None:
         raise drive_pack.BadPack("tar --zstd failed: unknown option")
