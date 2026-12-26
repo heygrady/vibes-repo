@@ -1,5 +1,11 @@
 # @heygrady/repo-doctor
 
+## 0.33.1 (2026-12-26)
+
+### Fixes
+
+- fix(repo-doctor): pin --latest takes one release's tags, and a folder's size never fails a check (93603b3)
+
 ## 0.33.0 (2026-12-26)
 
 ### Features
