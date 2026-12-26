@@ -47,7 +47,9 @@ day (current models, pointers, small datasets), here and in the repos that read 
 | `file --unfiled [--idle 12h] [--dry-run]` | everything in the cache folder that is nowhere else |
 | `refresh` | list what Drive holds, for `missing`; `file --unfiled` does it each night |
 | `status` | what is here: size and last use, then how much is unfiled and changed |
-| `evict [--dry-run]` | back under the budget, least recently used first |
+| `evict [--dry-run]` | back under the budget: least recently used first, units under 8 MiB last |
+| `evict <path>... [--held]` | what you are done with goes now, also a part of a folder, and also when used lately; the rest of the folder stays known |
+| `--list <file>` | for `fetch`, `missing` and `evict`: more paths, one a line |
 
 From Python: `missing(path)` returns that line or None, and `require(path)` returns the path or
 raises `FileNotFoundError` with the line. Both say nothing in a repo without a `cache`. A path
@@ -86,6 +88,10 @@ helper that also builds paths to write to calls them only where it reads.
 - **A held folder stays.** Something a job or a person needs for days: `fetch <path> --until
   <day>`, also when it is already here (a folder made here is filed first). `status` shows it, and
   `evict` names it when the cache is still over its budget.
+- **`evict <path>` removes only what Drive has** too, checked by md5. What is open, held (`--until`;
+  `--held` removes it) or different from Drive stays, with a line that says why, and it exits 1.
+- **Filing needs little room.** The pack is made here before it is sent, and checked by reading it
+  through, not by unpacking it. It is refused when it could leave under 5 GiB free.
 - A symlink inside a folder cannot be filed.
 
 ## Filing what was written here (`file --unfiled`)

@@ -4,15 +4,18 @@ with `--zstd` (macOS's bsdtar and GNU tar both have it)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 from collections.abc import Sequence
 from pathlib import Path
+from typing import IO
 
 from vibes_store.cache_base import Cache, CacheError, Files
 from vibes_store.cache_tar import Tar
 from vibes_store.drive import _md5
+from vibes_store.errors import StoreError
 
 PACK_FILES = 200  # pack a folder with at least this many files ...
 PACK_MEAN = 4 * 2**20  # ... that are on average smaller than this
@@ -32,11 +35,33 @@ def pack(folder: Path, files: Files, work: Path, tar: Tar) -> tuple[Path, str]:
     names.write_text("".join(f"{rel}\n" for rel in sorted(files)))
     archive = work / "pack.tar.zst"
     tar("-cf", str(archive), "-C", str(folder), "-T", str(names))
-    unpack(archive, work / "check", files, tar)
+    if not holds(archive, files, tar):  # a hard link in it reads as empty: unpack it to see
+        unpack(archive, work / "check", files, tar)
     md5 = _md5(archive)
     named = work / f"_pack-{md5[:12]}.tar.zst"
     archive.rename(named)
     return named, md5
+
+
+def holds(archive: Path, files: Files, tar: Tar) -> bool:
+    """Whether `archive` is exactly `files`, in the order `pack` names them: read through, with
+    nothing written to disk."""
+    same = False
+
+    def read(out: IO[bytes]) -> None:
+        nonlocal same
+        for rel in sorted(files):
+            left, md5 = files[rel]
+            found = hashlib.md5(usedforsecurity=False)
+            while left and (some := out.read(min(left, 2**20))):
+                found.update(some)
+                left -= len(some)
+            if left or found.hexdigest() != md5:
+                return
+        same = not out.read(1)
+
+    tar("-xOf", str(archive), read=read)
+    return same
 
 
 def unpack(archive: Path, into: Path, files: Files, tar: Tar, *, only: Sequence[str] = ()) -> None:
@@ -46,7 +71,12 @@ def unpack(archive: Path, into: Path, files: Files, tar: Tar, *, only: Sequence[
     # bsdtar reads a name as a pattern: one with a pattern's characters is got by taking all.
     plain = not any(re.search(r"[*?\[\]\\]|^-", name) for name in only)
     some = only if plain and sum(map(len, only)) < ARGS_MAX else ()
-    tar("-xf", str(archive), "-C", str(into), *some)
+    try:
+        tar("-xf", str(archive), "-C", str(into), *some)
+    except StoreError:
+        if not some:
+            raise
+        tar("-xf", str(archive), "-C", str(into))  # one is a hard link to a file outside `only`
     for rel, (_, md5) in files.items():
         if not (into / rel).is_file() or _md5(into / rel) != md5:
             raise CacheError(f"{archive.name}: {rel} is not what the pack's index says")

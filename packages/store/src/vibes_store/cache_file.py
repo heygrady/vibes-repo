@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
 from vibes_store.cache_base import (
     FILING,
+    GIB,
     PACK_INDEX,
     RECORD_META,
     Cache,
@@ -24,6 +26,7 @@ from vibes_store.cache_pack import index_bytes, pack, should_pack
 from vibes_store.drive import _md5
 
 CHUNK = ("--drive-chunk-size", "64M")
+PACK_FREE_GIB = 5
 
 
 def file(cache: Cache, path: str | Path, *, packed: bool | None = None) -> str:
@@ -193,6 +196,7 @@ def _file_folder(
     packs: dict[str, Any] = {}
     if pack_it:
         with cache.scratch() as tmp:
+            _room(cache, key, tmp, sum(s for s, _ in files.values()))
             archive, md5 = pack(source, files, tmp, cache.tar)
             there_as = f"{key}/{archive.name}"
             cache.rclone("copyto", "--immutable", *CHUNK, str(archive), cache.spec_of(there_as))
@@ -209,6 +213,18 @@ def _file_folder(
             raise CacheError(f"{spec}: {', '.join(bad[:5])} do not match after the upload")
     _finish(cache, key, source, files, {**listed, FILING: (0, "")})
     return packs, more
+
+
+def _room(cache: Cache, key: str, tmp: Path, size: int) -> None:
+    """The pack of `size` bytes of files is made here before it is sent. Filing is how a full disk
+    gets room, so it may go below the cache's own floor, but not to the end of the disk."""
+    free = shutil.disk_usage(tmp).free - cache.reserve(tmp, size)
+    if free - size < min(cache.spec.keep_free_gib, PACK_FREE_GIB) * GIB:
+        raise CacheError(
+            f"{cache.shown(key)}: its pack may take up to {size / GIB:.1f} GiB here before it is "
+            f"sent, and {free / GIB:.1f} GiB is free. File its subfolders one at a time, or "
+            "free space first"
+        )
 
 
 def _unchanged(cache: Cache, key: str, source: Path, files: Files) -> None:

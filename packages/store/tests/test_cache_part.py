@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
 from vibes_store import cache as vc
-from vibes_store import cache_pack
+from vibes_store import cache_file, cache_pack
+from vibes_store.cache_base import hash_tree
 from vibes_store.cache_fetch import missing
+from vibes_store.errors import StoreError
 
 from .test_cache import Rig, write
 
@@ -73,7 +76,7 @@ def test_a_command_that_names_several_paths_reads_the_pack_once(
 ) -> None:
     opened: list[tuple[str, ...]] = []
     tar = rig.cache.tar
-    rig.cache.tar = lambda *args: (opened.append(args[4:]), tar(*args))[1]
+    rig.cache.tar = lambda *args, **kw: (opened.append(args[4:]), tar(*args, **kw))[1]
     monkeypatch.setattr(vc, "Cache", lambda repo: rig.cache)
     names = [f".archive/rounds/r{n}" for n in range(5)]
     assert vc.main(["fetch", *names, ".archive/rounds/r3/31"]) == 0
@@ -132,3 +135,47 @@ def test_a_reader_of_many_parts_gets_one_command_for_those_not_here(rig: Rig) ->
     vc.fetch(rig.cache, names[1])
     assert vc.missing_of(names, repo=rig.repo) == missing(rig.cache, names[2])
     assert vc.missing_of(names[:2], repo=rig.repo) is None
+
+
+def test_a_folder_that_lacks_one_file_takes_that_one_from_the_pack(rig: Rig) -> None:
+    vc.fetch(rig.cache, ".archive/rounds")
+    opened: list[tuple[str, ...]] = []
+    tar = rig.cache.tar
+    rig.cache.tar = lambda *args, **kw: (opened.append(args[4:]), tar(*args, **kw))[1]
+    (rig.repo / ".archive/rounds/r3/31").unlink()
+    vc.fetch(rig.cache, ".archive/rounds")
+    assert opened == [("r3/31",)] and len(here(rig)) == 300
+
+
+def test_a_pack_is_checked_with_nothing_unpacked(rig: Rig, tmp_path: Path) -> None:
+    write(tmp_path / "in", {"b/2": "two" * 500_000, "a": "", "b c/3": "three"})
+    files = hash_tree(tmp_path / "in")
+    (tmp_path / "work").mkdir()
+    archive, _ = cache_pack.pack(tmp_path / "in", files, tmp_path / "work", rig.cache.tar)
+    assert sorted(p.name for p in (tmp_path / "work").iterdir()) == sorted(["names", archive.name])
+    assert not cache_pack.holds(archive, {**files, "a": (1, files["a"][1])}, rig.cache.tar)
+    assert not cache_pack.holds(archive, {"b/2": files["b/2"]}, rig.cache.tar)
+
+
+def test_a_path_tar_cannot_give_alone_comes_with_the_whole_pack(rig: Rig) -> None:
+    """A hard link whose other name is outside the path."""
+    tar = rig.cache.tar
+
+    def no_part(*args: str, **kw: Any) -> None:
+        if args[4:]:
+            raise StoreError("tar failed: hard-link target")
+        tar(*args, **kw)
+
+    rig.cache.tar = no_part
+    vc.fetch(rig.cache, ".archive/rounds/r2")
+    assert here(rig) == [f"r2/{n}" for n in range(20, 30)]
+
+
+def test_filing_says_what_room_a_pack_needs(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    write(rig.repo / ".archive/more", {str(n): "x" * 100 for n in range(300)})
+    monkeypatch.setattr(cache_file, "PACK_FREE_GIB", 5)
+    object.__setattr__(rig.cache.spec, "keep_free_gib", 15)
+    usage = shutil.disk_usage(rig.repo)
+    monkeypatch.setattr(shutil, "disk_usage", lambda _: usage._replace(free=5 * 2**30))
+    with pytest.raises(vc.CacheError, match="File its subfolders one at a time"):
+        vc.file(rig.cache, ".archive/more")

@@ -307,8 +307,9 @@ def _download(cache: Cache, wants: list[Want]) -> None:
                 if first.record.inside:  # a reader of one part often asks for the next one
                     archive = keep(cache, archive, md5)
             some = [_only(wants[i].record, folder) for i in {i for i, _ in inside.values()}]
-            only = [] if "" in some else some
-            unpack(archive, tmp / "open", {r: files[r] for r in inside}, cache.tar, only=only)
+            if "" in some:  # a whole unit: its missing files, when it has the others
+                some = list(inside) if len(inside) < len(files) else []
+            unpack(archive, tmp / "open", {r: files[r] for r in inside}, cache.tar, only=some)
             for rel, (i, short) in inside.items():
                 target = at(got[i], short)
                 target.parent.mkdir(parents=True, exist_ok=True)

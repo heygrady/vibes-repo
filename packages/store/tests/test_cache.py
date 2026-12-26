@@ -7,6 +7,7 @@ Drive is `FakeDrive`, a stand-in that answers rclone's argv over a tmp folder (n
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import shutil
 import subprocess
@@ -94,9 +95,14 @@ class FakeDrive:
         return done()
 
 
-def fake_tar(*args: str) -> None:
+def fake_tar(*args: str, read: Any = None) -> None:
     """`-cf <archive> -C <folder> -T <names>` and `-xf <archive> -C <into> [<path>...]`,
     uncompressed."""
+    if args[0] == "-xOf":
+        with tarfile.open(args[1]) as tar:
+            held = [out.read() for m in tar if (out := tar.extractfile(m))]
+        read(io.BytesIO(b"".join(held)))
+        return
     mode, archive, _, folder = args[:4]
     if mode == "-xf":
         with tarfile.open(archive) as tar:
