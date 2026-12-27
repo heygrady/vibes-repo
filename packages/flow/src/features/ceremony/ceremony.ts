@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { planVersions, releaseAfterMerge } from "@heygrady/publish";
+import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { RefusalError } from "../../errors.ts";
 import { currentBranch, flowRemote, git, inLinkedWorktree, withGitMemo } from "../../git.ts";
 import { dirtyGroups, formatDirty, undeclared } from "../finish/dirty.ts";
@@ -182,8 +183,13 @@ function runCeremony(root: string, o: CeremonyOptions, here: string | undefined)
   // the versions ride the PR untagged: CI on main tags them on the merge commit and publishes, one
   // release run per ceremony (publish docs/ci.md).
   if (todo("version")) {
+    const ciMode = vibesConfigOrUndefined(root)?.publish.ciMode ?? "pr-version";
     const plan = planVersions(root);
-    if (plan.length === 0) say("version: nothing pending");
+    if (github && ciMode !== "pr-version")
+      say(
+        `version: skipped (ciMode is ${ciMode}; main versions on ${ciMode === "auto" ? "merge" : "workflow_dispatch"})`,
+      );
+    else if (plan.length === 0) say("version: nothing pending");
     else if (o.version === false)
       say(
         `version: skipped (pending: ${plan.map((v) => `${v.pkg.name} ${v.bump}`).join(", ")}; drop --skip-version to version them)`,

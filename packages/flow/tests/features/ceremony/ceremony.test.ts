@@ -227,7 +227,7 @@ describe("ceremony", () => {
     expect(() => ceremony(other.root, { shell: passing })).toThrow(/ceremony-state/);
   });
 
-  it("clears a record whose PR merged and whose branch is gone, and only then", () => {
+  it("clears a stale record whose PR merged or closed (even if the old local branch still exists), and refuses an open one", () => {
     const { root } = branchWork();
     sh(root, "switch", "-q", "-c", "feat/z");
     sh(root, "push", "-q", "-u", "origin", "feat/z");
@@ -242,12 +242,10 @@ describe("ceremony", () => {
         wait: fast,
         say: (l) => said.push(l),
       });
-    expect(run("MERGED")).toThrow(/ceremony-state/); // feat/x is still here
-    sh(root, "branch", "-q", "-D", "feat/x");
     expect(run("OPEN")).toThrow(/ceremony-state/);
     expect(readRecord(root)?.branch).toBe("feat/x");
-    expect(run("MERGED")).toThrow(/gate-failed/); // a new ceremony, for feat/z
-    expect(said).toContain("record: cleared the one left for feat/x; its PR #21 is merged");
+    expect(run("MERGED")).toThrow(/gate-failed/); // clears stale record even though feat/x exists locally
+    expect(said).toContain("record: cleared the stale one left for feat/x; its PR #21 is merged");
     expect(readRecord(root)?.branch).not.toBe("feat/x");
   });
 });

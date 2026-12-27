@@ -69,9 +69,12 @@ export function openRecord(
   const record = readRecord(root);
   if (record?.pr === undefined || here === undefined || here === "main" || here === record.branch)
     return record;
-  if (tryGit(root, ["rev-parse", "--verify", "-q", `refs/heads/${record.branch}`])) return record;
-  if (readPr(root, String(record.pr), env).state !== "merged") return record;
+  const prState = readPr(root, String(record.pr), env).state;
+  if (prState !== "merged" && prState !== "closed") return record;
   clearRecord(root);
-  say(`record: cleared the one left for ${record.branch}; its PR #${record.pr} is merged`);
+  rmSync(gitDirFile(root, "vibes-flow-land.json"), { force: true });
+  say(
+    `record: cleared the stale one left for ${record.branch}; its PR #${record.pr} is ${prState}`,
+  );
   return undefined;
 }
