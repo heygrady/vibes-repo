@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@heygrady/vibes-config/vibes.schema.json",
   "kind": "standards",
-  "visibility": "private",
+  "visibility": "public",
   "publish": {
     "strategy": "registry",
     "push": true,
