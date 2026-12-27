@@ -165,6 +165,14 @@ function checkReleaseLean(root: string): Finding[] {
         RELEASE_WORKFLOW,
       ),
     );
+  if (ciMode === "manual" && !/^\s+workflow_dispatch:/m.test(triggers(text)))
+    out.push(
+      warn(
+        "release-dispatch",
+        'publish.ciMode is "manual", but release.yml has no `workflow_dispatch:` trigger.',
+        RELEASE_WORKFLOW,
+      ),
+    );
   if (config?.publish.provenance === true && !/^\s+id-token:\s*write\b/m.test(text))
     out.push(
       warn(
