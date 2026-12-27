@@ -1,5 +1,15 @@
 # @heygrady/repo-doctor
 
+## 0.36.0 (2026-12-27)
+
+### Features
+
+- feat(repo-doctor): validate publish.ciMode and provenance id-token in ci-workflow (f9ab24a)
+
+### Notes
+
+- Dependency bumps: vibes-config 0.8.0
+
 ## 0.35.1 (2026-12-26)
 
 ### Fixes
