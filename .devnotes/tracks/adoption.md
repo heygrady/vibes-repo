@@ -10,6 +10,7 @@ feedback. The customer list is in [docs/adopting.md](../../docs/adopting.md).
 
 ## Now
 
+- 2026-12-27: publish alignment rollout ([project 11](../projects/11-publish-alignment/README.md)) to `neat-js` and `hexagonoids` once the `vibes-repo` prerequisites land: [261227-adoption-neat-js-and-hexagonoids-publish](../tickets/open/261227-adoption-neat-js-and-hexagonoids-publish.md).
 - **Schedule.** Owner (2026-11-06): "Today: football-scans and text-geometry. Tomorrow (next):
   stock-vibes. Next week (future): blog, tecmo <-- tecmo is a heavy lift."
   - Done today: football-scans and

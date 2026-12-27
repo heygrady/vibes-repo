@@ -9,7 +9,9 @@ export const CONFIG_FILE = "vibes.json";
 export const SCHEMA_REF = "./node_modules/@heygrady/vibes-config/vibes.schema.json";
 
 export type RepoKind = "standards" | "template" | "library" | "app" | "workbench";
-export type Destination = "tags" | "github-packages" | "git-tag" | "py-index" | "app-hosts";
+export type Destination = "tags" | "github-packages" | "npm" | "git-tag" | "py-index" | "app-hosts";
+export type CiMode = "auto" | "pr-version" | "manual";
+export type AppDeployMode = "git-integrated" | "ci-deployed";
 
 export interface PublishConfig {
   readonly strategy: "none" | "tags" | "registry";
@@ -18,6 +20,10 @@ export interface PublishConfig {
   readonly remote?: string;
   /** The repo merges through PRs (work-loop GitHub mode). */
   readonly prs?: boolean;
+  /** How `vibes-publish ci` runs on main: `"pr-version"` (default) or `"auto"`. */
+  readonly ciMode?: CiMode;
+  /** Pass `--provenance` when publishing to npmjs.com via OIDC Trusted Publishing. */
+  readonly provenance?: boolean;
   /** The ceremony stops ready to merge and waits for `--merge`; default false (it goes through). */
   readonly checkpoint?: boolean;
   readonly destinations?: readonly Destination[];
@@ -44,6 +50,8 @@ export interface EnvironmentEntry {
 
 export interface AppTarget {
   readonly host: string;
+  readonly deployMode?: AppDeployMode;
+  readonly deployScript?: string;
   readonly project?: string;
   readonly environments?: readonly string[];
   readonly docs?: string;

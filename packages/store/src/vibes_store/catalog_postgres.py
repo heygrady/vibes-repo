@@ -1,4 +1,4 @@
-"""The catalog in Postgres, for a store shared across people or machines (stock-vibes' Neon
+"""The catalog in Postgres, for a store shared across people or machines (a workbench repo's Neon
 registry is the model). Same contract as `SQLiteCatalog`: one row per version, the manifest's
 exact bytes kept in it, writes in the caller's connection. Needs the `postgres` extra (psycopg)."""
 

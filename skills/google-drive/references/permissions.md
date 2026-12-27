@@ -80,7 +80,7 @@ Measured 2026-12-21 on one folder (`media-guides-ocr/pages`): owner 1,528 files,
 1. Colab: the mount. Nothing to set up.
 2. Any other machine: ask the owner first, naming the machine. The login reaches the whole Drive;
    Google has none limited to one folder.
-3. The owner creates a client in [Google's console](https://console.cloud.google.com/auth/clients/create?project=football-scans-rclone):
+3. The owner creates a client in [Google's console](https://console.cloud.google.com/auth/clients/create?project=example-rclone):
    type Desktop app, named for the machine, the AI-agent box unchecked, then Download JSON.
 4. Run `add-machine.sh <ssh-host> <client.json>` in a Rex pane. The owner clicks Allow. The script
    places the login and tests create, list, read, overwrite and delete, and compares a file count

@@ -40,7 +40,7 @@ pytest-impacted takes one namespace module and one tests directory per run, and 
 layout only from a path (`packages/x/src/vibes_x`; the bare `vibes_x` is "not found"). With every
 member's `src/` given as an import root (a generated settings file with `pythonpath`), an import
 by name resolves in every run, so a chain through three packages is followed; without them a
-chain through two packages was lost (stock-vibes pilot, 2026-12-06: a vendor-alpaca change missed
+chain through two packages was lost (workbench pilot, 2026-12-06: a vendor-alpaca change missed
 market-data and backtest). Per run: about 0.3 s.
 
 ## What it adds to pytest-impacted
@@ -48,7 +48,7 @@ market-data and backtest). Per run: about 0.3 s.
 - **The package edge** (`package_init.py`). `from pkg.sub import x` runs `pkg/__init__.py`, which
   often re-exports the package. pytest-impacted links the import to `pkg.sub` only, so a change in
   one module missed the tests of code that imports another module of the same package (three
-  misses against an independent import-closure oracle in the stock-vibes pilot). The extension
+  misses against an independent import-closure oracle in the workbench pilot). The extension
   adds an edge from each package to each module below it. The cost: a change anywhere in a
   package with an eager `__init__` reaches whatever imports anything from it.
 
@@ -58,7 +58,7 @@ maintenance, and selection is then roughly package-level, the same as vitest's `
 a TS barrel. We do not restructure exports (thin `__init__`, PEP 562 lazy `__getattr__`) to make
 tests easier to filter. Owner (2026-12-06): "I would not want to implement a code change to how we
 export or manage code just to make tests easier to filter. We don't need to chase this to bizarre
-extremes." Evidence (stock-vibes pilot): a change to a base package (market-store, instruments,
+extremes." Evidence (workbench pilot): a change to a base package (market-store, instruments,
 replay) ran 40-80% of the test files; docs, version-only, leaf and test-only changes ran few or
 none, which is where the savings are.
 - **`--conftest-imports`**: a conftest that imports changed code selects every test below it.

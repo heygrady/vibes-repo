@@ -18,7 +18,7 @@ GRACE_DAYS = 3  # past the lease's last day
 CAP_BYTES = 200 * 2**30  # in one pass, else `--force`
 CAP_FOLDERS = 50
 # Where runs leave their output. A run's record travels with its files, so a model's folder can hold
-# a part that still says "scratch" (football-scans, 2026-12-25): elsewhere only a person deletes.
+# a part that still says "scratch" (observed 2026-12-25): elsewhere only a person deletes.
 PLACES = ("expired", "jobs", "scratch", "work")
 
 

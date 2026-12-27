@@ -35,7 +35,7 @@ Which identity to use on which machine, and what each can see: the `google-drive
 - `wait_for_mount(path, timeout, *, say=None, sleep=time.sleep, step=5, every=300) -> bool`: says
   `waiting for Drive mount at <path> (up to Ns; on Colab the owner mounts it: colab drivemount -s
   <session>)` at the start and every `every` seconds, and `Drive is not mounted at <path> after
-  Ns` when it gives up. football-scans' `media_guides_long.sh` greps `waiting for Drive mount` to
+  Ns` when it gives up. Older drivers grep `waiting for Drive mount` to
   open `colab drivemount` in a Rex pane, so that phrase stays.
 - `DriveError` (an `OSError`): an rclone call failed; the message has its exit code and stderr tail.
 
@@ -60,8 +60,8 @@ Which identity to use on which machine, and what each can see: the `google-drive
   hosts the owner controls); a VM reads by mount or by the service account.
 - From the Mac, `gdrive:` remotes are rooted by folder id at the repo folder (`projects/<repo>`),
   so `gdrive:` *is* `projects/<repo>`; My Drive's root is `gdrive,root_folder_id=root:`.
-- rclone reading Drive on Colab killed two VMs within minutes (football-scans, 2026-12-15); on
-  Colab use the mount (reading may also use the read-only service-account reader); tecmo-super-bowl lost
+- rclone reading Drive on Colab killed two VMs within minutes (observed 2026-12-15); on
+  Colab use the mount (reading may also use the read-only service-account reader); a legacy repo lost
   several L4 runs to it on 2026-12-21.
 
 ## Standalone on a host
@@ -84,7 +84,7 @@ it addresses files by id, which a listing from the Mac supplies (`rclone lsjson 
 
 - vibes-scheduler: `gdrive stage|pull` (`transports.GDriveTarget.volume()`), the env store's
   Drive tier (`env_store.Tier` over a volume), `storage --gdrive` from the Mac (`rclone_rows`).
-- football-scans (to move): `tools/media-guides/src/media_guides/drive.py`,
+- example-ml (to move): `tools/media-guides/src/media_guides/drive.py`,
   `tools/rented-gpu/jobs/media_guides_drive.py` and `media_guides_run.sh` (mount wait),
   `packages/ocr-paddle/src/ocr_paddle/drive.py` (the service-account reader), rclone calls in
   `tools/rented-gpu/jobs/media_guides_{long,chunks}.sh`.

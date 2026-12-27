@@ -1,8 +1,8 @@
 {
   "name": "@heygrady/publish",
-  "version": "0.15.24",
+  "version": "0.16.0",
   "description": "Versions from git history (conventional commits), with hand-written overrides: the version step and the release step (vibes-publish)",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heygrady/vibes-repo.git",
@@ -29,7 +29,7 @@
         "default": "./dist/index.js"
       }
     },
-    "access": "restricted",
+    "access": "public",
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {

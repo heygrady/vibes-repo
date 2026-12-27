@@ -451,8 +451,7 @@ three tiers (\`TIERS\`): **local** (the working disk), **archive** (the slow dri
 (expected: a private Hugging Face repo). The package is storage-agnostic: it states the contract,
 rig-core implements the backends.
 
-- **The archive tier is the record.** The weights guard (rig-core \`weights.py\`, football-scans
-  \`261108-models-weights-guard\`) refuses to register a \`weights\` version unless its files are
+- **The archive tier is the record.** The weights guard (rig-core \`weights.py\`) refuses to register a \`weights\` version unless its files are
   on the archive with sha256s and its determinism settings (an integer seed) are recorded
   (\`REGISTERED_ON\`). Local is a working copy and may be pruned; remote is a publication of
   what the archive holds, never the only copy.

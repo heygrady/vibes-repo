@@ -4,7 +4,7 @@ This document owns the **mechanics of sharing packages across repos** in TypeScr
 GitHub Packages) and Python (uv, git tags, and editable paths). It exists to document what
 `repo-doctor link`, `pin` (or `unlink`), and `links` write and why (repo-doctor `docs/links.md`;
 until the repo adds `@heygrady/repo-doctor`, `yarn pkg-doctor <command>` runs the same command).
-The examples below use vibes-model's `rig-core`, the first package shared both ways.
+The examples below use `example-models`' `rig-core`, the first package shared both ways.
 
 - **When to link or publish, tickets, and handoffs:** [cross-repo](../../cross-repo/SKILL.md).
 - **Where dependencies belong and the Yarn-to-uv table:** [dependencies.md](dependencies.md).
@@ -87,7 +87,7 @@ release we just made.
 
 ```json
 {
-  "name": "@heygrady/vibes-model-rig-core",
+  "name": "@heygrady/example-models-rig-core",
   "version": "0.2.0",
   "repository": {
     "type": "git",
@@ -121,10 +121,10 @@ release we just made.
 
 | You want                            | Command                                                    |
 | ----------------------------------- | ---------------------------------------------------------- |
-| the published package (the default) | `yarn add @heygrady/vibes-model-rig-core` (a `^` range)    |
-| a newer version                     | `yarn up @heygrady/vibes-model-rig-core`                   |
+| the published package (the default) | `yarn add @heygrady/example-models-rig-core` (a `^` range)    |
+| a newer version                     | `yarn up @heygrady/example-models-rig-core`                   |
 | a link for active development       | `yarn link ~/projects/<repo>/packages/rig-core`            |
-| the link undone                     | `yarn unlink @heygrady/vibes-model-rig-core`, then `yarn`  |
+| the link undone                     | `yarn unlink @heygrady/example-models-rig-core`, then `yarn`  |
 
 - `yarn link` writes `"<name>": "portal:<absolute path>"` into the root `resolutions` and leaves
   the dependency's range alone, so unlinking restores the published version. `-r` writes a relative
@@ -182,7 +182,7 @@ The equivalent of `yarn link` is an editable path source, in place of the git li
 
 ```toml
 # packages/span-models/pyproject.toml: relative to the member
-rig-core = { path = "../../../vibes-model/packages/rig-core", editable = true }
+rig-core = { path = "../../../example-models/packages/rig-core", editable = true }
 ```
 
 then `uv lock` and `uv sync --inexact`. Undo it by putting the git line back, then the same.

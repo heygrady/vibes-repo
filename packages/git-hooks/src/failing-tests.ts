@@ -9,7 +9,7 @@ const VITEST = /^\s*(?:FAIL|×)\s+(\S+\.[cm]?[jt]sx?(?: > .+?)?)(?:\s+\d+ms)?\s*
  * The tests a red run names, in the order it names them, once each: pytest's short summary
  * lines and vitest's FAIL lines. A red gate leads with these, because the end of a test run's
  * output is often duration tables or another test's stderr, not the failure
- * (tecmo-super-bowl, 2026-12-15: a commit pass could not tell which test was red).
+ * (a legacy repo, 2026-12-15: a commit pass could not tell which test was red).
  */
 export function failingTests(output: string): string[] {
   const seen = new Set<string>();

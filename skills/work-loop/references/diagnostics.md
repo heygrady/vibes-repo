@@ -28,7 +28,7 @@ vibes-repo's next commit pass commits it, and you have nothing more to do with i
 
 ```markdown
 ---
-repo: football-scans
+repo: example-ml
 skills: [split-file, code-organization]
 agent: <model> (<effort>), <role: working agent | test-doctor pass | ...>
 date: YYYY-MM-DD

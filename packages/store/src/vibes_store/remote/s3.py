@@ -1,6 +1,7 @@
 """`Blobs` on an S3-compatible bucket (Cloudflare R2), through pyarrow's S3 filesystem, the client
-stock-vibes' market-store already uses. Needs the `s3` extra (`vibes-store[s3]`). Credentials come
-from the environment or a filesystem the caller built; nothing here prints or stores them."""
+a workbench repo's market-store already uses. Needs the `s3` extra (`vibes-store[s3]`).
+Credentials come from the environment or a filesystem the caller built; nothing here prints or
+stores them."""
 
 from __future__ import annotations
 

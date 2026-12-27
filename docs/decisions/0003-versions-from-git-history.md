@@ -15,7 +15,7 @@ package (`chore(<folder>): update changeset`), uv members' files sit in `.change
 practices review (`.devnotes/projects/08-git-practices`) found that no repo installs
 `@changesets/cli` or `changesets/action`, every release workflow runs `vibes-publish ci`, and
 `planVersions` recomputes each bump from git, so the kept files are never read. The kept-file
-commits are ~30-50% of feature-branch commits in vibes-package and vibes-model and re-run the
+commits are ~30-50% of feature-branch commits in vibes-package and a model-hosting repo and re-run the
 pre-commit gate during a commit pass; changesets' `fixed`, `linked`, `ignore` and pre mode are
 silently ignored.
 

@@ -1,7 +1,7 @@
 # Reaching each store
 
 Every recipe below was run against **DuckDB 1.4.2** (Python `duckdb==1.4.2`, Node
-`@duckdb/node-api@1.4.2-r.1`) on 2026-12-04, over stock-vibes' market cache, its R2 bucket and a
+`@duckdb/node-api@1.4.2-r.1`) on 2026-12-04, over `example-workbench`'s market cache, its R2 bucket and a
 public Hugging Face dataset and a Neon dev branch, except where it says **not yet run**. A repo on another version
 re-runs the recipes it uses before relying on them.
 

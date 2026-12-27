@@ -92,10 +92,15 @@ export interface VersionOptions {
   /** Commit and tag each package (default); false only writes the files. */
   readonly commit?: boolean;
   /**
-   * Tag each version commit (default true). `vibes-publish ci` passes false for the version PR:
-   * the tags are made on `main` once that PR merges (`ci.ts`), never on a branch CI rewrites.
+   * Tag each version commit (default true). `vibes-publish ci` passes false when CI tags on `main`
+   * after publishing.
    */
   readonly tag?: boolean;
+  /**
+   * Commit all bumped packages in one `chore(release): publish N package(s) [skip ci]` commit
+   * instead of one commit per package (used by `vibes-publish ci` in `ciMode: "auto"`).
+   */
+  readonly combinedCommit?: boolean;
   readonly date?: string;
 }
 
@@ -117,6 +122,7 @@ export function applyVersions(
   const uses = new Map<string, number>();
   for (const v of plan) for (const c of v.changesets) uses.set(c.path, (uses.get(c.path) ?? 0) + 1);
   const lines: string[] = [];
+  const combinedPaths = new Set<string>();
   for (const v of plan) {
     writeVersion(root, v.pkg, v.to);
     const notes = v.changesets.map((c) => c.summary).filter(Boolean);
@@ -150,6 +156,10 @@ export function applyVersions(
       lines.push(`${describePlan(v)} (written, not committed)`);
       continue;
     }
+    if (options.combinedCommit) {
+      for (const p of paths) combinedPaths.add(p);
+      continue;
+    }
     const tag = tagName(v.pkg, v.to);
     const sha = commitOnly(root, paths, message(v, tag));
     if (options.tag === false) {
@@ -158,6 +168,17 @@ export function applyVersions(
     }
     git(root, ["tag", "-a", tag, "-m", tag]);
     lines.push(`${sha} chore(version): ${tag}, tagged`);
+  }
+  if (commit && options.combinedCommit && plan.length > 0) {
+    const sha = commitOnly(root, [...combinedPaths], combinedMessage(plan));
+    if (options.tag !== false) {
+      for (const v of plan) {
+        const tag = tagName(v.pkg, v.to);
+        git(root, ["tag", "-a", tag, "-m", tag]);
+      }
+    }
+    const summary = `chore(release): publish ${plan.length} package${plan.length === 1 ? "" : "s"} [skip ci]`;
+    lines.push(options.tag === false ? `${sha} ${summary}` : `${sha} ${summary}, tagged`);
   }
   return lines;
 }
@@ -170,6 +191,12 @@ function localDate(d: Date): string {
 
 function message(v: PlannedVersion, tag: string): string {
   return `chore(version): ${tag}\n\n${describePlan(v)}.\n\nCommitted-by: vibes-publish (version step)`;
+}
+
+function combinedMessage(plan: readonly PlannedVersion[]): string {
+  const noun = plan.length === 1 ? "package" : "packages";
+  const body = plan.map((v) => `- ${describePlan(v)}`).join("\n");
+  return `chore(release): publish ${plan.length} ${noun} [skip ci]\n\n${body}\n\nCommitted-by: vibes-publish (ci auto)`;
 }
 
 /** Stop before writing anything another agent has uncommitted, or any tag that already exists. */

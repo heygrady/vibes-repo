@@ -3,7 +3,7 @@
 Every rule in the skills is in one of three states. A **default** applies to every repo on the
 standard, and turning it off is declared. An **opt-in** is off until the repo declares it. A rule
 **specific to one repo** stays in that repo's `AGENTS.md` or docs; the skills give it only as an
-example ("e.g. tecmo"), after the general rule.
+example ("e.g. `example-legacy`"), after the general rule.
 
 This page is the one list of the choices. Each line names where the repo writes the choice and
 the skill that owns the rule. A repo's `AGENTS.md` names the opt-ins it has taken; nothing needs

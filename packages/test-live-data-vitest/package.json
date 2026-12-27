@@ -2,7 +2,7 @@
   "name": "@heygrady/test-live-data-vitest",
   "version": "0.2.0",
   "description": "A Vitest setup file: fast tests never read live data (the TypeScript twin of test-live-data)",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heygrady/vibes-repo.git",
@@ -28,7 +28,7 @@
         "default": "./dist/setup.js"
       }
     },
-    "access": "restricted",
+    "access": "public",
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
@@ -41,6 +41,11 @@
     "node": ">=24"
   },
   "vibes": {
-    "kind": "ts"
+    "kind": "ts",
+    "verify": {
+      "skipRuntime": [
+        "./setup"
+      ]
+    }
   }
 }

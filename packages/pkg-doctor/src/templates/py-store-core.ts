@@ -1,6 +1,6 @@
 /** The reader and the store of a `py-store` (see `py-store-src.ts` for the placeholders). */
 
-/** A template copy of stock-vibes market-store `scan.py`: names generalized, logic unchanged. */
+/** A template copy of a data workbench's `scan.py`: names generalized, logic unchanged. */
 const READER = String.raw`"""Scans: read only what a caller uses from version files the catalog already resolved.
 
 The store decides which files answer a read (the catalog's live version); scan never looks at a

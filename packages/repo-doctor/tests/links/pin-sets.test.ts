@@ -6,7 +6,7 @@ import { pinLatest, pinNamed } from "../../src/links/index.ts";
 import { repo } from "../fixtures.ts";
 import { tempDir } from "../temp.ts";
 
-const URL = "https://github.com/heygrady/vibes-model.git";
+const URL = "https://github.com/heygrady/example-models.git";
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], {
     cwd,
@@ -25,10 +25,10 @@ const source = (name: string, tag: string) =>
 const override = (name: string, tag: string) =>
   `  "${name} @ git+${URL}@${tag.replace("@", "%40")}#subdirectory=packages/${name}",`;
 
-/** A vibes-model host in a projects folder: host-core's own old tags, then rig-core@0.1.0 and 0.2.0 for the set. */
+/** A model-hosting repo in a projects folder: host-core's own old tags, then rig-core@0.1.0 and 0.2.0 for the set. */
 function projects(): string {
   const dir = tempDir("pin-sets-");
-  const host = join(dir, "vibes-model");
+  const host = join(dir, "example-models");
   for (const n of ["host-core", "match-core", "rig-core"])
     mkdirSync(join(host, "packages", n), { recursive: true });
   writeFileSync(join(host, "packages/host-core/pyproject.toml"), py("host-core"));
@@ -111,7 +111,7 @@ describe("pin --latest moves a sibling set at one tag", () => {
 
   it("takes either tag when one release tagged both packages on one commit", () => {
     const dir = projects();
-    const host = join(dir, "vibes-model");
+    const host = join(dir, "example-models");
     git(host, "commit", "-q", "--allow-empty", "-m", "release");
     for (const tag of ["host-core@0.3.0", "rig-core@0.3.0"]) git(host, "tag", "-a", tag, "-m", "x");
     const root = consumer();

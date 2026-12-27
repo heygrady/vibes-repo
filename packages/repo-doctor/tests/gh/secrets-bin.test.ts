@@ -115,14 +115,14 @@ describe("repo-doctor gh secrets", () => {
     mkdirSync(join(dir, "repo/packages/app"), { recursive: true });
     writeFileSync(
       join(dir, "repo/pyproject.toml"),
-      '[project]\nname = "r"\n\n[tool.uv.workspace]\nmembers = ["packages/app"]\n\n[tool.uv.sources]\nrig-core = { git = "https://github.com/heygrady/vibes-model", tag = "rig-core@0.2.0", subdirectory = "packages/rig-core" }\n',
+      '[project]\nname = "r"\n\n[tool.uv.workspace]\nmembers = ["packages/app"]\n\n[tool.uv.sources]\nrig-core = { git = "https://github.com/heygrady/example-models", tag = "rig-core@0.2.0", subdirectory = "packages/rig-core" }\n',
     );
     writeFileSync(
       join(dir, "repo/packages/app/pyproject.toml"),
-      '[project]\nname = "app"\n\n[tool.uv.sources]\nembeddings = { git = "https://github.com/heygrady/football-scans.git", tag = "embeddings@1.0.0" }\n',
+      '[project]\nname = "app"\n\n[tool.uv.sources]\nembeddings = { git = "https://github.com/heygrady/example-ml.git", tag = "embeddings@1.0.0" }\n',
     );
     const done = await run("gh", "secrets", "o/r");
-    expect(done.out).toContain("heygrady/football-scans, heygrady/vibes-model");
+    expect(done.out).toContain("heygrady/example-ml, heygrady/example-models");
     expect(done.out).toContain("Contents: read");
   });
 

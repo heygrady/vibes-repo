@@ -206,7 +206,7 @@ Running a gate.
 - **Test the path the command takes.** When a command builds arguments for a function (a CLI
   `main` resolving a corpus, a resolver, defaults), the function's test passes what the command
   passes, or the test calls the command's builder. A test that calls the function bare, skipping
-  an argument the command supplies, can pass on the exact bug the command ships (tecmo,
+  an argument the command supplies, can pass on the exact bug the command ships (`example-legacy`,
   2026-12-10: the stage path backfill test ran without the product resolver, so a backfill that
   digested no named products passed). A required argument the command must supply is required in
   the signature, or the function refuses without it.

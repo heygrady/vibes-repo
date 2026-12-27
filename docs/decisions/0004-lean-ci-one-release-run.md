@@ -15,8 +15,8 @@ up to the minute):
 | Repo        | CI on PRs | CI on the version PR | CI on `main` | Release on `main` |
 | ----------- | --------- | -------------------- | ------------ | ----------------- |
 | vibes-repo  | 63 (32)   | 34 (12)              | 71 (28)      | 28 (28)           |
-| stock-vibes | 97 (40)   | 35 (9)               | 91 (24)      | 30 (27)           |
-| vibes-model | 51 (27)   | 11 (9)               | 51 (27)      | 27 (27)           |
+| example-workbench | 97 (40)   | 35 (9)               | 91 (24)      | 30 (27)           |
+| example-models    | 51 (27)   | 11 (9)               | 51 (27)      | 27 (27)           |
 
 Under [0001](0001-release-in-ci.md) one ceremony costs: CI on the feature PR, often twice (the
 done line, pushed after the PR opened, started a second run and cancelled the first); CI on
@@ -82,12 +82,12 @@ tags are made on `main` after the merge, never on a branch that might not merge.
   missed by `--changed` unless the file matches a `forceRerunTriggers` glob. Name such paths
   there. `workflow_dispatch` runs everything.
 - ~~Python's tests still run in full on a full run. Picking Python tests by package (the uv
-  workspace's member graph) is the next lever for repos with heavy Python suites (stock-vibes'
+  workspace's member graph) is the next lever for repos with heavy Python suites (a data workbench's
   backtest tests); it is a follow-up, not part of this decision.~~
   **Amended 2026-12-06 (ticket `261206-workflow-python-tests-by-package`):** Python's tests are cut the same way.
   On a PR, CI runs `yarn test:py:changed --base HEAD^1` (`test-impacted`, vibes-repo's
   `packages/test-impacted`: pytest-impacted's import graph over the uv workspace, piloted in
-  stock-vibes); a run by hand runs them all. The commit hooks run `test:changed` (both languages,
+  `example-workbench`); a run by hand runs them all. The commit hooks run `test:changed` (both languages,
   the uncommitted work), and a change neither tool can scope (a lockfile, a config, no history)
   runs everything. The ceremony's gate stays full: it is now the one place the whole suite runs
   per change. Owner (2026-12-06): "This should probably become part of our rig." and "We would

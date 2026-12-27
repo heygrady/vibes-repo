@@ -12,7 +12,7 @@ Managing resources is a policy, not luck. Owner, 2026-11-09:
 > mac or any computer without understanding your memory profile. And if you have no clue then
 > you're probably missing a self-review step.
 
-It was written after a football-scans fold job that had never been measured reached 31 GB on a
+It was written after an `example-ml` fold job that had never been measured reached 31 GB on a
 24 GiB Mac and nearly hung it.
 
 ## The resource plan

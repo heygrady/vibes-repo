@@ -16,7 +16,7 @@ command sequence, and spends the shared Actions minutes only where a run can fin
 
 ## The CI command sequence
 
-CI is opt-in: most repos push for backup only. A repo that runs it (e.g. stock-vibes) runs exactly
+CI is opt-in: most repos push for backup only. A repo that runs it (e.g. `example-workbench`) runs exactly
 these lines, in this order, and nothing else, so any CI script (GitHub Actions or another) is these
 lines plus setting up Node and uv:
 
@@ -60,7 +60,7 @@ A CPU runner gets the lock minus what only a GPU host or a reviewer rig uses. Th
   SDKs and Codex's CLI binary, about 335 MB) is in `default-groups` for local syncs; the script
   leaves it out.
 
-In tecmo-super-bowl this took the uv cache from 2,992 MB to 762 MB and a cold install from 119 s
+In `example-legacy` this took the uv cache from 2,992 MB to 762 MB and a cold install from 119 s
 to 59 s (2026-12-10). With neither in the lock the script is a plain `uv sync --locked`.
 `repo-doctor check` warns (`ci-workflow`) when the lock holds either and CI installs with a plain
 `uv sync`.
@@ -111,7 +111,7 @@ thirds of a month's pool in six days, mostly on runs that re-proved a tree alrea
   runs for every landing; keep it full. CI runs everything on a run by hand
   (`workflow_dispatch`).
 - **A timeout.** `timeout-minutes` on the job, a few times a full run (10). A stuck run or a source
-  build (a Python pin ahead of its wheels: 25 minutes once, in stock-vibes) fails fast instead of
+  build (a Python pin ahead of its wheels: 25 minutes once, in `example-workbench`) fails fast instead of
   running for six hours.
 - **No cache that lies.** The release job installs no Python packages, so it gives `setup-uv`
   `enable-cache: false`. Otherwise it saves an empty cache under the key CI restores, every CI run
@@ -150,7 +150,7 @@ repo's package. A repo that runs CI keeps `main` free of links (cross-repo skill
 ones; [sharing.md](sharing.md)). vibes-repo's tools reach such a repo only once they are published.
 
 A **Python git source** from a private repo (`vibes-test-impacted` from vibes-repo, rig-core from
-vibes-model) needs git to authenticate in the job: a repo secret `VIBES_REPO_GIT_TOKEN`, a
+`example-models`) needs git to authenticate in the job: a repo secret `VIBES_REPO_GIT_TOKEN`, a
 fine-grained token with Contents: read on every host repo the sources pin (gh-repo skill), and
 this step before `uv sync`. `repo-doctor check` warns (`ci-workflow`, key `git-token`) when a
 `ci.yml` installs a GitHub git source without it:
@@ -169,7 +169,7 @@ are the one verb set for both languages (`cross-repo` skill).
 
 Every run installs the same locked dependencies, so the downloads are cached. `yarn install
 --immutable` and `uv sync --locked` check whatever a cache restores against the locks, so a stale
-cache costs time, never correctness. Measured on one repo's CI (stock-vibes, 2026-11-07):
+cache costs time, never correctness. Measured on one repo's CI (`example-workbench`, 2026-11-07):
 
 | Cache                                                    | How                                                             | Saves                                                 |
 | -------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
@@ -179,11 +179,11 @@ cache costs time, never correctness. Measured on one repo's CI (stock-vibes, 202
 
 **The caches are saved on `main`, and PRs only restore them.** A PR's Actions caches are visible
 to that PR and to `main`, never to another PR, and lean CI never runs on `main`: so without help
-every new PR starts cold (tecmo-super-bowl: "yarn cache is not found" and no uv cache on every PR).
+every new PR starts cold (`example-legacy`: "yarn cache is not found" and no uv cache on every PR).
 The template's `.github/workflows/cache-warm.yml` installs, and only installs, on each push to
 `main`, which saves the caches there for every later PR. Its cache steps must match `ci.yml`'s
 exactly (same actions and inputs), or the keys differ and nothing hits. `ci.yml`'s `setup-uv`
-sets `save-cache: false` (a PR's own copy was 3 GB in tecmo, took 97 s to upload, and filled the
+sets `save-cache: false` (a PR's own copy was 3 GB in `example-legacy`, took 97 s to upload, and filled the
 repo's 10 GB cache cap) and both set `prune-cache: false` (the default prune drops the downloaded
 wheels before the save, so they were downloaded again on every run). `repo-doctor check` warns
 (`ci-workflow`, key `cache-warm`) when `ci.yml` is PR-only and no workflow warms the caches.
@@ -194,7 +194,7 @@ runner's 4): make the fast tier fast (test-doctor skill) rather than reach for m
 
 ## GitHub Actions reference
 
-The reference is vibes-repo's own `.github/workflows/ci.yml` (and stock-vibes' for a repo that
+The reference is vibes-repo's own `.github/workflows/ci.yml` (and `example-workbench`'s for a repo that
 installs private packages from other repos). Its shape:
 
 ```yaml
@@ -289,7 +289,7 @@ write` to close a leftover version PR). No GitHub App token: it was only for the
   `.yarnrc.yml`), so the runner's `yarn` hands off to it and needs no `corepack enable`. A repo with
   `packageManager: yarn@4` and no committed `yarnPath` needs `corepack enable` before
   `actions/setup-node` with `cache: yarn`, or setup-node dies on the runner's global Yarn 1.22 (e.g.
-  tecmo's first PR).
+  `example-legacy`'s first PR).
 - **Pin actions to a release** (`@v7`, `@v10.3.3`) at least a week old, as the dependency age gate
   does for packages.
 - `*/*/node_modules` covers workspaces that keep their own (`installConfig.hoistingLimits`).

@@ -27,7 +27,7 @@ import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-WAIT_PHRASE = "waiting for Drive mount"  # football-scans' old driver and the Mac loop grep it
+WAIT_PHRASE = "waiting for Drive mount"  # legacy driver and the Mac loop grep it
 
 
 def say(msg: str) -> None:

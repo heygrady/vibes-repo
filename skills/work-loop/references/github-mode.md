@@ -224,7 +224,7 @@ Then, in place of the local merge (6) and the backup push (8):
 ## Access and repo setup
 
 A private repo in GitHub mode lists what each collaborator needs in its own docs (e.g.
-stock-vibes' `docs/accounts.md`). The usual set:
+`example-workbench`'s `docs/accounts.md`). The usual set:
 
 - **write** on the repo;
 - **access** to vibes-repo (on a user-owned repo that is write: there is no Read role,

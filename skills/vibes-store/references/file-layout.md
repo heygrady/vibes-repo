@@ -12,7 +12,7 @@ perspective", and "thousands of tiny files IS NOT PORTABLE". The numbers below a
 
 ## Two units: the logical unit and the file
 
-A store may track data in small **logical units** (stock-vibes' weekly block: one dataset, vendor,
+A store may track data in small **logical units** (`example-workbench`'s weekly block: one dataset, vendor,
 ticker and week) for fetching, coverage, refreshes and pins. That unit is a row range, a
 registry row and a digest of its rows, **not a file**. Files are a physical choice, sized by the
 numbers below. Keep the two apart: a logical unit small enough to refetch cheaply is far too small
@@ -38,7 +38,7 @@ files or fewer is on policy whatever their sizes. A store may keep one coarse ti
 per year) across all its datasets for simple rolling writes, even where a small dataset's years
 are a few KB each. Exception: point reads measured to need
 small row groups (a page read by key) may use them, with the measurement beside the code
-(vibes-model's `layer-store`: 2,048-row groups, 2 ms a page).
+(`example-models`' `layer-store`: 2,048-row groups, 2 ms a page).
 
 ## What splits a dataset
 
@@ -82,7 +82,7 @@ current year or quarter) and leaves the closed ones frozen.
 
 ## Raw responses: an inbox, then Parquet
 
-One compressed file per fetch looks harmless and is how a store dies: stock-vibes' raw archive reached
+One compressed file per fetch looks harmless and is how a store dies: `example-workbench`'s raw archive reached
 1.56 million files for 5 GB, most under 1 KB. Listing it took 20 minutes, no share or cloud drive could take
 it, and copying it off a spinning disk ran at about 200 files a second (2026-12-25). Instead:
 
@@ -98,7 +98,7 @@ it, and copying it off a spinning disk ran at about 200 files a second (2026-12-
 - **Not tar shards.** WebDataset is for pictures and audio streamed to training; small records looked up by
   key belong in Parquet.
 
-The worked example: stock-vibes `packages/market-store/docs/raw.md` and its ADR 0036.
+The worked example: `example-workbench` `packages/market-store/docs/raw.md` and its ADR 0036.
 
 ## Empty units
 
@@ -185,5 +185,5 @@ library's conformance suite; vibes-repo ticket `261205-standards-file-layout-che
 - FAT32's per-folder limit (about 65,534 entries) is from secondary sources; not confirmed on a
   Microsoft page.
 
-A worked case (stock-vibes' market cache, 2026-12-05): stock-vibes
+A worked case (`example-workbench`'s market cache, 2026-12-05): `example-workbench`
 `.devnotes/projects/07-synthetic-options/storage-field-study.md`.

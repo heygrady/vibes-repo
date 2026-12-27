@@ -1,5 +1,15 @@
 # @heygrady/publish
 
+## 0.16.0 (2026-12-27)
+
+### Features
+
+- feat(publish): add verify, check-commit, topological publish, and ciMode auto (bc4f5d4)
+
+### Notes
+
+- Dependency bumps: repo-doctor 0.36.0, vibes-config 0.8.0
+
 ## 0.15.24 (2026-12-26)
 
 ### Notes

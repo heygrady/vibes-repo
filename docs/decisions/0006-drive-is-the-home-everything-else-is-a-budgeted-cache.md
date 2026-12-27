@@ -13,7 +13,7 @@ unbounded on the 5090 and the Mac and the Google Drive"; the USB archive should 
 
 Measured that day:
 
-- **Mac:** the nightly expiry looked at 56 tecmo folders and removed none. A folder named anywhere in the
+- **Mac:** the nightly expiry looked at 56 legacy-repo folders and removed none. A folder named anywhere in the
   repo's code is skipped for good, whatever its lease says.
 - **5090:** 631 GiB of job folders. 158 smoke and burn-in runs held about 117 GiB, each with its own
   Python environment. The rest is mostly `keep` with no budget and no end date.

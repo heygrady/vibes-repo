@@ -1,13 +1,19 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { brandSteps } from "./brand-release.ts";
 import { type CiPlan, decideCi, VERSION_BRANCH } from "./ci-facts.ts";
+import { planAppDeploys, runAppDeploys } from "./deploy.ts";
 import { git, tryGit } from "./git.ts";
 import { findPackages } from "./packages.ts";
 import { versioning } from "./opt-in.ts";
+import { publishInvocation } from "./publish-registry.ts";
 import { type Gate, releaseFacts } from "./release-facts.ts";
 import { releaseJob } from "./releases.ts";
 import { type Untagged, untaggedVersions } from "./tags.ts";
-import { describePlan, planVersions } from "./version.ts";
+import { verifyPackages } from "./verify.ts";
+import { applyVersions, describePlan, planVersions } from "./version.ts";
 
 export interface CiOptions {
   /** The environment (`GITHUB_EVENT_NAME`, `GH_TOKEN`, PATH for `gh`); default `process.env`. */
@@ -18,6 +24,8 @@ export interface CiOptions {
   readonly dryRun?: boolean;
   /** Let `yarn` write to the terminal; default captured. */
   readonly stream?: boolean;
+  /** Verify packed artifacts after `yarn build` and before publishing (default true). */
+  readonly verify?: boolean;
 }
 
 type Vars = Readonly<Record<string, string | undefined>>;
@@ -101,33 +109,81 @@ export function ci(root: string, o: CiOptions = {}): string[] {
   const steps = brandSteps(root);
   const decided: CiPlan = decideCi({
     branch,
+    ciMode: facts.ciMode,
     github: facts.github,
     registry: facts.registry,
     untagged: untagged.map((u) => u.tag),
     pending: versions.map(describePlan),
-    versionPr: facts.github.run ? openVersionPr(root, vars) : undefined,
+    versionPr:
+      facts.github.run && facts.ciMode === "pr-version" ? openVersionPr(root, vars) : undefined,
     dispatch: vars.GITHUB_EVENT_NAME === "workflow_dispatch",
   });
-  const tags = untagged.map((u) => u.tag).join(", ");
+  const pub = publishInvocation({
+    customScript: facts.customPublishScript,
+    provenance: facts.provenance,
+  });
   if (o.dryRun) {
-    say(gate("tag", decided.tag, tags));
-    say(gate("publish", decided.publish, "yarn build, release:destinations"));
+    if (facts.ciMode === "auto")
+      say(gate("version", decided.version, versions.map(describePlan).join("; ")));
+    say(
+      gate(
+        "tag",
+        decided.tag,
+        [
+          ...untagged.map((u) => u.tag),
+          ...(decided.version.run ? versions.map((v) => `${v.pkg.folder}@${v.to}`) : []),
+        ].join(", "),
+      ),
+    );
+    say(gate("publish", decided.publish, `${facts.build.run ? "yarn build, " : ""}${pub.label}`));
     say(`version PR: ${describeAction(decided)}`);
     return lines;
   }
 
+  let toTag: Untagged[] = untagged;
+  if (decided.version.run) {
+    const committed = applyVersions(root, versions, {
+      commit: true,
+      tag: false,
+      combinedCommit: true,
+    });
+    say(`version: run (${committed.join("; ")})`);
+    toTag = untaggedVersions(root).map((u) => ({ ...u, at: landedAt(root, u.at) }));
+  } else if (facts.ciMode === "auto") {
+    say(gate("version", decided.version, ""));
+  }
+
+  const tags = toTag.map((u) => u.tag).join(", ");
   if (decided.tag.run) {
-    for (const u of untagged) git(root, ["tag", "-a", u.tag, "-m", u.tag, u.at]);
-    say(`tag: run (${untagged.map((u) => `${u.tag} at ${u.at.slice(0, 7)}`).join(", ")})`);
+    for (const u of toTag) git(root, ["tag", "-a", u.tag, "-m", u.tag, u.at]);
+    say(`tag: run (${toTag.map((u) => `${u.tag} at ${u.at.slice(0, 7)}`).join(", ")})`);
   } else say(gate("tag", decided.tag, ""));
   if (decided.publish.run) {
-    if (facts.build.run) exec(root, vars, "yarn", ["build"], o.stream);
-    exec(root, vars, "yarn", ["release:destinations"], o.stream);
-    say(`publish: run (${facts.build.run ? "yarn build, " : ""}release:destinations)`);
+    if (facts.build.run) {
+      exec(root, vars, "yarn", ["build"], o.stream);
+      if (o.verify !== false) {
+        const verified = verifyPackages(root, { say });
+        if (verified.failures.length > 0) {
+          throw new Error(
+            `packed artifact verification failed (${verified.failures.length}):\n- ${verified.failures.join("\n- ")}`,
+          );
+        }
+      }
+    }
+    exec(root, vars, "yarn", [...pub.args], o.stream);
+    say(`publish: run (${facts.build.run ? "yarn build, " : ""}${pub.label})`);
   } else say(gate("publish", decided.publish, ""));
   if (decided.tag.run) {
-    git(root, ["push", "-q", facts.remote, ...untagged.map((u) => `refs/tags/${u.tag}`)]);
-    say(`push tags: run (${tags} to ${facts.remote})`);
+    const refs = [
+      ...(decided.version.run ? ["HEAD"] : []),
+      ...toTag.map((u) => `refs/tags/${u.tag}`),
+    ];
+    git(root, ["push", "-q", facts.remote, ...refs]);
+    say(
+      decided.version.run
+        ? `push: run (HEAD and ${tags} to ${facts.remote})`
+        : `push tags: run (${tags} to ${facts.remote})`,
+    );
     steps("github", say);
   } else say("push tags: no-op: nothing was tagged");
 
@@ -136,10 +192,21 @@ export function ci(root: string, o: CiOptions = {}): string[] {
     vars,
     facts.github,
     versioning(root).on,
-    untagged,
+    toTag,
     vars.GITHUB_EVENT_NAME === "workflow_dispatch",
     say,
   );
+
+  if (decided.tag.run || vars.GITHUB_EVENT_NAME === "workflow_dispatch") {
+    const scripts =
+      (
+        JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+          scripts?: Record<string, string>;
+        }
+      ).scripts ?? {};
+    const appPlans = planAppDeploys(vibesConfigOrUndefined(root), scripts);
+    if (appPlans.length > 0) runAppDeploys(root, appPlans, { vars, stream: o.stream, say });
+  }
 
   closeVersionPr(
     root,

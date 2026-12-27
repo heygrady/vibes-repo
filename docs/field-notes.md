@@ -3,17 +3,17 @@
 What works and what does not, as the standard is used. Dated, newest last. Each lesson that
 changed a skill says which.
 
-## 2026-11-06: bootstrap, football-scans as first customer
+## 2026-11-06: bootstrap, example-ml as first customer
 
 **Works**
 
-- *Haiku commit pass in football-scans.* Three clean commits by scope, symlinks committed as
+- *Haiku commit pass in example-ml.* Three clean commits by scope, symlinks committed as
   links, format/check/test re-run and green, about 25 s.
 - *Trunk with many agents.* Another agent committed its own documents-track work in the middle of
   the session; nothing collided.
 - *`vp fmt` does not follow the skill symlinks*, so customers' formatters leave vibes-repo alone.
 - *The finish found real problems.* `yarn check` had been red on `main` since 2026-11-05 (a dead
-  `rg.UPLOAD_PARTS` assignment in football-scans' `gpu_host.py`) and 122 commits had never been
+  `rg.UPLOAD_PARTS` assignment in example-ml's `gpu_host.py`) and 122 commits had never been
   pushed. Both fixed in the first loop run. Running check and push every time is what catches these.
 
 **Does not work (yet)**
@@ -42,7 +42,7 @@ changed a skill says which.
 - Other agents (Codex, agy) are not tested, by choice: Claude is the mainline. `AGENTS.md` asks
   one to log whether the skills loaded when it next opens a repo.
 - Claude Code is confirmed: it loaded the per-skill symlinks
-  from football-scans' `.agents/skills/` mid-session
+  from example-ml's `.agents/skills/` mid-session
   (`.devnotes/tickets/closed/261106-adoption-skill-links-load.md`).
 
 ## 2026-11-06: second pass, ceremony delegated
@@ -51,7 +51,7 @@ changed a skill says which.
 
 - *The bare one-line brief.* Haiku given only "get everything in this repo committed using atomic
   conventional commits by package" found `commit-everything` itself, ran format/check/test and
-  made clean commits in both repos (2 in football-scans, 6 here). Briefs can stay one line.
+  made clean commits in both repos (2 in example-ml, 6 here). Briefs can stay one line.
 - *Sonnet board upkeep from a short brief*, in parallel across two repos, about 20 s each; no
   collisions with other agents' devnotes edits.
 - *Claude Code loads per-skill symlinks* and picks up new ones mid-session.
@@ -75,24 +75,24 @@ changed a skill says which.
   `portal:` path; the customer also needs a devDependency (`"@heygrady/code-rules": "*"`) and
   `--private` for a private package. Node runs the linked `.ts` bin fine (the link resolves outside
   `node_modules`). The CLI checks the directory it runs in.
-- *First run in football-scans:* 5 errors (4 deep imports into `corpus_units` and
+- *First run in example-ml:* 5 errors (4 deep imports into `corpus_units` and
   `keyed_sources`, one 601-line test file), 13 warnings. Imports fixed by widening the two entry
   files; the test file exempted with a reason until block-store is quiet. Gap: `tools/rented-gpu`
   is scripts without a manifest, so the check does not see its two largest files.
 
 ## 2026-11-06: fourth pass, split-file and the hot branch
 
-- *`split-file` skill* written from the owner's earlier notes in aps-mls-mpm
+- *`split-file` skill* written from the owner's earlier notes in an earlier physics repo
   (`docs/domain-organization.md`; the risks-and-pitfalls notes of projects 128 and 130: split-file
   trap, barrel trap, mixed-file rewrite creep, cycles, fake autonomy), plus size tiers (550 vs
   6,000 lines are different jobs), the feature-folder vs package test, and Python-specific traps
-  seen in football-scans (module state assigned from outside, files shipped to a host).
+  seen in example-ml (module state assigned from outside, files shipped to a host).
 - *Hot branch, not trunk.* Owner: "we're all working on a hot branch and we all agree on how to
   schedule the branch lifecycle." Big changes are repo jobs, scheduled like RunPod, heavy-local
   and Tailscale jobs, with REPO JOB lines in the log. Worktrees are for the rare exception.
 - *First scheduling call:* the block-store test split ran at once (track quiet); the two
   rented-gpu files waited, because two live `gpu_host.py` runs had `rented_gpu.py` loaded.
-- *First split by a Sonnet agent* (football-scans `test_block_store.py`, 601 lines): 15 test files,
+- *First split by a Sonnet agent* (example-ml `test_block_store.py`, 601 lines): 15 test files,
   largest 104, 38 tests before and after, exemption removed. Its feedback went into `split-file`:
   a multi-module test goes with the module whose result it asserts, run the linter's autofix after
   a move, count tests before and after, moved tests need no caller updates.
@@ -100,14 +100,14 @@ changed a skill says which.
 ## 2026-11-06: fifth pass, pkg-doctor and diagnostics
 
 - *pkg-doctor* (manypkg in spirit, for Yarn + uv hybrids): check, fix, new. First run on
-  football-scans found only `tools/rented-gpu` (no manifest) and a missing README; on itself it
+  example-ml found only `tools/rented-gpu` (no manifest) and a missing README; on itself it
   caught its own missing README. New names and build backends copy the repo's siblings, so the
   tool follows each repo's conventions instead of imposing one.
 - *The setuptools trap*, found by testing before handing the fix to an agent: a uv member with no
   `[build-system]` makes uv build it with setuptools once the root depends on it, and `uv sync`
   fails for everyone. `[tool.uv] package = false` (a virtual member) registers it safely. Now a
   pkg-doctor error and a migration note. Worth testing destructive-looking fixes in scratch first.
-- *Diagnostics turned on in football-scans:* every agent files a report in `.devnotes/reports/`
+- *Diagnostics turned on in example-ml:* every agent files a report in `.devnotes/reports/`
   here after each task. Owner: "Diagnostics is opt in but it's the best way to improve the
   policy, as it's right now not imagining every real world use case."
 
@@ -163,7 +163,7 @@ changed a skill says which.
 - Four Haiku-low commit passes in a row skipped the diagnostic report, even once it was step 8.
   What a low-effort delegate does is the brief, not the skill's later steps. Fix: in
   `Diagnostics: on` repos the brief ends with "then write the diagnostic report" (work-loop,
-  Delegate the ceremony; football-scans `AGENTS.md`).
+  Delegate the ceremony; example-ml `AGENTS.md`).
 
 - Versioning (2026-11-06): the owner wanted lerna's conventional-commit autoversioning in
   changesets' shape. What worked: deriving the changeset files from git instead of appending to
@@ -220,7 +220,7 @@ changed a skill says which.
   devDependency), a too-long generated line, and a code-rules warning on a one-command
   `commands/` folder (now exempt).
 
-## 2026-11-07: loose mode for legacy repos (tecmo as the canary)
+## 2026-11-07: loose mode for legacy repos (example-legacy as the canary)
 
 - Owner (2026-11-06): "For these kinds of legacy repos where there are many many policy
   violations you take the approach of policing new work and defining clearly where the refactor
@@ -229,13 +229,13 @@ changed a skill says which.
   with a required reason and ticket, and `--changed`/`--staged`; plus Deno members read as
   workspaces and `vibes-hooks install --runner node` for a repo without Yarn.
 - *Seeing the repo comes before relaxing it.* Reading `deno.json` and manifest-less folders took
-  tecmo from 505 to 1,438 code-rules errors: the tools had been under-reporting by two thirds. A
+  example-legacy from 505 to 1,438 code-rules errors: the tools had been under-reporting by two thirds. A
   loose mode built on the old view would have baselined the wrong debt.
 - *Baseline by stable keys, not messages.* Each finding is recorded as `<rule> <key>` (`deep
   <specifier>`, the line count for size), so rewording a message never turns debt into new
   errors across hundreds of files.
 - *Measure a live repo through `--config`.* Pointing both tools at a config and baseline in
-  scratch gave tecmo's real numbers (2,109 code-rules entries, 136 pkg-doctor) with nothing
+  scratch gave example-legacy's real numbers (2,109 code-rules entries, 136 pkg-doctor) with nothing
   written there; its `git status` was the same before and after.
 - *Running the new code on the customer found the bugs the unit tests missed:* a workspace
   compared by object identity (article-corpus "imported itself" 87 times), git-ignored build
@@ -244,7 +244,7 @@ changed a skill says which.
 
 ## 2026-11-07: moving tickets, and summaries from slugs
 
-- *Closing or parking a ticket is where delegates break the board.* Three football-scans reports
+- *Closing or parking a ticket is where delegates break the board.* Three example-ml reports
   in one day: agents wrote throwaway mover scripts, and two bulk `sed` link fixes over `.devnotes`
   rewrote `board.md` (a `grep -v '^./board.md'` exclusion missed because `grep -rl` prints no
   `./`). Changed `board-upkeep`: list hits with `grep -rln`, edit each with the editor, check
@@ -276,7 +276,7 @@ changed a skill says which.
   workspace. A fan-out exists only beside a declarer; code-rules fails one without.
 - *`vp run` is not a fan-out:* it fails when no package has the task, and `-r` includes the root.
 
-## 2026-11-07: disk-upkeep's first use (tecmo)
+## 2026-11-07: disk-upkeep's first use (example-legacy)
 
 - Owner: "this is our first time applying that skill so we want to be sure we like what it's
   doing and refine it rather than obey something that doesn't align with reality or best

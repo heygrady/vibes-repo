@@ -146,11 +146,38 @@ function checkReleaseLean(root: string): Finding[] {
   const text = stripComments(readFileSync(path, "utf8"));
   if (!/vibes-publish ci\b/.test(text)) return [];
   const out: Finding[] = [];
-  if (!/^\s+paths:[^\n]*CHANGELOG\.md/m.test(triggers(text)))
+  const config = vibesConfigOrUndefined(root);
+  const ciMode = config?.publish.ciMode ?? "pr-version";
+  const hasChangelogPath = /^\s+paths:[^\n]*CHANGELOG\.md/m.test(triggers(text));
+  if (ciMode === "pr-version" && !hasChangelogPath)
     out.push(
       warn(
         "release-paths",
-        'release.yml runs on every push to main, but only a merge that versioned has anything to release (one release run per ceremony). Give its push trigger `paths: ["**/CHANGELOG.md"]`.',
+        'release.yml runs on every push to main, but in pr-version mode only a merge that versioned has anything to release (one release run per ceremony). Give its push trigger `paths: ["**/CHANGELOG.md"]` (or set `publish.ciMode: "auto"`).',
+        RELEASE_WORKFLOW,
+      ),
+    );
+  if (ciMode === "auto" && hasChangelogPath)
+    out.push(
+      warn(
+        "release-paths",
+        'publish.ciMode is "auto", but release.yml filters push on `CHANGELOG.md`, so merges with conventional commits will not trigger versioning. Remove the `paths:` filter from release.yml.',
+        RELEASE_WORKFLOW,
+      ),
+    );
+  if (ciMode === "manual" && !/^\s+workflow_dispatch:/m.test(triggers(text)))
+    out.push(
+      warn(
+        "release-dispatch",
+        'publish.ciMode is "manual", but release.yml has no `workflow_dispatch:` trigger.',
+        RELEASE_WORKFLOW,
+      ),
+    );
+  if (config?.publish.provenance === true && !/^\s+id-token:\s*write\b/m.test(text))
+    out.push(
+      warn(
+        "provenance-token",
+        "publish.provenance is true, but release.yml lacks `id-token: write` permission for npmjs.com OIDC Trusted Publishing.",
         RELEASE_WORKFLOW,
       ),
     );
@@ -208,7 +235,7 @@ function checkCi(root: string): Finding[] {
     out.push(
       warn(
         "pr-only",
-        "ci.yml runs on a push: main takes changes only by a merged PR that passed this gate, so a run on main repeats it (a third of all CI minutes, stock-vibes 2026-12). Trigger on `pull_request` and `workflow_dispatch` only.",
+        "ci.yml runs on a push: main takes changes only by a merged PR that passed this gate, so a run on main repeats it (a third of all CI minutes in a measured data workbench, 2026-12). Trigger on `pull_request` and `workflow_dispatch` only.",
       ),
     );
   if (!/timeout-minutes:/.test(text))

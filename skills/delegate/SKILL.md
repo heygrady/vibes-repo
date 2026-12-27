@@ -82,7 +82,7 @@ A delegate knows only what the brief says. Five things, short:
 1. **The goal and the done-when**, as something checkable.
 2. **The policy to follow**, by path (a skill, a doc): "on policy" is what you will trust it on.
    A skill you name is one you have read for this task; a skill named unread gets followed
-   nowhere (football-scans, 2026-11-13).
+   nowhere (`example-ml`, 2026-11-13).
 3. **What is already decided or ruled out**, with the owner's words where they matter, and
    anything it cannot see in the files.
 4. **The limits**: what not to touch, what needs your go, how many turns or minutes.

@@ -1,6 +1,6 @@
 ---
 name: record-decision
-description: Write a decision record (ADR) in a vibes-style repo that keeps them - docs/decisions/NNNN-<slug>.md, decided when written with whose word decided it, superseded rather than edited, linked from its ticket and the index. Optional, opt-in (the repo's AGENTS.md says it keeps them); for repos where several humans or many tickets live under one choice (e.g. stock-vibes). Use when a session makes a choice others must live with - a schema, an id, storage, timestamps, a data source, a model or metric, the workflow - or when the user says "record that decision" or "write an ADR".
+description: Write a decision record (ADR) in a vibes-style repo that keeps them - docs/decisions/NNNN-<slug>.md, decided when written with whose word decided it, superseded rather than edited, linked from its ticket and the index. Optional, opt-in (the repo's AGENTS.md says it keeps them); for repos where several humans or many tickets live under one choice (e.g. example-workbench). Use when a session makes a choice others must live with - a schema, an id, storage, timestamps, a data source, a model or metric, the workflow - or when the user says "record that decision" or "write an ADR".
 ---
 
 # Record a decision

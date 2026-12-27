@@ -6,7 +6,7 @@ agent picks), what a job computes (the repo's scripts), or where an asset's reco
 repo's storage policy).
 
 It is the machinery of project 05 (`.devnotes/projects/05-vibes-scheduler`), extracted from the
-two launchers football-scans and tecmo-super-bowl grew. The launcher is for a **worker host**: a
+two launchers that the ML and legacy repos grew. The launcher is for a **worker host**: a
 machine reached over ssh that queues jobs through Slurm, a plain ssh machine, a Colab VM, or this
 machine itself. Stdlib only; no ML dependency.
 
@@ -174,13 +174,13 @@ and waits on `rex capture -b <block>` until the pane shows `exit code`. One appr
   scheduler and a driver script watch for; `vibes_store.drive.wait_for_mount`), then reads its
   inputs and writes its outputs there. The scheduler's queue steps do this themselves: they say the
   `colab drivemount` line and run `on_mount_wait` (below). Worked example:
-  football-scans `tools/rented-gpu/jobs/media_guides_long.sh` (`run_mode` opens the pane when the log
+  the ML repo's `tools/rented-gpu/jobs/media_guides_long.sh` (`run_mode` opens the pane when the log
   says the run waits) and `media_guides_run.sh` (the mount wait).
 - **Reading only** may also use Google's client with a read-only service-account key
   (`drive.readonly`). The key cannot create files: a service account owns no storage, so Drive
   returns 403 `storageQuotaExceeded`. Writing goes through the mount.
 - **No rclone on a Colab VM.** VMs dropped their ssh link within minutes of rclone reading Drive
-  (football-scans, 2026-12-15; tecmo-super-bowl, 2026-12-21, where several L4 runs died). The
+  (ML repo, 2026-12-15; legacy repo, 2026-12-21, where several L4 runs died). The
   mount also needs `fusermount3`, which Colab lacks. Facts: `packages/store/docs/drive.md`.
 
 ## Plain ssh hosts (`"kind": "ssh"`)
@@ -271,7 +271,7 @@ starts at My Drive whatever the remote's own setting; it serves every repo, but 
 ## Queue jobs
 
 A job with a `queue` field works through a list of items until the product holds them all
-(ticket `261218-standards-scheduler-queue-jobs`; it replaces football-scans' hand-written chunk
+(ticket `261218-standards-scheduler-queue-jobs`; it replaces the ML repo's hand-written chunk
 drivers). The scheduler owns the loop; what is left, and how an item becomes a receipt, are the
 repo's.
 
@@ -294,7 +294,7 @@ repo's.
   or a host path (`/workspace/...` is rewritten like every job path). On the VM a `gdrive:` path
   is under the host's `gdrive_mount` (Colab: `/content/drive/MyDrive`); a host with no mount is
   refused, since a VM never gets the owner's rclone token. On the Mac (the mirror) it is rclone
-  at `drive` (football-scans' `gdrive:` is already rooted at its repo folder), default
+  at `drive` (a repo's `gdrive:` may already be rooted at its repo folder), default
   `<rclone_remote or gdrive>:projects/<repo>`.
 - **What is left** (`left`, the repo's hook) is computed on the VM from the product, never from
   host state, so a fresh VM, a restarted chunk or a cleared run folder all get the same answer.
@@ -407,7 +407,7 @@ A job names a **recipe** instead of building its environment in its run folder (
   moved), and in the run `UV_NO_SYNC=1` (`uv run` uses the environment as built, never syncs it).
 - **Refused:** a recipe with `private_git` (use `packages`, [below](#private-packages)); `inputs` without a recipe; a missing input
   file; a recipe name that is not a plain lower-case name.
-- **A recipe beside a container** (the 5090's images are thin bases: football-scans' `embed`
+- **A recipe beside a container** (the 5090's images are thin bases: e.g., an `embed`
   image is ubuntu, poppler and uv, and each setup builds its venv on top). The environment is
   built and used inside the image: the driver keys and locks it on the host, a build runs
   `setup.sh` in the job's container (`podman run ... bash setup.sh`, `driver.container_setup`),
@@ -435,7 +435,7 @@ Both go through `vibes_store.drive` (the one Drive module, `packages/store/docs/
 staged on the host as `vibes_drive.py` beside the two env helpers.
 
 - On a miss the driver waits for the mount (`env_cache_wait_s`, default 120 s, the way
-  football-scans' `media_guides_run.sh` waits); no mount (or no `zstd`) is a `WARNING` line and
+  the old driver waits); no mount (or no `zstd`) is a `WARNING` line and
   the build goes on, with `WARNING: no Drive tier on this host: <name> built, not saved`.
 - Restore: `<recipe>-<key>.json` (`name`, `bytes`, `sha256`, `platform`, `built_at`, `last_used`)
   then `<recipe>-<key>.tar.zst`, copied to the host, size and sha256 checked, unpacked beside the

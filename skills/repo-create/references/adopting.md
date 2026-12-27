@@ -41,7 +41,7 @@ already runs it). A repo that keeps ADRs also adds the optional `record-decision
 - **The check:** `yarn pkg-doctor` warns `skill-link` for each `.agents/skills/` link that is an
   absolute path or points at nothing, with the fix on the line (this step). A warning only, so a
   legacy repo is not blocked.
-- **Other repos' skills.** `vibes-model` and `vibes-package` keep skills in their own `skills/`
+- **Other repos' skills.** `example-models` and `vibes-package` keep skills in their own `skills/`
   folders and do not yet publish them as packages; a repo that uses one (`label-rig`,
   `domain-doctor`...) links it by absolute path until they do. Such a link is the one portability
   gap left, and the `skill-link` warning names it. The fix is the same shape as this package: a
@@ -72,7 +72,7 @@ devDependency. `code-rules`, `repo-doctor` and `vibes-config` stand alone. `pkg-
 `code-rules`, `repo-doctor` and `vibes-config`; `publish` needs `repo-doctor` and `vibes-config`;
 `git-hooks` needs `publish`. `-r` writes a relative `portal:../vibes-repo/...`, so it resolves for
 any repo or worktree that sits next to vibes-repo, on any machine and for any collaborator, not
-only under `/Users/heygrady`.
+only under `/Users/<name>`.
 `yarn vibes-hooks install` in a worktree sets the hooks for that worktree only. A repo that
 had other hooks (`vp config --hooks`, husky) drops their install script first, or the next
 `yarn` points `core.hooksPath` back at them.
@@ -142,7 +142,7 @@ workflow; there is no mode flag. Use it when the strict findings run to dozens a
 is weeks of repo jobs; a repo with a handful fixes them, or exempts one file with a reason
 (`sizeExemptions`).
 
-**Set up** (one repo job, on a quiet tree; tecmo's was the first):
+**Set up** (one repo job, on a quiet tree; `example-legacy`'s was the first):
 
 1. Steps 1-3 above as usual: skills, AGENTS.md, devnotes (an existing devnotes layout is moved onto
    the standard, not declared; loose mode is for code debt, not workflow).

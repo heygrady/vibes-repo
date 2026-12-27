@@ -1,6 +1,6 @@
 # Real cases
 
-What we found when we looked, from football-scans (fs) and tecmo-super-bowl (tecmo), October to
+What we found when we looked, from `example-ml` (ml) and `example-legacy` (legacy), October to
 December 2026. Read the group your job belongs to before you read its code. Numbers are copied from
 each repo's notes; "expected" means nobody measured it.
 
@@ -15,13 +15,13 @@ nearly always there.
 | fs document splitter on the L4 | Its smoke was the whole job in 15 minutes, and it spent them copying 2,430 loose files, about one a second | Inputs packed; the smoke given the time the whole job needs | The last 3 GB in 96 s |
 | The same job, preparing pages | Each half used one of 12 cores | Its sources shared over the cores | About 40 minutes expected, then 4; all 342 files identical |
 | The same job, training | Every pass read the same files from disk again; the GPU about 25% busy | Files stay in memory after the first read | Gain not measured yet |
-| tecmo identity fill, scoring | One process over 303 independent sources: one core at 99%, GPU about 50% | Six workers, one source each | 288 to 1,630 documents a minute; GPU about 90% |
+| legacy identity fill, scoring | One process over 303 independent sources: one core at 99%, GPU about 50% | Six workers, one source each | 288 to 1,630 documents a minute; GPU about 90% |
 | fs crop vectors, November | Pictures prepared in the main process, GPU at about 60% | Six threads preparing ahead of the GPU | About 2.3x |
 | fs picture crops | A slow image filter, cutting crops one at a time | The same pixels by a faster route | 13.0 s to 1.2 s for 1,078 crops |
 | fs Drive check before OCR | Opened 963 guides one at a time, more than once | Open each once, 16 at a time | 20 minutes to about 2 |
-| tecmo edition select | Read every table for players already matched | Read them only for the rest | About 130 s to 7.6 s |
+| legacy edition select | Read every table for players already matched | Read them only for the rest | About 130 s to 7.6 s |
 | fs swap judge | One rounding step sat a level too deep in a loop, so every group redid the whole source (found with `py-spy dump` when one worker ran on for minutes) | Move it out of the loop | 8.1 s to 0.08 s for 3,000 groups, same arrays; the gap grows with the source |
-| tecmo question scoring | The same names compared 1.86 million times | Remember answers within a document | 108 s to 38.5 s, same output |
+| legacy question scoring | The same names compared 1.86 million times | Remember answers within a document | 108 s to 38.5 s, same output |
 | fs region training, preparing | Four processes with 6 math threads each on 12 cores fought over them, and a 768 x 768 sum was redone for every page of 70 rows | Threads times processes within the job's cores; sum 64 pages at a time | 330-450 s to 10 s a model, with the GPU idle; one small matrix step went from 18 ms to 0.09 ms |
 
 ## Batching
@@ -37,9 +37,9 @@ nearly always there.
 | Job | What was tried | What happened |
 | --- | -------------- | ------------- |
 | fs PaddleOCR on the 5090 | 4, 6, then 10 workers | 0.90, 1.02, then 0.35 pages a second: ten filled the host's memory |
-| tecmo model comparison | Five runs at once at 17 GiB each on 48 GB, planned as 6-8 GiB each | Nothing finished in an hour; two at a time was the fix |
-| tecmo corpus build | Several workers on a loaded archive drive | 190 s alone, 293 s and 498 s with workers |
-| tecmo route, scoring | Two workers | 205 s to 172 s on two sources, same output; start-up was most of it |
+| legacy model comparison | Five runs at once at 17 GiB each on 48 GB, planned as 6-8 GiB each | Nothing finished in an hour; two at a time was the fix |
+| legacy corpus build | Several workers on a loaded archive drive | 190 s alone, 293 s and 498 s with workers |
+| legacy route, scoring | Two workers | 205 s to 172 s on two sources, same output; start-up was most of it |
 
 ## Precision
 
@@ -49,7 +49,7 @@ nearly always there.
 
 ## What did not help
 
-- **Batching when the CPU is the limit.** tecmo identity fill gained 12% from batching and nothing
+- **Batching when the CPU is the limit.** legacy identity fill gained 12% from batching and nothing
   from batches of 128 over 32, which used nearly three times the memory. Workers gave 5x.
 - **A busier GPU.** Two servers for PaddleOCR raised GPU use from 44% to 73% and finished no more
   pages. Judge by items a second.

@@ -15,7 +15,7 @@ function sourceTag(toml: string, name: string): string | undefined {
 
 /**
  * The root's `[tool.uv] override-dependencies` lines for `names` moved to the tag the pins now
- * name: `"match-core @ git+https://...vibes-model.git@rig-core%400.22.1#subdirectory=..."` (the
+ * name: `"match-core @ git+https://...example-models.git@rig-core%400.22.1#subdirectory=..."` (the
  * `@` in the tag written `%40`). The consumer decides the shared set (cross-repo skill,
  * linking-and-pinning), so the overrides move with the sources or the lock refuses. Other
  * override lines and comments stay as written. Returns one line per file changed.

@@ -101,7 +101,7 @@ export const BASE_KINDS: KindRegistry = {
   "py-model-package": {
     manifest: "pyproject.toml",
     describe:
-      "uv model package: a stable interface at src/<module>/__init__.py (contract types, layer reader, registry.current), features/ for the model's parts (contract, registry), tests mirroring src/, README, docs/ (parts table, contract, registry); depends on rig-core (vibes-model)",
+      "uv model package: a stable interface at src/<module>/__init__.py (contract types, layer reader, registry.current), features/ for the model's parts (contract, registry), tests mirroring src/, README, docs/ (parts table, contract, registry); depends on rig-core",
     make: pyModelPackage,
     evidence: (e) => e.has(`src/${e.module}/features/registry.py`),
   },

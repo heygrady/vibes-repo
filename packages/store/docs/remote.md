@@ -3,7 +3,7 @@
 `vibes_store.remote` is the shared way for a dataset to put its live versions on a remote blob
 store (Cloudflare R2, or any S3) and register them in a catalog, so a reader that does not have a
 version locally can fetch it, checked against its manifest. A store with its own block keys,
-fetch log and products (stock-vibes' market-store) keeps those; this is the part they share.
+fetch log and products (a workbench repo's market-store) keeps those; this is the part they share.
 
 ## API
 

@@ -113,7 +113,7 @@ def host_path(path: str, conf: Host, label: str) -> str:
 
 
 def mac_volume(path: str, q: QueueSpec, conf: Host, label: str) -> drive.DriveVolume:
-    """A `gdrive:` path as the Mac reaches it: rclone at `queue.drive` (football-scans' `gdrive:`
+    """A `gdrive:` path as the Mac reaches it: rclone at `queue.drive` (a repo's `gdrive:`
     is already rooted at its repo folder), else `<rclone_remote or gdrive>:projects/<repo>`."""
     base = q.drive if q.drive is not None else f"{conf.rclone_remote or 'gdrive'}:projects/{label}"
     vol = drive.RcloneVolume(base)

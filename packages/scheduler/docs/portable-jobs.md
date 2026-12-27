@@ -132,7 +132,7 @@ changed its winner, and no probability moved more than 0.02. Compare hosts by wi
 by checksum, and keep one product's parts on one kind of card when a cut-off sits on the score itself.
 
 **An old job** usually needs `tier`, `drive` in place of data uploads and pulls, and a recipe with `system`
-in place of the container. football-scans' `region-lean-train` already had the recipe, so its `host` goes
+in place of the container. The ML repo's `region-lean-train` already had the recipe, so its `host` goes
 
 ```json
 {"gpus": 1, "cpus": 20, "mem_gb": 24, "container": {"build": "tools/rented-gpu/containers/embed.Containerfile"}}

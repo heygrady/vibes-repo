@@ -73,7 +73,7 @@ Bullets that left Now, newest first, as they were written.
 
 Keep a track to a page. Detail goes in tickets and projects. **Policies** are where a decision
 "that many tickets live under" goes (Tickets, below): each cites its source, and the track never
-decides on its own. From stock-vibes (2026-12-03), where agents read the track before starting.
+decides on its own. From `example-workbench` (2026-12-03), where agents read the track before starting.
 
 ## Tickets
 
@@ -133,7 +133,7 @@ Two optional shapes, only when they earn their lines:
 One table per track, one row per open ticket, plus a few lines at the top: **Now**, **Running**
 (long jobs), **Waiting on the owner** (decisions only) and **Owner's read** (closed tickets whose work is done and only wait for the owner to read them: closed, never held open for a read). Hand-edited, or generated.
 
-**Generated** (`yarn vibes-flow board`, from stock-vibes): the board is built from each track's
+**Generated** (`yarn vibes-flow board`, from `example-workbench`): the board is built from each track's
 Now, the tickets' front matter and their `Owner to decide: ...` log lines, and is gitignored, so
 it never conflicts on a shared branch and cannot drift. Then nobody edits it: long jobs and
 owner's reads are bullets in the track's Now (`Running: ...`, `Owner's read: ...`), and the board
@@ -157,7 +157,7 @@ folder per item, `vision/<YYMMDD>-<slug>/`: the material as sent, plus a `README
 sent it and when, what it shows, what it implies for the tracks, and the tickets taken from it.
 Ideas become parked tickets with `source: vision/<folder>`; unparking one makes it real work.
 Direction changes (a new track, a milestone) go through the roadmap or an ADR, not straight from
-a mood board. From stock-vibes (2026-11-07), where two humans send them.
+a mood board. From `example-workbench` (2026-11-07), where two humans send them.
 
 ## Projects
 

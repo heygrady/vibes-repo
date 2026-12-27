@@ -45,7 +45,7 @@ with a small registry is the common start. It sits behind the library's §Catalo
 swapping is a change to §catalog.py§ and nothing else. Swap when:
 
 - **Postgres** (§vibes_store.PostgresCatalog§, §postgres§ extra): the registry is shared across
-  people or machines (stock-vibes' market-store began here). Written only by this package.
+  people or machines (a data workbench's market-store began here). Written only by this package.
 - **A domain table behind the protocol**: readers query by domain columns (vendor, underlying,
   block) and a measured query needs them. The library's table keeps the whole manifest anyway,
   so choose this only on evidence.

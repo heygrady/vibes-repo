@@ -20,7 +20,7 @@ the scripts a package provides: [commands.md](commands.md), The package contract
 | | A source two or more members share: one root line for all of them |
 
 - **Wrong level** is a root dependency or source that one member uses (or none). It works,
-  because members inherit the root's sources, so it hides (e.g. tecmo's `span-models` put its
+  because members inherit the root's sources, so it hides (e.g. `example-legacy`'s `span-models` put its
   `rig-core` link at the root and the lock went stale). Move it into the member, then lock.
 - **A member's own source wins** over the root's for that member, and two members that
   disagree on one package fail the lock ("conflicting URLs"). A package one member declares
@@ -36,7 +36,7 @@ the scripts a package provides: [commands.md](commands.md), The package contract
   an extra it does not define. Do not add a root `[project]` to a virtual root to satisfy a
   check (pkg-doctor no longer asks one for root dependencies). A member's extra that the dev
   env needs but its release runtime must not gets a root dependency group
-  (e.g. `miner = ["tecmo-span-models[miner]"]`).
+  (e.g. `miner = ["example-legacy-span-models[miner]"]`).
 
 ## Yarn and uv, one contract
 

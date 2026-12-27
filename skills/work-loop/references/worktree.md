@@ -8,7 +8,7 @@ Day to day, work stays in the main tree on the hot branch ([SKILL.md](../SKILL.m
 - Read [github-mode.md](github-mode.md) when landing or checking a PR in a GitHub-mode repo.
 
 **What it costs:** `node_modules` (about 0.8 GiB), whatever it builds, and work nobody else can see. Put it in
-your scratchpad, push its branch the day you commit to it, and remove it when the task ends. A tecmo worktree
+your scratchpad, push its branch the day you commit to it, and remove it when the task ends. An `example-legacy` worktree
 outlived its session in December 2026: 5.5 GiB, three unmerged commits, and scripts that four tickets
 cited, all in one place.
 

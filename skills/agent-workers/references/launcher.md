@@ -10,7 +10,7 @@ cleanup rules, and `rig-core peak`.
 
 ## Launcher commands
 
-`rig_core.worker` (vibes-model, `packages/rig-core`; its docs have the guarantees) runs from the
+`rig_core.worker` (`example-models`, `packages/rig-core`; its docs have the guarantees) runs from the
 repo root. The relays use the detached form for every turn:
 
 ```sh

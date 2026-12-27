@@ -10,6 +10,7 @@ how code is laid out ([standards](standards.md)); per-repo protocols (each custo
 
 ## Now
 
+- Publish alignment across `vibes-repo`, `neat-js`, and `hexagonoids` ([project 11](../projects/11-publish-alignment/README.md), 2026-12-27, branch `feat/publish-alignment`): [ci modes](../tickets/closed/261227-workflow-publish-ci-modes.md) (`publish.ciMode`: `"auto"` | `"pr-version"`, ADR 0007) and [topological publishing, split CI auth & npmjs provenance](../tickets/closed/261227-workflow-publish-topological-and-auth.md) done; ready to commit, release, and roll out to `neat-js` and `hexagonoids`.
 - CI speed from tecmo, 2026-12-10 on `chore/ci-cache-and-impact`: [warm caches on main](../tickets/open/261210-workflow-ci-cache-warm-on-main.md) (tecmo trials `cache-warm.yml` first; then template, toolchain CI reference, repo-doctor, the repos) and [test-impacted scopes a member pyproject change](../tickets/open/261210-workflow-test-impacted-pyproject-scope.md).
 - Upgrade-round snags, 2026-12-06 ([ticket](../tickets/closed/261206-workflow-upgrade-round-snags.md)) on `fix/upgrade-round`: first pin in one command, Python tags by requires-python, test-impacted on 3.11+, lint rules corrected, the CI git token documented and checked. Customers pick it up at their next `vibes:upgrade`.
 - Slow tests out of the fast tier, 2026-12-06 ([ticket](../tickets/open/261206-workflow-slow-tests-fast-tier.md)) on `test/fast-tier`: one real sleep, fixture rebuilds and merged ceremony runs fixed; the hook timeout ticket closed in it. Left: flow's git calls per landing.

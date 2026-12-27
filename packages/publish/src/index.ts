@@ -56,5 +56,21 @@ export { LEGACY_CONFIG, versioning } from "./opt-in.ts";
 export type { Versioning } from "./opt-in.ts";
 export { statusReport } from "./status.ts";
 export type { StatusReport } from "./status.ts";
+export { defaultDeployMode, planAppDeploys, runAppDeploys } from "./deploy.ts";
+export type { AppDeployPlan } from "./deploy.ts";
+export { cargo, cargoPathDeps } from "./ecosystems/cargo.ts";
+export { publishInvocation } from "./publish-registry.ts";
+export type { PublishInvocation } from "./publish-registry.ts";
 export { applyVersions, describePlan, describePlans, planVersions } from "./version.ts";
 export type { PlannedVersion, VersionOptions } from "./version.ts";
+export {
+  binEntries,
+  checkManifestParity,
+  distToSource,
+  expectedSourceBin,
+  expectedSourceExports,
+  exportSpecifiers,
+} from "./verify-manifest.ts";
+export type { PackageManifest } from "./verify-manifest.ts";
+export { verifyPackages } from "./verify.ts";
+export type { VerifyOptions, VerifyResult } from "./verify.ts";

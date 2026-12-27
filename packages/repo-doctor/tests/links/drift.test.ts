@@ -12,10 +12,10 @@ const git = (cwd: string, ...args: string[]) =>
     stdio: "ignore",
   });
 
-/** A `projects` folder holding a `vibes-model` checkout tagged with the given versions. */
+/** A `projects` folder holding an `example-models` checkout tagged with the given versions. */
 function projects(...versions: string[]): string {
   const dir = tempDir("drift-");
-  const host = join(dir, "vibes-model");
+  const host = join(dir, "example-models");
   mkdirSync(host);
   writeFileSync(join(host, "f"), "x");
   git(host, "init", "-q", "-b", "main");
@@ -29,7 +29,7 @@ const pin = (tag: string): Link => ({
   language: "py",
   name: "rig-core",
   state: "pinned",
-  target: "https://github.com/heygrady/vibes-model.git",
+  target: "https://github.com/heygrady/example-models.git",
   tag,
   manifest: "pyproject.toml",
 });
@@ -78,13 +78,13 @@ describe("pinned TS drift", () => {
     const dir = tempDir("drift-ts-");
     tsHost(
       dir,
-      "football-scans",
+      "example-ml",
       "corpus-units",
-      "@heygrady/football-scans-corpus-units",
+      "@heygrady/example-ml-corpus-units",
       "0.1.0",
       "0.3.0",
     );
-    const pinned = tsPin("@heygrady/football-scans-corpus-units", "^0.1.0");
+    const pinned = tsPin("@heygrady/example-ml-corpus-units", "^0.1.0");
     expect(latestFor(pinned, dir)).toBe("corpus-units@0.3.0");
     expect(latestFor({ ...pinned, target: "^0.3.0" }, dir)).toBeUndefined();
   });

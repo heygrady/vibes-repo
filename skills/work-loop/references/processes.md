@@ -2,7 +2,7 @@
 
 Pools, servers and helpers a job starts belong to that job: it stops them when it ends. When one
 outlives its job anyway, it is an orphan, and whoever finds it cleans it up, even if nobody
-remembers starting it. Owner (2026-11-09), after football-scans found ten leftover Python
+remembers starting it. Owner (2026-11-09), after `example-ml` found ten leftover Python
 processes (a pool of eight workers 21 h old, an OCR server and resource trackers from a scratch
 venv 12 days old, one needing `kill -9`): "always clean up orphaned processes that we find even
 if we don't remember which agent created them".

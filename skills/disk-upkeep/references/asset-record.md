@@ -1,6 +1,6 @@
 # The asset record, tagging and the storage doctor
 
-The owner's storage policy, 2026-11-08, in the owner's words (football-scans first):
+The owner's storage policy, 2026-11-08, in the owner's words (`example-ml` first):
 
 > "Let's add an AGENTS.md in local that explains the retention policy for each folder and a
 > skill for the local folder ceremony. And same for archive policy and skills. This way we're

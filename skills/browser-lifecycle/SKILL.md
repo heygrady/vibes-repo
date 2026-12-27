@@ -30,7 +30,7 @@ only with the owner present, headed, on the saved profile.
 
 ## Lifecycle: every launch owns its end
 
-The pattern is tecmo-super-bowl's `tools/web-fetch/chrome.ts` (`connectChrome`). Copy its shape,
+The pattern is `example-legacy`'s `tools/web-fetch/chrome.ts` (`connectChrome`). Copy its shape,
 not its text:
 
 - **Quit like a user.** Ask first (CDP `Browser.close`), wait, then SIGTERM to the process group,
@@ -52,7 +52,7 @@ not its text:
 
 A launcher's default flags are not a stable API. chrome-launcher 1.2.3 dropped `RenderDocument`
 from `--disable-features` and Cloudflare stopped passing; its port-0 path reads stale ports.
-So: launch with `ignoreAllFlags: true` and a flag list the repo owns (tecmo
+So: launch with `ignoreAllFlags: true` and a flag list the repo owns (`example-legacy`
 `tools/web-fetch/chrome_flags.ts`), pin the launcher's exact version, and keep a report-only test
 that diffs the installed launcher's `defaultFlags()` against the owned list, so an upgrade is
 reviewed on purpose. No silent launcher upgrades: a bump that touches a launcher reruns the
@@ -81,7 +81,7 @@ human-looking check with the owner.
   `browser@openai-bundled`, agy's browser subagent) are not ours to launch: list them, do not
   rewire them.
 - **The sweep is a backstop**, not the fix: remove clones no running Chrome holds
-  (`lsof -c Google | grep -o 'code_sign_clone\.[A-Za-z0-9]*' | sort -u` is the live set; tecmo's
+  (`lsof -c Google | grep -o 'code_sign_clone\.[A-Za-z0-9]*' | sort -u` is the live set; `example-legacy`'s
   `packages/local-paths/tool_history.ts` keeps it). The harness refuses agent sweeps of system
   temp, so **the owner runs it** (`disk-upkeep`, `references/machine-leaks.md`).
 

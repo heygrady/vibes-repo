@@ -31,7 +31,9 @@ describe("skill-link", () => {
   });
 
   it("says another repo's skill link cannot be moved yet, instead of the vibes-repo fix", () => {
-    const root = withLinks({ "label-rig": "/Users/someone/projects/vibes-model/skills/label-rig" });
+    const root = withLinks({
+      "label-rig": "/Users/someone/projects/example-models/skills/label-rig",
+    });
     const [f] = checkSkillLinks(root);
     expect(f!.key).toBe("absolute label-rig");
     expect(f!.message).toMatch(/owning repo has to publish its skills as a package first/);

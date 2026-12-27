@@ -18,12 +18,12 @@ bad rule: say so and change it, do not comply around it (owner, 2026-12-04).
 
 **Starting something new?** What each kind of data gets by default on the Mac, on Drive and on a job host is
 one table: disk-upkeep's [contract](../disk-upkeep/references/contract.md). Labels and review notes are a
-label rig, never a store of your own (vibes-model's `label-rig`).
+label rig, never a store of your own (`example-models`' `label-rig`).
 
 ## Stores and sources
 
-A **store** is the repository pattern for data (`<domain>-store`: football-scans' block-store,
-stock-vibes' market-store; stock-vibes ADR 0021). It owns two contracts:
+A **store** is the repository pattern for data (`<domain>-store`: `example-ml`'s block-store,
+`example-workbench`'s market-store; `example-workbench` ADR 0021). It owns two contracts:
 
 - **With its customers**: the datasets it serves, their schemas, the as-of rule and the read API.
   Nothing outside the store opens its files or catalog by path.
@@ -49,7 +49,7 @@ it to that contract. Its shape is the source's own ([datasets.md](references/dat
 
 **A step that writes one file per response, reply, page, crop, key or document is a design error**,
 even in a trial and even in scratch. It looks harmless at 50 items and cannot be copied, listed,
-shared or backed up at scale. stock-vibes' raw archive was 1.56 million files for 5 GB: at Drive's
+shared or backed up at scale. `example-workbench`'s raw archive was 1.56 million files for 5 GB: at Drive's
 three new files a second, a six-day upload. As Parquet it is 163 files and 2.7 GB, and it can be
 queried (2026-12-25). Before a producer's first full run, **count the files it will write; past
 about 1,000, change the form first**:
@@ -97,7 +97,7 @@ A dataset is any table a second step, a second person or a later run reads. Each
 | **SQLite** (WAL) | working stores: registries, ledgers of ids, fetch logs and rate limits, a build in progress; several agents read while one writes | a dataset other steps scan; anything published |
 | **Postgres** (Neon) | app data the dashboards serve and shared registries, written only by the app's own code and migrations | bulk history (that is Parquet on R2) |
 
-- **A different tool needs a measurement**, written beside the code that uses it (football-scans'
+- **A different tool needs a measurement**, written beside the code that uses it (`example-ml`'s
   point reads: 2 ms on pyarrow against 28 to 32 ms on DuckDB). Habit is not a reason.
 - **JSONL** stays only for append-only ledgers a human reads, turned into Parquet for readers.
   **CSV, pickle and joblib** are not dataset formats.
@@ -157,7 +157,7 @@ How to reach each, in Python and TypeScript, as run against the pinned DuckDB:
 
 A repo adopts it where it touches data: new datasets follow it from the start; an old one moves
 when it is next changed, by a ticket, not a sweep. The order per repo is in the proposal
-(section 4): football-scans aligns its manifest; stock-vibes records an ADR replacing ADR 0003's
-"DuckDB when a query outgrows" and adds a DuckDB reader and `storage:status`; vibes-model's label
-builders write through DuckDB; tecmo by touch. A shared `open_store()` helper waits until two
+(section 4): `example-ml` aligns its manifest; `example-workbench` records an ADR replacing ADR 0003's
+"DuckDB when a query outgrows" and adds a DuckDB reader and `storage:status`; `example-models`' label
+builders write through DuckDB; `example-legacy` by touch. A shared `open_store()` helper waits until two
 repos hand-write the same connect code; it would live in vibes-package.

@@ -44,7 +44,7 @@ def test_brands_match_the_schema_and_read() -> None:
     brands = json.loads(SCHEMA.read_text())["$defs"]["brands"]
     assert brands["type"] == "array"
     assert brands["items"]["type"] == "string"
-    assert declared_brands({"brands": ["@heygrady/vibes-model-brand", ""]}) == [
-        "@heygrady/vibes-model-brand"
+    assert declared_brands({"brands": ["@heygrady/example-brand", ""]}) == [
+        "@heygrady/example-brand"
     ]
     assert declared_brands({"environments": {}}) == []

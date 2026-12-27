@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { type BrandSteps, brandSteps } from "./brand-release.ts";
 import { git, tryGit } from "./git.ts";
 import { linksToOtherRepos } from "./links-guard.ts";
+import { publishInvocation } from "./publish-registry.ts";
 import { MAIN, type ReleaseFacts, releaseFacts } from "./release-facts.ts";
 import { pushedWithPr, tagsWorkflow, tagUntagged } from "./tags.ts";
 
@@ -163,8 +164,12 @@ function releaseMerged(root: string, f: ReleaseFacts, o: ReleaseOptions, say: Sa
     else if (f.workflows && tagsWorkflow(root))
       say("  registry: no-op: CI publishes on the tag push");
     else {
-      exec(root, o, "yarn", ["release:destinations"], true);
-      say("  registry: run (release:destinations)");
+      const pub = publishInvocation({
+        customScript: f.customPublishScript,
+        provenance: f.provenance,
+      });
+      exec(root, o, "yarn", [...pub.args], true);
+      say(`  registry: run (${pub.label})`);
     }
     return;
   }
@@ -215,8 +220,12 @@ function githubStage(root: string, f: ReleaseFacts, o: Run, merged?: string): vo
   say(`  push: run (HEAD and tags to ${f.remote})`);
   waitForRuns(root, f, o, git(root, ["rev-parse", "HEAD"]), say);
   if (f.registry.run) {
-    exec(root, o, "yarn", ["release:destinations"], true);
-    say("  registry: run (release:destinations)");
+    const pub = publishInvocation({
+      customScript: f.customPublishScript,
+      provenance: f.provenance,
+    });
+    exec(root, o, "yarn", [...pub.args], true);
+    say(`  registry: run (${pub.label})`);
   } else say(`  registry: no-op: ${f.registry.reason}`);
   if (f.inCi) say("  resync: no-op: running in CI");
   else {

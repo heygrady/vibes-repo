@@ -1,6 +1,6 @@
 ---
 name: agent-workers
-description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a helium (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-low subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a helium agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is vibes-model's label-rig skill instead.
+description: Delegating a task to another vendor's coding agent as if it were one of your own subagents - a helium (Gemini, through agy), terra or sol (GPT, through Codex) worker that runs headless in the repo, follows AGENTS.md, keeps its conversation across turns and answers through a relay (a thin low-low subagent of the driving rig); which worker suits which task, how to brief and continue one, what its sandbox allows (the repo's declared settings), what to expect back, and how to set a repo up for workers. Use when asked to "use a helium agent to", "have terra do", "give this to sol", when a task suits a cheap capable second agent or a read from another model, when a worker hits a tooling snag, or when adding workers to a repo. A labeller or reviewer call (a model that only reads a packet and answers) is a model-hosting repo's label-rig skill instead.
 ---
 
 # Agent workers
@@ -13,7 +13,7 @@ spawn and brief one, and where sandbox, launcher, and onboarding rules live. A w
 `AGENTS.md`, uses its tools, edits files, and reports like a mid-low agent. What each rig calls
 subagents and agent definitions: [delegate/references/adapters.md](../delegate/references/adapters.md).
 
-- **Labeller or reviewer calls** (fenced in to read one packet and answer): use vibes-model's
+- **Labeller or reviewer calls** (fenced in to read one packet and answer): use a model-hosting repo's
   `label-rig` skill (`references/reviewer-runtimes.md`, on rig-core) instead.
 - **General delegation rules** (briefs, reports, what to read): [delegate](../delegate/SKILL.md).
 - **Sandbox, snags, connected repos, and widening mounts:** read
@@ -111,7 +111,7 @@ the probe.
 
 ## Launcher and cleanup
 
-`rig_core.worker` (`packages/rig-core` in vibes-model) runs every turn.
+`rig_core.worker` (`packages/rig-core` in `example-models`) runs every turn.
 
 Read [references/launcher.md](references/launcher.md) when debugging a relay, running `reap` at a
 session's leftovers step, or measuring memory inside the sandbox.

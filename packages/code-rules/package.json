@@ -2,7 +2,7 @@
   "name": "@heygrady/code-rules",
   "version": "0.7.1",
   "description": "The code-organization skill's mechanical checks: file size, entry files, folders, import boundaries, dependency direction, ownership map",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heygrady/vibes-repo.git",
@@ -25,7 +25,7 @@
         "default": "./dist/index.js"
       }
     },
-    "access": "restricted",
+    "access": "public",
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
