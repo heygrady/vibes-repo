@@ -37,17 +37,17 @@ Each of these failed a first pin:
 - **A published package names no tag for a third repo's package:** uv honours a git dependency's
   own `[tool.uv.sources]`, so a package published for other repos that pins, say, `match-core` at
   `rig-core@X` forces that tag on every consumer, and the consumer's own newer pin fails with
-  "conflicting URLs" until the publisher releases again (football-scans' `block-store` held tecmo's
-  vibes-model pins back, 2026-12-10). Such a package declares the dependency without a source; the
+  "conflicting URLs" until the publisher releases again (`example-ml`'s `block-store` held `example-legacy`'s
+  `example-models` pins back, 2026-12-10). Such a package declares the dependency without a source; the
   host repo pins it once in its root `pyproject.toml` `[tool.uv.sources]` (uv applies root sources
-  to every member, and `repo-doctor` tracks them there). football-scans' `documents-reader`,
+  to every member, and `repo-doctor` tracks them there). `example-ml`'s `documents-reader`,
   `block-store` and `embeddings` follow this.
 - **The consumer decides the shared set, by override.** Removing a published package's own sources
   is not enough: a git package's `workspace = true` siblings resolve through the publishing repo's
   root, whose `[tool.uv.sources]` names its own tag for the third repo, so every bump of that third
-  repo needs both repos in lockstep (tecmo's move to `rig-core@0.22.1` failed on football-scans'
+  repo needs both repos in lockstep (`example-legacy`'s move to `rig-core@0.22.1` failed on `example-ml`'s
   root at `0.21.0`, 2026-12-10). The consumer names the set it runs in root `[tool.uv]`
-  `override-dependencies` (`"match-core @ git+https://...vibes-model.git@rig-core%400.22.1#subdirectory=packages/match-core"`,
+  `override-dependencies` (`"match-core @ git+https://...example-models.git@rig-core%400.22.1#subdirectory=packages/match-core"`,
   one line per package, `@` in the tag written `%40`), like yarn `resolutions`; the pins and the
   overrides move together.
 - **0.x carets and behind pins:** A caret on a 0.x version (`^0.1.0`) never reaches the next minor,

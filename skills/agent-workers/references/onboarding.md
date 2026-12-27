@@ -1,7 +1,7 @@
 # Onboarding a repo for agent workers
 
 For whoever sets a repo up the first time. About half an hour, most of it the probe. The worked
-example is football-scans (2026-11-13); its files are the templates beside this skill.
+example is `example-ml` (2026-11-13); its files are the templates beside this skill.
 
 ## Before you start
 
@@ -13,7 +13,7 @@ example is football-scans (2026-11-13); its files are the templates beside this 
 | Skills that agy can load                                    | `yarn pkg-doctor` shows no `skill-link` warning (step 1)      |
 
 A repo with no Python workspace has no launcher yet: add `rig-core` to a tools workspace
-(`cross-repo` skill), or wait for a packaged launcher (vibes-model 261113-rig-core-agent-worker).
+(`cross-repo` skill), or wait for a packaged launcher (`example-models` 261113-rig-core-agent-worker).
 
 ## 1. Skills inside the repo
 

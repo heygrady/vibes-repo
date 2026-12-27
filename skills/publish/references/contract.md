@@ -48,7 +48,7 @@ only). What each host's deploy looks like so far (2026-11-07):
 | Firebase Hosting | a workflow on the release: `yarn build`, then `FirebaseExtended/action-hosting-deploy` with a service-account secret | e.g. the blog |
 | Vercel | Vercel's Git integration, no workflow: `vercel.json` and a `vercel-build` script; the host needs a registry token | e.g. hexagonoids |
 | Cloudflare (Pages or Workers) | none yet: `host: "cloudflare"`, a `project`, and a deploy job on release (`wrangler deploy` with a `CLOUDFLARE_API_TOKEN` secret); write the recipe here from the first real one | — |
-| `none` | local dev only | e.g. stock-vibes' research app |
+| `none` | local dev only | e.g. `example-workbench`'s research app |
 
 Two shadow domains the hosts show, each to settle when an app first deploys:
 

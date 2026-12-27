@@ -1,6 +1,6 @@
 ---
 name: cross-repo
-description: Work that spans vibes-style repos - using one repo's package in another, pinned to its published version by default and linked by choice for active development (yarn link; a uv editable path source), publishing for other repos (TS to GitHub Packages as @heygrady/<repo>-<package>, private; Python as a git source pinned to the <folder>@<version> tag), the rename on a package's first cross-repo customer (repo-doctor rename), the one verb set for both languages (repo-doctor link, pin or unlink, links), the consumer bump, which repo holds the ticket, each repo's own commit pass, board and log, and handoff messages to another repo's active session. Use when code in one repo needs a package from another, "link X into Y", "pin it", "unlink it", "use rig-core from data-labelling-skill", a cross-repo-link warning, releasing a package another repo uses, bumping one another repo published, filing work in another repo, or handing something to another repo's session.
+description: Work that spans vibes-style repos - using one repo's package in another, pinned to its published version by default and linked by choice for active development (yarn link; a uv editable path source), publishing for other repos (TS to GitHub Packages as @heygrady/<repo>-<package>, private; Python as a git source pinned to the <folder>@<version> tag), the rename on a package's first cross-repo customer (repo-doctor rename), the one verb set for both languages (repo-doctor link, pin or unlink, links), the consumer bump, which repo holds the ticket, each repo's own commit pass, board and log, and handoff messages to another repo's active session. Use when code in one repo needs a package from another, "link X into Y", "pin it", "unlink it", "use rig-core from a labeling repo", a cross-repo-link warning, releasing a package another repo uses, bumping one another repo published, filing work in another repo, or handing something to another repo's session.
 ---
 
 # Cross-repo
@@ -59,8 +59,8 @@ command after a `moved:` line.
 - **Before the owner has published**, there is nothing to pin, so a link is the only way in; `pin`
   refuses and keeps it. Publishing it is the way out.
 - **Branch rules:** A committed link is allowed on a hot branch in a repo with no collaborators or
-  CI (e.g. `football-scans`, `tecmo`) while the integration is hot. In a repo that collaborates or
-  runs GitHub workflows (e.g. `stock-vibes`), `main` never depends on a link: cut a branch
+  CI (e.g. `example-ml`, `example-legacy`) while the integration is hot. In a repo that collaborates or
+  runs GitHub workflows (e.g. `example-workbench`), `main` never depends on a link: cut a branch
   (`work-loop`, GitHub mode) and merge it only after the linked packages are published and swapped
   for published versions.
 - **Unlinking is pinning:** `repo-doctor pin <name>` puts the published form in the link's place,
@@ -86,7 +86,7 @@ command after a `moved:` line.
   publishes it ([publish](../publish/SKILL.md)) so the consumer can pin; until then, the consumer's
   ticket records its link and the pin step for later. Nobody is forced to unlink now.
 - **Rename on the first cross-repo customer:** Inside its repo, a TS workspace keeps its
-  repo-scoped name (e.g. `@football-scans/corpus-units`). On its first external customer, run
+  repo-scoped name (e.g. `@example-ml/corpus-units`). On its first external customer, run
   `yarn repo-doctor rename <folder>` from the owner's root to rename it to
   `@<owner>/<repo>-<folder>` (`--to` for another), then follow the post-rename steps in
   [references/publishing.md](references/publishing.md). Python packages keep their names.

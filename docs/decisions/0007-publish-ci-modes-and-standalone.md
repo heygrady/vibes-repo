@@ -12,7 +12,7 @@ ADR 0004's setup:
 1. `publish.prs: true` conflated "merges via PR" with "versions locally on the PR branch". Solo and
    hobby repos (`hexagonoids`, `neat-js`) want zero-ceremony publish-on-merge to `main` (working
    with squash, rebase, or merge commits), whereas strict PR-only repos with zero ruleset bypasses
-   (`vibes-repo`, `stock-vibes`) need ADR 0004's `pr-version` mode.
+   (`vibes-repo`, `example-workbench`) need ADR 0004's `pr-version` mode.
 2. `@heygrady/publish` delegated publishing to a hand-copied `release:destinations` script (missing
    `-t` topological ordering) and lacked packed-artifact verification (`neat-js`'s
    `check-package-exports.mjs` and CLI `bin` smoke checks).
@@ -52,5 +52,5 @@ meantime.
 
 - `neat-js` and `hexagonoids` can retire Beachball, Changesets, and `@commitlint/*` in favor of one
   tool (`@heygrady/publish` in `ciMode: "auto"`).
-- `vibes-repo` and `stock-vibes` stay on `ciMode: "pr-version"` with zero breaking changes.
+- `vibes-repo` and `example-workbench` stay on `ciMode: "pr-version"` with zero breaking changes.
 - `repo-doctor`'s `ci-workflow` rule validates each mode's actual trigger and permission invariants.

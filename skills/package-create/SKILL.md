@@ -29,7 +29,7 @@ same commit and a new edge in the ownership map.
    those of each brand `vibes.json` declares (`"brands"`: a package from another repo that adds
    kinds, rules and release steps; vibes-repo pkg-doctor `docs/brands.md`). A command-line tool is
    `ts-cli` or `py-cli`: the `cli-feature` skill has its shape and contract. A trained or rule model
-   is `py-model-package` (a stable interface, `features/`, a registry, on vibes-model's
+   is `py-model-package` (a stable interface, `features/`, a registry, on `example-models`'
    rig-core; the `model-package` skill there). A data store is `py-store` (the `vibes-store` skill). A brand's kind comes with its brand's skill.
 3. **Install.** `uv sync --inexact` (Python) or `yarn` (TS). Plain `uv sync` is exact: it removes
    every installed package the lock does not name, in an environment other agents and live jobs

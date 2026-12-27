@@ -1,7 +1,7 @@
 # Datasets: schema, versions, manifest, time
 
-The generic half of what was vibes-model's `layer-store` (words, versions and names, lifecycle,
-files, anti-patterns), with stock-vibes' contract rules and label-dataset's manifest, as one
+The generic half of what was `example-models`' `layer-store` (words, versions and names, lifecycle,
+files, anti-patterns), with `example-workbench`'s contract rules and label-dataset's manifest, as one
 shape. Corpus specifics (layer packages, the page base, the adoption phases) stay in
 `layer-store`, which points here.
 
@@ -75,7 +75,7 @@ by a transform with pinned inputs. Do not force a source into a consumer's key.
   move is a history row with its reason.
 - **Names and version ids are separate namespaces.** A new name never equals a version id; where
   an old one does, the name wins and the version is reached only by an explicit pin.
-- **Readers resolve a name once and pin the version**; a run records what it read (stock-vibes'
+- **Readers resolve a name once and pin the version**; a run records what it read (`example-workbench`'s
   `MarketPin`, a block id to its digest). A version id in a query is a pin; a name in a query is
   a bug.
 - **Reuse and staleness keys read declared versions and data digests, never a hash of our own
@@ -102,7 +102,7 @@ metadata in a catalog rather than a sidecar per data file:
 
 - **A version of several files** (a layer package, a label dataset with splits): a
   `manifest.json` beside them, its sha recorded in the store's catalog.
-- **Logical units inside files** (stock-vibes' weekly blocks, rows in a file per year): the
+- **Logical units inside files** (`example-workbench`'s weekly blocks, rows in a file per year): the
   catalog row is each unit's manifest, with its content digest and the file that holds it. No
   sidecar per unit, and never a file per unit ([file-layout.md](file-layout.md)).
 
@@ -122,7 +122,7 @@ Both give the same `Manifest` (the library's `Catalog.manifest`). The shape, as 
 ```
 
 A run's pin is a separate, smaller record (what was read, not what was made). Where a repo's
-contract already lists every block with its digest in a registry (stock-vibes), that registry is
+contract already lists every block with its digest in a registry (`example-workbench`), that registry is
 its manifest until drift says otherwise.
 
 ## Timestamps
@@ -141,7 +141,7 @@ its manifest until drift says otherwise.
 2. **Write** to the working store or straight to Parquet, temp then rename.
 3. **Audit**: counts and checks against the promise; a failed audit drops the version.
 4. **Publish**: manifest written, every sha verified, registry updated. From here it is immutable,
-   and every write path refuses it (football-scans' `assert_writable`).
+   and every write path refuses it (`example-ml`'s `assert_writable`).
 5. **Promote** a name, with a history row.
 6. **Serve** through the owner's reader.
 7. **Retire** once no reader reads it there: the gate is a readers audit (every direct read
@@ -193,5 +193,5 @@ defaults to 10 databases).
 - Copying the whole working store as the backup routine, or to sync a worker.
 - `VACUUM` in place on a big SQLite file; one read transaction for a whole run (it pins the WAL).
 - Point reads by a random key through a secondary index on a big table: every row is a random
-  seek (football-scans: 150 to 260 ms a page cold, against 12 s for a whole build read by key
+  seek (`example-ml`: 150 to 260 ms a page cold, against 12 s for a whole build read by key
   range). Scan by range, or read the Parquet.

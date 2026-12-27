@@ -38,7 +38,7 @@ Drive is really the one we should use." So `.archive` means one of two things, a
 - **The drive can be absent.** Unmounted is a blocker, never a reason to write elsewhere. The
   storage doctor skips the archive when it is not mounted.
 - **Symlinks are others' data** (`realpath` first): read-only for us, listed in the table as
-  `keep`, record `external:<repo>` (e.g. `.archive/corpus` leads into tecmo-super-bowl's cache).
+  `keep`, record `external:<repo>` (e.g. `.archive/corpus` leads into `example-legacy`'s cache).
 - **Official means a record.** An archive folder is `keep` with `record: archive:<its path>`,
   `hf:<repo>@<rev>` when the HF copy is official and verified, or `this` while it is the only
   copy. It has a sha manifest or file count and size; "verified" means a date against that.
@@ -83,7 +83,7 @@ a sha manifest exists in the folder or the catalogue says it was checked. Never 
 ## Doctor (mid-low agent, one asset)
 
 - **publish** when it is a model or label dataset not yet on HF: Publish above. Weights another
-  repo owns are a proposal in its notes, not an edit to its files (e.g. tecmo's).
+  repo owns are a proposal in its notes, not an edit to its files (e.g. `example-legacy`'s).
 - **delete** when it is a duplicate, a superseded stage, a backup with a newer verified one, or
   a dead experiment with no reader. Name the evidence in the log. Pre-policy bloat is fair game
   once proven; a sole copy of anything paid for (labels, model outputs) is **never** deleted.

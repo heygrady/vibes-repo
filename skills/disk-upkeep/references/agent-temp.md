@@ -37,7 +37,7 @@ cd /private/tmp/claude-$(id -u) && du -sh . && du -sk s/*/scratchpad/* ./*/*/scr
 folders with their last write and why each stays.
 
 On 2026-12-21 this was 13 GB while free space fell from 27 to 22 GB and the repos' own folders were
-being cleaned: a tecmo worktree with 6 GB of local job output, virtual environments, downloads.
+being cleaned: an `example-legacy` worktree with 6 GB of local job output, virtual environments, downloads.
 
 ## Keep it small
 
@@ -45,7 +45,7 @@ being cleaned: a tecmo worktree with 6 GB of local job output, virtual environme
   step that needed it ends. A git worktree goes with `git worktree remove`, not `rm`.
 - **Nothing lasting lives there.** A reboot or a cleanup may empty it. A result worth keeping goes to
   its product's home (Drive, `google-drive` skill) or `.local/work/<name>` with an `asset.json`.
-- **Point caches at the shared one.** A checkout whose config has a relative cache (tecmo:
+- **Point caches at the shared one.** A checkout whose config has a relative cache (`example-legacy`:
   `cache-dir = ".local/cache/uv"`) builds its own copy: set `UV_CACHE_DIR` to the main checkout's.
 - **Jobs on this Mac** (the scheduler's `local` host) write environments, runs and a Drive cache under
   the checkout's `.local/jobs/`. Prefer the 5090. `vibes-scheduler clean --older-than 7d --host <name>`

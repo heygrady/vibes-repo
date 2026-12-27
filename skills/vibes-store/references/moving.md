@@ -20,11 +20,11 @@
 
 - **Copy immutable things once.** A published version is copied to the archive and a worker once,
   verified by its manifest; rsync skips unchanged files; nothing is rewritten.
-- **List what a job really reads before syncing anything whole** (football-scans: one smoke job
+- **List what a job really reads before syncing anything whole** (`example-ml`: one smoke job
   read a 24 GiB replica).
 - **The archive's copy of a working store is rare**, an online backup at a release or as a
   compaction's source, not a sync. The record is the published files plus registry exports.
-  Over USB, `sqlite3_rsync` lost to a whole backup (football-scans: 64 minutes against 17; and a
+  Over USB, `sqlite3_rsync` lost to a whole backup (`example-ml`: 64 minutes against 17; and a
   replica that was not byte-identical). Retry it only from a fast disk, with a logical verify.
 - **Registries are exported at every publish** (small JSON or Parquet beside the files), so the
   record never depends on the working file.
@@ -39,9 +39,9 @@ The catalog (registry) lives where its readers are:
 
 - **One machine's store**: a table in the store's SQLite working store, written in the same
   transaction as the data it describes, and exported at every publish (Parquet or JSON beside the
-  published files), so the record never depends on the working file (football-scans' block-store).
+  published files), so the record never depends on the working file (`example-ml`'s block-store).
 - **Shared across people or machines**: Postgres (Neon), written only by the store's code
-  (stock-vibes' market-store).
+  (`example-workbench`'s market-store).
 
 Either way it sits behind the library's `Catalog` interface, so readers do not care which. A
 store whose registry has domain columns its readers query (vendor, underlying, block) keeps that
@@ -49,7 +49,7 @@ table and implements the interface over it; the library's own tables are for sto
 
 ## Sharing classes
 
-Every dataset's source has one, written in the repo's source register (stock-vibes:
+Every dataset's source has one, written in the repo's source register (`example-workbench`:
 `docs/text-sources.md`, ADR 0013):
 
 | Class | May go to |

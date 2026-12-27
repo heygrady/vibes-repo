@@ -82,7 +82,7 @@ renew `lease.until` on a work folder still in use.
 1. **Measure unique bytes.** Run `df -h /`, then one `du -sk a b c ...` over the known spots
    ([references/survey.md](references/survey.md) and the repo's `docs/storage.md`), sorted. Use
    one call, because `du` counts a hard-linked file once per call: separate calls count it in every
-   folder that links it (e.g. tecmo's hard-linked model copies read 1.7 GiB and were 0 unique
+   folder that links it (e.g. `example-legacy`'s hard-linked model copies read 1.7 GiB and were 0 unique
    bytes). Do not walk the whole disk.
    **Always include the agents' temp folder**, `/private/tmp/claude-<uid>`: it is outside every repo,
    so no storage doctor or `storage:expire` sees it
@@ -165,14 +165,14 @@ Clean these as you finish, and when a warning names them:
   (`rclone cleanup` empties the whole account's); `.archive/` deletes follow
   [archive-upkeep](../archive-upkeep/SKILL.md) (a proven duplicate, superseded, or dead folder,
   never a sole copy)
-- another repo's data (its files are its own; e.g. tecmo's)
+- another repo's data (its files are its own; e.g. `example-legacy`'s)
 - anything undesignated that is not your scratch or a cheap documented cache
 - model weights and checkpoints, label ledgers, databases that are the only copy
 - an app's live database ([references/agent-cli-state.md](references/agent-cli-state.md))
 
 ## Prior art
 
-`tecmo-super-bowl`'s `docs/storage.md` is the worked example of the table (per-model Hugging Face
+`example-legacy`'s `docs/storage.md` is the worked example of the table (per-model Hugging Face
 readers, Codex, an "If low on disk" column), and its `tools/local-storage` has run directories,
 caps, `local:archive`, and `local:restore`. Use a repo's tools where it has them; this skill is
 the policy that does not depend on them.

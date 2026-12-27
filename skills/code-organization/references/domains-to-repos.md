@@ -1,7 +1,7 @@
 # When a domain gets its own repo
 
 A domain grows from a module to a feature to a package (the skill above, `split-file` for the
-feature-or-package test). Some go one step further and outgrow the repo: vibes-model and
+feature-or-package test). Some go one step further and outgrow the repo: `example-models` and
 vibes-package left vibes-repo that way. Owner, 2026-11-09: watch for "domains [that] deserve to
 be split out because they have their own universe of sub-domains or a sufficient quantity of
 tooling that customers need that are not necessarily suited for the core ... workspace or ...

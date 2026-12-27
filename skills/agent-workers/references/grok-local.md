@@ -1,6 +1,6 @@
 # Workers on our own model: qwen4 through Grok Build
 
-A `qwen4` worker is Qwen4-35B-A3B, served by `serve-core` (vibes-model, `model-serve` skill) on the owner's 5090, working as a coding
+A `qwen4` worker is Qwen4-35B-A3B, served by `serve-core` (`example-models`, `model-serve` skill) on the owner's 5090, working as a coding
 agent through Grok Build's harness (`grok`). It is a worker like the others (a relay, a brief, a
 thread, `changed_by_repo`), with three differences: it spends no quota, it holds the GPU while it
 works, and the harness belongs to a vendor whose own models we never use.
@@ -20,7 +20,7 @@ per model, so the card's non-thinking sampling cannot be sent.
 
 ## The policy the launcher enforces
 
-`rig_core.worker qwen-<level>` (vibes-model `worker/grok.py`) refuses to start when:
+`rig_core.worker qwen-<level>` (`example-models` `worker/grok.py`) refuses to start when:
 
 - grok holds a login (`~/.grok/auth.json`): run `grok logout`;
 - the `[model.<key>]` in `~/.grok/config.toml` whose `model` is the reviewer's points at a host
@@ -122,7 +122,7 @@ one says so and the driver adds it.
 ## Serving: the operator asks for the GPU
 
 The server is a GPU job and is reserved like one, by the operator. The repo that owns the GPU host
-provides a reservation command with `up`, `down` and `status` (vibes-model `serve-core`; a repo pins it by release tag, worked example: tecmo-super-bowl `tools/rented-gpu/launcher`):
+provides a reservation command with `up`, `down` and `status` (`example-models` `serve-core`; a repo pins it by release tag, worked example: `example-legacy` `tools/rented-gpu/launcher`):
 
 - `up` = `serve-core up --hours N [--who NAME]` (refused until `serve-core prove` has passed in that repo; exit 3 = run again)
 - `down` = `serve-core down` (refuses while requests are in flight; a rig uses `--only NAME --wait SECONDS`); `status` only reads and exits 0 only when the right model is served.

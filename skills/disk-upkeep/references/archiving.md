@@ -18,7 +18,7 @@ ever read or restore. Most of the work is finding the readers:
 1. **Find every reader by content, not by full path.** Code builds paths from segments
    (`local_path("research", "project-50", "claim-heal-v1")`), so grep for the folder's last
    segment too, and read the newest build and release manifests. A folder a current manifest names
-   is `keep` (e.g. tecmo's span builder read the paid ledgers of a folder only a status page seemed
+   is `keep` (e.g. `example-legacy`'s span builder read the paid ledgers of a folder only a status page seemed
    to cite).
 2. **Copy and verify** ([toolchain storage](../../toolchain/references/storage.md)).
 3. **Repoint every reader** to the archive through the repo's archive-path helper: code constants,

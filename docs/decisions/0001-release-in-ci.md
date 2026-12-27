@@ -6,8 +6,8 @@
 - Date: 2026-11-09
 - Ticket: `261109-flow-ci-versioning`
 
-The standard's record of a decision first written in stock-vibes as its ADR 0017 (which also
-records stock-vibes' adoption of it).
+The standard's record of a decision first written in a GitHub-mode data workbench as its ADR 0017 (which also
+records its adoption of it).
 
 ## Context
 

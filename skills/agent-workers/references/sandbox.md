@@ -60,7 +60,7 @@ only under a written policy).
 ## Connected repos
 
 Work here spans repos: a skill fix in vibes-repo found from a customer, a launcher change in
-vibes-model, a bridge fix in another repo's worktree. A worker that can only write in the repo it
+`example-models`, a bridge fix in another repo's worktree. A worker that can only write in the repo it
 was started from is blocked on all of it, and the task falls back to the driver's own mid-low agent
 (Claude: a Claude agent). So a repo
 declares its **connected repos** in its worker files at setup as one standing decision by the
@@ -68,7 +68,7 @@ owner, not one snag at a time:
 
 | Connection                                             | Read | Write                                                                             |
 | ------------------------------------------------------ | ---- | --------------------------------------------------------------------------------- |
-| The vibes repos (vibes-repo, vibes-model, vibes-package) | yes  | yes: skills, docs, and shared packages are fixed where they live                  |
+| The vibes repos (vibes-repo, example-models, vibes-package) | yes  | yes: skills, docs, and shared packages are fixed where they live                  |
 | A repo this one bridges to (its consumer or its source) | yes  | its bridge worktree only; its main tree stays closed while other sessions work there |
 | An unrelated repo                                      | no   | no                                                                                |
 

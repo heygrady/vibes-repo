@@ -27,7 +27,7 @@ feeds the GPU, repeated work) use the `job-dust-off` skill: a green smoke does n
     with a sha manifest checked on open, a model asset) may be keyed by its version name;
     anything that changes in place (`.local/` data, host state, hand-rebuilt caches) is keyed by
     content. A hand-typed version for mutable data is a label, not a key. Ask of each step:
-    which of its reads are mutable, and does the key digest them? (tecmo, 2026-12-10: identity
+    which of its reads are mutable, and does the key digest them? (`example-legacy`, 2026-12-10: identity
     keyed on `--directory-version` while reading a rebuilt directory and unified-player-data.)
   - A run made before receipts gets them by a backfill that digests the same outputs a run would,
     then a dry-run against it says what reuses; a step whose output digest is missing reruns.

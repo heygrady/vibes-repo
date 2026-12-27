@@ -111,7 +111,7 @@ principles, or dropped.
 
 ## Domains grow into repos
 
-Some domains outgrow a workspace here and get their own repo, as vibes-model and vibes-package
+Some domains outgrow a workspace here and get their own repo, as example-models and vibes-package
 did. Watch for it: a domain with its own universe of sub-domains, enough tooling that customers
 need it apart from the core, or a concept so foundational it needs room for its nuances (owner,
 2026-11-09).
@@ -140,5 +140,5 @@ admonishing or throwing up roadblocks:
 
 ## Build the tracks while running the train
 
-The standard is refined by using it. vibes-repo follows its own rules, football-scans is the first
+The standard is refined by using it. vibes-repo follows its own rules, example-ml is the first
 customer, and each rough edge found in a customer becomes a ticket here.

@@ -38,7 +38,7 @@ get a Drive home, not an archive one.
 | **5090** | rclone `gdrive:` (its own owner login) | the same `gdrive:` | the Mac's config |
 | **Rented pod** | its own owner login, approved for that rental and revoked after | the same | the Mac's or the 5090's config |
 
-The Mac's `gdrive:` is rooted at football-scans' folder; the 5090's is rooted at My Drive, so a repo
+The Mac's `gdrive:` is rooted at `example-ml`'s folder; the 5090's is rooted at My Drive, so a repo
 there is `gdrive:projects/<repo>`. New jobs use these logins, not the service-account key or
 `gdrive-pod`, which stay only until the jobs using them move. Add a machine with
 [scripts/add-machine.sh](scripts/add-machine.sh).
@@ -98,12 +98,12 @@ projects/<repo>/
 ```
 
 - Existing top-level names stay; new job outputs go under `jobs/`. (Provisional: it follows
-  football-scans' Drive record proposal of 2026-12-20.)
+  `example-ml`'s Drive record proposal of 2026-12-20.)
 - Every asset folder has an `asset.json`: `keep` for a product, `scratch` with a lease for a run.
 - Each product has one entry in the repo's `storage/homes.json`, resolved with
   `vibes_store.homes`. Drive is the `record`.
 - On the Mac, a remote may be rooted by folder id, so `gdrive:` can already mean
-  `projects/<repo>`. In football-scans it does; writing `gdrive:football-scans/...` there makes a
+  `projects/<repo>`. In `example-ml` it does; writing `gdrive:example-ml/...` there makes a
   nested duplicate. My Drive's root is `gdrive,root_folder_id=root:`.
 
 ## Upkeep

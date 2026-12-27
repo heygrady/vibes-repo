@@ -71,8 +71,8 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
   (`git config --global url."https://x-access-token:${VIBES_REPO_GIT_TOKEN}@github.com/heygrady/".insteadOf "https://github.com/heygrady/"`,
   toolchain `references/ci.md`; `repo-doctor check` warns `git-token` without it), plus the
   registry token above for TS.
-  The token must reach every host repo the git sources pin, or `uv sync` gets a 403 (e.g. tecmo
-  pinning a football-scans package); `repo-doctor gh secrets` names them.
+  The token must reach every host repo the git sources pin, or `uv sync` gets a 403 (e.g. `example-legacy`
+  pinning an `example-ml` package); `repo-doctor gh secrets` names them.
 - `gh auth refresh -s <scope>` adds scopes to gh's own token only. It never fixes an npm 403.
 - Tokens are the owner's. Never write one into a repo file, a ticket, a log or a PR.
 
@@ -95,7 +95,7 @@ Report it (the command's table, or by hand) as a short table: each line ok, or w
   matches the age gate, excluding the same scopes (toolchain `references/sharing.md`, The age gate).
 - **A repo that both installs another repo's packages and publishes its own** sets the secret
   for the job and overrides `YARN_NPM_AUTH_TOKEN` with `GITHUB_TOKEN` on the publish step
-  (e.g. stock-vibes' `release.yml`).
+  (e.g. `example-workbench`'s `release.yml`).
 - **Publishing a GitHub-mode repo's packages** (e.g. vibes-repo): `.github/workflows/release.yml`
   on a push to `main` that changes a `CHANGELOG.md` (`vibes-publish ci`: tag what the PR
   versioned, publish, make the Releases; [ADR 0004](../../docs/decisions/0004-lean-ci-one-release-run.md))

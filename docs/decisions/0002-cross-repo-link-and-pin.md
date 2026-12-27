@@ -6,7 +6,7 @@
 
 ## Context
 
-Repos use each other's packages (rig-core from vibes-model in stock-vibes, football-scans and
+Repos use each other's packages (a shared core from a model-hosting repo in downstream data and ML repos and
 others), in both languages. Yarn has a link and publish story; uv has the pieces (editable path
 sources, git sources) but no `link` command. Owner (2026-11-06): "For uv, follow uv
 conventions." Owner (2026-11-07): "while working across repos, use `yarn link`" and uv's

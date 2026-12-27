@@ -28,7 +28,7 @@ rclone deletefile "$r:$d/a.txt"
 echo "ok create, list, read, overwrite, delete"
 [ -z "${2:-}" ] || echo "count $(rclone lsf --files-only "$r:$2" | wc -l | tr -d " ")"'
 
-SHARED=${DRIVE_PROBE_FOLDER:-projects/football-scans/media-guides-ocr/pages}
+SHARED=${DRIVE_PROBE_FOLDER:-projects/example-ml/media-guides-ocr/pages}
 probe_mac() { bash -c "$PROBE" probe "$REMOTE,root_folder_id=root" "$SHARED"; }
 probe_host() { ssh -o BatchMode=yes "$1" "bash -s -- $REMOTE $SHARED" <<<"$PROBE"; }
 

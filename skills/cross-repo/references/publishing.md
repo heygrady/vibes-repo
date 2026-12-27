@@ -10,7 +10,7 @@ for the release stages.
 
 - **The name:** GitHub Packages requires the owner's namespace for npm packages
   (`@<account or org>/<name>`), so every repo's packages share one namespace and the repo goes in
-  the name: **`@heygrady/<repo>-<package>`** (e.g. `@heygrady/football-scans-corpus-units`). This
+  the name: **`@heygrady/<repo>-<package>`** (e.g. `@heygrady/example-ml-corpus-units`). This
   is a vendor constraint of the registry host, not a style: a different host would change it (and
   `publishedName` in `repo-doctor` `src/links/rename.ts`). An org's repos use the org's scope
   (`@neat-evolution/...`).

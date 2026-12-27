@@ -278,7 +278,7 @@ lacks. Until then loose mode (code-rules and pkg-doctor) reads its `deno.json` f
 
 **When lint moves from `deno lint` to `vp lint`:** `deno lint` reaches only workspace members;
 oxlint reaches every TS file, so expect findings deno never saw. Turn on deno's recommended rules
-that oxlint's correctness category lacks (e.g. tecmo's `vite.config.ts` has the list:
+that oxlint's correctness category lacks (e.g. `example-legacy`'s `vite.config.ts` has the list:
 `no-explicit-any`, `ban-ts-comment`, `no-var`, `prefer-const`, `require-await`...) so nothing
 regresses, and baseline what `--fix` cannot fix ([lint-baseline.md](lint-baseline.md)). Do not take
 `unicorn/no-useless-spread`'s fix on typed arrays: `[...u8.slice()]` to `u8.slice()` turns an array

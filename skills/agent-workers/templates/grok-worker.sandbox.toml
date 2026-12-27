@@ -1,5 +1,5 @@
 # What a grok worker (our own model through Grok Build: qwen-low|high|xhigh, the qwen4 relay) may
-# write outside this repo: read by vibes-model's `rig_core.worker`, which builds grok's sandbox
+# write outside this repo: read by `example-models`' `rig_core.worker`, which builds grok's sandbox
 # profile from it (grok's read-only base; every top-level entry of this repo but .git writable,
 # and each root below likewise). Reads are open; `.git` stays closed, so a worker never commits.
 # The network is open: normal for a subagent (owner, 2026-12-03).

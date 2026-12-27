@@ -72,7 +72,7 @@ current rig" gets better for free.
   unless it's a very rare exception ... if, say, it becomes our policy that model foo X.Y is not
   reliable even though it's the published latest ... we'd want to be able to centrally skip that
   version but otherwise support the generic model codes." The skip goes in one list with the
-  owner's word and date (vibes-model: rig-core's `SKIPPED`); the family stays on its last good
+  owner's word and date (`example-models`: rig-core's `SKIPPED`); the family stays on its last good
   release, the generic names keep working, and the next release moves on. A skipped id asked for
   by name is off policy. A pin anywhere else is drift, and drift is a bug.
 
@@ -109,7 +109,7 @@ launch a mid-low agent."
 - **No silent fallbacks.** Asked for an off-policy model without a reason, a tool stops and says
   what replaced it and which tier-effort name to ask for instead; with a reason, it calls exactly
   that model and prints one warning. It never swaps in another model quietly.
-- vibes-model's rig-core reviewer table is the worked example (`reviewer(name, reason=...)`).
+- `example-models`' rig-core reviewer table is the worked example (`reviewer(name, reason=...)`).
 
 ## Effort
 
