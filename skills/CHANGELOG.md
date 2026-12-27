@@ -1,5 +1,11 @@
 # @heygrady/vibes-repo-skills
 
+## 0.32.5 (2026-12-27)
+
+### Docs
+
+- docs(publish): document ciMode auto, verify, check-commit, and topological publish (7c07207)
+
 ## 0.32.4 (2026-12-26)
 
 ### Docs
