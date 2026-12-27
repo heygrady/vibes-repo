@@ -1,6 +1,10 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { brandSteps } from "./brand-release.ts";
 import { type CiPlan, decideCi, VERSION_BRANCH } from "./ci-facts.ts";
+import { planAppDeploys, runAppDeploys } from "./deploy.ts";
 import { git, tryGit } from "./git.ts";
 import { findPackages } from "./packages.ts";
 import { versioning } from "./opt-in.ts";
@@ -110,7 +114,8 @@ export function ci(root: string, o: CiOptions = {}): string[] {
     registry: facts.registry,
     untagged: untagged.map((u) => u.tag),
     pending: versions.map(describePlan),
-    versionPr: facts.github.run && facts.ciMode !== "auto" ? openVersionPr(root, vars) : undefined,
+    versionPr:
+      facts.github.run && facts.ciMode === "pr-version" ? openVersionPr(root, vars) : undefined,
     dispatch: vars.GITHUB_EVENT_NAME === "workflow_dispatch",
   });
   const pub = publishInvocation({
@@ -191,6 +196,17 @@ export function ci(root: string, o: CiOptions = {}): string[] {
     vars.GITHUB_EVENT_NAME === "workflow_dispatch",
     say,
   );
+
+  if (decided.tag.run || vars.GITHUB_EVENT_NAME === "workflow_dispatch") {
+    const scripts =
+      (
+        JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+          scripts?: Record<string, string>;
+        }
+      ).scripts ?? {};
+    const appPlans = planAppDeploys(vibesConfigOrUndefined(root), scripts);
+    if (appPlans.length > 0) runAppDeploys(root, appPlans, { vars, stream: o.stream, say });
+  }
 
   closeVersionPr(
     root,

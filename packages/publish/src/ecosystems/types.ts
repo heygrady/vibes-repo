@@ -62,4 +62,10 @@ export interface Ecosystem {
   ) => DependencyNode;
   /** The lockfile its version changes stale, when the repo has one. */
   readonly lockfile?: Lockfile;
+  /** Optional artifact/build verification for this ecosystem's packages; returns failure messages. */
+  readonly verify?: (
+    root: string,
+    pkgs: readonly Versioned[],
+    say?: (line: string) => void,
+  ) => string[];
 }

@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { ECOSYSTEMS } from "./ecosystems/registry.ts";
 import { findPackages } from "./packages.ts";
 import {
   binEntries,
@@ -58,8 +59,9 @@ export function verifyPackages(root: string, options: VerifyOptions = {}): Verif
   const checkBins = options.bins ?? true;
   const failures: string[] = [];
 
+  const allPackages = findPackages(root);
   const manifests = new Map<string, PackageManifest>();
-  for (const pkg of findPackages(root)) {
+  for (const pkg of allPackages) {
     if (pkg.kind !== "node" || pkg.content) continue;
     const manifest = readJson(join(root, pkg.manifest));
     if (manifest.private === true) continue;
@@ -67,8 +69,14 @@ export function verifyPackages(root: string, options: VerifyOptions = {}): Verif
     manifests.set(pkg.name, manifest);
   }
 
+  for (const eco of ECOSYSTEMS) {
+    if (!eco.verify) continue;
+    const ecoPkgs = allPackages.filter((p) => p.kind === eco.kind);
+    if (ecoPkgs.length > 0) failures.push(...eco.verify(root, ecoPkgs, options.say));
+  }
+
   if (manifests.size === 0) {
-    options.say?.("verify: no-op: no publishable node packages");
+    if (failures.length === 0) options.say?.("verify (node): no-op: no publishable node packages");
     return { packages: 0, specifiers: 0, bins: 0, failures };
   }
 

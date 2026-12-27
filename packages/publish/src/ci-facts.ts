@@ -67,7 +67,15 @@ export function decideCi(i: CiInputs): CiPlan {
       ? i.pending.length > 0
         ? yes
         : no("nothing to version")
-      : no("ciMode is pr-version");
+      : mode === "manual"
+        ? i.dispatch && i.pending.length > 0
+          ? yes
+          : no(
+              i.dispatch
+                ? "nothing to version"
+                : "ciMode is manual (run workflow_dispatch to release)",
+            )
+        : no("ciMode is pr-version");
   const willTag = i.untagged.length > 0 || version.run;
   const tag = willTag ? yes : no("every version is tagged");
   const publish = !i.registry.run
@@ -81,7 +89,7 @@ export function decideCi(i: CiInputs): CiPlan {
       : {
           action: "none",
           reason:
-            mode === "auto" || i.pending.length === 0
+            mode !== "pr-version" || i.pending.length === 0
               ? "nothing to version"
               : `${i.pending.length} bump(s) pending; the next ceremony versions them on its PR`,
         };

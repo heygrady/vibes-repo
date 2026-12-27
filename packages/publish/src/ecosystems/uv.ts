@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { normalize, pyDeclared } from "@heygrady/repo-doctor";
-import type { Ecosystem } from "./types.ts";
+import type { Ecosystem, Versioned } from "./types.ts";
 
 const VERSION = /^(version\s*=\s*")([^"]*)(")/m;
 const HEADER = /^\[project\][ \t]*$/m;
@@ -21,6 +22,51 @@ function uvLock(root: string): boolean {
     if (spawnSync("uv", args, { cwd: root, stdio: "ignore" }).status === 0) return true;
   }
   return false;
+}
+
+function verifyUv(
+  root: string,
+  pkgs: readonly Versioned[],
+  say?: (line: string) => void,
+): string[] {
+  if (pkgs.length === 0) return [];
+  const probe = spawnSync("uv", ["--version"], { cwd: root, stdio: "ignore" });
+  if (probe.status !== 0) {
+    say?.("verify (python): no-op: uv not installed");
+    return [];
+  }
+  const outDir = mkdtempSync(join(tmpdir(), "vibes-publish-uv-"));
+  const failures: string[] = [];
+  let built = 0;
+  try {
+    for (const pkg of pkgs) {
+      const text = readFileSync(join(root, pkg.manifest), "utf8");
+      if (!/^\[build-system\]/m.test(text)) continue;
+      const done = spawnSync("uv", ["build", "--package", pkg.name, "--out-dir", outDir], {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 60_000,
+      });
+      if (done.status !== 0) {
+        const why = done.error
+          ? done.error.message
+          : `${done.stdout ?? ""}${done.stderr ?? ""}`.trim();
+        failures.push(`uv build --package ${pkg.name} failed: ${why}`);
+      } else {
+        built++;
+      }
+    }
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+  if (failures.length === 0) {
+    say?.(
+      built > 0
+        ? `verify (python): run (built ${built} wheel/sdist package(s))`
+        : "verify (python): no-op: no buildable uv packages",
+    );
+  }
+  return failures;
 }
 
 /** The uv workspace: `pyproject.toml`'s `[project]` version, one `uv.lock` at the root. */
@@ -70,4 +116,5 @@ export const uv: Ecosystem = {
     return { name: pkg.name, version: pkg.version, private: false, deps };
   },
   lockfile: { path: "uv.lock", refresh: uvLock, retry: "uv lock" },
+  verify: verifyUv,
 };

@@ -48,6 +48,26 @@ describe("the CI decisions", () => {
     });
   });
 
+  it("in manual mode, skips push to main and versions + publishes on workflow_dispatch", () => {
+    expect(decideCi({ ...base, ciMode: "manual", pending: ["web 0.0.0 -> 0.1.0"] })).toEqual({
+      version: { run: false, reason: "ciMode is manual (run workflow_dispatch to release)" },
+      tag: { run: false, reason: "every version is tagged" },
+      publish: {
+        run: false,
+        reason: "nothing new to tag (run the workflow by hand to publish again)",
+      },
+      versionPr: { action: "none", reason: "nothing to version" },
+    });
+    expect(
+      decideCi({ ...base, ciMode: "manual", dispatch: true, pending: ["web 0.0.0 -> 0.1.0"] }),
+    ).toEqual({
+      version: run,
+      tag: run,
+      publish: run,
+      versionPr: { action: "none", reason: "nothing to version" },
+    });
+  });
+
   it("leaves pending bumps for the next ceremony and opens no version PR", () => {
     expect(decideCi({ ...base, pending: ["web 0.0.0 -> 0.1.0"] }).versionPr).toEqual({
       action: "none",
