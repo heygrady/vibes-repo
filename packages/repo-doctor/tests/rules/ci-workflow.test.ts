@@ -150,6 +150,45 @@ jobs:
     ).toEqual(["uv-cache"]);
   });
 
+  it("respects publish.ciMode auto (forbids CHANGELOG path filter) and checks provenance id-token", () => {
+    const autoVibes = JSON.stringify({
+      ...JSON.parse(VIBES_JSON),
+      publish: { strategy: "registry", ciMode: "auto", provenance: true },
+    });
+    const noPaths = RELEASE.replace(/\n\s+paths: .*/, "");
+    expect(
+      checkCiWorkflow(
+        repo({
+          "vibes.json": autoVibes,
+          "package.json": NO_BUILD,
+          ".github/workflows/release.yml": noPaths,
+        }),
+      ).map((f) => f.key),
+    ).toEqual(["provenance-token"]);
+    const withIdToken = noPaths.replace("packages: write", "packages: write\n  id-token: write");
+    expect(
+      checkCiWorkflow(
+        repo({
+          "vibes.json": autoVibes,
+          "package.json": NO_BUILD,
+          ".github/workflows/release.yml": withIdToken,
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      checkCiWorkflow(
+        repo({
+          "vibes.json": autoVibes,
+          "package.json": NO_BUILD,
+          ".github/workflows/release.yml": RELEASE.replace(
+            "packages: write",
+            "packages: write\n  id-token: write",
+          ),
+        }),
+      ).map((f) => f.key),
+    ).toEqual(["release-paths"]);
+  });
+
   it("asks nothing of a release.yml that does not run vibes-publish ci", () => {
     expect(found("name: Release\njobs:\n  r:\n    steps:\n      - run: npm publish\n")).toEqual([]);
   });

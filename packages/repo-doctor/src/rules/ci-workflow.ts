@@ -146,11 +146,30 @@ function checkReleaseLean(root: string): Finding[] {
   const text = stripComments(readFileSync(path, "utf8"));
   if (!/vibes-publish ci\b/.test(text)) return [];
   const out: Finding[] = [];
-  if (!/^\s+paths:[^\n]*CHANGELOG\.md/m.test(triggers(text)))
+  const config = vibesConfigOrUndefined(root);
+  const ciMode = config?.publish.ciMode ?? "pr-version";
+  const hasChangelogPath = /^\s+paths:[^\n]*CHANGELOG\.md/m.test(triggers(text));
+  if (ciMode === "pr-version" && !hasChangelogPath)
     out.push(
       warn(
         "release-paths",
-        'release.yml runs on every push to main, but only a merge that versioned has anything to release (one release run per ceremony). Give its push trigger `paths: ["**/CHANGELOG.md"]`.',
+        'release.yml runs on every push to main, but in pr-version mode only a merge that versioned has anything to release (one release run per ceremony). Give its push trigger `paths: ["**/CHANGELOG.md"]` (or set `publish.ciMode: "auto"`).',
+        RELEASE_WORKFLOW,
+      ),
+    );
+  if (ciMode === "auto" && hasChangelogPath)
+    out.push(
+      warn(
+        "release-paths",
+        'publish.ciMode is "auto", but release.yml filters push on `CHANGELOG.md`, so merges with conventional commits will not trigger versioning. Remove the `paths:` filter from release.yml.',
+        RELEASE_WORKFLOW,
+      ),
+    );
+  if (config?.publish.provenance === true && !/^\s+id-token:\s*write\b/m.test(text))
+    out.push(
+      warn(
+        "provenance-token",
+        "publish.provenance is true, but release.yml lacks `id-token: write` permission for npmjs.com OIDC Trusted Publishing.",
         RELEASE_WORKFLOW,
       ),
     );
