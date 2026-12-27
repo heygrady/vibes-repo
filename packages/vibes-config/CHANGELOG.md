@@ -1,5 +1,11 @@
 # @heygrady/vibes-config
 
+## 0.8.0 (2026-12-27)
+
+### Features
+
+- feat(vibes-config): add publish.ciMode, provenance, and npm destination (c6d0d9b)
+
 ## 0.7.0 (2026-12-05)
 
 ### Features
