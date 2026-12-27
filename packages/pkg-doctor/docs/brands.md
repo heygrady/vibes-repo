@@ -9,7 +9,7 @@ decision: `.devnotes/tickets/closed/261109-standards-layer-model.md`, Brand exte
 ## Declaring brands (the repo)
 
 ```json
-{ "brands": ["@heygrady/vibes-model-brand"] }
+{ "brands": ["@heygrady/example-brand"] }
 ```
 
 `vibes.json` `"brands"` lists package names (toolchain skill, `references/vibes-config.md`). Each
@@ -31,7 +31,7 @@ import type { PackageBrand } from "@heygrady/pkg-doctor";
 
 export default {
   brandApi: 1, // the API it was built for
-  name: "vibes-model", // short, lowercase, "-" joined; rule ids are <name>/<rule>; not "base"
+  name: "example", // short, lowercase, "-" joined; rule ids are <name>/<rule>; not "base"
   kinds: {
     "py-model-package": {
       manifest: "pyproject.toml", // or "package.json": where the kind is recorded

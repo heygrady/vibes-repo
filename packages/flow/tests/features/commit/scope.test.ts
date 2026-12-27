@@ -78,7 +78,10 @@ describe("scoped commit (--paths, --paths-from)", () => {
       file,
       JSON.stringify({
         response: "done\n\ncommit: requested",
-        changed_by_repo: { [real]: ["packages/a/worker.ts"], "/elsewhere/vibes-model": ["x.py"] },
+        changed_by_repo: {
+          [real]: ["packages/a/worker.ts"],
+          "/elsewhere/example-models": ["x.py"],
+        },
       }),
     );
     expect(scopeFrom(root, file)).toEqual(["packages/a/worker.ts"]);

@@ -126,14 +126,19 @@ describe("planWorkspace", () => {
 describe("namePrefix", () => {
   it("takes the most common prefix before the folder name", () => {
     const dirs = [
-      { dir: "packages/db", name: "stock-vibes-db", hasPackageJson: false, hasPyproject: true },
+      {
+        dir: "packages/db",
+        name: "example-workbench-db",
+        hasPackageJson: false,
+        hasPyproject: true,
+      },
       {
         dir: "packages/feeds",
-        name: "stock-vibes-feeds",
+        name: "example-workbench-feeds",
         hasPackageJson: false,
         hasPyproject: true,
       },
     ];
-    expect(namePrefix(dirs, "")).toBe("stock-vibes-");
+    expect(namePrefix(dirs, "")).toBe("example-workbench-");
   });
 });

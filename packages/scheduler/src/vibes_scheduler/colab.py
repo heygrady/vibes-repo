@@ -235,7 +235,7 @@ def ensure_session(
 
 def clear_ssh_slot(session: str, *, colab_bin: str = "colab") -> bool:
     """Take back the session's one ssh slot from a client that died holding it ("another `colab
-    ssh` is connected", HTTP 429: every read fails on a live session; football-scans, 2026-12-18,
+    ssh` is connected", HTTP 429: every read fails on a live session; observed 2026-12-18,
     6.5 hours idle). True when the forced connection got through."""
     close_control(session)
     try:

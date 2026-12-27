@@ -63,7 +63,7 @@ other file may exist; only then is the folder renamed to `<version>/`, made read
 `VERIFIED`. A failed verify keeps the partial for a rerun; a verified replica is never pushed
 again. `--from-version` copies the old replica's `sqlite` file on the host and sends only the
 changed pages with `sqlite3_rsync` (the host entry names its path as `sqlite3_rsync`); it is not
-the routine path (football-scans measured it slower than a whole push from a USB origin).
+the routine path (an ML repo measured it slower than a whole push from a USB origin).
 
 What a replica's retention is, what is kept on the host and what counts as a cache stays with the
 repo's storage policy; the scheduler writes an `asset.json` lease for pulled outputs when the repo

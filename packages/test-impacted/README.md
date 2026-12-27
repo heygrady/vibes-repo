@@ -67,7 +67,7 @@ install (`repo-doctor check` warns `git-token` without it; gh-repo skill for the
 ## Troubleshooting
 
 - **`test-impacted` missing or the extension failing to load after a workspace of the same kind
-  was removed** (stock-vibes' own `stock-vibes-test-impacted`, which had the same `test-impacted`
+  was removed** (a local precursor `test-impacted` package, which had the same `test-impacted`
   script and `package_init` entry point): `uv sync --inexact` leaves the old distribution
   installed, and its entry point names a module that is gone, or removing it later deletes the
   shared script. `uv sync` (exact) drops it; then `uv sync --reinstall-package

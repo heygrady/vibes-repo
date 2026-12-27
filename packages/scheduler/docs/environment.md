@@ -7,7 +7,7 @@
 
 The host has no GitHub credential, so a lock that pins private git packages
 (`git = "https://github.com/<owner>/<repo>.git?subdirectory=...&tag=..."`) cannot be cloned there.
-tecmo-super-bowl shipped `git archive` source trees as an asset (a workaround that goes stale
+A legacy repo shipped `git archive` source trees as an asset (a workaround that goes stale
 whenever the lock moves a pin). The launcher forwards the owner's ssh agent for the build step
 instead. No token, key or credential is copied to the host or stored on it.
 

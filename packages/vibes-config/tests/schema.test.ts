@@ -54,7 +54,7 @@ describe("validate", () => {
   });
 
   it("takes brands as a list of package names", () => {
-    expect(validate({ ...MINIMAL, brands: ["@heygrady/vibes-model-brand"] })).toEqual([]);
+    expect(validate({ ...MINIMAL, brands: ["@heygrady/example-brand"] })).toEqual([]);
     expect(validate({ ...MINIMAL, brands: [""] })[0]?.path).toBe("brands.0");
     expect(validate({ ...MINIMAL, brands: "x" })[0]?.path).toBe("brands");
   });

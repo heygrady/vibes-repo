@@ -3,7 +3,7 @@
 Portable job launching for a repo with a worker host: the job-file rules the owner set (save as
 you go, resource plan, assets by version, the owner's go), upload, submit to Slurm over ssh,
 follow, verified pull, replicas by version, the environment build with private git dependencies,
-and the booking lines. Stdlib only. Extracted from football-scans' and tecmo-super-bowl's
+and the booking lines. Stdlib only. Extracted from earlier ML and legacy repo
 launchers (project 05).
 
 ## What's here

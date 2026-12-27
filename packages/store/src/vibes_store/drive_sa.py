@@ -5,7 +5,7 @@ installed by the job that reads), and it addresses files by id, not by path.
 
 A service account cannot create files in My Drive (403 storageQuotaExceeded, measured on Colab
 2026-12-18), though it can overwrite files the owner made; writes go through a mount or rclone.
-Ported from football-scans' `ocr_paddle.drive` (on 2026-12-15 two Colab VMs died minutes after
+Ported from an ML repo's `ocr_paddle.drive` (on 2026-12-15 two Colab VMs died minutes after
 rclone started reading Drive; this path read a 33 MB file in 12 s and the VM stayed up).
 """
 

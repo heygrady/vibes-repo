@@ -8,7 +8,7 @@ never share a path. Paths in `scheduler.json` are relative to the repo root.
   "hosts": "tools/rented-gpu/hosts.json",
   "assets": "tools/rented-gpu/assets.json",
   "state": ".local/rented-gpu",
-  "name": "football-scans",
+  "name": "example-ml",
   "environments": "vibes.json",
   "pullRecord": {"workRoot": ".local/work/gpu-host", "leaseDays": 7},
   "yield": {"prefix": "marker-parity-", "shared": "shared/marker-parity/out/marker"},
@@ -295,7 +295,7 @@ class Host:
     @property
     def drive_root(self) -> str:
         """The folder of My Drive this host's login (or mount) starts at; empty: My Drive itself.
-        The Mac's `gdrive:` may start inside one repo's folder (`projects/football-scans`)."""
+        The Mac's `gdrive:` may start inside one repo's folder (`projects/example-ml`)."""
         return str(self.raw.get("drive_root") or "").strip().strip("/")
 
     def from_drive_root(self, folder: str) -> str | None:

@@ -56,8 +56,8 @@ const NODE_WARNING = /^(?:\(node:\d+\) \w*Warning: |\(Use `node --trace-warnings
 /**
  * The last lines of a command's output: what a refusal or a commit plan quotes. Node's warning
  * lines are left out: a test run's workers print them last, where they pushed the failing test out
- * of the quote (tecmo-super-bowl, 2026-12-10). A test run's failing tests lead (`failingTests`):
- * its end is often a duration table or another test's stderr (tecmo-super-bowl, 2026-12-15).
+ * of the quote (a legacy repo, 2026-12-10). A test run's failing tests lead (`failingTests`):
+ * its end is often a duration table or another test's stderr (a legacy repo, 2026-12-15).
  */
 export const tail = (text: string, lines = 15): string => {
   const failing = failingTests(text);

@@ -46,9 +46,9 @@ def test_a_queue_spec_that_cannot_run_is_refused(spec, host, wanted) -> None:  #
 def test_drive_paths_land_under_the_mount_and_the_chunk_is_bounded_by_the_mode() -> None:
     q = queue_spec.QueueSpec.of(job(chunk_hours=21))
     assert q is not None
-    env = queue_spec.env_for(q, COLAB, "football-scans", "q-1", "/content/gpu-jobs/runs/q-1", 1.0)
-    assert env["QUEUE_ITEMS"] == "/content/drive/MyDrive/projects/football-scans/q/items.txt"
-    assert env["QUEUE_DONE"] == "/content/drive/MyDrive/projects/football-scans/pages"
+    env = queue_spec.env_for(q, COLAB, "example-ml", "q-1", "/content/gpu-jobs/runs/q-1", 1.0)
+    assert env["QUEUE_ITEMS"] == "/content/drive/MyDrive/projects/example-ml/q/items.txt"
+    assert env["QUEUE_DONE"] == "/content/drive/MyDrive/projects/example-ml/pages"
     assert env["QUEUE_MOUNT"] == "/content/drive/MyDrive"
     assert env["QUEUE_LEFT"] == "/content/gpu-jobs/runs/q-1/queue/left.txt"
     assert env["QUEUE_CHUNK_SECONDS"] == "3600"  # a 1-hour smoke, not the 21-hour chunk

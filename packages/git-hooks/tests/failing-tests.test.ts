@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { failingTests, summarize } from "../src/index.ts";
 
-// The shape of a red `yarn test` the commit pass saw (tecmo-super-bowl, 2026-12-15): the failure
+// The shape of a red `yarn test` the commit pass saw (a legacy repo, 2026-12-15): the failure
 // summary sits above a duration table and another test's stderr.
 const PYTEST = [
   "tools/x/tests/test_refs.py::test_a FAILED",

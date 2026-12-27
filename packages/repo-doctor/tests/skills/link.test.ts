@@ -74,9 +74,9 @@ describe("linkSkills", () => {
   });
 
   it("leaves another repo's checkout links alone", () => {
-    const root = customer({ "label-rig": "/home/x/projects/vibes-model/skills/label-rig" });
+    const root = customer({ "label-rig": "/home/x/projects/example-models/skills/label-rig" });
     linkSkills(root);
-    expect(linksIn(root)["label-rig"]).toBe("/home/x/projects/vibes-model/skills/label-rig");
+    expect(linksIn(root)["label-rig"]).toBe("/home/x/projects/example-models/skills/label-rig");
   });
 
   it("repairs absolute and checkout links, and keeps an optional skill the repo already links", () => {

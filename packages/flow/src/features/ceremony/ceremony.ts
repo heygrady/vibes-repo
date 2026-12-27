@@ -179,7 +179,7 @@ function runCeremony(root: string, o: CeremonyOptions, here: string | undefined)
   }
 
   // Version after the gate: a gate failure and resume re-pins, and tags cut before it would keep
-  // the old pins (football-scans embeddings@0.1.0 held rig-core@0.3.0 that way). In GitHub mode
+  // the old pins (an ML repo's embeddings@0.1.0 held rig-core@0.3.0 that way). In GitHub mode
   // the versions ride the PR untagged: CI on main tags them on the merge commit and publishes, one
   // release run per ceremony (publish docs/ci.md).
   if (todo("version")) {

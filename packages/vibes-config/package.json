@@ -2,7 +2,7 @@
   "name": "@heygrady/vibes-config",
   "version": "0.8.0",
   "description": "The vibes.json contract: its JSON Schema, the reader, the environment classes and the explicit no-op helper",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heygrady/vibes-repo.git",
@@ -26,7 +26,7 @@
       },
       "./vibes.schema.json": "./vibes.schema.json"
     },
-    "access": "restricted",
+    "access": "public",
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {

@@ -16,7 +16,7 @@ import { ceremonyOpen, openState } from "../../../src/features/ceremony/state.ts
 import { write } from "../../fixtures.ts";
 import { tempDir } from "../../temp.ts";
 
-// Line shapes copied from the real logs of vibes-repo, football-scans and vibes-model.
+// Line shapes copied from the real logs of vibes-repo, a hybrid TS+Python ML repo, and a model-hosting repo.
 const REAL = `# 2026-11-08
 
 - BRANCH OPEN: feat/models-and-feeds, the next hot PR branch (models and feeds work in flight), 12:27; agents commit here, release ceremony announced before merge. Links back.

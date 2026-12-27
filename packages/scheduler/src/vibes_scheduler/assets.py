@@ -60,7 +60,7 @@ def source_dir(repo: Repo, name: str, version: str | None) -> Path:
     if layout in ("family", "layer-package"):  # <source>/<family>/<version>
         if not version:
             die(f"{name} is laid out by family: pass --version <build id>")
-        # "layer-package" is football-scans' old name for this layout (its `-r<N>` builds); remove
+        # "layer-package" is an older name for this layout (its `-r<N>` builds); remove
         # with the old assets.py, when its registry says `family`
         default = r"-r\d+$" if layout == "layer-package" else "$^"
         family = re.sub(str(spec.get("familyStrip", default)), "", version)

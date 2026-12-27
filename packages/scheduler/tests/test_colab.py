@@ -34,12 +34,12 @@ def test_session_name_is_deterministic_safe_and_bounded() -> None:
     assert host_scoped == "vs-tecmo-colab-a100"
     short = colab.session_name("tecmo", "colab-l4", "Smoke_1")
     assert short == "vs-tecmo-colab-l4-smoke-1"
-    long_a = colab.session_name("tecmo-super-bowl", "colab-a100", "very-long-job-name-alpha-12345")
-    long_b = colab.session_name("tecmo-super-bowl", "colab-a100", "very-long-job-name-beta-12345")
+    long_a = colab.session_name("example-legacy", "colab-a100", "very-long-job-name-alpha-12345")
+    long_b = colab.session_name("example-legacy", "colab-a100", "very-long-job-name-beta-12345")
     assert len(long_a) <= 48 and len(long_b) <= 48
     assert long_a != long_b
     assert long_a == colab.session_name(
-        "tecmo-super-bowl", "colab-a100", "very-long-job-name-alpha-12345"
+        "example-legacy", "colab-a100", "very-long-job-name-alpha-12345"
     )
 
 

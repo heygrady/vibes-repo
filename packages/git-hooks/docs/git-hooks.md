@@ -133,7 +133,7 @@ scope check).
 Writes `.githooks/pre-commit`, `post-commit` and `pre-push`, and `commit-msg` unless
 `vibes-hooks.json` sets `"commitMsg": false` (small shell scripts that run `yarn vibes-hooks <hook>`; `commit-msg`
 passes git's message file), and sets `core.hooksPath` to `.githooks`. A hook file it did not
-write is left alone and reported, so a repo may keep its own (stock-vibes runs commitlint from
+write is left alone and reported, so a repo may keep its own (a data workbench runs commitlint from
 `.vite-hooks/commit-msg`). In a linked worktree it turns on `extensions.worktreeConfig` and sets
 `core.hooksPath` with `--worktree`: worktrees share `.git/config`, and a plain setting would
 point the main checkout at this tree's hooks.

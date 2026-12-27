@@ -2,7 +2,7 @@
 
 The mechanical checks behind the `code-organization` skill: file size, entry files, folder shapes,
 import boundaries, dependency direction and the ownership map, for TypeScript (Node or Deno) and
-Python workspaces under `apps/`, `packages/`, `tools/` and `templates/`. Ported from stock-vibes.
+Python workspaces under `apps/`, `packages/`, `tools/` and `templates/`. Ported from a GitHub-mode data workbench.
 
 ```sh
 yarn check:rules                 # "code rules: ok", or each finding with its rule and severity

@@ -1,7 +1,7 @@
 /**
  * The Python sources of a `py-store`, as text with `@module@`, `@leaf@` and `@name@` filled in by
  * `py-store.ts`. The reader (`reader.py`) is a template copy
- * of stock-vibes market-store's `scan.py` (py-store-design.md, decision 2).
+ * of a data workbench's `scan.py` (py-store-design.md, decision 2).
  */
 
 const DATASETS = String.raw`"""The customer contract: the datasets this store serves and their schemas (docs/datasets.md).

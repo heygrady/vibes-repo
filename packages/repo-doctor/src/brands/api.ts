@@ -74,7 +74,7 @@ export type ReleaseStep =
 export interface Brand<K = unknown> {
   /** The brand API it was built for (`BRAND_API`). */
   readonly brandApi: number;
-  /** Short and lowercase (`vibes-model`): its rule ids are `<name>/<rule>`. */
+  /** Short and lowercase (`example`): its rule ids are `<name>/<rule>`. */
   readonly name: string;
   /** The kinds it adds, by name; merged over the base kinds (pkg-doctor's `KindSpec`). */
   readonly kinds?: Readonly<Record<string, K>>;

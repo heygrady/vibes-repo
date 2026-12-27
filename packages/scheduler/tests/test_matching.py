@@ -114,7 +114,7 @@ def test_every_gap_is_reported() -> None:
 
 
 def test_an_unenforced_memory_request_is_a_note_and_the_planned_peak_is_the_limit() -> None:
-    """football-scans' OCR asks 80 GB on a 52 GB Colab VM, peaks at 40 and runs daily."""
+    """An OCR job asks 80 GB on a 52 GB Colab VM, peaks at 40 and runs daily."""
     ocr = job({"gpus": 1, "mem_gb": 80}, plan={"memory_gib": 40})
     l4 = match(ocr, host("l4", kind="colab", gpu="L4", ram_gib=52))
     assert l4.fits and "asks 80" in l4.notes[0]

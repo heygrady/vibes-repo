@@ -51,8 +51,8 @@ export function sameTags(links: readonly PinnedLink[]): Map<string, string> {
         continue;
       const host = readHost(dependent.dir);
       const theirs = readHost(dependency.dir);
-      // Only within one host repo: rig-core's tag names a vibes-model tree, but embeddings' tag
-      // is a football-scans tree with no match-core in it.
+      // Only within one host repo: rig-core's tag names a model-hosting tree, but embeddings' tag
+      // is an ML repo tree with no match-core in it.
       if (typeof host === "string" || typeof theirs === "string" || host.repo !== theirs.repo)
         continue;
       const tag = latestTag(host);

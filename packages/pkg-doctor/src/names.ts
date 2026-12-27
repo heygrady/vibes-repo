@@ -3,7 +3,7 @@ import type { WorkspaceDir } from "@heygrady/repo-doctor";
 
 /**
  * The repo's naming convention, read from its existing workspaces: the prefix their names put
- * before the folder name (`@football-scans/` for `@football-scans/corpus`, `` for `block-store`).
+ * before the folder name (`@example-ml/` for `@example-ml/corpus`, `` for `block-store`).
  */
 export function namePrefix(siblings: readonly WorkspaceDir[], fallback: string): string {
   const counts = new Map<string, number>();
