@@ -95,29 +95,27 @@ opts a repo out of GitHub fully, even with a remote (by default repos use GitHub
 orchestration). In CI (`vibes-publish ci`) the waits and the resync are no-ops: it does not
 wait on itself. A red CI run stops the release after the push, with `gh`'s message.
 
-**GitHub mode** (`publish.prs: true`; work-loop `references/github-mode.md`): there is no version
-PR ([ADR 0004](../../docs/decisions/0004-lean-ci-one-release-run.md), which replaced 0001's).
-The ceremony versions on its PR branch with no tags (`vibes-publish version`: one
-`chore(version): <folder>@<version>` commit per bump), so the PR shows the exact versions it sets
-and its CI runs once:
+**GitHub mode** (`publish.prs: true`; work-loop `references/github-mode.md`): two CI modes via
+`vibes.json` `publish.ciMode` (no version PR):
 
-1. `yarn vibes-flow ceremony` versions, commits the done line, pushes once and opens the PR, then
-   lands it: `land` waits for the PR's CI and merges it with `gh` (a merge commit).
-2. The merge changes a `CHANGELOG.md`, so `release.yml` runs (its `paths` filter; a merge that
-   versioned nothing starts no run). It runs `vibes-publish ci`: tags each untagged
-   `<folder>@<version>` on the merge commit that brought it to `main`, publishes
-   (`release:destinations`), pushes the tags, then makes a GitHub Release per pushed tag with that
-   version's CHANGELOG section as the notes (skipped when one exists, so a rerun is safe; none
-   outside GitHub mode or with strategy `none`). Publishing happens in that job because no
-   workflow runs on a tag push.
-3. `land` watches that run when the PR changed a `CHANGELOG.md`, then finishes: `main` pulled, the
-   branch deleted locally and on origin.
+- **`"pr-version"` (default):** for strict PR-only repos with zero ruleset bypasses. The ceremony
+  versions on its PR branch with no tags (`vibes-publish version`), `release.yml` filters on
+  `paths: ["**/CHANGELOG.md"]`, tags the merge commit, runs `yarn build` + `vibes-publish verify`,
+  publishes in topological order, pushes tags, and creates GitHub Releases. `vibes-flow land`
+  watches that run when the PR changed a `CHANGELOG.md`.
+- **`"auto"` (standalone, publish on merge to `main`):** for repos that merge PRs directly (squash,
+  rebase, or merge commit) with no `vibes-flow` ceremony. `release.yml` runs on `push: [main]` with
+  no path filter; `vibes-publish ci` versions pending conventional commits (and `.changeset/*.md`
+  overrides) in one `chore(release): publish N package(s) [skip ci]` commit, builds, runs
+  `vibes-publish verify`, publishes in topological order, tags, pushes `HEAD` and tags, and creates
+  GitHub Releases. When nothing is pending it exits as a no-op.
 
-Bumps a PR merged outside a ceremony left pending on `main` (Dependabot's, say) wait for the next
-ceremony; a version PR left open from before is closed.
-
-The workflow, its permissions and the decisions: vibes-repo `packages/publish/docs/ci.md`. The changesets CLI and `changesets/action` are not used. Outside GitHub mode the ceremony versions on the branch and runs
-`release` after the merge (work-loop `references/github-mode.md`).
+Standalone repos can also wire `yarn vibes-publish check-commit "$1"` into `.vite-hooks/commit-msg`
+to validate commits with the same parser, with zero dependency on `vibes-flow` or `@commitlint/*`.
+The workflow, split install/publish tokens, and npmjs `--provenance`: vibes-repo
+`packages/publish/docs/ci.md` and `docs/standalone.md`. The changesets CLI and `changesets/action`
+are not used. Outside GitHub mode the ceremony versions on the branch and runs `release` after the
+merge (work-loop `references/github-mode.md`).
 
 ## Good to know
 
@@ -126,9 +124,11 @@ The workflow, its permissions and the decisions: vibes-repo `packages/publish/do
   In short: every workspace outside `apps/` is a published library; apps are tagged and deployed;
   a failed release is finished by fixing forward, never by rewriting.
 - **What the repo publishes is `vibes.json` `publish`**: `strategy` `none` (never versioned),
-  `tags` (version commits and tags only) or `registry` (tags plus `release:destinations`),
-  `destinations` naming where releases go, and `push`, `remote` and `prs` for the github stage
-  (the fields: toolchain `references/vibes-config.md`).
+  `tags` (version commits and tags only) or `registry` (tags plus native topological
+  `yarn workspaces foreach -Apt --no-private npm publish --tolerate-republish`, with
+  `release:destinations` as an optional override), `ciMode` (`"pr-version"` or `"auto"`),
+  `provenance` (`--provenance` for npmjs OIDC), `destinations` naming where releases go, and `push`,
+  `remote` and `prs` for the github stage (the fields: toolchain `references/vibes-config.md`).
 
 - **Going to 1.0.0**, or any bump the commits did not earn: a hand-written override in the
   changesets file format, in the one flat `.changeset/` folder for every language
