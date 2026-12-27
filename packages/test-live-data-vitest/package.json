@@ -41,6 +41,11 @@
     "node": ">=24"
   },
   "vibes": {
-    "kind": "ts"
+    "kind": "ts",
+    "verify": {
+      "skipRuntime": [
+        "./setup"
+      ]
+    }
   }
 }
