@@ -127,8 +127,8 @@
           "type": "boolean"
         },
         "ciMode": {
-          "description": "How vibes-publish ci runs on main. pr-version (default, ADR 0004): the PR versions its own bumps and CI tags and publishes on merge (no commits pushed to main). auto: CI versions pending conventional commits on push to main, builds, verifies, publishes, tags, and pushes one [skip ci] release commit and tags back to main.",
-          "enum": ["auto", "pr-version"]
+          "description": "How vibes-publish ci runs on main. pr-version (default, ADR 0004): the PR versions its own bumps and CI tags and publishes on merge. auto: CI versions pending conventional commits on push to main, builds, verifies, publishes, tags, and pushes one [skip ci] release commit and tags back to main. manual: CI versions and publishes only on workflow_dispatch.",
+          "enum": ["auto", "pr-version", "manual"]
         },
         "provenance": {
           "description": "Pass --provenance to yarn npm publish (for npmjs.com OIDC Trusted Publishing with id-token: write). Default false.",
@@ -172,6 +172,15 @@
       "properties": {
         "host": {
           "enum": ["cloudflare", "vercel", "firebase", "github-pages", "none"]
+        },
+        "deployMode": {
+          "description": "git-integrated: host deploys automatically on push to main (default for vercel, github-pages). ci-deployed: CI runs deployScript (or workspace deploy) after publish and tag push (default for firebase, cloudflare).",
+          "enum": ["git-integrated", "ci-deployed"]
+        },
+        "deployScript": {
+          "description": "Root package.json script to run for a ci-deployed app (e.g. deploy:blog). Falls back to workspace deploy script if omitted.",
+          "type": "string",
+          "minLength": 1
         },
         "project": {
           "description": "The project name at the host.",

@@ -1,5 +1,6 @@
 export { ENV_CLASSES, type EnvClass, type EnvName, isEnvClass, parseEnvName } from "./classes.ts";
 export {
+  type AppDeployMode,
   type AppTarget,
   type AgeGateConfig,
   type CiMode,

@@ -10,7 +10,8 @@ export const SCHEMA_REF = "./node_modules/@heygrady/vibes-config/vibes.schema.js
 
 export type RepoKind = "standards" | "template" | "library" | "app" | "workbench";
 export type Destination = "tags" | "github-packages" | "npm" | "git-tag" | "py-index" | "app-hosts";
-export type CiMode = "auto" | "pr-version";
+export type CiMode = "auto" | "pr-version" | "manual";
+export type AppDeployMode = "git-integrated" | "ci-deployed";
 
 export interface PublishConfig {
   readonly strategy: "none" | "tags" | "registry";
@@ -49,6 +50,8 @@ export interface EnvironmentEntry {
 
 export interface AppTarget {
   readonly host: string;
+  readonly deployMode?: AppDeployMode;
+  readonly deployScript?: string;
   readonly project?: string;
   readonly environments?: readonly string[];
   readonly docs?: string;
