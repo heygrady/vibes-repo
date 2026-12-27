@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type VibesConfig, vibesConfigOrUndefined } from "@heygrady/vibes-config";
+import { type CiMode, type VibesConfig, vibesConfigOrUndefined } from "@heygrady/vibes-config";
 import { git, tryGit } from "./git.ts";
 
 /** The branch releases land on. */
@@ -23,10 +23,16 @@ export interface ReleaseFacts {
   readonly github: Gate;
   /** The repo has `.github/workflows`: CI to wait for. */
   readonly workflows: boolean;
-  /** Running inside CI (the changesets action): no waiting on itself, no resync. */
+  /** Running inside CI: no waiting on itself, no resync. */
   readonly inCi: boolean;
-  /** `release:destinations` (the registry step), when the GitHub stage runs. */
+  /** Registry publishing gate (`publish.strategy === "registry"` and GitHub gate met). */
   readonly registry: Gate;
+  /** True when root `package.json` defines a custom `release:destinations` hook script. */
+  readonly customPublishScript: boolean;
+  /** Pass `--provenance` to `yarn npm publish` (npmjs.com OIDC Trusted Publishing). */
+  readonly provenance: boolean;
+  /** How `vibes-publish ci` runs on main: `"pr-version"` (default) or `"auto"`. */
+  readonly ciMode: CiMode;
   /** The root `build` script (the local precheck). */
   readonly build: Gate;
   /** `apps/<name> -> <host>` for every app with a deployment target. */
@@ -83,15 +89,10 @@ function githubGate(
   return yes;
 }
 
-function registryGate(
-  config: VibesConfig | undefined,
-  scripts: Readonly<Record<string, string>>,
-  github: Gate,
-): Gate {
+function registryGate(config: VibesConfig | undefined, github: Gate): Gate {
   if (!github.run) return no(`the registry needs GitHub (${github.reason})`);
   const strategy = config?.publish.strategy ?? "tags";
   if (strategy !== "registry") return no(`publish.strategy is ${strategy}`);
-  if (!scripts["release:destinations"]) return no("no release:destinations script");
   return yes;
 }
 
@@ -110,7 +111,10 @@ export function decideFacts(input: ReleaseInputs): ReleaseFacts {
     github,
     workflows: input.workflows,
     inCi: truthy(vars.GITHUB_ACTIONS) || truthy(vars.CI) || vars.VIBES_ENV?.split(":")[0] === "ci",
-    registry: registryGate(config, scripts, github),
+    registry: registryGate(config, github),
+    customPublishScript: Boolean(scripts["release:destinations"]),
+    provenance: config?.publish.provenance === true,
+    ciMode: config?.publish.ciMode ?? "pr-version",
     build: scripts.build ? yes : no("no root build script"),
     apps,
   };

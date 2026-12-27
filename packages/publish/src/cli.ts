@@ -22,6 +22,16 @@ const commands = {
     name: "release",
     description: "The release stages: local, github (with an upstream), web host (CI deploys)",
   }),
+  verify: lazy(async () => (await import("./commands/verify.ts")).default, {
+    name: "verify",
+    description:
+      "Verify packed publishable packages: manifest parity, isolated deps, runtime imports, types, and bin --help",
+  }),
+  "check-commit": lazy(async () => (await import("./commands/check-commit.ts")).default, {
+    name: "check-commit",
+    description:
+      "Validate a commit message file against Conventional Commits 1.0 and workspace scopes (for commit-msg hooks)",
+  }),
   ci: lazy(async () => (await import("./commands/ci.ts")).default, {
     name: "ci",
     description:

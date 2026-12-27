@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { MAIN } from "../src/index.ts";
+import { MAIN, publishInvocation } from "../src/index.ts";
 import { decideFacts, type ReleaseInputs } from "../src/release-facts.ts";
 import type { VibesConfig } from "@heygrady/vibes-config";
 
@@ -85,10 +85,42 @@ describe("the registry gate", () => {
       no("the registry needs GitHub (no upstream (git remote origin is not set))"),
     ],
     ["strategy tags", { scripts: dest }, no("publish.strategy is tags")],
-    ["no script", { config: registry }, no("no release:destinations script")],
-    ["all met", { config: registry, scripts: dest }, { run: true }],
+    ["native topological publish without custom script", { config: registry }, { run: true }],
+    ["custom release:destinations hook", { config: registry, scripts: dest }, { run: true }],
   ] as [string, Partial<ReleaseInputs>, unknown][])("%s", (_n, over, gate) => {
     expect(decide(over).registry).toEqual(gate);
+  });
+
+  it("builds topological native publish args by default, with optional provenance or custom script", () => {
+    expect(publishInvocation({ customScript: false, provenance: false })).toEqual({
+      args: [
+        "workspaces",
+        "foreach",
+        "-Apt",
+        "--no-private",
+        "npm",
+        "publish",
+        "--tolerate-republish",
+      ],
+      label: "topological npm publish",
+    });
+    expect(publishInvocation({ customScript: false, provenance: true })).toEqual({
+      args: [
+        "workspaces",
+        "foreach",
+        "-Apt",
+        "--no-private",
+        "npm",
+        "publish",
+        "--tolerate-republish",
+        "--provenance",
+      ],
+      label: "topological npm publish (--provenance)",
+    });
+    expect(publishInvocation({ customScript: true, provenance: true })).toEqual({
+      args: ["release:destinations"],
+      label: "release:destinations",
+    });
   });
 });
 

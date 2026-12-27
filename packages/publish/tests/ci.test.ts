@@ -23,8 +23,27 @@ const base: CiInputs = {
 describe("the CI decisions", () => {
   it("tags and publishes what a merged PR versioned", () => {
     expect(decideCi({ ...base, untagged: ["web@0.1.0"] })).toEqual({
+      version: { run: false, reason: "ciMode is pr-version" },
       tag: run,
       publish: run,
+      versionPr: { action: "none", reason: "nothing to version" },
+    });
+  });
+
+  it("in auto mode, versions pending bumps on main, tags and publishes", () => {
+    expect(decideCi({ ...base, ciMode: "auto", pending: ["web 0.0.0 -> 0.1.0"] })).toEqual({
+      version: run,
+      tag: run,
+      publish: run,
+      versionPr: { action: "none", reason: "nothing to version" },
+    });
+    expect(decideCi({ ...base, ciMode: "auto" })).toEqual({
+      version: { run: false, reason: "nothing to version" },
+      tag: { run: false, reason: "every version is tagged" },
+      publish: {
+        run: false,
+        reason: "nothing new to tag (run the workflow by hand to publish again)",
+      },
       versionPr: { action: "none", reason: "nothing to version" },
     });
   });
@@ -201,6 +220,40 @@ describe("vibes-publish ci, against a bare remote and a stub gh", () => {
       "version PR: run (closed #7: the next ceremony versions on its PR)",
     );
     expect(gh.calls().some((c) => c.startsWith("pr close 7 --delete-branch"))).toBe(true);
+  });
+
+  it("in ciMode auto: versions pending bumps in one [skip ci] commit, tags, publishes, and pushes HEAD + tags", () => {
+    const { root, bare } = remoteRepo();
+    write(
+      root,
+      "vibes.json",
+      JSON.stringify({
+        kind: "library",
+        visibility: "public",
+        publish: { strategy: "registry", ciMode: "auto", prs: true },
+        environments: { local: {} },
+      }),
+    );
+    sh(root, "add", ".");
+    sh(root, "commit", "-q", "-m", "chore(repo): vibes.json auto");
+    sh(root, "push", "-q", "origin", "main");
+    commit(root, "packages/web/a.ts", "a", "feat(web): add a");
+    commit(root, "packages/store/s.py", "s", "fix(store): fix s");
+    sh(root, "push", "-q", "origin", "main");
+    const gh = stubGh();
+    const lines = ci(root, quiet(gh.vars));
+    expect(lines[0]).toMatch(
+      /^version: run \(\w+ chore\(release\): publish 2 packages \[skip ci\]\)$/,
+    );
+    const head = sh(root, "rev-parse", "HEAD");
+    expect(sh(bare, "rev-parse", "main")).toBe(head);
+    expect(sh(bare, "rev-parse", "web@0.1.0^{commit}")).toBe(head);
+    expect(sh(bare, "rev-parse", "store@0.1.0^{commit}")).toBe(head);
+    expect(lines).toContain("publish: run (topological npm publish)");
+    expect(gh.calls()).toContain(
+      "yarn workspaces foreach -Apt --no-private npm publish --tolerate-republish",
+    );
+    expect(planVersions(root)).toEqual([]);
   });
 
   it("--dry-run says what it would do and touches nothing", () => {
