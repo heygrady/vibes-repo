@@ -2,6 +2,7 @@ export { ENV_CLASSES, type EnvClass, type EnvName, isEnvClass, parseEnvName } fr
 export {
   type AppTarget,
   type AgeGateConfig,
+  type CiMode,
   type CommittedConfig,
   CONFIG_FILE,
   declaredEnvironments,

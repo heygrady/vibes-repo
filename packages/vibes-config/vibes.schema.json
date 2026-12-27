@@ -116,14 +116,22 @@
           "minLength": 1
         },
         "destinations": {
-          "description": "Where releases go. The commands live in package.json's release:destinations script; this names them.",
+          "description": "Where releases go. Node registries publish natively in topological order; package.json's release:destinations script is an optional override.",
           "type": "array",
           "items": {
-            "enum": ["tags", "github-packages", "git-tag", "py-index", "app-hosts"]
+            "enum": ["tags", "github-packages", "npm", "git-tag", "py-index", "app-hosts"]
           }
         },
         "prs": {
-          "description": "The repo merges through PRs (work-loop GitHub mode): CI on main versions into a version PR and publishes when it merges; from a branch the GitHub stage pushes it and opens or reuses its PR, and vibes-flow land merges it, merges the version PR and finishes the branch. Default false.",
+          "description": "The repo merges through PRs (work-loop GitHub mode): from a branch the GitHub stage pushes it and opens or reuses its PR. Default false.",
+          "type": "boolean"
+        },
+        "ciMode": {
+          "description": "How vibes-publish ci runs on main. pr-version (default, ADR 0004): the PR versions its own bumps and CI tags and publishes on merge (no commits pushed to main). auto: CI versions pending conventional commits on push to main, builds, verifies, publishes, tags, and pushes one [skip ci] release commit and tags back to main.",
+          "enum": ["auto", "pr-version"]
+        },
+        "provenance": {
+          "description": "Pass --provenance to yarn npm publish (for npmjs.com OIDC Trusted Publishing with id-token: write). Default false.",
           "type": "boolean"
         },
         "checkpoint": {
