@@ -54,3 +54,4 @@ What gets easier, what gets harder, what we give up. What would make us revisit 
 | [0004](0004-lean-ci-one-release-run.md)   | Lean CI: versions on the PR, one release run, CI on PRs only | decided (heygrady, 2026-12-06) |
 | [0005](0005-storage-lifecycle-and-friendly-tools.md) | Storage lifecycle across five volumes and friendly, autofix-first tools | decided (heygrady, 2026-12-16) |
 | [0006](0006-drive-is-the-home-everything-else-is-a-budgeted-cache.md) | Drive is the home; every other disk is a cache with a budget | proposed (2026-12-25) |
+| [0007](0007-publish-ci-modes-and-standalone.md) | Configurable publish CI modes (`auto` and `pr-version`), native topological publishing, and standalone `@heygrady/publish` | decided (heygrady, 2026-12-27); amends 0004 |
