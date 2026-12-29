@@ -79,8 +79,17 @@ script on the mount, plain file operations are fine.
   folder only when the receipt is there.
 - **Check by md5 before deleting the other copy**, from an identity that sees everything:
   `rclone check <local> gdrive:<path> --one-way`. Same name and size is a hint, not a check.
-- **Few, large files.** Drive creates only a few files a second, and Colab's mount fails on
-  folders with very many files. Pack into Parquet or tar shards of 100 MB to 1 GB.
+- **Pack by default, few large files (Drive / GCS / S3 / Dropbox).** Small-file storms hurt every
+  cloud object store (Drive creates only ~2–3 files/s; GCS/S3/Dropbox add listing latency and
+  per-request cost; Colab's mount fails on very large folders). Pack into Parquet or WebDataset tar
+  shards of 100 MB to 1 GB, and set **`"drive": {"pack": true}`** on every multi-file job output
+  (loose files are only for `<200` files or mean size `>=4 MiB`, or an explicit `pack: false` with
+  `pack_reason`). Thresholds for both **reads and writes**: `>500` loose files = **WARN**,
+  `>5,000` loose files = **REFUSE** unless packed (or `--allow-loose`).
+- **Avoid bloated or repeated fetches.** Check upstream content fingerprints in manifests instead
+  of downloading unused directories; collapse overlapping input bundles into one packed bundle per
+  run; gate host caches on `.whole` matching the remote `_pack.json` md5; never leave intermediate
+  shards or uncompressed copies beside compressed outputs inside `$OUT`.
 - **Copy to local disk, then work.** No SQLite, virtual environment or random reads on a mount.
 - **Copy, don't sync.** `rclone sync` deletes at the destination. Use `rclone copy`.
 - **Credentials stay put.** Each machine has its own login; none is copied to another machine. Placing any
