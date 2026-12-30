@@ -31,6 +31,7 @@ outside a repo. `repo-create` has one because a new repo is started from outside
 | `commit-everything` | core     | The finish: whole tree, atomic conventional commits by package (low-low agent)       |
 | `board-upkeep`      | core     | Tickets, board, track Now and today's log from a short brief (mid-low agent)        |
 | `code-organization` | core     | Where code belongs, file size, entry files, imports, moving code             |
+| `domain-review`     | core     | Cross-layer domain review and systemic burn-down: find mixed/hidden/shadow domains, fan out researchers, burn down in dependency-ordered waves, sweep for downstream echoes |
 | `split-file`        | core     | Breaking a file over the line into named modules, as a repo job              |
 | `toolchain`         | core     | Vite+, Yarn, uv, ruff, ty, pytest; the command contract; storage             |
 | `package-doctor`    | core     | A workspace on policy (`yarn pkg-doctor`, fixes, migrations)                 |
