@@ -1,5 +1,15 @@
 # @heygrady/vibes-repo-skills
 
+## 0.33.0 (2026-12-30)
+
+### Features
+
+- feat(skills): add domain-review skill for cross-layer audits and wave burn-downs (71a2ee2)
+
+### Docs
+
+- docs(skills): add cloud-agnostic pack-by-default durable storage policy and 500/5000 thresholds (80e676c)
+
 ## 0.32.5 (2026-12-27)
 
 ### Docs
