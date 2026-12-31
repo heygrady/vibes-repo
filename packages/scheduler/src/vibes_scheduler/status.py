@@ -25,9 +25,10 @@ def status(repo: Repo, host: str | None = None, remote: Remote | None = None) ->
     else:
         queue = f"squeue -o '%.8i %.24j %.10T %.10M %R'; {ghost_scan()}"
         running = 'elif test -f $d/SLURM_JOB; then s="slurm $(cat $d/SLURM_JOB)"; '
+    tier = conf.raw.get("tier") or conf.name
     rc, out = sess.run(
-        f"export PATH={':'.join(conf.path)}:$PATH; nvidia-smi --query-gpu=name,utilization.gpu,"
-        f"memory.used,memory.total --format=csv,noheader; free -g | sed -n 2p; "
+        f"export PATH={':'.join(conf.path)}:$PATH; echo 'tier={tier}'; "
+        f"free -g | sed -n 2p; "
         f"mkdir -p {root}/runs && {portable.free_gib(root)}; {portable.used_gib(root)}; "
         f'for d in {root}/*/; do [ -d "$d" ] || continue; n=$(basename "$d"); '
         'case "$n" in runs|shared|assets|stage-d1-code|stage-d1-state) continue;; esac; '
