@@ -231,8 +231,9 @@ def probe(c: Ctx) -> None:
     if c.conf.is_local:
         probe_local(c)
         return
+    tier = c.conf.raw.get("tier") or c.host
     rc, out = c.sh(
-        "echo up; nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader; "
+        f"echo up; echo 'tier={tier}'; "
         f"mkdir -p {c.root}/runs {c.root}/shared && {portable.free_gib(c.root)}",
         timeout=30,
     )

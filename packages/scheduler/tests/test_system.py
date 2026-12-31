@@ -143,7 +143,7 @@ def test_a_run_installs_before_it_uploads_and_refuses_when_it_cannot(
 ) -> None:
     pod(world)
     remote = KeepingRemote()
-    for needle in ("nvidia-smi", "mkdir", "cat ", "/PID", "echo "):
+    for needle in ("free -g", "mkdir", "cat ", "/PID", "echo "):
         remote.reply(needle, 0, "")
     remote.reply("; true", 0).reply("echo up", 0, "up\ncard\n100\n").reply("/DONE", 1)
     remote.reply("nopid", 0, "@@nopid")

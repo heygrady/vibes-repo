@@ -181,10 +181,11 @@ def test_retention_and_uv_cache_never_read_squeue(world: World) -> None:
 
 def test_status_lists_live_drivers_in_place_of_the_queue(world: World) -> None:
     _add_pod(world)
-    fake = FakeRemote().reply("nvidia-smi", 0, "GPU, 0 %, 1 MiB, 24 GiB\n-- queue\n-- runs\n")
+    fake = FakeRemote().reply("free -g", 0, "tier=pod\n-- queue\n-- runs\n")
     out = status(world.repo(), "pod", fake)
     assert "-- queue" in out
     assert "squeue" not in fake.calls[0] and "/PID; do" in fake.calls[0]
+    assert "nvidia-smi" not in fake.calls[0]
 
 
 def test_repo_loads_ssh_host_from_scheduler_json(world: World) -> None:

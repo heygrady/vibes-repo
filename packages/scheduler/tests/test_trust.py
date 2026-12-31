@@ -194,9 +194,10 @@ def test_status_shows_the_trust_level_of_running_jobs(world) -> None:  # type: i
     with trust.editing(repo.state) as data:
         data["keys"]["k"] = {"runs": [entry("smoke"), entry("burnin")]}
     listing = "gpu\n-- queue\n-- runs\nj-burnin: slurm 7 (burnin)\n"
-    host = FakeRemote().reply("nvidia-smi", 0, listing)
+    host = FakeRemote().reply("free -g", 0, listing)
     text = status.status(repo, remote=host)
     assert "j-burnin: slurm 7 (burnin); trust provisional" in text
+    assert not any("nvidia-smi" in call for call in host.calls)
 
 
 def test_skip_ladder_needs_a_reason_and_a_full_run(world) -> None:  # type: ignore[no-untyped-def]
