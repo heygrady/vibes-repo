@@ -1,5 +1,11 @@
 # vibes-scheduler
 
+## 0.37.4 (2026-12-31)
+
+### Fixes
+
+- fix(scheduler): remove nvidia-smi from remote host probe and status (cae27a2)
+
 ## 0.37.3 (2026-12-26)
 
 ### Fixes
