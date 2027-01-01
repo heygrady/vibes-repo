@@ -4,9 +4,9 @@
 into `vibes-repo`, fix the hidden/shadow domains and broken metaphors in `@heygrady/publish` and
 `@heygrady/flow`, and standardize all three repos on `vibes-repo`'s publishing tools?
 
-**Status:** planned (2026-12-27). Owner decided Option C (configurable `publish.ciMode` supporting
-both true auto-version-and-publish on merge to `main` and ADR 0004's version-on-PR mode) and asked
-for a domain review before rollout.
+**Status:** completed (2026-12-30). `vibes-repo` flipped public (MIT), PR #321 published
+`@heygrady/publish@0.16.0` publicly on GitHub Packages, and both `hexagonoids` and `neat-js`
+migrated onto `ciMode: "auto"`.
 
 ## Background
 
@@ -90,8 +90,8 @@ Build in order so each layer rests on a clean contract:
 3. [261227-workflow-publish-topological-and-auth](../../tickets/closed/261227-workflow-publish-topological-and-auth.md) — **Done (2026-12-27):** native topological `yarn workspaces foreach -Apt --no-private npm publish --tolerate-republish` (`publish-registry.ts`), `publish.provenance` / `id-token: write`, split install/publish auth docs.
 4. [261227-workflow-publish-ci-modes](../../tickets/closed/261227-workflow-publish-ci-modes.md) — **Done (2026-12-27):** `publish.ciMode` (`"auto"` | `"pr-version"`) in `vibes-config`, `vibes-publish`, `repo-doctor`, and ADR 0007.
 5. [261227-standards-publish-standalone-contract](../../tickets/closed/261227-standards-publish-standalone-contract.md) — **Done (2026-12-27):** `vibes-publish check-commit`, `docs/standalone.md`, and updated `skills/publish/SKILL.md`.
-6. [261227-adoption-neat-js-and-hexagonoids-publish](../../tickets/open/261227-adoption-neat-js-and-hexagonoids-publish.md) — Ready to roll out once PR #321 merges and publishes `@heygrady/vibes-config`, `@heygrady/publish`, `@heygrady/repo-doctor`, `@heygrady/flow`, and `@heygrady/vibes-repo-skills`.
-7. [261227-standards-vibes-packages-public-readiness](../../tickets/open/261227-standards-vibes-packages-public-readiness.md) — Complete the `vibes-repo` public-readiness review (and decouple `@heygrady/publish` from `@heygrady/repo-doctor`) so `vibes-*` packages become public on GitHub Packages.
+6. [261227-adoption-neat-js-and-hexagonoids-publish](../../tickets/closed/261227-adoption-neat-js-and-hexagonoids-publish.md) — **Done (2026-12-30):** both `hexagonoids` and `neat-js` migrated onto `@heygrady/publish@0.16.0` (`ciMode: "auto"`).
+7. [261227-standards-vibes-packages-public-readiness](../../tickets/closed/261227-standards-vibes-packages-public-readiness.md) — **Done (2026-12-30):** `vibes-repo` flipped Public (MIT, `access: "public"`), published via PR #321.
 8. [261227-workflow-ceremony-ci-modes-and-stale-state](../../tickets/closed/261227-workflow-ceremony-ci-modes-and-stale-state.md) — **Done (2026-12-27):** `ciMode: "manual"`, `vibes-flow ceremony` skipping PR versioning in `auto`/`manual`, and stale ceremony-record auto-clear when PR is merged/closed.
 9. [261227-standards-publish-ecosystem-verify-publish-cargo](../../tickets/closed/261227-standards-publish-ecosystem-verify-publish-cargo.md) — **Done (2026-12-27):** `Ecosystem.verify` across Node, Python (`uv build`), and Rust (`cargo.ts` adapter + `docs/ecosystems.md`).
 10. [261227-workflow-app-deploy-contract](../../tickets/closed/261227-workflow-app-deploy-contract.md) — **Done (2026-12-27):** `apps.<dir>.deployMode` (`git-integrated` | `ci-deployed`) + `deployScript` in `vibes-config`, `deploy.ts` wired into `ci.ts`, and `docs/apps.md`.

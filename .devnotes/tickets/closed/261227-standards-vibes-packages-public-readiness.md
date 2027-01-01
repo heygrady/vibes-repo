@@ -1,6 +1,6 @@
 ---
 title: Make vibes-* packages public on GitHub Packages (public-readiness review + publish decoupling)
-status: open
+status: closed
 track: standards
 created: 2026-12-27
 updated: 2026-12-27
@@ -57,3 +57,4 @@ some point."
 - 2026-12-27: Completed public-readiness audit (0 real secrets/emails/IPs; 306 files reference private repo names; all 9 TS packages are UNLICENSED/restricted; 4 import sites from publish -> repo-doctor). Waiting on owner decision: Path A (flip `vibes-repo` public in place with MIT license) vs Path B (extract public packages to a clean public repo).
 - 2026-12-27: Owner leans Path A (MIT license; scrub old git history if needed) and asked a Gemini Helium (Low) swarm to generalize private repo names and `/Users/heygrady` paths across `packages/`, `skills/`, and `docs/`. 3-worker swarm cleaned 101 files (25 TS package files, 26 Python package files, 50 skills/docs files); only runtime `vibes-model` (`rig-core`/`host-core`) references and `CHANGELOG.md` history remain.
 - 2026-12-27: Owner confirmed Path A ("Leave the history and lore"). Added root `LICENSE` (MIT), updated all 9 publishable packages to `"license": "MIT"` and `"access": "public"`, and set `vibes.json` `"visibility": "public"`. Ready for owner to flip `heygrady/vibes-repo` visibility to Public on GitHub (stop-list: repo settings / outward-facing visibility change), which will also unblock PR #321 with free public GitHub Actions minutes.
+- 2026-12-30: `heygrady/vibes-repo` flipped to Public, PR #321 merged and published all 9 packages publicly on GitHub Packages under MIT, and both `hexagonoids` and `neat-js` installed `@heygrady/publish@0.16.0` cleanly. Closed (completed).

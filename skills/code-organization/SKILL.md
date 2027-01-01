@@ -23,10 +23,12 @@ rest is a warning that makes drift visible.
     work uncovers two domains under one name or unowned work.
   - Read [references/enforcement.md](references/enforcement.md) when configuring `code-rules`,
     adding a size exemption or a repo's own "only shrinks" rule, or in a baselined file.
-- **Neighbours:** Read [split-file](../split-file/SKILL.md) when breaking up a file already past
-  300 lines; [package-create](../package-create/SKILL.md) when promoting a feature to a new
-  package; `vibes-package` (`domain-doctor`, from the package skills) when auditing a package's
-  features; [cli-feature](../cli-feature/SKILL.md) when laying out CLI `commands/`.
+- **Neighbours:** Read [domain-review](../domain-review/SKILL.md) when running a cross-layer
+  domain review and systemic burn-down across packages; [split-file](../split-file/SKILL.md) when
+  breaking up a file already past 300 lines; [package-create](../package-create/SKILL.md) when
+  promoting a feature to a new package; `vibes-package` (`domain-doctor`, from the package skills)
+  when auditing a package's features; [cli-feature](../cli-feature/SKILL.md) when laying out CLI
+  `commands/`.
 
 ## The happy path
 

@@ -64,7 +64,12 @@ about 1,000, change the form first**:
 | An old tree nobody will rewrite | packed as it is: `python -m vibes_store.cache file --pack` |
 
 `repo-doctor storage` warns (`storage-small-files`) for a folder of over 500 files under 1 MiB, in
-`.local/` and in the archive.
+`.local/` and in the archive. For **remote durable stores (Drive / GCS / S3 / Dropbox)**, pack
+outputs with `"drive": {"pack": true}` (canonical format: `.tar.zst` shard(s) + `_pack.json` index
+uploaded last, verified by checksum; refuse loose-beside-pack). Thresholds on both reads and writes:
+`>500` loose files = WARN, `>5,000` = REFUSE unless packed. (Unifying `vibes_scheduler.drive_pack`
+and `vibes_store.cache` behind `vibes-store pack|push|verify|fetch` is tracked in
+`.devnotes/tickets/open/261228-pack-by-default-durable-storage.md`.)
 
 ## What every dataset gets
 

@@ -1,6 +1,6 @@
 ---
 title: Pointer: migrate neat-js and hexagonoids onto @heygrady/publish (ciMode: auto)
-status: open
+status: closed
 track: adoption
 created: 2026-12-27
 updated: 2026-12-27
@@ -36,3 +36,7 @@ repo holds its own migration ticket and project:
 ## Log
 
 - 2026-12-27: Filed from [project 11](../../projects/11-publish-alignment/README.md).
+- 2026-12-30: Both `hexagonoids` (`feat/adopt-vibes-publish`) and `neat-js`
+  (`feat/adopt-vibes-publish`) migrated to `@heygrady/publish@0.16.0` (`ciMode: "auto"`) and
+  verified green (`hexagonoids`: 8 packages, 9 exports, 1 bin, catching a real undeclared dep in
+  `hexagonoids-demo`; `neat-js`: 23 packages, 29 exports). Closed (completed).

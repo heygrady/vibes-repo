@@ -58,11 +58,19 @@ per batch, once per fold, or once? Which processor does it use, and what waits w
 [references/bottlenecks.md](references/bottlenecks.md) lists what we usually find and the usual fix.
 Write down your guess at the slowest stage before measuring; the difference teaches you something.
 
-**Start with what happens before the first step.** Read the job's inputs and ask of each: does the first
-step read it, all of it? What the first step does not read arrives `later`, what no step reads is left out
-with `only`, and thousands of loose files are packed where they are written
-(vibes-repo `packages/scheduler/docs/drive-jobs.md`, Start fast). **Then the smoke:** it takes a small
-sample. A smoke that runs the whole job with a shorter clock proves nothing and gets cut off.
+**Start with what happens before the first step.** Read the job's inputs and outputs and check:
+- Does the first step read each input, and all of it? What the first step does not read arrives
+  `later`; what no step reads is left out with `only` (or its fingerprint is read from a manifest,
+  never by downloading unused directories).
+- Are any `drive.reads` or `drive.writes` pointing at **>500 loose files** (or missing
+  `"drive": {"pack": true}`)? Pack them first (`>5,000` loose files is a hard blocker on Drive,
+  GCS, S3, and Dropbox).
+- Are overlapping bundles fetched repeatedly across runs, or are intermediate shards / uncompressed
+  copies left inside `$OUT` beside compressed outputs? Collapse to one packed bundle, gate host
+  caches on `.whole` + md5, and delete intermediates before upload
+  (vibes-repo `packages/scheduler/docs/drive-jobs.md`, Start fast).
+**Then the smoke:** it takes a small sample. A smoke that runs the whole job with a shorter clock
+proves nothing and gets cut off.
 
 ### 2. Measure the smoke
 
